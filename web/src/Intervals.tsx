@@ -35,6 +35,7 @@ export function IntervalsCard({ core, onDone }: { core: WebApp; onDone: (message
           <details><summary>¿Qué relojes?</summary>
             <p className="muted small-text">intervals.icu recoge los datos de Garmin, Polar, Coros, Suunto, Wahoo y otros. Inicia
               sesión allí y da permiso a Brivel.</p></details>
+          <p className="muted small-text">{core.intervalsAccess}</p>
           <button className="secondary" disabled={busy}
             onClick={() => run(async () => { location.assign(await core.startIntervals()); return null })}>Conectar con intervals.icu</button>
         </>

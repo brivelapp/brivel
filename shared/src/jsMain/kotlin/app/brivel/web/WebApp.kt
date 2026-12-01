@@ -26,6 +26,7 @@ import app.brivel.app.ageAllowed as ageAllowedCore
 import app.brivel.app.goalLabel as labelOf
 import app.brivel.app.toggleCardio as toggleCardioCore
 import app.brivel.app.dateLabel as dateLabelCore
+import app.brivel.app.INTERVALS_ACCESS
 import app.brivel.app.conflictMessage
 import app.brivel.app.FIGURES
 import app.brivel.app.ZONES
@@ -178,6 +179,8 @@ class WebApp {
     fun progressJson(): String = json.encodeToString(app.progress())
     fun planOverviewJson(): String? = app.planOverview()?.let { json.encodeToString(it) }
     fun dateLabel(date: String): String = dateLabelCore(date)
+    /** Qué datos pide Brivel a intervals.icu y para qué, antes de conectar. */
+    val intervalsAccess: String get() = INTERVALS_ACCESS
 
     // ------------------------------------------------------------ bienvenida y Perfil (en JSON, como las pantallas)
 

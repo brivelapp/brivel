@@ -429,6 +429,48 @@ class BrivelAppTest {
         assertTrue(a.needsOnboarding)
     }
 
+    /** Condiciones de la API de intervals.icu desde el 2026-12-31: esperar tras un 429, desvincular sin permiso, solo OAuth. */
+    @Test
+    fun intervalsTermsRateLimitRevocationAndOAuthOnly() = runBlocking {
+        var status = HttpStatusCode.TooManyRequests
+        var calls = 0
+        val engine = MockEngine { _ ->
+            calls++
+            respond("no", status, headersOf(HttpHeaders.RetryAfter, "120"))
+        }
+        fun linked(token: String?, key: String?): Pair<BrivelApp, MemoryStore> {
+            val store = MemoryStore()
+            val secrets = MemoryStore()
+            store.write("brivel.data", Json.encodeToString(AppData.serializer(), AppData(intervalsAthlete = "i1", cache = cache())))
+            token?.let { secrets.write("intervals.token", it) }
+            key?.let { secrets.write("intervals.apiKey", it) }
+            return app(store, secrets, engine) to secrets
+        }
+        // 429: no se vuelve a llamar hasta que pase lo que pidió
+        val (a, _) = linked("tok", null)
+        assertFailsWith<IllegalStateException> { a.sync() }
+        val before = calls
+        val wait = assertFailsWith<IllegalStateException> { a.sync() }
+        assertTrue("esperar" in wait.message!!, wait.message)
+        assertEquals(before, calls)
+        assertNotNull(a.data.cache)
+        // 401: retirado desde intervals.icu; se desvincula y se borra la copia
+        status = HttpStatusCode.Unauthorized
+        val (b, bSecrets) = linked("tok", null)
+        assertFailsWith<IllegalStateException> { b.sync() }
+        assertEquals(null, b.linkedAthlete)
+        assertEquals(null, b.data.cache)
+        assertEquals(null, bSecrets.read("intervals.token"))
+        // Clave personal de antes de OAuth: ya no vale, se borra sin llamar a intervals.icu
+        val (c, cSecrets) = linked(null, "clave")
+        assertEquals(null, c.linkedAthlete)
+        val n = calls
+        c.sync()
+        assertEquals(n, calls)
+        assertEquals(null, cSecrets.read("intervals.apiKey"))
+        assertEquals(null, c.data.cache)
+    }
+
     /** Datos sintéticos de intervals.icu: 90 días de wellness y una carrera de tempo ayer. */
     private fun cache(ctl: Double = 55.0, atl: Double = 50.0): IntervalsCache {
         val athlete = buildJsonObject {

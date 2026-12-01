@@ -195,6 +195,7 @@ private struct IntervalsPage: View {
                 Button("Desconectar") { model.runAsync("intervals.icu desvinculado") { try await core.disconnectIntervals() } }
                     .buttonStyle(SecondaryStyle()).frame(maxWidth: .infinity)
             } else {
+                Secondary(TextsKt.INTERVALS_ACCESS)
                 // La pantalla de permisos de intervals.icu dentro de la app; se cierra sola al volver a brivel://intervals
                 Button("Conectar con intervals.icu") {
                     model.runAsync("intervals.icu conectado") {
