@@ -217,7 +217,7 @@ extension View {
 
 extension View {
     /// El teclado numérico de iOS no trae «Intro»: «Listo» encima del teclado y deslizar hacia abajo lo cierran.
-    func keyboardDone() -> some View {
+    func keyboardDone(background: Color = Palette.bg) -> some View {
         scrollDismissesKeyboard(.interactively).toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -226,6 +226,7 @@ extension View {
                 }.font(.ui(16, .bold))
             }
         }
+        .modifier(KeyboardBarSpace(background: background))
         // `-focus YES` al lanzar: las capturas del CI abren el teclado en el primer campo para ver dónde queda «Listo»
         .onAppear {
             guard UserDefaults.standard.bool(forKey: "focus") else { return }
@@ -234,6 +235,26 @@ extension View {
                 func first(_ v: UIView) -> UITextField? { v as? UITextField ?? v.subviews.lazy.compactMap(first).first }
                 windows.reversed().lazy.compactMap { first($0) }.first?.becomeFirstResponder()
             }
+        }
+    }
+}
+
+/// En iOS 26 «Listo» flota sobre el contenido, encima del teclado, y tapaba campos y botones (capturas del 2026-11-27):
+/// con el teclado abierto, una franja del color del fondo bajo «Listo» y el contenido se desplaza por encima de ella.
+/// En iOS 17 y 18 la barra va pegada al teclado y ya cuenta en su altura: nada que hacer.
+private struct KeyboardBarSpace: ViewModifier {
+    let background: Color
+    @State private var open = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                // shortcut: 52 pt medidos en las capturas del CI (cápsula de 45 y su margen); si iOS la cambia, volver a medir
+                .safeAreaInset(edge: .bottom, spacing: 0) { if open { background.frame(height: 52) } }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in open = true }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in open = false }
+        } else {
+            content
         }
     }
 }
