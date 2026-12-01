@@ -138,8 +138,8 @@ class HealthConnectReader(private val context: Context) {
                 avgHr = samples.map { it.second }.takeIf { it.isNotEmpty() }?.average(),
                 maxHr = samples.maxOfOrNull { it.second },
                 zoneSeconds = if (zones.sum() > 0) zones.toList() else null,
-                distanceMeters = distances.filter { it.startTime >= s.startTime && it.endTime <= s.endTime }
-                    .sumOf { it.distance.inMeters }.takeIf { it > 0 })
+                distanceMeters = sessionMeters(s.startTime, s.endTime, s.metadata.dataOrigin.packageName,
+                    distances.map { Distance(it.startTime, it.endTime, it.metadata.dataOrigin.packageName, it.distance.inMeters) }))
         }
         app.importHealth(HealthSnapshot("Health Connect", dailies, workouts, LocalDate.now().toString()))
     }
@@ -161,6 +161,17 @@ class HealthConnectReader(private val context: Context) {
         )
     }
 }
+
+/** Un tramo de distancia de Health Connect y la app que lo escribió. */
+internal data class Distance(val start: Instant, val end: Instant, val origin: String, val meters: Double)
+
+/**
+ * Los metros de una sesión: solo los que escribió la misma app que la sesión. Sumar los de cualquier app metía en la
+ * bici estática los pasos que el móvil o el reloj contaban a la vez (la madre de Gabriel, a veces, 2026-12-01).
+ * null: esa app no apunta distancia, y Brivel no se la inventa.
+ */
+internal fun sessionMeters(start: Instant, end: Instant, origin: String, distances: List<Distance>): Double? =
+    distances.filter { it.origin == origin && it.start >= start && it.end <= end }.sumOf { it.meters }.takeIf { it > 0 }
 
 /** Los días de pasos van de medianoche a medianoche (Health Connect los agrupa desde el inicio): empezar a la hora de
  *  sincronizar cortaba cada «día» a esa hora y Brivel marcaba 13 918 donde Health Connect decía 9 640 (2026-11-18). */
