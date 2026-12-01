@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** "Viernes 23 de octubre". */
@@ -290,7 +291,42 @@ data class Metric(
     val normalHigh: Double?,
     val higherIsBetter: Boolean?,
     val source: String? = null,  // «Garmin» o «Garmin y Apple Salud» si sus datos salen de ahí (atribución obligatoria)
+    val trend: List<Point> = emptyList(),  // «Tu tendencia»: la media de los 7 días que acaban en cada día (trendOf)
+    val change: String? = null,  // la tendencia de hoy frente a la de hace 4 semanas, en una frase (trendChange)
+    val changeGood: Boolean? = null,  // si ese cambio es bueno; null: ni bueno ni malo, o igual
+    // Las fechas de los extremos de la gráfica, «6 oct» y «30 nov» (campos, no propiedades: la web lee el JSON)
+    val fromLabel: String = points.firstOrNull()?.let { shortDate(it.date) } ?: "",
+    val toLabel: String = points.lastOrNull()?.let { shortDate(it.date) } ?: "",
 )
+
+/**
+ * «Tu tendencia» (2026-12-01): en cada día con dato, la media de los días con dato de esa semana (ese día y los 6
+ * anteriores), con al menos 4; así una mala noche no hunde la línea. [Práctica: media móvil de 7 días]
+ */
+fun trendOf(points: List<Point>): List<Point> = points.mapNotNull { p ->
+    val from = LocalDate.parse(p.date).plusDays(-6).toString()
+    val week = points.filter { it.date in from..p.date }
+    week.takeIf { it.size >= 4 }?.let { Point(p.date, it.sumOf { w -> w.value } / it.size) }
+}
+
+/**
+ * La tendencia de hoy frente a la de hace 4 semanas (la última con fecha de entonces o antes), en una frase y si es buena.
+ * Menos de un 2 % de cambio cuenta como igual. null: no hay tendencia de hace 4 semanas.
+ */
+fun trendChange(key: String, unit: String, trend: List<Point>, better: Boolean?): Pair<String, Boolean?>? {
+    val now = trend.lastOrNull() ?: return null
+    val ago = LocalDate.parse(now.date).plusDays(-28).toString()
+    val then = trend.lastOrNull { it.date <= ago } ?: return null
+    val d = now.value - then.value
+    if (abs(d) < 0.02 * abs(then.value)) return "Igual que hace 4 semanas" to null
+    val more = if (d > 0) "más" else "menos"
+    val text = when {
+        key == "sleep" -> "Duermes ${pyRound(abs(d) * 60)} min $more que hace 4 semanas"
+        key == "steps" -> "${num(abs(d), 0)} pasos $more al día que hace 4 semanas"
+        else -> "${num(abs(d), if (abs(d) >= 10) 0 else 1)}${if (unit.startsWith("/") || unit == "%") unit else " $unit"} $more que hace 4 semanas"
+    }
+    return text.replace("  ", " ") to better?.let { it == (d > 0) }
+}
 
 /** Estado de entrenamiento: una palabra y qué significa. */
 @Serializable
@@ -396,8 +432,12 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         val recent = points.takeLast(60).map { it.value }
         val mean = recent.average()
         val sd = if (recent.size > 1) sqrt(recent.sumOf { (it - mean) * (it - mean) } / (recent.size - 1)) else 0.0
+        // La carga y la frescura ya son medias: sin tendencia encima
+        val trend = if (key == "ctl" || key == "tsb") emptyList() else trendOf(points)
+        val change = trendChange(key, unit, trend, better)
         return Metric(key, label, unit, explanation, points, points.last().value,
-            if (recent.size >= 7) mean - sd else null, if (recent.size >= 7) mean + sd else null, better, data.sourceOf(key, since))
+            if (recent.size >= 7) mean - sd else null, if (recent.size >= 7) mean + sd else null, better, data.sourceOf(key, since),
+            trend, change?.first, change?.second)
     }
     val metrics = listOfNotNull(
         series("sleep", "Sueño", "h", "Horas dormidas cada noche, según tu reloj.", true) { w -> w["sleepSecs"].num()?.let { it / 3600 } },

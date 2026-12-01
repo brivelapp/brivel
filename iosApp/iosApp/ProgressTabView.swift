@@ -337,13 +337,80 @@ struct MetricRow: View {
                 Text(inRange ? "Dentro de tu rango habitual (\(range))" : latest > high ? "Por encima de tu rango habitual (\(range))" : "Por debajo de tu rango habitual (\(range))")
                     .font(.caption12).foregroundStyle(good ? Palette.muted : Palette.caution)
             }
+            if let change = metric.change {
+                let good = metric.changeGood?.boolValue
+                Text(change).font(.ui(13, good == nil ? .regular : .semibold, relativeTo: .caption))
+                    .foregroundStyle(good == true ? Palette.ok : good == false ? Palette.caution : Palette.muted)
+            }
             if open {
-                Sparkline(values: metric.points.map { $0.value }, low: low, high: high, color: Palette.ok).frame(height: 64)
+                TrendChart(metric: metric, low: low, high: high)
                 Secondary(metric.explanation)
             }
         }
         .contentShape(Rectangle())
         .onTapGesture { open.toggle() }
+    }
+}
+
+/// «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo.
+private struct TrendChart: View {
+    let metric: Metric
+    let low: Double?
+    let high: Double?
+
+    var body: some View {
+        let points = metric.points.map { $0.value }
+        let index = Dictionary(uniqueKeysWithValues: metric.points.enumerated().map { ($1.date, $0) })
+        let trend = metric.trend.compactMap { p in index[p.date].map { ($0, p.value) } }
+        let values = points + trend.map { $0.1 }
+        let min0 = min(values.min() ?? 0, low ?? .infinity), max0 = max(values.max() ?? 1, high ?? -.infinity)
+        let pad = max((max0 - min0) * 0.08, 0.001)
+        VStack(alignment: .leading, spacing: 6) {
+            Canvas { context, size in
+                let x = { (i: Int) in size.width * Double(i) / Double(max(points.count - 1, 1)) }
+                let y = { (v: Double) in size.height * (1 - (v - (min0 - pad)) / (max0 - min0 + 2 * pad)) }
+                if let low, let high {
+                    context.fill(Path(roundedRect: CGRect(x: 0, y: y(high), width: size.width, height: y(low) - y(high)), cornerRadius: 4), with: .color(Palette.band))
+                }
+                for (i, v) in points.enumerated() {
+                    context.fill(Path(ellipseIn: CGRect(x: x(i) - 2, y: y(v) - 2, width: 4, height: 4)), with: .color(Palette.muted.opacity(0.45)))
+                }
+                if trend.count > 1 {
+                    var line = Path()
+                    for (k, t) in trend.enumerated() {
+                        let pt = CGPoint(x: x(t.0), y: y(t.1))
+                        if k == 0 { line.move(to: pt) } else { line.addLine(to: pt) }
+                    }
+                    context.stroke(line, with: .color(Palette.ok), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                }
+                if let last = trend.last {
+                    let c = CGPoint(x: x(last.0), y: y(last.1))
+                    context.fill(Path(ellipseIn: CGRect(x: c.x - 5.5, y: c.y - 5.5, width: 11, height: 11)), with: .color(Palette.surface))
+                    context.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(Palette.ok))
+                }
+            }
+            .frame(height: 96).accessibilityHidden(true)
+            HStack { Text(metric.fromLabel); Spacer(); Text(metric.toLabel) }.font(.mono(12, relativeTo: .caption)).foregroundStyle(Palette.muted)
+            FitRow(spacing: 14) {
+                if trend.count > 1 { LegendKey(color: Palette.ok, width: 14, height: 3, label: "Tu tendencia") }
+                LegendKey(color: Palette.muted.opacity(0.6), width: 6, height: 6, label: "Cada día")
+                if low != nil && high != nil { LegendKey(color: Palette.band, width: 14, height: 10, label: "Lo habitual en ti") }
+            }
+        }
+    }
+}
+
+private struct LegendKey: View {
+    let color: Color
+    let width: CGFloat
+    let height: CGFloat
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 3).fill(color).frame(width: width, height: height)
+            Text(label).font(.caption12).foregroundStyle(Palette.muted)
+        }
     }
 }
 

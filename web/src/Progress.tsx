@@ -28,6 +28,36 @@ export function Sparkline({ points, low, high, warn = false }: { points: Point[]
   )
 }
 
+/** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo. */
+function TrendChart({ m }: { m: Metric }) {
+  const { points, trend, normalLow: low, normalHigh: high } = m
+  if (points.length < 2) return null
+  const values = [...points.map((p) => p.value), ...trend.map((p) => p.value)]
+  const min = Math.min(...values, low ?? Infinity), max = Math.max(...values, high ?? -Infinity)
+  const pad = (max - min) * 0.08 || 1
+  const index = new Map(points.map((p, i) => [p.date, i]))
+  const x = (i: number) => (i / (points.length - 1)) * 100
+  const y = (v: number) => 94 * (1 - (v - (min - pad)) / (max - min + 2 * pad)) + 1
+  const line = trend.map((p) => `${x(index.get(p.date)!).toFixed(2)},${y(p.value).toFixed(2)}`).join(" ")
+  const last = trend[trend.length - 1]
+  return (
+    <>
+      <svg className="trend" viewBox="0 0 100 96" preserveAspectRatio="none" aria-hidden="true">
+        {low != null && high != null && <rect x="0" y={y(high)} width="100" height={y(low) - y(high)} rx="1" className="spark-band" />}
+        {points.map((p, i) => <ellipse key={p.date} cx={x(i)} cy={y(p.value)} rx="0.7" ry="1.6" className="trend-dot" />)}
+        {trend.length > 1 && <polyline points={line} className="trend-line" vectorEffect="non-scaling-stroke" />}
+        {last && <ellipse cx={x(index.get(last.date)!)} cy={y(last.value)} rx="1.4" ry="3.2" className="trend-end" vectorEffect="non-scaling-stroke" />}
+      </svg>
+      <span className="trend-dates"><span>{m.fromLabel}</span><span>{m.toLabel}</span></span>
+      <span className="trend-legend">
+        {trend.length > 1 && <span><i className="trend-key line" />Tu tendencia</span>}
+        <span><i className="trend-key dot" />Cada día</span>
+        {low != null && high != null && <span><i className="trend-key" />Lo habitual en ti</span>}
+      </span>
+    </>
+  )
+}
+
 function MetricRow({ m }: { m: Metric }) {
   const [open, setOpen] = useState(false)
   const { normalLow: low, normalHigh: high, latest } = m
@@ -58,7 +88,8 @@ function MetricRow({ m }: { m: Metric }) {
           <span className={`small${good ? " muted" : " caution-text"}`}>{rangeText}</span>
         </>
       )}
-      {open && <><Sparkline points={m.points} low={low} high={high} /><span className="muted small-text">{m.explanation}</span></>}
+      {m.change && <span className={`small trend-change${m.changeGood === true ? " good" : m.changeGood === false ? " bad" : " muted"}`}>{m.change}</span>}
+      {open && <><TrendChart m={m} /><span className="muted small-text">{m.explanation}</span></>}
     </button>
   )
 }
