@@ -416,8 +416,8 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         // para que nadie los compare con los de hoy de Health Connect o Apple Salud
         series("steps", "Pasos", "", "Pasos al día.", true) { w -> w["steps"].num().takeIf { w["id"].str() != today.toString() } }
             ?.let { m -> if (m.points.last().date == today.plusDays(-1).toString()) m.copy(label = "Pasos de ayer") else m },
-        series("ctl", "Forma física", "", GLOSSARY["Forma física"]!!, true) { it["ctl"].num() },
-        series("tsb", "Forma", "", GLOSSARY["Forma"]!!, null) { w ->
+        series("ctl", "Carga acumulada", "", GLOSSARY["Carga acumulada"]!!, true) { it["ctl"].num() },
+        series("tsb", "Frescura", "", GLOSSARY["Frescura"]!!, null) { w ->
             val ctl = w["ctl"].num(); val atl = w["atl"].num()
             if (ctl != null && atl != null) ctl - atl else null
         },

@@ -92,11 +92,11 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, openProfile: () -> Unit)
             }
         }
         val training = screen.metrics.filter { it.key !in BODY }
-        if (screen.linked && (screen.status != null || training.isNotEmpty())) Fold("Forma", screen.status?.label ?: training.take(3).joinToString(", ") { it.label }) {
+        if (screen.linked && (screen.status != null || training.isNotEmpty())) Fold("Carga y frescura", screen.status?.label ?: training.take(3).joinToString(", ") { it.label }) {
             Module {
                 screen.status?.let { st ->
                     val warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
-                    SectionTitle("Forma: ${st.label.lowercase()}")
+                    SectionTitle("Estado: ${st.label.lowercase()}")
                     screen.garminNote?.let { Source(it) }
                     screen.metrics.firstOrNull { it.key == "ctl" }?.let { Sparkline(it.points, null, null, if (warn) Palette.caution else Palette.ok) }
                     Secondary(st.text)

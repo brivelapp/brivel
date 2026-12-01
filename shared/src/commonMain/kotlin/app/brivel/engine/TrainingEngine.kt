@@ -265,7 +265,7 @@ fun adjust(sessionType: String, state: DayState): Triple<String, Double, List<St
     // TSB entre -10 y -30 es carga productiva (Friel); solo < -30 obliga a recuperar
     if (tsb < -30) {
         return Triple(if (type != "rest") "recovery" else "rest", 1.0,
-            listOf("Fatiga muy por encima de tu forma física (forma ${fmt(tsb, 1)}, por debajo de −30): hoy solo recuperación [Práctica]"))
+            listOf("Mucho cansancio para tu carga acumulada (frescura ${fmt(tsb, 1)}, por debajo de −30): hoy solo recuperación [Práctica]"))
     }
     // Sin reloj, tus respuestas (sueño, energía, agujetas) hacen lo mismo que las señales del reloj [Inferencia]
     if (state.feltStatus == "rest") {
@@ -313,7 +313,7 @@ fun adjust(sessionType: String, state: DayState): Triple<String, Double, List<St
     }
     if (state.consecutiveDays >= 3 && type in QUALITY && tsb < -20) {  // [Inferencia]
         type = "aerobic"
-        reasons += "${state.consecutiveDays} días seguidos entrenando y con la forma en ${fmt(tsb, 1)}: hoy sin intensidad [Inferencia]"
+        reasons += "${state.consecutiveDays} días seguidos entrenando y con la frescura en ${fmt(tsb, 1)}: hoy sin intensidad [Inferencia]"
     }
     return Triple(type, volume, reasons)
 }
