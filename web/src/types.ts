@@ -45,7 +45,8 @@ export interface CalendarDay { date: string; dayOfMonth: number; inMonth: boolea
 export interface MonthScreen { title: string; year: number; month: number; weeks: CalendarDay[][] }
 export interface Point { date: string; value: number }
 export interface Metric { key: string; label: string; unit: string; explanation: string; points: Point[]; latest: number | null
-  normalLow: number | null; normalHigh: number | null; higherIsBetter: boolean | null; source: string | null }
+  normalLow: number | null; normalHigh: number | null; higherIsBetter: boolean | null; source: string | null
+  trend: Point[]; change: string | null; changeGood: boolean | null }
 export interface RecentActivity { date: string; title: string; sport: string; minutes: number; detail: string | null; zoneMinutes: number[]; source: string | null
   own: string | null }
 export interface ProgressScreen { linked: boolean; metrics: Metric[]; weeklyMinutes: Point[]; weeklyTarget: number; weeklyTargetNote: string; status: { label: string; text: string } | null

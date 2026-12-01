@@ -273,6 +273,37 @@ test("la ficha de un ejercicio enseña su historial y sus marcas tras apuntar un
   await expect(sheet.getByText(/^40 kg × \d+$/).first()).toBeVisible()
 })
 
+test("Progreso enseña tu tendencia de 7 días y cómo ha cambiado en 4 semanas", async ({ page }) => {
+  await signUp(page)
+  // 60 días de Health Connect: sueño que sube de 6,5 h a 7 h, con alguna mala noche
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("brivel.data")!)
+    const today = new Date(); today.setHours(12)
+    const days = [...Array(60)].map((_, i) => {
+      const d = new Date(today); d.setDate(d.getDate() - 60 + i)
+      return { date: d.toISOString().slice(0, 10), sleepMinutes: (i < 30 ? 390 : 420) + (i % 7 === 3 ? -80 : (i % 3) * 10), restingHr: 58 - i / 20 }
+    })
+    data.health = { source: "Health Connect", days, workouts: [], syncedAt: days[59].date }
+    localStorage.setItem("brivel.data", JSON.stringify(data))
+  })
+  await page.reload()
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Progreso" }).click()
+  await page.getByRole("strong").filter({ hasText: "Tu cuerpo" }).click()
+  await expect(page.getByText(/^Duermes \d+ min más que hace 4 semanas$/)).toBeVisible()
+  await page.getByRole("button", { name: /^Sueño/ }).click()
+  await expect(page.getByText("Tu tendencia", { exact: true })).toBeVisible()
+  await expect(page.getByText("Tu rango", { exact: true })).toBeVisible()
+  // Empieza en 30 días; con 7, la gráfica empieza hace 6 días
+  const periods = page.getByRole("group", { name: "Periodo de Sueño" })
+  await expect(periods.getByRole("button", { name: "30 días" })).toHaveAttribute("aria-pressed", "true")
+  const card = page.locator(".metric-detail").first()
+  if (process.env.CAPTURAS) await page.getByRole("button", { name: /^Sueño/ }).locator("..").screenshot({ path: `${process.env.CAPTURAS}/tendencia-30.png` })
+  await periods.getByRole("button", { name: "7 días" }).click()
+  await expect(periods.getByRole("button", { name: "7 días" })).toHaveAttribute("aria-pressed", "true")
+  await expect(card.locator(".trend-dot")).toHaveCount(7)
+  if (process.env.CAPTURAS) await page.getByRole("button", { name: /^Sueño/ }).locator("..").screenshot({ path: `${process.env.CAPTURAS}/tendencia-7.png` })
+})
+
 test("Progreso guarda las medidas corporales y rechaza las imposibles", async ({ page }) => {
   await signUp(page)
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Progreso" }).click()
