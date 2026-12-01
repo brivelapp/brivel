@@ -23,6 +23,13 @@ class TrendTest {
         assertEquals(emptyList(), trendOf(gaps.take(3)))
     }
 
+    @Test fun periodsCountBackFromTheLastDay() {
+        val all = days(*DoubleArray(90) { it.toDouble() })
+        assertEquals(30, lastDays(all, 30).size)
+        assertEquals("2026-12-23", lastDays(all, 7).first().date)  // el último es el 29-dic: 7 días con él
+        assertEquals("6 oct", chartDate("2026-10-06"))
+    }
+
     @Test fun sentenceAgainstFourWeeksAgo() {
         val sleep = days(*DoubleArray(35) { if (it < 14) 6.5 else 7.0 })
         val (text, good) = trendChange("sleep", "h", trendOf(sleep), true)!!

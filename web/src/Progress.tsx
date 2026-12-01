@@ -29,36 +29,48 @@ export function Sparkline({ points, low, high, warn = false }: { points: Point[]
 }
 
 /** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo. */
-function TrendChart({ m }: { m: Metric }) {
-  const { points, trend, normalLow: low, normalHigh: high } = m
-  if (points.length < 2) return null
+function TrendChart({ m, core }: { m: Metric; core: WebApp }) {
+  const [days, setDays] = useState(30)  // 7, 30 o 90; empieza en 30 (CHART_DAYS en Screens.kt)
+  const { normalLow: low, normalHigh: high } = m
+  // Los últimos `days` días hasta el último con dato, como lastDays del núcleo
+  const lastDate = m.points[m.points.length - 1]?.date ?? ""
+  const from = (() => { const d = new Date(`${lastDate}T12:00:00`); d.setDate(d.getDate() - (days - 1)); return d.toISOString().slice(0, 10) })()
+  const points = m.points.filter((p) => p.date >= from), trend = m.trend.filter((p) => p.date >= from)
+  const periods = (
+    <span className="row wrap" role="group" aria-label={`Periodo de ${m.label}`}>
+      {[7, 30, 90].map((n) => <button key={n} className="chip" aria-pressed={days === n} onClick={() => setDays(n)}>{n} días</button>)}
+    </span>
+  )
+  if (points.length < 2) return periods
   const values = [...points.map((p) => p.value), ...trend.map((p) => p.value)]
   const min = Math.min(...values, low ?? Infinity), max = Math.max(...values, high ?? -Infinity)
   const pad = (max - min) * 0.08 || 1
   const index = new Map(points.map((p, i) => [p.date, i]))
-  const x = (i: number) => (i / (points.length - 1)) * 100
+  const x = (i: number) => 2 + (i / (points.length - 1)) * 96  // margen: el punto final no se corta
+  const r = points.length <= 10 ? 1.6 : 1  // con 7 días, puntos más grandes
   const y = (v: number) => 94 * (1 - (v - (min - pad)) / (max - min + 2 * pad)) + 1
   const line = trend.map((p) => `${x(index.get(p.date)!).toFixed(2)},${y(p.value).toFixed(2)}`).join(" ")
   const last = trend[trend.length - 1]
   return (
     <>
+      {periods}
       <svg className="trend" viewBox="0 0 100 96" preserveAspectRatio="none" aria-hidden="true">
         {low != null && high != null && <rect x="0" y={y(high)} width="100" height={y(low) - y(high)} rx="1" className="spark-band" />}
-        {points.map((p, i) => <ellipse key={p.date} cx={x(i)} cy={y(p.value)} rx="0.7" ry="1.6" className="trend-dot" />)}
+        {points.map((p, i) => <ellipse key={p.date} cx={x(i)} cy={y(p.value)} rx={r * 0.7} ry={r * 1.6} className="trend-dot" />)}
         {trend.length > 1 && <polyline points={line} className="trend-line" vectorEffect="non-scaling-stroke" />}
         {last && <ellipse cx={x(index.get(last.date)!)} cy={y(last.value)} rx="1.4" ry="3.2" className="trend-end" vectorEffect="non-scaling-stroke" />}
       </svg>
-      <span className="trend-dates"><span>{m.fromLabel}</span><span>{m.toLabel}</span></span>
+      <span className="trend-dates"><span>{core.chartDate(points[0].date)}</span><span>{core.chartDate(points[points.length - 1].date)}</span></span>
       <span className="trend-legend">
         {trend.length > 1 && <span><i className="trend-key line" />Tu tendencia</span>}
         <span><i className="trend-key dot" />Cada día</span>
-        {low != null && high != null && <span><i className="trend-key" />Lo habitual en ti</span>}
+        {low != null && high != null && <span><i className="trend-key" />Tu rango</span>}
       </span>
     </>
   )
 }
 
-function MetricRow({ m }: { m: Metric }) {
+function MetricRow({ m, core }: { m: Metric; core: WebApp }) {
   const [open, setOpen] = useState(false)
   const { normalLow: low, normalHigh: high, latest } = m
   const ranged = low != null && high != null && latest != null && fmt(high) !== fmt(low)
@@ -75,6 +87,7 @@ function MetricRow({ m }: { m: Metric }) {
     mark = f(latest); band = [f(low), f(high)]
   }
   return (
+    <>
     <button className="metric" aria-expanded={open} onClick={() => setOpen(!open)}>
       <span className="row between"><span className="metric-label">{m.label}</span>
         <span className="mono metric-value">{(m.key.startsWith("measure-") ? fmt1 : fmt)(latest)}{m.unit && ` ${m.unit}`}</span></span>
@@ -89,8 +102,10 @@ function MetricRow({ m }: { m: Metric }) {
         </>
       )}
       {m.change && <span className={`small trend-change${m.changeGood === true ? " good" : m.changeGood === false ? " bad" : " muted"}`}>{m.change}</span>}
-      {open && <><TrendChart m={m} /><span className="muted small-text">{m.explanation}</span></>}
     </button>
+    {/* Fuera del botón: los periodos son botones y no pueden ir dentro de otro */}
+    {open && <div className="metric-detail"><TrendChart m={m} core={core} /><span className="muted small-text">{m.explanation}</span></div>}
+    </>
   )
 }
 
@@ -166,7 +181,7 @@ function Measures({ core, act, screen }: { core: WebApp; act: Act; screen: Progr
       </label>
       <button className="primary" onClick={() => { act(() => { core.logMeasure(kind, value); setValue("") }, "Medida apuntada") }}>Apuntar</button>
       {screen.measures.length > 0 && <h3>Últimas</h3>}
-      {screen.measures.map((m) => <MetricRow key={m.key} m={m} />)}
+      {screen.measures.map((m) => <MetricRow key={m.key} m={m} core={core} />)}
     </section>
   )
 }
@@ -243,7 +258,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
           <Fold title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
             <section className="module">
               <div className="row between"><h3>Tu cuerpo</h3><span className="muted small">último dato · banda = tu rango</span></div>
-              {body.map((m) => <MetricRow key={m.key} m={m} />)}
+              {body.map((m) => <MetricRow key={m.key} m={m} core={core} />)}
             </section>
           </Fold>
         )}
@@ -258,7 +273,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
                   <p className="muted">{screen.status.text}</p>
                 </>
               )}
-              {training.map((m) => <MetricRow key={m.key} m={m} />)}
+              {training.map((m) => <MetricRow key={m.key} m={m} core={core} />)}
             </section>
           </Fold>
         )}

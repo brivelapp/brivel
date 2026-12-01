@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,6 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brivel.app.Metric
+import app.brivel.app.CHART_DAYS
+import app.brivel.app.CHART_DEFAULT_DAYS
+import app.brivel.app.chartDate
+import app.brivel.app.lastDays
 import app.brivel.app.Point
 import app.brivel.app.ProgressScreen
 import app.brivel.app.RecentActivity
@@ -330,7 +335,12 @@ private fun format(v: Double?): String = when {
 /** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo. */
 @Composable
 private fun TrendChart(m: Metric) {
-    val points = m.points
+    var days by rememberSaveable(m.key) { mutableIntStateOf(CHART_DEFAULT_DAYS) }
+    ChipRow {
+        CHART_DAYS.forEach { n -> Chip(days == n, { days = n }, { Text("$n días") }) }
+    }
+    val points = lastDays(m.points, days)
+    val trend = lastDays(m.trend, days)
     if (points.size < 2) return
     val band = Palette.band
     val dot = Palette.muted.copy(alpha = 0.45f)
@@ -338,34 +348,35 @@ private fun TrendChart(m: Metric) {
     val ring = Palette.surface
     val low = m.normalLow
     val high = m.normalHigh
-    val values = points.map { it.value } + m.trend.map { it.value }
+    val values = points.map { it.value } + trend.map { it.value }
     val min0 = minOf(values.min(), low ?: values.min())
     val max0 = maxOf(values.max(), high ?: values.max())
     val pad = ((max0 - min0) * 0.08).takeIf { it > 0 } ?: 1.0
     val index = points.withIndex().associate { (i, p) -> p.date to i }
     Canvas(Modifier.fillMaxWidth().height(96.dp)) {
-        fun x(i: Int) = size.width * i / (points.size - 1)
+        val inset = 12f  // el punto final no se corta
+        fun x(i: Int) = inset + (size.width - 2 * inset) * i / (points.size - 1)
         fun y(v: Double) = (size.height * (1 - (v - (min0 - pad)) / (max0 - min0 + 2 * pad))).toFloat()
         if (low != null && high != null) drawRoundRect(band, Offset(0f, y(high)), Size(size.width, y(low) - y(high)), CornerRadius(8f, 8f))
-        points.forEachIndexed { i, p -> drawCircle(dot, 4f, Offset(x(i), y(p.value))) }
-        if (m.trend.size > 1) {
+        points.forEachIndexed { i, p -> drawCircle(dot, if (points.size <= 10) 7f else 4f, Offset(x(i), y(p.value))) }
+        if (trend.size > 1) {
             val path = Path()
-            m.trend.forEachIndexed { k, p -> val px = x(index.getValue(p.date)); if (k == 0) path.moveTo(px, y(p.value)) else path.lineTo(px, y(p.value)) }
+            trend.forEachIndexed { k, p -> val px = x(index.getValue(p.date)); if (k == 0) path.moveTo(px, y(p.value)) else path.lineTo(px, y(p.value)) }
             drawPath(path, line, style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        m.trend.lastOrNull()?.let { p ->
+        trend.lastOrNull()?.let { p ->
             val c = Offset(x(index.getValue(p.date)), y(p.value))
             drawCircle(ring, 11f, c); drawCircle(line, 8f, c)
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(m.fromLabel, fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
-        Text(m.toLabel, fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
+        Text(chartDate(points.first().date), fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
+        Text(chartDate(points.last().date), fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
     }
     ChipRow {
-        if (m.trend.size > 1) LegendKey(line, 14, 3, "Tu tendencia")
+        if (trend.size > 1) LegendKey(line, 14, 3, "Tu tendencia")
         LegendKey(dot, 6, 6, "Cada día")
-        if (low != null && high != null) LegendKey(band, 14, 10, "Lo habitual en ti")
+        if (low != null && high != null) LegendKey(band, 14, 10, "Tu rango")
     }
 }
 

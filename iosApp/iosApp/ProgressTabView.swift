@@ -357,23 +357,31 @@ private struct TrendChart: View {
     let metric: Metric
     let low: Double?
     let high: Double?
+    @State private var days = 30  // 7, 30 o 90; empieza en 30 (CHART_DAYS en Screens.kt)
 
     var body: some View {
-        let points = metric.points.map { $0.value }
-        let index = Dictionary(uniqueKeysWithValues: metric.points.enumerated().map { ($1.date, $0) })
+        let shown = ScreensKt.lastDays(points: metric.points, days: Int32(days))
+        let points = shown.map { $0.value }
+        let index = Dictionary(uniqueKeysWithValues: shown.enumerated().map { ($1.date, $0) })
         let trend = metric.trend.compactMap { p in index[p.date].map { ($0, p.value) } }
         let values = points + trend.map { $0.1 }
         let min0 = min(values.min() ?? 0, low ?? .infinity), max0 = max(values.max() ?? 1, high ?? -.infinity)
         let pad = max((max0 - min0) * 0.08, 0.001)
         VStack(alignment: .leading, spacing: 6) {
+            FitRow {
+                ForEach([7, 30, 90], id: \.self) { n in Chip(label: "\(n) días", selected: days == n) { days = n } }
+            }
+            if points.count > 1 {
             Canvas { context, size in
-                let x = { (i: Int) in size.width * Double(i) / Double(max(points.count - 1, 1)) }
+                let inset = 6.0  // el punto final no se corta
+                let x = { (i: Int) in inset + (size.width - 2 * inset) * Double(i) / Double(max(points.count - 1, 1)) }
                 let y = { (v: Double) in size.height * (1 - (v - (min0 - pad)) / (max0 - min0 + 2 * pad)) }
                 if let low, let high {
                     context.fill(Path(roundedRect: CGRect(x: 0, y: y(high), width: size.width, height: y(low) - y(high)), cornerRadius: 4), with: .color(Palette.band))
                 }
+                let r = points.count <= 10 ? 3.5 : 2.0  // con 7 días, puntos más grandes
                 for (i, v) in points.enumerated() {
-                    context.fill(Path(ellipseIn: CGRect(x: x(i) - 2, y: y(v) - 2, width: 4, height: 4)), with: .color(Palette.muted.opacity(0.45)))
+                    context.fill(Path(ellipseIn: CGRect(x: x(i) - r, y: y(v) - r, width: 2 * r, height: 2 * r)), with: .color(Palette.muted.opacity(0.45)))
                 }
                 if trend.count > 1 {
                     var line = Path()
@@ -390,11 +398,16 @@ private struct TrendChart: View {
                 }
             }
             .frame(height: 96).accessibilityHidden(true)
-            HStack { Text(metric.fromLabel); Spacer(); Text(metric.toLabel) }.font(.mono(12, relativeTo: .caption)).foregroundStyle(Palette.muted)
+            HStack {
+                Text(shown.first.map { ScreensKt.chartDate(date: $0.date) } ?? "")
+                Spacer()
+                Text(shown.last.map { ScreensKt.chartDate(date: $0.date) } ?? "")
+            }.font(.mono(12, relativeTo: .caption)).foregroundStyle(Palette.muted)
             FitRow(spacing: 14) {
                 if trend.count > 1 { LegendKey(color: Palette.ok, width: 14, height: 3, label: "Tu tendencia") }
                 LegendKey(color: Palette.muted.opacity(0.6), width: 6, height: 6, label: "Cada día")
-                if low != nil && high != nil { LegendKey(color: Palette.band, width: 14, height: 10, label: "Lo habitual en ti") }
+                if low != nil && high != nil { LegendKey(color: Palette.band, width: 14, height: 10, label: "Tu rango") }
+            }
             }
         }
     }

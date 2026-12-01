@@ -294,10 +294,21 @@ data class Metric(
     val trend: List<Point> = emptyList(),  // «Tu tendencia»: la media de los 7 días que acaban en cada día (trendOf)
     val change: String? = null,  // la tendencia de hoy frente a la de hace 4 semanas, en una frase (trendChange)
     val changeGood: Boolean? = null,  // si ese cambio es bueno; null: ni bueno ni malo, o igual
-    // Las fechas de los extremos de la gráfica, «6 oct» y «30 nov» (campos, no propiedades: la web lee el JSON)
-    val fromLabel: String = points.firstOrNull()?.let { shortDate(it.date) } ?: "",
-    val toLabel: String = points.lastOrNull()?.let { shortDate(it.date) } ?: "",
 )
+
+/** Periodos de las gráficas de salud: 7, 30 y 90 días; empieza en 30 (decidido el 2026-12-01). */
+val CHART_DAYS: List<Int> = listOf(7, 30, 90)
+const val CHART_DEFAULT_DAYS = 30
+
+/** Los puntos de los últimos `days` días hasta el último con dato (las gráficas de 7, 30 y 90 días). */
+fun lastDays(points: List<Point>, days: Int): List<Point> {
+    val last = points.lastOrNull() ?: return emptyList()
+    val from = LocalDate.parse(last.date).plusDays(-(days - 1)).toString()
+    return points.filter { it.date >= from }
+}
+
+/** La fecha corta del pie de una gráfica: «6 oct». */
+fun chartDate(date: String): String = shortDate(date)
 
 /**
  * «Tu tendencia» (2026-12-01): en cada día con dato, la media de los días con dato de esa semana (ese día y los 6
