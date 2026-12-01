@@ -43,9 +43,9 @@ fun trainingStatus(ctlNow: Double, ctl28: Double?, atl: Double, vo2Trend: Double
     }
     return when {
         ratio > 1.5 -> "Sobrecarga" to "Tu carga de esta semana es más de 1,5 veces la habitual: sube el riesgo de lesión. Unos días más suaves te ayudarán."
-        change != null && change <= -0.15 && ratio < 0.8 -> "Perdiendo forma" to "Entrenas menos que hace un mes y tu forma física baja. Con constancia vuelve en pocas semanas.$vo2"
+        change != null && change <= -0.15 && ratio < 0.8 -> "Perdiendo forma" to "Entrenas menos que hace un mes y tu carga acumulada baja. Con constancia vuelve en pocas semanas.$vo2"
         ratio < 0.8 && atl < ctlNow -> "Recuperando" to "Esta semana cargas menos de lo habitual: estás descansando y absorbiendo lo entrenado.$vo2"
-        change != null && change >= 0.05 && ratio <= 1.3 -> "Mejorando" to "Tu forma física sube y la carga va al ritmo adecuado.$vo2"
+        change != null && change >= 0.05 && ratio <= 1.3 -> "Mejorando" to "Tu carga acumulada sube al ritmo adecuado.$vo2"
         else -> "Manteniendo" to "Tu carga es estable: mantienes la forma. Para mejorar, sube poco a poco.$vo2"
     }
 }

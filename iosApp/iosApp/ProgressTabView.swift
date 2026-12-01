@@ -51,11 +51,11 @@ struct ProgressTabView: View {
                     }
                 }
                 if screen.linked && (screen.status != nil || !training.isEmpty) {
-                    Fold(title: "Forma", line: screen.status?.label ?? training.prefix(3).map { $0.label }.joined(separator: ", ")) {
+                    Fold(title: "Carga y frescura", line: screen.status?.label ?? training.prefix(3).map { $0.label }.joined(separator: ", ")) {
                         Module {
                             if let st = screen.status {
                                 let warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
-                                Text("Forma: \(st.label.lowercased())").font(.section)
+                                Text("Estado: \(st.label.lowercased())").font(.section)
                                 if let note = screen.garminNote { Source(text: note) }
                                 if let ctl = screen.metrics.first(where: { $0.key == "ctl" }) {
                                     Sparkline(values: ctl.points.map { $0.value }, low: nil, high: nil, color: warn ? Palette.caution : Palette.ok)

@@ -43,7 +43,7 @@ val WIDGETS: List<Triple<String, String, String>> = listOf(
     Triple("nextRace", "Próxima carrera", "Cuántos días faltan"),
     Triple("badge", "Medalla más cerca", "La que tienes más a mano"),
     Triple("weight", "Peso", "El último que apuntaste o que dio tu báscula"),
-    Triple("form", "Forma", "Forma física menos fatiga, de intervals.icu"),
+    Triple("form", "Frescura", "Carga acumulada menos el cansancio de estos días, de intervals.icu"),
 )
 private val WIDGET_KEYS = WIDGETS.map { it.first }.toSet()
 
@@ -60,7 +60,7 @@ val PROGRESS_TILES: List<Triple<String, String, String>> = listOf(
     Triple("restingHR", "Pulso en reposo", "Frente a tu normal"),
     Triple("vo2max", "VO2max", "El que estima tu reloj"),
     Triple("steps", "Pasos de ayer", "Los de un día completo"),
-    Triple("form", "Forma", "Forma física menos fatiga, de intervals.icu"),
+    Triple("form", "Frescura", "Carga acumulada menos el cansancio de estos días, de intervals.icu"),
     Triple("waist", "Cintura", "La última que apuntaste"),
 )
 const val TILE_COUNT = 4

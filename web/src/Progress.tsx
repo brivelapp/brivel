@@ -217,11 +217,11 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
           </Fold>
         )}
         {screen.linked && (screen.status || training.length > 0) && (
-          <Fold title="Forma" line={screen.status ? screen.status.label : training.map((m) => m.label).slice(0, 3).join(", ")}>
+          <Fold title="Carga y frescura" line={screen.status ? screen.status.label : training.map((m) => m.label).slice(0, 3).join(", ")}>
             <section className="module">
               {screen.status && (
                 <>
-                  <h3>Forma: {screen.status.label.toLowerCase()}</h3>
+                  <h3>Estado: {screen.status.label.toLowerCase()}</h3>
                   {screen.garminNote && <p className="muted small source">{screen.garminNote}</p>}
                   {(() => { const ctl = screen.metrics.find((m) => m.key === "ctl"); return ctl && <Sparkline points={ctl.points} low={null} high={null} warn={warn} /> })()}
                   <p className="muted">{screen.status.text}</p>

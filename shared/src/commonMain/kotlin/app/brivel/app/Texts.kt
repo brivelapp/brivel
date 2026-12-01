@@ -61,9 +61,12 @@ val SPORT_TITLE: Map<Pair<String, String>, String> = mapOf(
 
 /** Términos técnicos con su explicación (se muestran al tocar). */
 val GLOSSARY: Map<String, String> = mapOf(
-    "Forma física" to "Lo entrenado en las últimas 6 semanas (CTL). Sube despacio cuando entrenas con constancia.",
+    // Antes «Forma física» (CTL) y «Forma» (TSB): nadie de fuera del deporte los entendía (2026-12-01)
+    "Carga acumulada" to "Cuánto has entrenado en las últimas 6 semanas, contando más lo reciente. Sube despacio si " +
+        "entrenas con constancia y baja si lo dejas. Cuanto más alta, más entrenamiento aguanta tu cuerpo.",
     "Fatiga" to "Lo entrenado en la última semana (ATL). Sube rápido tras días duros y baja al descansar.",
-    "Forma" to "Forma física menos fatiga (TSB). Negativa: estás cargando; positiva: estás descansado para rendir.",
+    "Frescura" to "Tu carga acumulada menos el cansancio de estos últimos días. Por debajo de 0: estás cargando, lo " +
+        "normal en semanas de entrenamiento. Por encima de 0: estás descansado, buen momento para una carrera o un test.",
     "VFC" to "Variabilidad de la frecuencia cardíaca (HRV). Si se sale de tu rango normal, tu cuerpo está más cansado.",
     "FC en reposo" to "Pulsaciones en reposo. Si sube varios días seguidos, suele indicar cansancio o enfermedad.",
     "VO2max" to "El oxígeno máximo que puedes usar. Es una estimación de tu reloj; sube con el entrenamiento.",
