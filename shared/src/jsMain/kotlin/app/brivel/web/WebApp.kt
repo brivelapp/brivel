@@ -27,6 +27,7 @@ import app.brivel.app.goalLabel as labelOf
 import app.brivel.app.toggleCardio as toggleCardioCore
 import app.brivel.app.dateLabel as dateLabelCore
 import app.brivel.app.chartDate as chartDateCore
+import app.brivel.app.INTERVALS_ACCESS
 import app.brivel.app.conflictMessage
 import app.brivel.app.FIGURES
 import app.brivel.app.ZONES
@@ -181,6 +182,8 @@ class WebApp {
     fun dateLabel(date: String): String = dateLabelCore(date)
     /** La fecha corta del pie de una gráfica: «6 oct». */
     fun chartDate(date: String): String = chartDateCore(date)
+    /** Qué datos pide Brivel a intervals.icu y para qué, antes de conectar. */
+    val intervalsAccess: String get() = INTERVALS_ACCESS
 
     // ------------------------------------------------------------ bienvenida y Perfil (en JSON, como las pantallas)
 

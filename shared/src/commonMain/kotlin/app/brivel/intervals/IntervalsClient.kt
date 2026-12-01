@@ -30,7 +30,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.io.encoding.Base64
 
 /** Error de intervals.icu con su código HTTP (401 = clave o ID de atleta incorrectos). */
-class IntervalsException(val status: Int, message: String) : Exception(message)
+class IntervalsException(val status: Int, message: String, val retryAfterSeconds: Int? = null) : Exception(message)
+
+/** Cuánto esperar tras un 429: lo que diga Retry-After (en segundos) o, sin él, un minuto. */
+internal fun retryAfter(response: HttpResponse): Int = response.headers[HttpHeaders.RetryAfter]?.trim()?.toIntOrNull()?.coerceIn(1, 3600) ?: 60
 
 /** Aplicación OAuth de Brivel en intervals.icu (n.º 1731, aprobada el 2026-11-07): cliente público con PKCE, sin secreto. */
 const val INTERVALS_CLIENT_ID = "1731"
@@ -74,7 +77,8 @@ class IntervalsClient(private val athleteId: String, apiKey: String, engine: Htt
 
     private suspend fun read(response: HttpResponse): JsonElement {
         val text = response.bodyAsText()
-        if (!response.status.isSuccess()) throw IntervalsException(response.status.value, text.take(200))
+        if (!response.status.isSuccess()) throw IntervalsException(response.status.value, text.take(200),
+            retryAfter(response).takeIf { response.status.value == 429 })
         return Json.parseToJsonElement(text)
     }
 

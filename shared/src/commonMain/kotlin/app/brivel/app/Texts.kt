@@ -59,6 +59,14 @@ val SPORT_TITLE: Map<Pair<String, String>, String> = mapOf(
     ("cycling" to "long") to "Salida larga",
 )
 
+/**
+ * Lo que se dice antes de conectar intervals.icu: qué datos pide Brivel y para qué (sus condiciones de la API, desde el
+ * 2026-12-31, piden explicarlo antes de pedir acceso). Cuadra con INTERVALS_SCOPES y con la política de privacidad.
+ */
+const val INTERVALS_ACCESS = "Brivel leerá de intervals.icu tus actividades, tu sueño, tu VFC, tu pulso en reposo y tus " +
+    "ajustes, para planificar y enseñarte tu progreso. También podrá poner nombre a tus actividades y mandar sesiones a " +
+    "tu calendario. Los datos se quedan en este dispositivo, no se usan para IA y puedes desconectar cuando quieras."
+
 /** Términos técnicos con su explicación (se muestran al tocar). */
 val GLOSSARY: Map<String, String> = mapOf(
     // Antes «Forma física» (CTL) y «Forma» (TSB): nadie de fuera del deporte los entendía (2026-12-01)

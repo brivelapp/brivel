@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brivel.app.HEALTH_NOTICE
+import app.brivel.app.INTERVALS_ACCESS
 import app.brivel.app.PRIVACY_NOTE
 import app.brivel.app.PRIVACY_URL
 import app.brivel.app.SOURCE_URL
@@ -338,6 +339,7 @@ private fun IntervalsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER"
         } else {
             Text("Gratis; recoge los datos de cualquier reloj.", fontSize = 15.sp)
             MoreInfo("¿Qué relojes?", "intervals.icu recoge los datos de Garmin, Polar, Coros, Suunto, Wahoo y otros. Inicia sesión allí y da permiso a Brivel.")
+            Secondary(INTERVALS_ACCESS)
             Button(onClick = {
                 act.suspend(null) {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.startIntervals("brivel://intervals"))))
