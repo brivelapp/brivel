@@ -101,7 +101,7 @@ struct ProfileView: View {
     @State private var loaded = false
     @Binding var settings: Bool  // la rueda del Perfil abre Ajustes
     var openGoal: () -> Void = {}
-    @State private var screen: String? = nil  // Tu semana, Objetivo y el material tienen su pantalla (2026-11-23)
+    @State private var screen = UserDefaults.standard.string(forKey: "page")  // `-page week` en el CI; Tu semana, Objetivo y el material tienen su pantalla (2026-11-23)
 
     /// «3 días · 2 h 30 min»: los días con minutos y el total de la semana.
     private func weekLine(_ days: [String: Int]) -> String {
@@ -174,7 +174,8 @@ struct ProfileView: View {
                             CheckList(options: levelChoices.map { ($0.0, $0.1, $0.2) }, selected: [draft.level]) { draft.level = $0; save() }
                         }
                     }
-                    Fold(title: "Año de nacimiento", line: draft.birthYear.map(String.init) ?? "Sin poner") {
+                    // `-scrollTo ano`: el CI lo abre para ver «Listo» encima del teclado
+                    Fold(title: "Año de nacimiento", line: draft.birthYear.map(String.init) ?? "Sin poner", startOpen: UserDefaults.standard.string(forKey: "scrollTo") == "ano") {
                         Module {
                             Secondary("Para calcular tus zonas de pulso")
                             TextField("1990", text: Binding(get: { draft.birthYear.map(String.init) ?? "" }, set: { v in
