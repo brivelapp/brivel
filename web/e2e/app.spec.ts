@@ -233,6 +233,30 @@ test("entreno libre: se monta sobre la marcha, con calentamiento, discos y super
   await expect(page.getByRole("region", { name: "Fuerza" })).toContainText("Sentadilla copa")  // vuelve la del plan
 })
 
+test("en una sesión del plan se puede hacer otra serie de un ejercicio ya acabado", async ({ page }) => {
+  await signUp(page)
+  await page.getByRole("button", { name: "Empezar" }).click()
+  const total = Number((await page.getByText(/^Serie 1 de \d+ ·/).textContent())!.match(/de (\d+)/)![1])
+  const first = (await page.getByRole("heading", { level: 2 }).first().textContent())!
+  for (let n = 1; n <= total; n++) {
+    await page.getByLabel("kg", { exact: true }).fill("40")
+    await page.getByRole("button", { name: "Serie hecha" }).click()
+    await page.getByRole("button", { name: "Saltar" }).click()
+  }
+  const again = page.getByRole("button", { name: `Otra serie de ${first}` })
+  await expect(again).toBeVisible()
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/1-otra-serie.png`, fullPage: true })
+  await again.click()
+  await expect(page.getByText(new RegExp(`^Serie ${total + 1} de ${total + 1} ·`))).toBeVisible()
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/2-serie-de-mas.png`, fullPage: true })
+  await page.getByRole("button", { name: "Serie hecha" }).click()
+  await expect(page.getByText(new RegExp(`^${total + 1}/\\d+ series$`))).toBeVisible()
+  // También desde la lista de la sesión, en cualquier ejercicio
+  await page.getByRole("radiogroup", { name: "Vista" }).getByRole("radio", { name: "Sesión" }).click()
+  await expect(page.getByRole("button", { name: "Otra serie" }).first()).toBeVisible()
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/3-lista-sesion.png`, fullPage: true })
+})
+
 test("la ficha de un ejercicio enseña su historial y sus marcas tras apuntar una serie", async ({ page }) => {
   await signUp(page)
   await page.getByRole("button", { name: "Empezar" }).click()

@@ -72,6 +72,7 @@ struct StrengthSessionView: View {
     @State private var picking = false  // entreno libre: eligiendo un ejercicio que añadir
     @State private var confirmDiscard = false
     @State private var removing: String?  // ejercicio con series que se va a quitar
+    @State private var adding = false  // «Otra serie»: una de más en un ejercicio ya acabado
 
     var body: some View {
         let _ = model.version
@@ -164,12 +165,13 @@ struct StrengthSessionView: View {
                 SessionRows(e: ex, isCurrent: i == current, currentSet: setNo, controls: free ? FreeControls(
                     canRemoveSet: Int(ex.sets) > max(1, ex.done.count),
                     linked: i > 0 ? (ex.superset != nil && exercises[i - 1].superset == ex.superset) : nil,
-                    addSet: { edit { try model.core.changeWorkoutSets(name: ex.name, delta: 1) } },
+                    addSet: { more(ex, i, free: true) },
                     removeSet: { edit { try model.core.changeWorkoutSets(name: ex.name, delta: -1) } },
                     remove: {
                         if ex.done.isEmpty { edit("Ejercicio quitado") { try model.core.removeWorkoutExercise(name: ex.name) } } else { removing = ex.name }
                     },
-                    link: { on in edit { try model.core.linkWorkoutExercise(name: ex.name, linked: on) } }) : nil
+                    link: { on in edit { try model.core.linkWorkoutExercise(name: ex.name, linked: on) } }) : nil,
+                    more: free ? nil : { more(ex, i, free: false) }
                 ) { set in current = i; setNo = set; mode = "set"; restView = false }
             }
         } else if restEnd != nil && restView {
@@ -186,7 +188,7 @@ struct StrengthSessionView: View {
                          model.run { try model.core.logSet(date: date, exercise: ex.name, set: s.set, weightKg: s.weightKg, reps: s.reps, rir: KotlinInt(int: Int32(rir)), kind: s.kind) }
                          logged = (ex, LoggedSet(set: s.set, weightKg: s.weightKg, reps: s.reps, rir: KotlinInt(int: Int32(rir)), kind: s.kind))
                      })
-        } else if let e, !(setNo > Int(e.sets) && pending == nil) {
+        } else if let e, adding || !(setNo > Int(e.sets) && pending == nil) {
             SetView(e: e, setNo: setNo, next: exercises.indices.contains(current + 1) ? exercises[current + 1] : nil,
                     swap: !free && model.core.canSwapExercises(date: date) && e.done.isEmpty ? { (r: String) in
                         model.run("Ejercicio cambiado") { try model.core.swapExercise(date: date, current: e.name, replacement: r) }
@@ -195,6 +197,11 @@ struct StrengthSessionView: View {
             }.id("\(e.name)-\(setNo)")
         } else {
             Finished(other: other, close: close)
+        }
+        // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
+        if mode == "set", !adding, let name = logged?.0.name, let i = exercises.firstIndex(where: { $0.name == name }),
+           exercises[i].done.count >= Int(exercises[i].sets) {
+            Button("Otra serie de \(name)") { more(exercises[i], i, free: free) }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
         }
         if free {
             FitRow(spacing: 16) {
@@ -226,6 +233,12 @@ struct StrengthSessionView: View {
         goNext(current)
     }
 
+    /// Una serie de más en el ejercicio `i` (en el libre, también en su lista de series); se apunta en la vista Serie.
+    private func more(_ ex: StrengthExercise, _ i: Int, free: Bool) {
+        if free { model.run { try model.core.changeWorkoutSets(name: ex.name, delta: 1) } }
+        current = i; setNo = ex.done.count + 1; adding = true; mode = "set"; restView = false
+    }
+
     private func save(_ e: StrengthExercise, weight: Double?, reps: Int, kind: String?) {
         let previousRir = e.done.first { Int($0.set) == setNo }?.rir
         let editing = e.done.contains { Int($0.set) == setNo }
@@ -233,6 +246,7 @@ struct StrengthSessionView: View {
             try model.core.logSet(date: date, exercise: e.name, set: Int32(setNo), weightKg: weight.map { KotlinDouble(double: $0) }, reps: Int32(reps), rir: previousRir, kind: kind)
         }
         logged = (e, LoggedSet(set: Int32(setNo), weightKg: weight.map { KotlinDouble(double: $0) }, reps: Int32(reps), rir: previousRir, kind: kind))
+        adding = false
         let more = goNext(current)
         // En una superserie no se descansa hasta acabar la ronda (restSeconds 0)
         if !editing && more && e.restSeconds > 0 {
@@ -295,7 +309,7 @@ private struct SetView: View {
                 .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(e.name).font(.ui(22, .heavy, relativeTo: .title2))
-                Secondary("Serie \(setNo) de \(e.sets) · \(e.repsLow)–\(e.repsHigh) \(e.timed ? "segundos" : "repeticiones")")
+                Secondary("Serie \(setNo) de \(max(Int(e.sets), setNo)) · \(e.repsLow)–\(e.repsHigh) \(e.timed ? "segundos" : "repeticiones")")
                 if let rir = e.rir { Text(effort(Int(rir.int32Value))).font(.ui(14, .bold)) }
                 if let original = e.original { Secondary("En lugar de \(original)") }
                 if let superset = e.superset { Secondary("Superserie \(superset): alterna sus ejercicios y descansa al acabar la ronda") }
@@ -464,6 +478,7 @@ private struct SessionRows: View {
     let isCurrent: Bool
     let currentSet: Int
     var controls: FreeControls? = nil
+    var more: (() -> Void)? = nil  // «Otra serie» fuera del entreno libre
     let open: (Int) -> Void
 
     var body: some View {
@@ -500,6 +515,9 @@ private struct SessionRows: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Abrir la serie \(n)")
                 }
+            }
+            if controls == nil, let more {
+                Button("Otra serie", action: more).font(.ui(14, .bold)).buttonStyle(TextActionStyle())
             }
             if let c = controls {
                 FitRow(spacing: 16) {

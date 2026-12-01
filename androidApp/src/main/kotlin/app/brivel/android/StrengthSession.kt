@@ -115,6 +115,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     var picking by remember { mutableStateOf(false) }  // entreno libre: eligiendo un ejercicio que añadir
     var confirmDiscard by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<String?>(null) }  // ejercicio con series que se va a quitar
+    var adding by rememberSaveable { mutableStateOf(false) }  // «Otra serie»: una de más en un ejercicio ya acabado
 
     /** La serie que toca según el núcleo (alterna las superseries); sin ninguna, la sesión completa. */
     fun goNext(from: Int): Boolean {
@@ -129,6 +130,12 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     }
     // Entreno libre: cada cambio vuelve a buscar la serie que toca (puede haber una nueva, o haberse ido la actual)
     fun edit(success: String? = null, block: () -> Unit) { act.run(success, block); goNext(current) }
+    /** Una serie de más en el ejercicio `i` (en el libre, también en su lista de series); se apunta en la vista Serie. */
+    fun more(i: Int) {
+        val ex = exercises[i]
+        if (screen.free) act.run { app.changeWorkoutSets(ex.name, 1) }
+        current = i; setNo = ex.done.size + 1; adding = true; mode = "set"; restView = false
+    }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(restEnd) {
@@ -169,9 +176,10 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                     screen.notes?.let { Secondary(it) }  // calentamiento y esfuerzo, como en la tarjeta de Hoy
                     exercises.forEachIndexed { i, ex ->
                         SessionRows(ex, i == current, setNo, extra = {
+                            if (!screen.free) TextButton(onClick = { more(i) }) { LinkText("Otra serie") }
                             if (screen.free) {
                                 ChipRow {
-                                    TextButton(onClick = { edit { app.changeWorkoutSets(ex.name, 1) } }) { LinkText("Otra serie") }
+                                    TextButton(onClick = { more(i) }) { LinkText("Otra serie") }
                                     if (ex.sets > maxOf(1, ex.done.size)) TextButton(onClick = { edit { app.changeWorkoutSets(ex.name, -1) } }) { LinkText("Una serie menos") }
                                     TextButton(onClick = {
                                         if (ex.done.isEmpty()) edit("Ejercicio quitado") { app.removeWorkoutExercise(ex.name) } else removing = ex.name
@@ -201,13 +209,14 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                             }
                         })
                 }
-                e == null || setNo > e.sets && firstPending() < 0 -> Finished(screen.other, close)
+                e == null || !adding && setNo > e.sets && firstPending() < 0 -> Finished(screen.other, close)
                 else -> SetView(app, e, setNo, exercises.getOrNull(current + 1),
                     swap = { r: String -> act.run { app.swapExercise(date, e.name, r) } }
                         .takeIf { !screen.free && app.canSwapExercises(date) && e.done.isEmpty() }) { weight, reps, kind ->
                     val editing = e.done.firstOrNull { it.set == setNo }
                     act.run { app.logSet(date, e.name, setNo, weight, reps, editing?.rir, kind) }
                     logged = e to LoggedSet(setNo, weight, reps, editing?.rir, kind)
+                    adding = false
                     val more = goNext(current)
                     // En una superserie no se descansa hasta acabar la ronda (restSeconds 0)
                     if (editing == null && more && e.restSeconds > 0) {
@@ -217,6 +226,10 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                     }
                 }
             }
+            // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
+            val again = logged?.first?.name?.let { n -> exercises.indexOfFirst { it.name == n } }
+                ?.takeIf { it >= 0 && mode == "set" && !adding && exercises[it].done.size >= exercises[it].sets }
+            if (again != null) TextButton(onClick = { more(again) }) { LinkText("Otra serie de ${exercises[again].name}") }
             if (screen.free) ChipRow {
                 SecondaryButton("Añadir ejercicio") { picking = true }
                 if (mode == "session") TextButton(onClick = { confirmDiscard = true }) { LinkText("Descartar el entreno") }
@@ -270,7 +283,7 @@ private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: Stren
         }
         Column(Modifier.weight(1f)) {
             Text(e.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 26.sp)
-            Secondary("Serie $setNo de ${e.sets} · ${e.repsLow}–${e.repsHigh} ${if (e.timed) "segundos" else "repeticiones"}")
+            Secondary("Serie $setNo de ${maxOf(e.sets, setNo)} · ${e.repsLow}–${e.repsHigh} ${if (e.timed) "segundos" else "repeticiones"}")
             e.rir?.let { Text(effort(it), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             e.original?.let { Secondary("En lugar de $it") }
             e.superset?.let { Secondary("Superserie $it: alterna sus ejercicios y descansa al acabar la ronda") }
