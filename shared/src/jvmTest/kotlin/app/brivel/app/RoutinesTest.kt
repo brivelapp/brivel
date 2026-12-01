@@ -37,6 +37,21 @@ class RoutinesTest {
         assertTrue(screen.exercises.last().timed)
     }
 
+    /** En una rutina o en el plan también se puede hacer una serie de más (la madre de Gabriel, 2026-12-01). */
+    @Test fun anExtraSetBeyondThePlanCounts() {
+        val a = app()
+        a.saveRoutine(torso)
+        val date = today.toString()
+        val bench = "Press de banca con mancuernas"
+        for (n in 1..3) a.logSet(date, bench, n, 20.0, 8, null)
+        assertEquals(NextSet(1, 1), a.nextSet(date, 0))  // con las 3 hechas pasa a la plancha
+        a.logSet(date, bench, 4, 20.0, 6, null)  // «Otra serie»
+        val e = a.strengthScreen(date)!!.exercises.first()
+        assertEquals(4 to 4, e.sets to e.done.size)
+        assertEquals(NextSet(1, 1), a.nextSet(date, 0))
+        assertEquals(4, daySummaries(a.data.sets).single().sets)  // es de trabajo: cuenta para la progresión
+    }
+
     @Test fun customExercisesWorkInRoutinesAndLibrary() {
         val a = app()
         val hold = a.saveCustomExercise(CustomExercise("  Plancha con TRX ", "core", timed = true))

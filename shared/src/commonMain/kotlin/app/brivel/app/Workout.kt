@@ -130,10 +130,11 @@ fun strengthScreen(item: PlanItem, date: String, sets: List<SetLog>, custom: Lis
         fun day(d: String?) = all.filter { it.date == d && it.exercise == name }.sortedBy { it.set }
             .map { LoggedSet(it.set, it.weightKg, it.reps, it.rir, it.kind) }
         val today = day(date)
-        // Las de calentamiento y las descendentes se suman a las del plan: no le quitan sitio a las de trabajo
+        // Las de calentamiento y las descendentes se suman a las del plan: no le quitan sitio a las de trabajo. Y una serie
+        // de más («Otra serie», 2026-12-01) también cuenta: el ejercicio tiene al menos las que llevas apuntadas
         val extra = today.count { it.kind == "warmup" || it.kind == "drop" }
         val group = groups[index]
-        StrengthExercise(name, pattern, p.sets + extra, p.range.first, p.range.last, p.timed,
+        StrengthExercise(name, pattern, maxOf(p.sets + extra, today.size), p.range.first, p.range.last, p.timed,
             if (group?.second == false) 0 else restSeconds(p, pattern), rir, hint.suggestion, hint.weightKg, day(previousDate), today,
             superset = group?.first, barbell = exerciseCard(name, custom)?.equipment?.contains("barra") == true)
     }

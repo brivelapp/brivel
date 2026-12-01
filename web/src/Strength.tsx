@@ -46,6 +46,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   const [restView, setRestView] = useState(false)  // tras "Serie hecha"; al abrir una serie de la tabla, la serie y el descanso abajo
   const [now, setNow] = useState(Date.now())
   const [picking, setPicking] = useState(false)  // entreno libre: eligiendo un ejercicio que añadir
+  const [adding, setAdding] = useState(false)  // «Otra serie»: una de más en un ejercicio ya acabado
 
   useEffect(() => { if (!screen) close() }, [screen, close])
   const title = useRef<HTMLHeadingElement>(null)
@@ -88,6 +89,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
     act(() => core.logSet(date, ex.name, setNo, weight, reps, editing?.rir ?? null, kind))
     const w = weight.trim() === "" ? null : parseFloat(weight.replace(",", "."))
     setLogged([ex, { set: setNo, weightKg: w, reps, rir: editing?.rir ?? null, kind }])
+    setAdding(false)
     const next = goNext(current)
     // En una superserie no se descansa hasta acabar la ronda (restSeconds 0)
     if (!editing && next && ex.restSeconds > 0) { setRestTotal(ex.restSeconds); setNow(Date.now()); setRestEnd(Date.now() + ex.restSeconds * 1000); setRestView(true) }
@@ -100,6 +102,15 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   }
   // Entreno libre: cada cambio vuelve a buscar la serie que toca (puede haber una nueva, o haberse ido la actual)
   const edit = (f: () => void, success?: string) => { act(f, success); goNext(current) }
+  /** Una serie de más en el ejercicio `i` (en el libre, también en su lista de series); se apunta en la vista Serie. */
+  const more = (i: number) => {
+    const ex = exercises[i]
+    if (screen.free) act(() => core.changeWorkoutSets(ex.name, 1))
+    setCurrent(i); setSetNo(ex.done.length + 1); setAdding(true); setMode("set"); setRestView(false)
+  }
+  // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
+  const againIndex = logged ? exercises.findIndex((x) => x.name === logged[0].name) : -1
+  const again = againIndex >= 0 && mode === "set" && !adding && exercises[againIndex].done.length >= exercises[againIndex].sets ? againIndex : -1
 
   return (
     <main className="strength">
@@ -118,10 +129,11 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
         ? exercises.map((ex, i) => (
           <SessionRows key={ex.name} e={ex} isCurrent={i === current} currentSet={setNo}
             open={(n) => { setCurrent(i); setSetNo(n); setMode("set"); setRestView(false) }}>
+            {!screen.free && <button className="text" onClick={() => more(i)}>Otra serie</button>}
             {screen.free && (
               <>
                 <div className="row wrap">
-                  <button className="text" onClick={() => edit(() => core.changeWorkoutSets(ex.name, 1))}>Otra serie</button>
+                  <button className="text" onClick={() => more(i)}>Otra serie</button>
                   {ex.sets > Math.max(1, ex.done.length) && <button className="text" onClick={() => edit(() => core.changeWorkoutSets(ex.name, -1))}>Una serie menos</button>}
                   <button className="text" aria-label={`Quitar ${ex.name}`} onClick={() => (ex.done.length === 0 || confirm(`¿Quitar ${ex.name} y sus series de hoy?`))
                     && edit(() => core.removeWorkoutExercise(ex.name), "Ejercicio quitado")}>Quitar</button>
@@ -137,10 +149,11 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
         : restEnd != null && restView
           ? <Rest left={left} total={restTotal} e={e} setNo={setNo} logged={logged} rate={rate}
               adjust={(s) => { const end = restEnd + s * 1000; setRestEnd(end <= Date.now() ? null : end) }} skip={() => setRestEnd(null)} />
-          : e && !(setNo > e.sets && pending < 0)
+          : e && (adding || !(setNo > e.sets && pending < 0))
             ? <SetView key={`${e.name}-${setNo}`} core={core} e={e} setNo={setNo} next={exercises[current + 1]} done={(w, r, k) => save(e, w, r, k)}
                 swap={!screen.free && date >= localToday() && e.done.length === 0 ? (r) => act(() => core.swapExercise(date, e.name, r), "Ejercicio cambiado") : undefined} />
             : <Finished other={screen.other} close={close} />}
+      {again >= 0 && <button className="text" onClick={() => more(again)}>Otra serie de {exercises[again].name}</button>}
       {screen.free && (
         <div className="row wrap">
           <button className="secondary" onClick={() => setPicking(true)}>Añadir ejercicio</button>
@@ -187,7 +200,7 @@ function SetView({ core, e, setNo, next, done, swap }: { core: WebApp; e: Streng
         {core.figureJson(e.pattern) && <span className="figure-box"><Figure core={core} pattern={e.pattern} /></span>}
         <div className="grow">
           <h2>{e.name}</h2>
-          <p className="muted small-text">Serie {setNo} de {e.sets} · {e.repsLow}–{e.repsHigh} {e.timed ? "segundos" : "repeticiones"}</p>
+          <p className="muted small-text">Serie {setNo} de {Math.max(e.sets, setNo)} · {e.repsLow}–{e.repsHigh} {e.timed ? "segundos" : "repeticiones"}</p>
           {e.original && <p className="muted small">En lugar de {e.original}</p>}
           {e.superset && <p className="muted small">Superserie {e.superset}: alterna sus ejercicios y descansa al acabar la ronda</p>}
           <div className="row">
