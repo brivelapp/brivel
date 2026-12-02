@@ -59,7 +59,21 @@ y controles de menos de 48 dp que no estén en `androidApp/verificacion-pendient
 la web; `PENDIENTES=1` la reescribe). El mapa de pantallas está al principio de `PantallasTest.kt`. Solo ve lo que cabe
 en la primera pantalla de cada sección: lo de más abajo, con el emulador o en las capturas.
 
+## iOS: siempre, antes de decir «hecho»
+
+iOS solo compila en el CI, que saca capturas por tamaño (artefacto `ios-screenshots`). Con el CI de la rama en verde:
+
+```bash
+scripts/capturas-ios.sh <rama | id del CI> [filtro]   # p. ej. scripts/capturas-ios.sh teclado-listo teclado
+```
+
+Deja una lámina por pantalla con todos los aparatos (SE, SE con letra grande, 402, Pro Max, iPad mini y Pro, iOS más
+antiguo) en `ios-capturas/<id>/<pantalla>.jpg` y mira cada una: solapes, huecos, textos partidos. Si el cambio toca una
+pantalla sin captura, añádela al paso de capturas de `.github/workflows/build.yml` (como `-page`, `-sheet`, `-focus`).
+Nació de «Compruébalo» (2026-11-27) y de dcea688 (2026-12-01): compilaba en verde y dejaba un hueco que solo se veía en
+las capturas. A Gabriel se le mandan las láminas como archivo, no como ruta (suele estar en el móvil).
+
 ## Lo que no cubre todavía
 
-iOS: el CI saca capturas por tamaño (artefacto `ios-screenshots`), pero nada las revisa solo.
+iOS: nada falla solo con un solape; lo ve quien mira las láminas.
 Ni el envío a Garmin ni intervals.icu: necesitan cuentas reales.

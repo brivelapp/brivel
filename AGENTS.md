@@ -6,7 +6,8 @@ Corto a propósito: lo que se puede comprobar solo, se comprueba en el código y
 - **Dónde está cada pantalla:** web en `web/e2e/mapa.ts`; Android al principio de
   `androidApp/src/test/kotlin/app/brivel/android/PantallasTest.kt` (nombre, archivo y cómo llegar).
 - **Antes de decir que algo está hecho**, si se ve en la web: skill `.claude/skills/verificar-brivel`
-  (`scripts/verificar-web.sh`) y mirar las capturas. Se entrega con pruebas, no con un resumen del diff.
+  (`scripts/verificar-web.sh`) y mirar las capturas; si toca iOS, `scripts/capturas-ios.sh <rama>` con el CI en verde y
+  mirar las láminas. Se entrega con pruebas, no con un resumen del diff.
 - **Reglas:** `scripts/reglas.mjs`, `web/e2e/verificar.spec.ts` y `./gradlew detekt` (Kotlin, `config/`) fallan con el porqué y cómo arreglarlo. Si te
   corrigen algo que podría volver a pasar, conviértelo en una regla o una prueba ahí, no en una línea de este archivo.
 - **Mantenimiento** (errores, vulnerabilidades, deuda): skill `.claude/skills/mantenimiento-brivel`
