@@ -102,6 +102,14 @@ const REGLAS = [
     mensaje: "«Ritmo cómodo» no dice nada: da el ritmo en min/km (carrera) o el pulso/vatios (bici), del test inicial.",
     mal: `"Rodaje a ritmo cómodo"`, bien: `// nunca "recuperación" arriba y ritmo cómodo abajo`,
   },
+  {
+    id: "accion-sin-fijar",
+    origen: "Auditoría del 2026-12-02: una etiqueta (@v7) la puede mover quien controla la acción y el CI firma el apk",
+    archivos: /^\.github\/workflows\/.*\.ya?ml$/,
+    patron: /uses:\s*[\w.\/-]+@(?![0-9a-f]{40}\b)/,
+    mensaje: "Acción de GitHub sin fijar por SHA. Pon el commit completo y la versión en un comentario (gh api repos/<dueño>/<acción>/git/ref/tags/<versión>); Dependabot lo mantiene al día.",
+    mal: `      - uses: actions/checkout@v7`, bien: `      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7`,
+  },
 ]
 
 // Reglas sobre qué archivos hay en el repo, no sobre sus líneas
@@ -125,7 +133,7 @@ function revisar(regla, ruta, texto) {
 if (process.argv.includes("--probar")) {
   let mal = 0
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

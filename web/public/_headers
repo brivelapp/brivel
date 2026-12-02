@@ -6,3 +6,10 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  # Solo HTTPS durante un año, también en subdominios (auditoría del 2026-12-02: faltaba)
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Los archivos de assets/ llevan el hash en el nombre (Vite): si cambian, cambia el nombre. Caché de un año sin preguntar;
+# antes se revalidaba en cada carga el JS de 1,9 MB (auditoría del 2026-12-02)
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

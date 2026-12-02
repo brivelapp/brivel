@@ -1,0 +1,18 @@
+# Dependencias al día sin ruido (auditoría del 2026-12-02): una PR agrupada por ecosistema a la semana. Las acciones van
+# fijadas por SHA en los flujos; Dependabot sube el SHA y el comentario con la versión.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups: { acciones: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directories: [/web, /server]
+    schedule: { interval: weekly, day: monday }
+    groups: { npm: { patterns: ["*"] } }
+    open-pull-requests-limit: 2
+  - package-ecosystem: gradle
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups: { gradle: { patterns: ["*"] } }
+    open-pull-requests-limit: 2

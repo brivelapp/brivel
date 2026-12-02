@@ -3,7 +3,7 @@ import { after, before, test } from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
 import { createHash, randomBytes } from "node:crypto"
-import { mkdtempSync, rmSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { get } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -14,6 +14,12 @@ const state = mkdtempSync(join(tmpdir(), "brivel-test-"))
 let dev
 
 before(async () => {
+  // La web que sirve wrangler dev: en el CI web/dist está vacía; basta con _headers, una página y un asset con hash
+  const dist = new globalThis.URL("../../web/dist/", import.meta.url).pathname
+  mkdirSync(join(dist, "assets"), { recursive: true })
+  copyFileSync(new globalThis.URL("../../web/public/_headers", import.meta.url).pathname, join(dist, "_headers"))
+  if (!existsSync(join(dist, "index.html"))) writeFileSync(join(dist, "index.html"), "<!doctype html><title>Brivel</title>")
+  if (!existsSync(join(dist, "assets", "prueba-abc123.js"))) writeFileSync(join(dist, "assets", "prueba-abc123.js"), "export {}")
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "brivel", "--local", "--persist-to", state], { stdio: "ignore" })
   dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--persist-to", state, "--test-scheduled"], { stdio: "ignore", detached: true })
   for (let i = 0; i < 60; i++) {
@@ -129,3 +135,14 @@ test("límite de altas por IP: 429", async () => {
   for (let i = 0; i < 6; i++) statuses.push((await call(newToken(), "PUT", { "If-None-Match": "*" }, block())).status)
   assert.ok(statuses.includes(429), statuses.join(" "))
 })
+
+// Auditoría del 2026-12-02: sin HSTS, y el JS de 1,9 MB se revalidaba en cada carga (web/public/_headers)
+test("la web va solo por HTTPS, no se deja enmarcar y guarda los assets con hash un año", async () => {
+  const page = await fetch(`http://127.0.0.1:${PORT}/`)
+  assert.match(page.headers.get("strict-transport-security") ?? "", /max-age=31536000/)
+  assert.equal(page.headers.get("x-frame-options"), "DENY")
+  const asset = await fetch(`http://127.0.0.1:${PORT}/assets/prueba-abc123.js`)
+  assert.equal(asset.status, 200)
+  assert.match(asset.headers.get("cache-control") ?? "", /max-age=31536000, immutable/)
+})
+
