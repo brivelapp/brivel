@@ -20,7 +20,7 @@ class FieldTestsTest {
     }
 
     private fun BrivelApp.cardio(sport: String) =
-        (0..6).flatMap { day(today.plusDays(it).toString()).items }.filter { it.sport == sport }
+        (0..6).flatMap { day(this@FieldTestsTest.today.plusDays(it).toString()).items }.filter { it.sport == sport }
 
     @Test fun withoutTestsThereIsNoNumber() {
         val a = app(listOf("running"))
@@ -101,7 +101,7 @@ class FieldTestsTest {
         assertTrue(a.data.fieldTests.isEmpty())
     }
 
-    private fun BrivelApp.tests() = (0..6).flatMap { day(today.plusDays(it).toString()).items }.filter { it.testKind != null }
+    private fun BrivelApp.tests() = (0..6).flatMap { day(this@FieldTestsTest.today.plusDays(it).toString()).items }.filter { it.testKind != null }
 
     @Test fun aRegularRunnerGetsTheThirtyMinuteTestAfterAnEasyRun() {
         val a = app(listOf("running"))

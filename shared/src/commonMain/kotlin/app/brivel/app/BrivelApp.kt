@@ -37,9 +37,6 @@ import kotlinx.serialization.json.Json
 private const val DATA_KEY = "brivel.data"
 private const val WIDGETS_KEY = "brivel.widgets.today"  // los widgets de Hoy de este dispositivo (Widgets.kt)
 private const val TILES_KEY = "brivel.tiles.progress"  // los cuatro de arriba en Progreso, de este dispositivo
-private const val API_KEY = "intervals.apiKey"  // cuentas vinculadas con clave antes de OAuth (2026-11-07)
-private const val INTERVALS_TOKEN = "intervals.token"  // token de OAuth, en el almacén seguro
-private const val INTERVALS_PKCE = "intervals.pkce"  // "state verificador" mientras se conecta
 internal const val SYNC_STATE_KEY = "brivel.sync"  // sync/Syncer.kt
 private const val SYNC_CODE_KEY = "sync.code"  // en el almacén seguro, como la clave de intervals.icu
 private const val SYNC_CONSENT_KEY = "brivel.syncConsent"  // fecha y versión de la política aceptadas (CUMPLIMIENTO #6)
@@ -57,9 +54,9 @@ private const val GARMIN_CONSENT_KEY = "brivel.garminConsent"  // fecha y versi�
  */
 class BrivelApp(
     private val store: KeyValueStore,
-    private val secrets: KeyValueStore,
-    private val today: () -> LocalDate,
-    private val httpEngine: HttpClientEngine? = null,
+    internal val secrets: KeyValueStore,
+    internal val today: () -> LocalDate,
+    internal val httpEngine: HttpClientEngine? = null,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -77,7 +74,7 @@ class BrivelApp(
         private set
 
     /** Guarda, y antes apunta lo que sale de los datos nuevos: los kilómetros del material y las medallas ganadas. */
-    private fun save(new: AppData) {
+    internal fun save(new: AppData) {
         data = derived(new)
         store.write(DATA_KEY, json.encodeToString(data))
     }
@@ -451,134 +448,30 @@ class BrivelApp(
         save(data.copy(readiness = data.readiness + (today().toString() to Readiness(sleep, energy, soreness))))
     }
 
-    // ------------------------------------------------------------ intervals.icu
+    // ------------------------------------------------------------ intervals.icu (IntervalsLink.kt)
 
-    val linkedAthlete: String? get() = data.intervalsAthlete?.takeIf { secrets.read(INTERVALS_TOKEN) != null }
+    private val intervals = IntervalsLink(this)
 
-    // Condiciones de la API de intervals.icu desde el 2026-12-31 (aviso del 2026-12-01): solo OAuth, esperar tras un 429
-    // y dejar de acceder en cuanto el atleta retira el permiso
-    private var intervalsPausedUntil = Instant.DISTANT_PAST
+    /** El ID de atleta si hay una cuenta de intervals.icu conectada por OAuth. */
+    val linkedAthlete: String? get() = intervals.linkedAthlete
 
-    private fun client(): IntervalsClient? {
-        val athlete = data.intervalsAthlete ?: return null
-        val token = secrets.read(INTERVALS_TOKEN)
-        if (token == null) {
-            // Vinculada con clave antes de OAuth (2026-11-07): ya no vale; se borra con su copia y hay que volver a conectar
-            if (secrets.read(API_KEY) != null) unlinkIntervals()
-            return null
-        }
-        val left = intervalsPausedUntil - Clock.System.now()
-        if (left.isPositive()) throw IllegalStateException(
-            "intervals.icu ha pedido esperar: vuelve a probar en ${left.inWholeMinutes + 1} min")
-        return IntervalsClient(athlete, token, httpEngine, oauth = true)
-    }
-
-    /** Pone su título a las actividades de las 2 últimas semanas que aún no lo tienen; devuelve las ya renombradas. */
-    private suspend fun renameRecent(c: IntervalsClient, activities: List<kotlinx.serialization.json.JsonObject>, now: LocalDate): Set<String> {
-        var renamed = data.renamed
-        for (a in activities.filter { it["start_date_local"].str().orEmpty() >= now.plusDays(-14).toString() }) {
-            val id = a["id"].str() ?: continue
-            val title = activityTitle(a) ?: continue
-            if (id in renamed || a["name"].str() == title) continue
-            // Un nombre que no se pudo poner no para la sincronización, salvo si piden esperar o retiran el permiso
-            try { c.renameActivity(id, title); renamed = renamed + id }
-            catch (e: IntervalsException) { if (e.status in setOf(401, 403, 429)) throw e }
-        }
-        return renamed
-    }
-
-    /** Lo que exigen sus condiciones ante sus errores: tras un 429, esperar; sin permiso (401, 403), desvincular y borrar la copia. */
-    private fun intervalsFailed(e: IntervalsException): Exception = when (e.status) {
-        429 -> {
-            intervalsPausedUntil = Clock.System.now() + (e.retryAfterSeconds ?: 60).seconds
-            IllegalStateException("intervals.icu ha pedido esperar un poco antes de volver a sincronizar", e)
-        }
-        401, 403 -> {
-            unlinkIntervals()
-            IllegalStateException("intervals.icu ya no da permiso a Brivel: se ha desvinculado y borrado su copia. Vuelve a conectar si quieres", e)
-        }
-        else -> e
-    }
-
-    /**
-     * Primer paso de conectar: la dirección de intervals.icu que se abre en el navegador. Al aceptar, intervals.icu vuelve
-     * a `redirect` (brivel://intervals en las apps, brivel.app/intervals en la web) y entonces `finishIntervals`.
-     */
+    /** Primer paso de conectar: la dirección de intervals.icu que se abre en el navegador (vuelve a `redirect`). */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
-    suspend fun startIntervals(redirect: String): String {
-        val b64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
-        val verifier = b64.encode(CryptographyRandom.Default.nextBytes(32))
-        val state = b64.encode(CryptographyRandom.Default.nextBytes(16))
-        val challenge = b64.encode(CryptographyProvider.Default.get(SHA256).hasher().hash(verifier.encodeToByteArray()))
-        secrets.write(INTERVALS_PKCE, "$state $verifier")
-        return URLBuilder("https://intervals.icu/oauth/authorize").apply {
-            parameters.append("client_id", INTERVALS_CLIENT_ID)
-            parameters.append("redirect_uri", redirect)
-            parameters.append("scope", INTERVALS_SCOPES)
-            parameters.append("state", state)
-            parameters.append("code_challenge", challenge)
-            parameters.append("code_challenge_method", "S256")
-        }.buildString()
-    }
+    suspend fun startIntervals(redirect: String): String = intervals.start(redirect)
 
     /** De vuelta de intervals.icu (la dirección completa, con ?code=…&state=…): canjea el código y descarga los datos. */
     @Throws(Exception::class)
-    suspend fun finishIntervals(callback: String) {
-        val pkce = secrets.read(INTERVALS_PKCE)?.split(' ')
-            ?: throw IllegalStateException("La conexión con intervals.icu caducó: vuelve a empezar")
-        secrets.write(INTERVALS_PKCE, null)
-        val params = Url(callback).parameters
-        if (params["error"] != null) throw IllegalArgumentException("No has dado permiso en intervals.icu")
-        // El state que mandamos: sin él, otra web podría colar su propia cuenta de intervals.icu
-        require(params["state"] == pkce[0]) { "La vuelta de intervals.icu no es de esta conexión: vuelve a empezar" }
-        val code = params["code"] ?: throw IllegalArgumentException("intervals.icu no devolvió el código")
-        val (token, athlete) = try {
-            exchangeIntervalsCode(code, pkce[1], httpEngine)
-        } catch (e: IntervalsException) {
-            throw IllegalArgumentException("intervals.icu respondió ${e.status}: vuelve a empezar", e)
-        }
-        secrets.write(INTERVALS_TOKEN, token)
-        secrets.write(API_KEY, null)
-        save(data.copy(intervalsAthlete = athlete))
-        sync()
-    }
+    suspend fun finishIntervals(callback: String) = intervals.finish(callback)
 
     /** Desvincula; con OAuth, antes retira el permiso en intervals.icu (sin red, se desvincula igual aquí). */
     @Throws(Exception::class)
-    suspend fun disconnectIntervals() {
-        runCatching { client() }.getOrNull()?.let { c -> runCatching { c.disconnectApp() }; c.close() }
-        unlinkIntervals()
-    }
+    suspend fun disconnectIntervals() = intervals.disconnect()
 
-    fun unlinkIntervals() {
-        secrets.write(API_KEY, null)
-        secrets.write(INTERVALS_TOKEN, null)
-        save(data.copy(intervalsAthlete = null, cache = null))
-    }
+    fun unlinkIntervals() = intervals.unlink()
 
     /** Descarga lo necesario y lo guarda en el móvil; renombra las actividades recientes si el usuario lo quiere. */
-    @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
-    suspend fun sync() {
-        val c = client() ?: return
-        try {
-            val now = today()
-            val athlete = c.athlete()
-            val wellness = c.wellness(now.plusDays(-365), now)
-            val activities = c.activities(now.plusDays(-365), now)
-            val renamed = if (data.profile?.renameActivities != false) renameRecent(c, activities, now) else data.renamed
-            val fixed = activities.map { a ->
-                val id = a["id"].str()
-                val title = activityTitle(a)
-                if (id != null && id in renamed && title != null) kotlinx.serialization.json.JsonObject(
-                    a + ("name" to kotlinx.serialization.json.JsonPrimitive(title))) else a
-            }
-            save(data.copy(cache = IntervalsCache(athlete, wellness, fixed, now.toString()), renamed = renamed))
-        } catch (e: IntervalsException) {
-            throw intervalsFailed(e)
-        } finally {
-            c.close()
-        }
-    }
+    @Throws(Exception::class)
+    suspend fun sync() = intervals.sync()
 
     /** Adónde va «Enviar al reloj»: directo a Garmin Connect si está conectado; si no, a intervals.icu; null: a ningún sitio. */
     val watchRoute: String? get() = when {
@@ -654,7 +547,7 @@ class BrivelApp(
             rememberSent(workouts.first().date, sentToday() + workouts.map { it.sport })
             return workouts.map { it.name.removePrefix("Brivel · ") }
         }
-        val c = client() ?: throw IllegalStateException("Vincula primero tu cuenta de intervals.icu o conecta Garmin")
+        val c = intervals.client() ?: throw IllegalStateException("Vincula primero tu cuenta de intervals.icu o conecta Garmin")
         try {
             val planner = Planner(data, today())
             val day = planner.day(today())
@@ -675,7 +568,7 @@ class BrivelApp(
             c.upsertWorkouts(events)
             return events.map { it.name.removePrefix("Brivel · ") }
         } catch (e: IntervalsException) {
-            throw intervalsFailed(e)
+            throw intervals.failed(e)
         } finally {
             c.close()
         }
