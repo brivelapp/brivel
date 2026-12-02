@@ -265,6 +265,8 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
         with: { node-version: "24" }
       - run: mkdir -p ../web/dist && npm ci && npm test
+      # Revisión de cada cambio (skill revisar-cambio, 2026-12-02): ninguna dependencia, ni de desarrollo, con avisos altos
+      - run: npm audit --audit-level=high && (cd ../web && npm audit --audit-level=high)
 
   prototype:
     runs-on: ubuntu-latest

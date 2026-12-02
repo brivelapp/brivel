@@ -12,14 +12,17 @@ const PORT = 8797
 const URL = `http://127.0.0.1:${PORT}/api/boveda`
 const state = mkdtempSync(join(tmpdir(), "brivel-test-"))
 let dev
+const creados = []
 
 before(async () => {
   // La web que sirve wrangler dev: en el CI web/dist está vacía; basta con _headers, una página y un asset con hash
   const dist = new globalThis.URL("../../web/dist/", import.meta.url).pathname
   mkdirSync(join(dist, "assets"), { recursive: true })
   copyFileSync(new globalThis.URL("../../web/public/_headers", import.meta.url).pathname, join(dist, "_headers"))
-  if (!existsSync(join(dist, "index.html"))) writeFileSync(join(dist, "index.html"), "<!doctype html><title>Brivel</title>")
-  if (!existsSync(join(dist, "assets", "prueba-abc123.js"))) writeFileSync(join(dist, "assets", "prueba-abc123.js"), "export {}")
+  // Lo que se crea aquí se borra en after(): un asset de prueba no debe acabar desplegado desde un web/dist sin recompilar
+  if (!existsSync(join(dist, "index.html"))) creados.push(join(dist, "index.html"))
+  creados.push(join(dist, "assets", "prueba-abc123.js"))
+  for (const f of creados) writeFileSync(f, f.endsWith(".js") ? "export {}" : "<!doctype html><title>Brivel</title>")
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "brivel", "--local", "--persist-to", state], { stdio: "ignore" })
   dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--persist-to", state, "--test-scheduled"], { stdio: "ignore", detached: true })
   for (let i = 0; i < 60; i++) {
@@ -34,6 +37,7 @@ before(async () => {
 after(() => {
   process.kill(-dev.pid)  // el grupo entero: npx, wrangler y workerd
   rmSync(state, { recursive: true, force: true })
+  for (const f of creados) rmSync(f, { force: true })
 })
 
 const newToken = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url")

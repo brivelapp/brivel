@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Ningún commit sube sin su revisión de ingeniería (skill .claude/skills/revisar-cambio): Gabriel pidió el 2026-12-02 que
+# su prompt de auditoría se aplique cada vez que hay cambios. Busca .git/revision/<sha>.md de cada commit que se sube.
+# Se activa con: git config core.hooksPath scripts/git-hooks   (lo hace scripts/instalar-hooks.sh)
+# Urgencia de verdad (por ejemplo, revertir master roto): git push --no-verify, y la revisión después.
+set -euo pipefail
+dir="$(git rev-parse --git-common-dir)/revision"
+cero=0000000000000000000000000000000000000000
+faltan=()
+while read -r _ sha _ _; do
+  [[ $sha == "$cero" ]] && continue  # borrar una rama no sube código
+  [[ -s $dir/$sha.md ]] || faltan+=("$sha")
+done
+if (( ${#faltan[@]} )); then
+  echo "✗ Sin revisión de ingeniería: ${faltan[*]}" >&2
+  echo "  Pasa la skill revisar-cambio sobre la rama y deja $dir/<sha>.md; después, vuelve a subir." >&2
+  exit 1
+fi
