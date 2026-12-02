@@ -16,6 +16,15 @@
       "category": "health",
       "versions": [
         {
+          "version": "0.2.271",
+          "buildVersion": "271",
+          "date": "2026-12-02T15:29:00Z",
+          "localizedDescription": "«Otra serie» en el paso a paso de fuerza; «Carga acumulada» y «Frescura» con su explicación; gráficas de salud con «Tu tendencia» y botones de 7, 30 y 90 días; intervals.icu solo con OAuth por sus nuevas condiciones; «Listo» nativo en el teclado. Formato de datos 12.",
+          "downloadURL": "https://github.com/brivelapp/brivel/releases/download/prueba-2026-12-02-1/Brivel.ipa",
+          "size": 5690532,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "0.2.250",
           "buildVersion": "250",
           "date": "2026-11-26T21:45:00Z",
