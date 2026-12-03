@@ -61,8 +61,10 @@ tanda, con el «sí» de Gabriel.
 ## 1. El equipo
 
 Cada rol es un subagente. Al lanzarlo recibe tres cosas: el `brief.md` común, su encargo (la ficha de abajo) y la
-carpeta donde deja su entregable. Usa `investigador` para leer código e historia, `verificador` para comprobar con
-capturas, `juez` (otro modelo) para puntuar contra una rúbrica y `general-purpose` para lo demás.
+carpeta donde deja su entregable. Los roles que escriben un entregable van como `general-purpose`, con el repo en
+solo lectura: `investigador` y `verificador` no pueden escribir archivos (comprobado el 2026-12-03). La columna «Tipo»
+dice cómo trabaja cada rol. R12 va como `juez`, con otro modelo, y devuelve su puntuación: el director la guarda en
+`r12-critico/`.
 
 | # | Rol | Tipo de subagente | Entregable principal |
 |---|---|---|---|
