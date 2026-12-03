@@ -86,6 +86,12 @@ dice cómo trabaja cada rol. R12 va como `juez`, con otro modelo, y devuelve su 
 Lanza en paralelo los subagentes que no dependen entre sí (ver las olas de cada fase). Cada uno entrega en su carpeta y
 devuelve un resumen de 15 líneas como máximo. Tú lees los entregables, no solo los resúmenes.
 
+**Si un subagente se para por el límite de uso** (el aviso trae «resets HH:MM»): en ese mismo momento programa un
+`CronCreate` de una sola vez (`recurring: false`) para HH:MM + 3 min. Su prompt retoma cada agente parado con
+`SendMessage` («continúa desde donde te cortó el límite»), y anotas sus IDs en `decisiones.md`. Nada te despierta solo
+cuando vuelve el límite. El 2026-12-03, los 9 agentes de la ola 1 se quedaron una hora parados hasta que Gabriel
+preguntó.
+
 ---
 
 ## 2. Brief común (`brief.md`, lo escribes tú antes de lanzar a nadie)
