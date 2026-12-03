@@ -10,6 +10,8 @@ Corto a propósito: lo que se puede comprobar solo, se comprueba en el código y
   mirar las láminas. Se entrega con pruebas, no con un resumen del diff.
 - **Reglas:** `scripts/reglas.mjs`, `web/e2e/verificar.spec.ts` y `./gradlew detekt` (Kotlin, `config/`) fallan con el porqué y cómo arreglarlo. Si te
   corrigen algo que podría volver a pasar, conviértelo en una regla o una prueba ahí, no en una línea de este archivo.
+- **Diseño (UX/UI):** skill `.claude/skills/equipo-diseno`: auditoría completa con un equipo de subagentes, o modo
+  cambio en cada cambio que toque pantallas (lo pide `revisar-cambio`).
 - **Mantenimiento** (errores, vulnerabilidades, deuda): skill `.claude/skills/mantenimiento-brivel`
   (`scripts/mantenimiento.sh`). Una cosa por rama, reproducida con una prueba antes de arreglarla.
 - **El motor:** sus números no cambian sin que pasen la validación y los goldens (`./gradlew :shared:jvmTest`).

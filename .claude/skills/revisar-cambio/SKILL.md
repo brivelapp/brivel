@@ -38,6 +38,9 @@ llama, repasa:
 Y lo de siempre, que ya comprueban solos: `node scripts/reglas.mjs`, `./gradlew detekt`, los tests, la skill
 `verificar-brivel` si se ve en la web y `scripts/capturas-ios.sh` si toca iOS.
 
+Si el diff toca la interfaz (`web/src`, `androidApp/src/main`, `iosApp/iosApp`), pasa también la skill `equipo-diseno`
+en **modo cambio** y deja su puntuación en la constancia de la revisión.
+
 ## 2. Arreglar o proponer
 
 - **Rápido y seguro** (alto impacto, poco riesgo): arréglalo en la misma rama, con su prueba, antes de seguir.
