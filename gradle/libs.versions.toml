@@ -1,16 +1,16 @@
 [versions]
-kotlin = "2.4.21"
-agp = "9.4.1"
+kotlin = "2.5.0"
+agp = "9.5.3"
 datetime = "0.8.0"
-serialization = "1.12.0"
-composeBom = "2026.09.00"
+serialization = "1.13.0"
+composeBom = "2026.12.00"
 activityCompose = "1.13.0"
-ktor = "3.6.0"
+ktor = "3.6.2"
 coroutines = "1.11.0"
 healthConnect = "1.1.0"
 cryptography = "0.6.0"
-robolectric = "4.18"
-roborazzi = "1.78.0"
+robolectric = "4.18.1"
+roborazzi = "1.81.0"
 
 [libraries]
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
@@ -45,4 +45,4 @@ androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.r
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 kover = { id = "org.jetbrains.kotlinx.kover", version = "0.9.11" }
 # detekt: la 1.23 (la última estable, 2025) es anterior a Kotlin 2.4; la rama 2.0 (id dev.detekt) es la que lo analiza
-detekt = { id = "dev.detekt", version = "2.0.0-alpha.6" }
+detekt = { id = "dev.detekt", version = "2.0.0-alpha.7" }
