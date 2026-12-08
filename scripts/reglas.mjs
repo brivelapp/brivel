@@ -62,6 +62,14 @@ const REGLAS = [
     mal: `<span className="name" onClick={open}>`, bien: `<button className="link" onClick={open}>`,
   },
   {
+    id: "aviso-fuera-de-notice",
+    origen: "UX T2 (2026-12-08): un solo aviso en la web, que dura lo justo, no se va con el foco dentro y se anuncia (decisión 1 del director, R4 P-01)",
+    archivos: /^web\/src\/.*\.tsx$/, excepto: /\/Notice\.tsx$/,
+    patron: /role=["']status["']|(?<![.\w])alert\(/,
+    mensaje: "Aviso hecho a mano. Lo que se dice tras una acción va por el aviso común (web/src/Notice.tsx): act(f, texto) o setMessage en App.tsx; si se puede deshacer, que lo diga el núcleo con undoable.",
+    mal: `<p className="status" role="status">{message}</p>`, bien: `<Notice notice={notice} close={closeNotice} />`,
+  },
+  {
     id: "enlace-relativo-web",
     origen: "Rutas de la web (auditoría UX del 2026-12-03, R2 §5.4): desde /entrenar/rutinas, href=\"privacidad\" lleva a /entrenar/privacidad",
     archivos: /^web\/(src\/.*\.tsx|index\.html)$/,

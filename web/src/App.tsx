@@ -13,6 +13,7 @@ import { SyncCard } from "./Sync"
 import { loadKeys } from "./sync"
 import { pullGarmin } from "./garmin"
 import { cambiar, existe, ir, llegar, useRuta, volver, vueltaGarmin, vueltaIntervals } from "./ruta"
+import { Notice, refocus, successors, type NoticeData } from "./Notice"
 
 // Cada sección, con su dirección (src/ruta.ts)
 const TABS: [string, string][] = [["hoy", "Hoy"], ["calendario", "Calendario"], ["entrenar", "Entrenar"], ["progreso", "Progreso"], ["perfil", "Perfil"]]
@@ -20,9 +21,14 @@ const TABS: [string, string][] = [["hoy", "Hoy"], ["calendario", "Calendario"], 
 export function App() {
   const core = useMemo(() => new WebApp(), [])
   const [, setVersion] = useState(0)
-  const [message, setMessage] = useState<string | null>(null)
+  const [notice, setNotice] = useState<NoticeData | null>(null)
+  const setMessage = (text: string | null, action?: NoticeData["action"]) => setNotice(text ? { text, action } : null)
+  const closeNotice = useCallback(() => setNotice(null), [])
   const ruta = useRuta()
   useLayoutEffect(llegar, [ruta])  // arriba o donde se dejó, el foco y el título de la pestaña
+  // Si lo pulsado desaparece al hacer la acción, el foco pasa a lo siguiente (después de los hijos, que pueden llevarlo a otro sitio)
+  const focusAfter = useRef<Element[] | null>(null)
+  useEffect(() => { refocus(focusAfter.current); focusAfter.current = null })
   const entrada = ruta === "/" || ruta === "/bienvenida" || ruta === "/iniciar-sesion"
   const tab = entrada ? "hoy" : ruta.split("/")[1]
   // Con datos, la portada y la entrada llevan a Hoy; sin ellos, lo de dentro lleva a la portada (R2 §5.1)
@@ -73,21 +79,29 @@ export function App() {
     document.addEventListener("visibilitychange", onVisible)
     return () => document.removeEventListener("visibilitychange", onVisible)
   }, [core])
-  const act: Act = (f, success) => {
+  // Lo que se puede deshacer lo dice el núcleo: si tras la acción hay undoText, el aviso lleva «Deshacer» (UX T2)
+  const run = (f: () => void | string, success: string | undefined, back: Element[]) => {
+    focusAfter.current = back
     try {
       const said = f()
-      setMessage(typeof said === "string" ? said : success ?? null)
+      const undo = core.undoText
+      setMessage(undo ?? (typeof said === "string" ? said : success ?? null),
+        undo ? { label: "Deshacer", run: () => run(() => core.undo(), undefined, back) } : undefined)
       syncSoon()
     } catch (e) {
       setMessage(e instanceof Error && e.message ? e.message : "No se pudo completar")
     }
     refresh()
   }
+  const act: Act = (f, success) => {
+    core.forgetUndo()
+    run(f, success, successors(document.activeElement))
+  }
   const synced = (m: string | null) => {
     setMessage(m)
     refresh()
   }
-  const status = <p className="status" role="status">{message}</p>
+  const status = <Notice notice={notice} close={closeNotice} />
 
   if (core.needsOnboarding) {
     // Con perfil (cambiar de objetivo) va directo a la pregunta del objetivo

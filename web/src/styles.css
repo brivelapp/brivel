@@ -9,13 +9,13 @@
 
 :root {
   --bg: #F3F0E9; --surface: #FFFFFF; --chip: #ECE7DC; --text: #1B2420; --muted: #5D6762;
-  --ok: #1F7A5C; --on-ok: #FFFFFF; --ok-soft: #DCEFE5; --caution: #8C5A00; --caution-soft: #F6E7C8; --danger: #B3402A;
+  --ok: #1F7A5C; --on-ok: #FFFFFF; --ok-soft: #DCEFE5; --inverse-ok: #5FD3A4; --caution: #8C5A00; --caution-soft: #F6E7C8; --danger: #B3402A;
   --band: #CDE8DA; --z1: #4ECDC4; --z2: #45B7D1; --z3: #FFA500; --z4: #FF6B35; --z5: #FF4757; --z6: #C0392B; --on-zone: #0B1F22; --on-z6: #FFFFFF;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0F1412; --surface: #18201C; --chip: #243029; --text: #EEF2EE; --muted: #A3B0A8;
-    --ok: #5FD3A4; --on-ok: #0B1F16; --ok-soft: #16302A; --band: #1E4A3B; --caution: #F2B95A; --caution-soft: #3A2E17; --danger: #FF8A73;
+    --ok: #5FD3A4; --on-ok: #0B1F16; --ok-soft: #16302A; --inverse-ok: #1F7A5C; --band: #1E4A3B; --caution: #F2B95A; --caution-soft: #3A2E17; --danger: #FF8A73;
   }
 }
 
@@ -151,8 +151,18 @@ tr.now .cell { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ok)
 .tick { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--chip); color: var(--muted); }
 tr.done .tick { background: var(--ok); color: var(--on-ok); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.status:empty { display: none; }
-.status { position: sticky; bottom: 16px; padding: 12px 16px; border-radius: 14px; background: var(--text); color: var(--bg); font-size: 0.875rem; }
+/* El aviso común (Notice.tsx, R4 P-01): pegado abajo y por encima de la barra del descanso; en el móvil, en su sitio al
+   final de la página, sin tapar el pie. Vacío no se ve ni se toca, pero sigue en la página para que el lector de pantalla
+   oiga lo que entra. «Deshacer» va subrayado: no solo lo distingue el color (R9) */
+.notice { position: sticky; z-index: 10; bottom: max(16px, env(safe-area-inset-bottom)); width: calc(100% - 32px); max-width: 528px;
+  margin-inline: auto; display: flex; align-items: center; gap: 8px; pointer-events: none; font-size: 0.875rem; }
+.notice.on { pointer-events: auto; min-height: 48px; padding: 2px 6px 2px 16px; border-radius: 14px; background: var(--text); color: var(--bg); }
+.notice p { flex: 1; }
+.notice.on p { padding-block: 10px; }
+.notice-action { min-height: 44px; padding: 0 10px; background: none; color: var(--inverse-ok); font-weight: 700;
+  text-decoration: underline; text-underline-offset: 3px; }
+.notice-action:focus-visible { outline-color: var(--bg); outline-offset: -4px; }
+body:has(.rest-bar) .notice { bottom: 84px; }
 
 /* Ordenador y tableta: más ancho, la semana en una columna al lado y las sesiones en rejilla */
 .layout, .col, .sessions { display: flex; flex-direction: column; gap: 14px; }
@@ -165,7 +175,7 @@ tr.done .tick { background: var(--ok); color: var(--on-ok); }
   .side { position: sticky; top: 24px; }
   .sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; align-items: start; }
   .module > button.secondary { align-self: flex-start; }
-  .status { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 480px; }
+  .notice { position: fixed; left: 16px; right: 16px; bottom: 24px; width: auto; max-width: 480px; }
 }
 @media (min-width: 1280px) {
   .layout { grid-template-columns: minmax(0, 1fr) 380px; }

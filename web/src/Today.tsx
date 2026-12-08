@@ -35,8 +35,11 @@ export function useWide() {
 /** Elegir otro objetivo: la pregunta encima (App.tsx), sin borrar el que hay hasta guardar otro; «Atrás» lo deja igual (R3c P1). */
 export const changeGoal = () => ir("/perfil/objetivo/cambiar")
 
-/** Ejecuta una acción del núcleo y vuelve a pintar; si falla, enseña su texto (como el aviso de las apps). */
-export type Act = (f: () => void | string, success?: string) => void  // si f devuelve texto, ese es el aviso
+/**
+ * Ejecuta una acción del núcleo y vuelve a pintar; si falla, enseña su texto (como el aviso de las apps). Si el núcleo la
+ * puede deshacer, el aviso es el suyo, con «Deshacer» (App.tsx); si no, el texto que devuelva f o `success`.
+ */
+export type Act = (f: () => void | string, success?: string) => void
 
 // Los SVG de iOS son plantillas en negro: como máscara toman el color del texto
 export const Icon = ({ src, label, size = 20 }: { src: string; label?: string; size?: number }) => (
@@ -207,6 +210,10 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
                 <button className={item.sport === "strength" && day.date <= localToday() ? "secondary" : "primary grow"}
                   onClick={() => act(() => core.markDone(day.date, item.sport))}>La he hecho</button>
               )}
+              {/* El camino sin prisa para quitar «La he hecho», además del «Deshacer» del aviso (R4 P-02) */}
+              {done && core.isMarkedDone(day.date, item.sport) && (
+                <button className="text" onClick={() => act(() => core.unmarkDone(day.date, item.sport))}>No la hice</button>
+              )}
               {!done && !day.isPast && item.alternatives.length > 0 && (
                 <button className="secondary" aria-expanded={open} onClick={() => setOpenSlot(open ? null : item.slot)}>{open ? "Cerrar" : "Cambiar"}</button>
               )}
@@ -219,7 +226,7 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
               <div className="row wrap" role="group" aria-label="Mover a">
                 {targets.map((t) => (
                   <button key={t} className={`secondary${t === item.movedFrom ? " on" : ""}`}
-                    onClick={() => { act(() => core.moveSession(day.date, item.slot, t), t === item.movedFrom ? "Devuelta a su día" : "Movida"); setMovingSlot(null) }}>
+                    onClick={() => { act(() => core.moveSession(day.date, item.slot, t)); setMovingSlot(null) }}>
                     {core.dateLabel(t)}{t === item.movedFrom ? " (su día)" : ""}
                   </button>
                 ))}

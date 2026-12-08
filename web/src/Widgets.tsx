@@ -63,7 +63,7 @@ function Menu({ w, act, core, close, reorder }: { w: WidgetView; act: Act; core:
       <button role="menuitemradio" aria-checked={!w.wide} onClick={() => size(false)}><span className="shape half" />Medio{!w.wide && <span className="menu-tick">✓</span>}</button>
       <button role="menuitemradio" aria-checked={w.wide} onClick={() => size(true)}><span className="shape full" />Ancho{w.wide && <span className="menu-tick">✓</span>}</button>
       <button role="menuitem" onClick={() => { reorder(); close() }}>Ordenar los widgets</button>
-      <button role="menuitem" className="danger" onClick={() => { act(() => core.removeWidget(w.key), `${w.title}: quitado de Hoy`); close() }}>Quitar de Hoy</button>
+      <button role="menuitem" className="danger" onClick={() => { act(() => core.removeWidget(w.key)); close() }}>Quitar de Hoy</button>
     </div>
   )
 }
