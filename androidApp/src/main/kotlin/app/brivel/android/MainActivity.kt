@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -55,12 +57,15 @@ class MainActivity : ComponentActivity() {
     private val garminReturns = mutableIntStateOf(0)
     /** La dirección de vuelta de intervals.icu (brivel://intervals?code=…&state=…): Root termina de conectar. */
     private val intervalsReturn = mutableStateOf<String?>(null)
+    /** Una subpantalla pedida por una notificación (brivel://entrenar/record): Root la abre. */
+    private val opening = mutableStateOf<Opening?>(null)
 
     private fun fromBrowser(intent: Intent?) {
         val uri = intent?.data?.takeIf { it.scheme == "brivel" } ?: return
         when (uri.host) {
             "garmin" -> garminReturns.intValue += 1
             "intervals" -> intervalsReturn.value = uri.toString()
+            else -> opening.value = Opening("${uri.host}${uri.path.orEmpty()}")
         }
     }
 
@@ -76,7 +81,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         val app = Core.get(this)
-        setContent { BrivelTheme { Root(app, garminReturns.intValue, intervalsReturn.value) } }
+        setContent { BrivelTheme { Root(app, garminReturns.intValue, intervalsReturn.value, opening.value) } }
     }
 }
 
@@ -157,11 +162,14 @@ private val TABS = listOf("Hoy" to R.drawable.ic_tab_today, "Calendario" to R.dr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null) {
-    var version by remember { mutableIntStateOf(0) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }  // al girar o cambiar el tema no vuelve a Hoy (UX-R10a)
-    var settings by rememberSaveable { mutableStateOf(false) }  // la rueda del Perfil abre Ajustes
+fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null, opening: Opening? = null) {
+    var version by remember { mutableIntStateOf(0) }  // no se guarda: cuenta los cambios para recalcular las pantallas
+    // La pestaña y la subpantalla de cada una (Nav.kt): sobreviven a girar y a cambiar de pestaña (UX-R10a-001, 002)
+    val nav = rememberNav()
     var strengthDate by rememberSaveable { mutableStateOf<String?>(null) }  // sesión de fuerza abierta, a pantalla completa
+    // «Cambiar objetivo»: la pregunta encima, sin borrar el objetivo hasta guardar otro; atrás lo deja como estaba (UX-R10a-007)
+    var changingGoal by rememberSaveable { mutableStateOf(false) }
+    val tabs = rememberSaveableStateHolder()  // cada pestaña guarda su desplazamiento y lo abierto al cambiar a otra
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val act = remember { Act(app, scope, snackbar, { version += 1 }) { strengthDate = it } }
@@ -169,7 +177,7 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
 
     // Datos frescos sin pulsar nada: intervals.icu, Health Connect y Garmin si están conectados, y después lo que
     // cambiaron los otros dispositivos (también sube lo recién llegado). Sin red, la copia guardada
-    var refreshing by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }  // no se guarda: dura lo que la lectura
     val refreshLock = remember { Mutex() }  // al volver a la app y al deslizar a la vez: una lectura detrás de otra
     suspend fun refreshAll() = refreshLock.withLock {
         if (app.linkedAthlete != null) runCatching { app.sync() }
@@ -194,8 +202,14 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     LaunchedEffect(intervalsReturn) {
         intervalsReturn?.let { act.suspend("intervals.icu conectado") { app.finishIntervals(it) } }
     }
+    // Desde una notificación: la subpantalla que pide (la de grabar, UX-R10a-021)
+    LaunchedEffect(opening) { opening?.let { nav.open(it.route) } }
 
     val onboarding = version >= 0 && app.needsOnboarding  // version: se recalcula tras cada acción
+    val fullScreen = onboarding || changingGoal || strengthDate != null  // sin pestañas; cada una con su atrás
+    // Atrás cierra la subpantalla y, en la raíz de una pestaña que no es Hoy, vuelve a Hoy (UX-R10a-008). En Hoy sin nada
+    // abierto no se registra: el atrás es del sistema, sale de la app y tiene su animación de atrás predictivo
+    BackHandler(enabled = !fullScreen && nav.canGoBack) { nav.back() }
     Scaffold(
         containerColor = Palette.bg,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -206,9 +220,9 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
             val room = LocalConfiguration.current.screenWidthDp.dp / TABS.size - 8.dp
             val widest = TABS.maxOf { width(it.first, tabStyle) }
             val tabSize = if (widest > room) 11.sp * (room / widest) else 11.sp
-            if (!onboarding && strengthDate == null) NavigationBar(containerColor = Palette.surface) {
+            if (!fullScreen) NavigationBar(containerColor = Palette.surface) {
                 TABS.forEachIndexed { i, (label, icon) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i; settings = false },
+                    NavigationBarItem(selected = nav.tab.ordinal == i, onClick = { nav.select(Tab.entries[i]) },
                         icon = { Icon(painterResource(icon), contentDescription = null) },
                         label = { Text(label, fontWeight = FontWeight.Bold, fontSize = tabSize, maxLines = 1, softWrap = false) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = Palette.chip,
@@ -223,16 +237,18 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
         }, Modifier.padding(padding)) {
             // En tableta o en horizontal, una columna centrada de 640 dp: a todo lo ancho, botones y barras medían un palmo
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-                if (onboarding) {
-                    Onboarding(app, act)
+                if (onboarding || changingGoal) {
+                    Onboarding(app, act, leave = if (onboarding) null else ({ changingGoal = false }))
                 } else if (strengthDate != null) {
                     StrengthSession(app, strengthDate!!, version, act) { act.run { app.closeStrength() }; strengthDate = null }
-                } else when (tab) {
-                    0 -> TodayTab(app, version, act, openTrain = { tab = 2 }) { act.run { app.abandonGoal() } }
-                    1 -> CalendarTab(app, version, act)
-                    2 -> TrainTab(app, version, act)
-                    3 -> ProgressTab(app, version, act) { tab = 4; settings = true }
-                    else -> ProfileTab(app, version, act, settings, openGoal = { act.run { app.abandonGoal() } }) { settings = it }
+                } else tabs.SaveableStateProvider(nav.tab.name) {
+                    when (nav.tab) {
+                        Tab.HOY -> TodayTab(app, version, act, nav) { changingGoal = true }
+                        Tab.CALENDARIO -> CalendarTab(app, version, act)
+                        Tab.ENTRENAR -> TrainTab(app, version, act, nav)
+                        Tab.PROGRESO -> ProgressTab(app, version, act, nav)
+                        Tab.PERFIL -> ProfileTab(app, version, act, nav) { changingGoal = true }
+                    }
                 }
             } }
         }

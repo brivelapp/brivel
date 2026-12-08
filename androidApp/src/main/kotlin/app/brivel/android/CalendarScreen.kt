@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,10 +47,10 @@ import kotlinx.datetime.number
 @Composable
 fun CalendarTab(app: BrivelApp, version: Int, act: Act) {
     val now = remember { systemToday() }
-    var year by remember { mutableIntStateOf(now.year) }
-    var month by remember { mutableIntStateOf(now.month.number) }
+    var year by rememberSaveable { mutableIntStateOf(now.year) }
+    var month by rememberSaveable { mutableIntStateOf(now.month.number) }
     val screen = remember(version, year, month) { app.month(year, month) }
-    var selected by remember { mutableStateOf(now.toString()) }  // el día elegido se ve debajo del mes; hoy al abrir
+    var selected by rememberSaveable { mutableStateOf(now.toString()) }  // el día elegido se ve debajo del mes; hoy al abrir
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -94,7 +95,7 @@ private fun hours(min: Int) = if (min < 60) "$min min" else "${min / 60} h" + if
 /** El plan entero de un vistazo: cada semana hasta la carrera (o lo que queda del bloque) con su fase y su carga. */
 @Composable
 private fun WholePlan(app: BrivelApp, version: Int) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val plan = remember(version) { app.planOverview() } ?: return
     Module {
         SectionTitle("El plan entero")

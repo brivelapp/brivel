@@ -1,6 +1,17 @@
 package app.brivel.android
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberModalBottomSheetState
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -202,7 +213,7 @@ fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? =
 /** Motivo con su etiqueta de evidencia: se toca para ver qué significa. */
 @Composable
 fun ReasonRow(reason: Reason, color: Color = Palette.caution) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth()) {
         Box(Modifier.padding(top = 3.dp).size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(color))
         Spacer(Modifier.width(10.dp))
@@ -222,7 +233,7 @@ fun ReasonRow(reason: Reason, color: Color = Palette.caution) {
 /** Una sesión: deporte y duración, nombre llano, cómo saber si vas bien y sus pasos con su zona; el nombre técnico al tocar. */
 @Composable
 fun SessionCard(item: PlanItem, done: Boolean, actions: @Composable ColumnScope.() -> Unit = {}) {
-    var details by remember { mutableStateOf(false) }
+    var details by rememberSaveable { mutableStateOf(false) }
     Module(accent = if (done) Palette.ok else null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SportBadge(item.sport)
@@ -372,4 +383,31 @@ fun Fold(title: String, line: String?, startOpen: Boolean = false, content: @Com
         }
     }
     if (open) content()
+}
+
+/** Un borrador @Serializable (rutina, sesión, carrera…) en el estado que sobrevive a girar y a que el sistema cierre la app. */
+inline fun <reified T> jsonSaver(): Saver<T, String> =
+    Saver(save = { Json.encodeToString(serializer<T>(), it) }, restore = { Json.decodeFromString(serializer<T>(), it) })
+
+/**
+ * La hoja de abajo de Brivel. Con un formulario a medias ([changed]), deslizar, tocar fuera o el atrás no la cierran sin
+ * preguntar «¿Descartar los cambios?» (UX-R10a-005, R4 P-10). Sus botones (Guardar, Cancelar) cierran con [close] sin
+ * preguntar. [full]: se abre entera, sin el paso a media altura.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Sheet(close: () -> Unit, changed: Boolean = false, full: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val dirty by rememberUpdatedState(changed)
+    // remember: una lambda nueva en cada pintado volvería a crear el estado de la hoja
+    val confirm = remember { { value: SheetValue -> (value != SheetValue.Hidden || !dirty).also { if (!it) asking = true } } }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = full, confirmValueChange = confirm)
+    val scope = rememberCoroutineScope()
+    // El atrás puede cerrarla sin pasar por confirmValueChange: también se pregunta aquí, y «Seguir editando» la vuelve a abrir
+    ModalBottomSheet(onDismissRequest = { if (dirty) asking = true else close() }, sheetState = state,
+        containerColor = Palette.surface, content = content)
+    if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = Palette.surface,
+        title = { Text("¿Descartar los cambios?") },
+        confirmButton = { TextButton(onClick = { asking = false; close() }) { Text("Descartar") } },
+        dismissButton = { TextButton(onClick = { asking = false; scope.launch { state.show() } }) { Text("Seguir editando") } })
 }

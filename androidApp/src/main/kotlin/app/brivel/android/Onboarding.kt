@@ -35,7 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ private fun Question(
     number: Int, title: String, subtitle: String?, onBack: (() -> Unit)?, next: String, nextEnabled: Boolean,
     onNext: () -> Unit, total: Int = QUESTIONS, content: @Composable ColumnScope.() -> Unit,
 ) {
+    BackHandler(enabled = onBack != null) { onBack?.invoke() }  // el del sistema, como el botón (UX-R10a-006)
     // imePadding: con el teclado abierto, «Siguiente» sube por encima
     Column(Modifier.fillMaxSize().imePadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -97,15 +99,20 @@ private fun Question(
     }
 }
 
-/** Primera vez: bienvenida y una pregunta por pantalla hasta el aviso de salud. Con perfil, solo el objetivo. */
+/**
+ * Primera vez: bienvenida y una pregunta por pantalla hasta el aviso de salud. Con perfil, solo el objetivo. Las respuestas
+ * sobreviven a girar y a que el sistema cierre la app (UX-R10a-004). Con [leave] («Cambiar objetivo», que no borra el que
+ * hay), atrás desde la primera pantalla vuelve sin cambiar nada (UX-R10a-007), y se llama también al guardar.
+ */
 @Composable
-fun Onboarding(app: BrivelApp, act: Act) {
+fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
     val hasProfile = app.hasPlanProfile  // sin días (venía sin plan): se pregunta todo
-    var step by remember { mutableIntStateOf(if (hasProfile) 1 else 0) }
-    var goal by remember { mutableStateOf<GoalKind?>(null) }
-    var race by remember { mutableStateOf(RaceInfo("", "running", "")) }
-    var profile by remember { mutableStateOf(app.data.profile ?: UserProfile()) }
-    var accepted by remember { mutableStateOf(false) }
+    var step by rememberSaveable { mutableIntStateOf(if (hasProfile) 1 else 0) }
+    var goal by rememberSaveable { mutableStateOf<GoalKind?>(null) }
+    var race by rememberSaveable(stateSaver = jsonSaver<RaceInfo>()) { mutableStateOf(RaceInfo("", "running", "")) }
+    var profile by rememberSaveable(stateSaver = jsonSaver<UserProfile>()) { mutableStateOf(app.data.profile ?: UserProfile()) }
+    var accepted by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = step == 0 && leave != null) { leave?.invoke() }
     val links = LocalUriHandler.current
     val raceOk = goal != GoalKind.RACE || (race.name.isNotBlank() && runCatching { LocalDate.parse(race.date) }
         .getOrNull()?.let { it > systemToday() } == true)
@@ -132,8 +139,8 @@ fun Onboarding(app: BrivelApp, act: Act) {
             SyncCard(app, act, 0, allowCreate = false)
         }
         1 -> Question(if (hasProfile) 0 else 1, "¿Cómo quieres usar Brivel?", "Podrás cambiarlo cuando quieras.",
-            if (hasProfile) null else ({ step = 0 }), if (hasProfile) "Guardar objetivo" else "Siguiente", goal != null && raceOk,
-            { if (hasProfile) act.run { app.setGoal(goal!!, race.takeIf { goal == GoalKind.RACE }) } else step = if (own) 6 else 2 },
+            if (hasProfile) leave else ({ step = 0 }), if (hasProfile) "Guardar objetivo" else "Siguiente", goal != null && raceOk,
+            { if (hasProfile) act.run { app.setGoal(goal!!, race.takeIf { goal == GoalKind.RACE }); leave?.invoke() } else step = if (own) 6 else 2 },
             total) {
             // Muestra B (2026-11-18): los objetivos con plan juntos y «sin plan» aparte, para que no parezca otro objetivo
             GroupTitle("Con un plan que Brivel ajusta cada día")
@@ -169,6 +176,7 @@ fun Onboarding(app: BrivelApp, act: Act) {
                     app.saveProfile(profile)
                     app.setGoal(goal!!, race.takeIf { goal == GoalKind.RACE })
                 }
+                leave?.invoke()
             }
         }, total) {
             Module(background = Palette.cautionSoft) { Secondary(HEALTH_NOTICE, Palette.text) }

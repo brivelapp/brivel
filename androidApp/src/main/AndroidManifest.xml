@@ -33,13 +33,16 @@
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
+    <!-- enableOnBackInvokedCallback: atrás predictivo también en Android 13 a 15 (UX-R10a-011). Todo el atrás de la app
+         pasa por BackHandler o PredictiveBackHandler; nada de onBackPressed ni KEYCODE_BACK -->
     <application
         android:label="Brivel"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:enableOnBackInvokedCallback="true">
         <!-- singleTask: la vuelta desde Garmin (brivel://garmin) llega a la app abierta, no a otra copia encima -->
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask">

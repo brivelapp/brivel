@@ -37,6 +37,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -156,11 +158,23 @@ fun CheckList(options: List<Triple<String, String, String?>>, selected: Collecti
         }
     }
 
-/** Una pantalla propia dentro de una pestaña: título una vez, arriba, con «‹» para volver (y el atrás del sistema). */
+/**
+ * Una pantalla propia dentro de una pestaña: título una vez, arriba, con «‹» para volver (y el atrás del sistema). Con el
+ * gesto de atrás, la pantalla se encoge un poco mientras se desliza y vuelve al soltar (atrás predictivo, UX-R10a-011).
+ */
 @Composable
 fun SubScreen(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    androidx.activity.compose.BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+    var gesture by remember { mutableFloatStateOf(0f) }  // no se guarda: dura lo que el gesto
+    androidx.activity.compose.PredictiveBackHandler { progress ->
+        try {
+            progress.collect { gesture = it.progress }
+            back()
+        } finally {
+            gesture = 0f  // también si se cancela el gesto
+        }
+    }
+    Column(Modifier.fillMaxSize().graphicsLayer { scaleX = 1f - gesture / 10; scaleY = scaleX }
+        .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) { Text("‹", fontSize = 26.sp, color = Palette.text) }

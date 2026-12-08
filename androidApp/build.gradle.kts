@@ -55,6 +55,7 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(libs.kotlinx.serialization.json)  // borradores guardables (jsonSaver en Components.kt); ya llega con :shared
     testImplementation(kotlin("test-junit"))  // tests de la JVM de lo que no necesita un móvil (src/test)
     // Las pantallas de verdad dibujadas en la JVM, con capturas, sin emulador (PantallasTest.kt)
     testImplementation(platform(libs.compose.bom))

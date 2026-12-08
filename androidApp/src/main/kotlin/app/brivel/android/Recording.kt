@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -54,7 +55,10 @@ class RecordService : Service(), LocationListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notifications = getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(NotificationChannel(CHANNEL, "Grabación de actividad", NotificationManager.IMPORTANCE_LOW))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        // Al tocarlo, a Entrenar › Grabar con GPS (UX-R10a-021). La ruta va en la dirección: con un extra, la misma
+        // PendingIntent que la del descanso (RestAlert.kt) se quedaría con los extras de la primera
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).setData(android.net.Uri.parse("brivel://entrenar/record")),
+            PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, CHANNEL).setContentTitle("Brivel está grabando tu actividad")
             .setContentText("Usa el GPS hasta que la termines o la descartes.").setSmallIcon(R.drawable.ic_sport_running)
             .setOngoing(true).setContentIntent(open).build()
@@ -105,11 +109,11 @@ private fun now() = System.currentTimeMillis() / 1000
 @Composable
 fun RecordCard(app: BrivelApp, act: Act, version: Int) {
     val context = LocalContext.current
-    var tick by remember { mutableLongStateOf(now()) }
+    var tick by remember { mutableLongStateOf(now()) }  // no se guarda: es el reloj
     val view = remember(version, tick) { app.recordingView(tick) }
-    var sport by remember { mutableStateOf(RECORD_SPORTS.first()) }
-    var confirmDiscard by remember { mutableStateOf(false) }
-    var opened by remember { mutableStateOf<String?>(null) }
+    var sport by rememberSaveable { mutableStateOf(RECORD_SPORTS.first()) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     fun begin() = act.run {
         app.startRecording(sport, now())
         RecordService.start(context)

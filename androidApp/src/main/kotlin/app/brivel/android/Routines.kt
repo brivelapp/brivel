@@ -14,17 +14,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,19 +55,17 @@ internal fun NumberField(label: String, value: Int, modifier: Modifier, onChange
         label = { Text(label) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoutineEditor(app: BrivelApp, act: Act, start: Routine, close: () -> Unit) {
-    var r by remember { mutableStateOf(start) }
-    var picking by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var r by rememberSaveable(stateSaver = jsonSaver<Routine>()) { mutableStateOf(start) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val all = remember { app.library("", null, null) }
     fun timed(name: String) = all.firstOrNull { it.name == name }?.timed == true
     fun setEx(i: Int, e: RoutineExercise) { r = r.copy(exercises = r.exercises.mapIndexed { j, x -> if (j == i) e else x }) }
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Palette.surface) {
+    Sheet(close, changed = r != start) {
         Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if (start.id.isEmpty()) "Nueva rutina" else "Editar rutina", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -142,15 +138,13 @@ private fun RoutineEditor(app: BrivelApp, act: Act, start: Routine, close: () ->
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewExercise(app: BrivelApp, act: Act, close: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var pattern by remember { mutableStateOf(PATTERN_LABEL.keys.first()) }
-    var timed by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Palette.surface) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var pattern by rememberSaveable { mutableStateOf(PATTERN_LABEL.keys.first()) }
+    var timed by rememberSaveable { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    Sheet(close, changed = name.isNotBlank() || pattern != PATTERN_LABEL.keys.first() || timed) {
         Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Nuevo ejercicio", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -171,8 +165,8 @@ private fun NewExercise(app: BrivelApp, act: Act, close: () -> Unit) {
 /** En Entrenar: las rutinas propias y el botón para crear otra. */
 @Composable
 fun RoutinesCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int) {
-    var editing by remember { mutableStateOf<Routine?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var editing by rememberSaveable(stateSaver = jsonSaver<Routine?>()) { mutableStateOf<Routine?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     Module {
         PrimaryButton("Nueva rutina", Modifier.fillMaxWidth()) { editing = Routine("", "", emptyList(), emptyList(), since = "") }
         if (app.routines.isEmpty()) Secondary("Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.")

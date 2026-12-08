@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import android.content.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Switch
@@ -87,10 +87,10 @@ private fun weekLine(days: Map<String, Int>): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGoal: () -> Unit = {}, openSettings: (Boolean) -> Unit) {
+fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> Unit = {}) {
     val context = LocalContext.current
     var draft by remember(version) { mutableStateOf(app.data.profile ?: UserProfile()) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Un archivo («Guardar como»), no texto en un Intent: con actividades, el JSON pasaba del límite de Binder (~1 MB) y
     // la app se cerraba (UX-R10a-030). Se escribe fuera del hilo principal.
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -101,23 +101,29 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
             }
         }
     }
-    // Dentro de Ajustes, cada fila abre su página: health, intervals, garmin, sync, notice, about
-    var page by rememberSaveable(settings) { mutableStateOf<String?>(null) }
-    BackHandler(settings) { if (page != null) page = null else openSettings(false) }
+    // La ruta vive en Root (Nav.kt): «week», «goal» o «gear»; Ajustes es «settings», y cada fila abre su página
+    // («settings/health»: health, intervals, garmin, sync, notice, about). Atrás, de Root
+    val route = nav.page(Tab.PERFIL)
+    val settings = route?.substringBefore('/') == "settings"
+    val page = route?.takeIf { settings }?.substringAfter('/', "")?.ifEmpty { null }
+    fun go(route: String) = nav.open(Tab.PERFIL, route)
+    // Perfil, Ajustes y cada página de Ajustes guardan su desplazamiento por separado: una página ya no se abre desplazada
+    // como la lista (UX-R11-005), y al volver, la lista sigue donde estaba (UX-R10a-002)
+    val keep = rememberSaveableStateHolder()
     // Se guarda solo: cada cambio rehace el plan al momento (lienzo de Pulso, opción B)
     fun save(p: UserProfile) {
         draft = p
         act.run { app.saveProfile(p) }
     }
     // Tu semana, Objetivo y el material tienen su pantalla (revisión de los desplegables, 2026-11-23)
-    var screen by rememberSaveable { mutableStateOf<String?>(null) }
+    val screen = if (settings) null else route
     if (!settings && screen != null) {
         when (screen) {
-            "week" -> SubScreen("Tu semana", { screen = null }) {
+            "week" -> SubScreen("Tu semana", nav::back) {
                 WeekBars(draft.days) { save(draft.copy(days = it)) }
                 Secondary("Sin minutos, ese día es de descanso.")
             }
-            "goal" -> SubScreen("Objetivo", { screen = null }) {
+            "goal" -> SubScreen("Objetivo", nav::back) {
                 Module {
                     Text(app.data.goal?.let { goalLabel(it) } ?: "Sin objetivo", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     Secondary("El plan se rehace al momento si lo cambias.")
@@ -125,15 +131,15 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
                 TonalButton(onClick = openGoal, Modifier.fillMaxWidth()) { Text("Cambiar objetivo") }
                 OtherRaces(app, act)
             }
-            else -> SubScreen("Zapatillas y bicis", { screen = null }) { GearCard(app, act, version) }
+            else -> SubScreen("Zapatillas y bicis", nav::back) { GearCard(app, act, version) }
         }
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    keep.SaveableStateProvider(route.orEmpty()) { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!settings) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Perfil", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = { openSettings(true) }, modifier = Modifier.size(48.dp).clip(CircleShape).background(Palette.chip)
+                IconButton(onClick = { go("settings") }, modifier = Modifier.size(48.dp).clip(CircleShape).background(Palette.chip)
                     .semantics { contentDescription = "Ajustes" }) { Glyph(R.drawable.ic_settings, 22.dp) }
             }
             // Por secciones (2026-11-23): una fila por dato con su valor; al tocarla se cambia ahí mismo y se guarda solo.
@@ -143,7 +149,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
                 Fold("Deportes", draft.cardio.mapNotNull { CARDIO_LABEL[it] }.joinToString(", ").ifEmpty { "Solo caminar" }) {
                     CheckList(CARDIO_LABEL.map { (k, l) -> Triple(k, l, null) }, draft.cardio) { save(draft.copy(cardio = toggleCardio(draft.cardio, it))) }
                 }
-                RowButton("Tu semana", weekLine(draft.days)) { screen = "week" }
+                RowButton("Tu semana", weekLine(draft.days)) { go("week") }
                 Fold("Fuerza", STRENGTH_CHOICES.firstOrNull { it.first == draft.strength }?.second) {
                     CheckList(STRENGTH_CHOICES.map { Triple(it.first, it.second, it.third) }, listOf(draft.strength)) { save(draft.copy(strength = it)) }
                 }
@@ -162,8 +168,8 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
                 }
             }
             // «Cambiar objetivo» vive aquí desde el 2026-11-23 (antes, «Tu objetivo» en Hoy)
-            app.data.goal?.let { goal -> RowButton("Objetivo", goalLabel(goal)) { screen = "goal" } }
-            RowButton("Zapatillas y bicis", remember(version) { app.gear().rows.size }.let { n -> when (n) { 0 -> "Ninguna todavía"; 1 -> "1 en tu material"; else -> "$n en tu material" } }) { screen = "gear" }
+            app.data.goal?.let { goal -> RowButton("Objetivo", goalLabel(goal)) { go("goal") } }
+            RowButton("Zapatillas y bicis", remember(version) { app.gear().rows.size }.let { n -> when (n) { 0 -> "Ninguna todavía"; 1 -> "1 en tu material"; else -> "$n en tu material" } }) { go("gear") }
             Spacer(Modifier.height(24.dp))
             return@Column
         }
@@ -172,8 +178,9 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
             "sync" -> "Otros dispositivos"; "notice" -> "Aviso de salud"; "about" -> "Sobre Brivel"; else -> "Ajustes"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (page != null) page = null else openSettings(false) },
-                modifier = Modifier.semantics { contentDescription = if (page != null) "Volver a Ajustes" else "Volver a Perfil" }) {
+            // Abierto desde otra pestaña (Progreso › «Ir a Ajustes»), vuelve a ella
+            val up = if (page != null) "Ajustes" else (nav.from ?: Tab.PERFIL).name.lowercase().replaceFirstChar { it.uppercase() }
+            IconButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a $up" }) {
                 Glyph(R.drawable.ic_chevron_left, 24.dp)
             }
             Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -206,28 +213,28 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
             else -> {
                 val health = app.data.health != null
                 SettingsGroup("Conexiones") {
-                    SettingsRow("Health Connect", if (health) "Conectado" else "Sin conectar", health) { page = "health" }
-                    SettingsRow("Garmin Connect™", if (app.garminConnected) "Conectado" else "Sin conectar", app.garminConnected) { page = "garmin" }
+                    SettingsRow("Health Connect", if (health) "Conectado" else "Sin conectar", health) { go("settings/health") }
+                    SettingsRow("Garmin Connect™", if (app.garminConnected) "Conectado" else "Sin conectar", app.garminConnected) { go("settings/garmin") }
                     val linked = app.linkedAthlete != null
-                    SettingsRow("intervals.icu", if (linked) "Conectado" else "Sin conectar", linked) { page = "intervals" }
+                    SettingsRow("intervals.icu", if (linked) "Conectado" else "Sin conectar", linked) { go("settings/intervals") }
                 }
                 SettingsGroup("Avisos") { ReminderCard(app, act, version) }
                 SettingsGroup("Tus datos") {
                     val synced = app.syncCode != null && !app.syncNeedsConsent
                     SettingsRow("Otros dispositivos",
-                        if (app.syncNeedsConsent) "En pausa" else if (app.syncCode != null) "Sincronizado" else "Solo aquí", synced) { page = "sync" }
+                        if (app.syncNeedsConsent) "En pausa" else if (app.syncCode != null) "Sincronizado" else "Solo aquí", synced) { go("settings/sync") }
                     SettingsRow("Exportar mis datos") { export.launch(app.exportFileName()) }
                     SettingsRow("Borrar todo", color = Palette.danger) { confirmDelete = true }
                 }
                 SettingsGroup("Sobre Brivel") {
-                    SettingsRow("Aviso de salud") { page = "notice" }
-                    SettingsRow("Privacidad, términos y código") { page = "about" }
+                    SettingsRow("Aviso de salud") { go("settings/notice") }
+                    SettingsRow("Privacidad, términos y código") { go("settings/about") }
                 }
                 Secondary("Brivel " + context.packageManager.getPackageInfo(context.packageName, 0).versionName)
             }
         }
         Spacer(Modifier.height(24.dp))
-    }
+    } }
     if (confirmDelete) {
         AlertDialog(onDismissRequest = { confirmDelete = false },
             title = { Text("¿Borrar todo?") },
@@ -242,8 +249,8 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
 internal fun OtherRaces(app: BrivelApp, act: Act) {
     val goal = app.data.goal ?: return
     val main = goal.race?.takeIf { goal.kind == GoalKind.RACE } ?: return
-    var adding by remember { mutableStateOf(false) }
-    var extra by remember { mutableStateOf(RaceInfo("", main.sport, "", "C")) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var extra by rememberSaveable(stateSaver = jsonSaver<RaceInfo>()) { mutableStateOf(RaceInfo("", main.sport, "", "C")) }
     SectionTitle("Otras carreras antes de ${main.name}")
     goal.otherRaces.forEach { r ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -302,7 +309,7 @@ private fun HealthCard(app: BrivelApp, act: Act, version: Int) {  // version: re
     val context = LocalContext.current
     val reader = remember { HealthConnectReader(context) }
     // Permisos que faltan: los de los datos añadidos después de conectar (oxígeno, respiración, grasa corporal…)
-    var missing by remember { mutableStateOf(emptySet<String>()) }
+    var missing by remember { mutableStateOf(emptySet<String>()) }  // no se guarda: se lee de Health Connect
     LaunchedEffect(version) { missing = if (reader.available) reader.permissions - reader.granted() else emptySet() }
     val request = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         if (granted.isNotEmpty()) act.suspend("Datos de Health Connect leídos") { reader.sync(app) }
@@ -400,7 +407,7 @@ private fun StateLine(label: String, value: String, ok: Boolean = false) {
 /** Lo largo, plegado: una línea basta para la mayoría y quien quiera el detalle lo abre. */
 @Composable
 private fun MoreInfo(title: String, text: String) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { open = !open }, contentPadding = PaddingValues(0.dp)) { LinkText(if (open) "Ocultar" else title, Palette.ok) }
     if (open) Secondary(text)
 }

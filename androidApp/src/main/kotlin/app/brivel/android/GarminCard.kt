@@ -16,9 +16,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -38,10 +38,10 @@ import app.brivel.app.garminStatus
  */
 @Composable
 fun GarminCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int) {
-    var asking by remember { mutableStateOf(false) }
-    var consent by remember { mutableStateOf(false) }
-    var adult by remember { mutableStateOf(false) }
-    var confirm by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    var consent by rememberSaveable { mutableStateOf(false) }
+    var adult by rememberSaveable { mutableStateOf(false) }
+    var confirm by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
     Module {

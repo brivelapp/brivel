@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -118,8 +119,8 @@ private const val PICK = 40
 /** Elegir un ejercicio de la biblioteca, buscando por nombre: para añadirlo al entreno libre. */
 @Composable
 fun ExercisePicker(app: BrivelApp, dismiss: () -> Unit, choose: (String) -> Unit) {
-    var query by remember { mutableStateOf("") }
-    var mine by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var mine by rememberSaveable { mutableStateOf(false) }
     AlertDialog(onDismissRequest = dismiss, containerColor = Palette.surface,
         title = { Text("Añadir ejercicio") },
         text = {
@@ -139,13 +140,13 @@ private const val PAGE = 60
 /** En Entrenar: todos los ejercicios, con búsqueda y filtros de zona y de material, y el material que tienes. */
 @Composable
 fun LibraryCard(app: BrivelApp) {
-    var query by remember { mutableStateOf("") }
-    var zone by remember { mutableStateOf<String?>(null) }
-    var equipment by remember { mutableStateOf<String?>(null) }
-    var mine by remember { mutableStateOf(false) }
-    var owned by remember { mutableStateOf(app.equipment) }
-    var limit by remember { mutableStateOf(PAGE) }
-    var shown by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var zone by rememberSaveable { mutableStateOf<String?>(null) }
+    var equipment by rememberSaveable { mutableStateOf<String?>(null) }
+    var mine by rememberSaveable { mutableStateOf(false) }
+    var owned by rememberSaveable { mutableStateOf(app.equipment) }
+    var limit by rememberSaveable { mutableStateOf(PAGE) }
+    var shown by rememberSaveable { mutableStateOf<String?>(null) }
     Module {
             OutlinedTextField(query, { query = it; limit = PAGE }, label = { Text("Buscar") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
