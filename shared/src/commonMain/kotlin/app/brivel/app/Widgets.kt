@@ -92,14 +92,17 @@ internal fun moveSlot(slots: List<WidgetSlot>, key: String, to: Int): List<Widge
 }
 
 /** Los widgets de Hoy con sus datos de hoy. */
-internal fun widgetViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate): List<WidgetView> =
-    slotViews(cleanSlots(slots), data, today)
+/** `progress`: Progreso ya calculado, si lo hay (BrivelApp lo guarda); si no, se calcula solo si algún widget lo necesita. */
+internal fun widgetViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate,
+                         progress: () -> ProgressScreen = { buildProgress(data, today) }): List<WidgetView> =
+    slotViews(cleanSlots(slots), data, today, progress)
 
-internal fun tileViews(keys: List<String>, data: AppData, today: LocalDate): List<WidgetView> =
-    slotViews(cleanTiles(keys).map { WidgetSlot(it, false) }, data, today)
+internal fun tileViews(keys: List<String>, data: AppData, today: LocalDate,
+                       progress: () -> ProgressScreen = { buildProgress(data, today) }): List<WidgetView> =
+    slotViews(cleanTiles(keys).map { WidgetSlot(it, false) }, data, today, progress)
 
-private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate): List<WidgetView> {
-    val progress by lazy { buildProgress(data, today) }
+private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, build: () -> ProgressScreen): List<WidgetView> {
+    val progress by lazy(build)
     fun metric(key: String) = progress.metrics.firstOrNull { it.key == key }
     // «en tu normal» si cae en la media ± 1 DT de los últimos 60 días; si no, por encima o por debajo
     fun normal(m: Metric): String? {

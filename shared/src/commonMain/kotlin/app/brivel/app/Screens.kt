@@ -99,8 +99,7 @@ private fun runToRate(data: AppData, planner: Planner, today: LocalDate): RunToR
         else "Con lo que contestes, Brivel ajusta tu ritmo suave.", run["brivel_source"].str())
 }
 
-fun buildToday(data: AppData, today: LocalDate): TodayScreen {
-    val planner = Planner(data, today)
+fun buildToday(data: AppData, today: LocalDate, planner: Planner = Planner(data, today)): TodayScreen {
     val week = planner.week(mondayOf(today))
     val day = week.days.first { it.isToday }
     val race = data.goal?.race?.takeIf { data.goal.kind == GoalKind.RACE }
@@ -231,8 +230,7 @@ data class CalendarDay(
 @Serializable
 data class MonthScreen(val title: String, val year: Int, val month: Int, val weeks: List<List<CalendarDay>>)
 
-fun buildMonth(data: AppData, today: LocalDate, year: Int, month: Int): MonthScreen {
-    val planner = Planner(data, today)
+fun buildMonth(data: AppData, today: LocalDate, year: Int, month: Int, planner: Planner = Planner(data, today)): MonthScreen {
     val first = LocalDate(year, month, 1)
     var monday = mondayOf(first)
     val device = data.deviceData(today)
@@ -426,12 +424,13 @@ fun raceTime(minutes: Double): String {
 /** Los minutos moderados equivalentes (OMS) de cada una de las últimas `weeks` semanas, de la más antigua a la actual. */
 internal fun weeklyMinutes(activities: List<JsonObject>, today: LocalDate, weeks: Int): List<Point> = (0 until weeks).reversed().map { w ->
     val monday = mondayOf(today).plusDays(-7 * w)
+    val start = monday.toString()
     val end = monday.plusDays(7).toString()
-    val minutes = activities.filter { it.date() >= monday.toString() && it.date() < end }.sumOf { a ->
+    val minutes = activities.filter { it.date() >= start && it.date() < end }.sumOf { a ->
         val z = a["icu_hr_zone_times"].nums()
         if (z.size < 7) (a["moving_time"].num() ?: 0.0) / 60 else (z[1] + z[2] + 2 * (z[3] + z[4] + z[5] + z[6])) / 60
     }
-    Point(monday.toString(), minutes)
+    Point(start, minutes)
 }
 
 fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScreen {
@@ -498,7 +497,8 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
 
     // Tiempos previstos (Daniels y Gilbert 1979): con el VO2max del reloj de los últimos 30 días; si no, con el VDOT de tu
     // mejor carrera de 3 km o más en 90 días (un entrenamiento no es a tope: la previsión queda por lo alto)
-    val recentVo2 = wellness.lastOrNull { (it["id"].str() ?: "") >= today.plusDays(-30).toString() && (it["vo2max"].num() ?: 0.0) > 0 }
+    val monthAgo = today.plusDays(-30).toString()
+    val recentVo2 = wellness.lastOrNull { (it["id"].str() ?: "") >= monthAgo && (it["vo2max"].num() ?: 0.0) > 0 }
         ?.get("vo2max").num()
     val bestRun = cache.activities.filter { it["type"].str() == "Run" && (it["distance"].num() ?: 0.0) >= 3000 &&
         (it["moving_time"].num() ?: 0.0) >= 12 * 60 && it.date() >= since }

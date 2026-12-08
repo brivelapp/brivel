@@ -192,15 +192,35 @@ fun heartRateZoneBounds(profile: UserProfile?, today: LocalDate, measuredMaxHr: 
     return listOf(0.81, 0.89, 0.93, 0.99, 1.02, 1.06).map { it * lthr }
 }
 
+/** Lo último que dio deviceData y de qué objetos salió. Inmutable: se cambia entero, así otro hilo nunca lo ve a medias. */
+private class DeviceDataMemo(d: AppData, val today: LocalDate, val result: IntervalsCache?) {
+    private val inputs = d.deviceInputs()
+    private val birthYear = d.profile?.birthYear
+    fun matches(d: AppData, day: LocalDate) = day == today && d.profile?.birthYear == birthYear &&
+        d.deviceInputs().zip(inputs).all { (a, b) -> a === b }
+}
+
+// Lo único que lee deviceData, además del año de nacimiento (healthCache: la FC máxima)
+private fun AppData.deviceInputs() = listOf(activities, cache, health, garmin)
+
+// Con un año de reloj, convertirlo cuesta cientos de ms, y lo piden el plan, Progreso, las medallas y el material (este
+// en cada cambio, aunque solo sea una serie: data.copy conserva los demás objetos). Mismos objetos y mismo día: lo mismo.
+private var lastDeviceData: DeviceDataMemo? = null
+
 /** Los datos del reloj o del móvil, sea cual sea la fuente: intervals.icu primero (es más completo), si no el móvil y Garmin. */
 fun AppData.deviceData(today: LocalDate): IntervalsCache? {
+    lastDeviceData?.takeIf { it.matches(this, today) }?.let { return it.result }
+    return buildDeviceData(today).also { lastDeviceData = DeviceDataMemo(this, today, it) }
+}
+
+private fun AppData.buildDeviceData(today: LocalDate): IntervalsCache? {
     val own = activities.map { it.workout() }
     if (cache == null) return withOwn(own, combinedHealth(health, garmin))?.let { healthCache(it, profile, today) }
     if (own.isEmpty()) return cache
     // Con intervals.icu mandan sus actividades y su forma; las propias que no estén allí se añaden a la lista, pero su
     // carga no entra en la forma, que calcula intervals.icu
     val starts = cache.activities.mapNotNull { a -> a["start_date_local"].str()?.takeIf { it.length >= 16 } }.map { minuteOf(it) }
-    val extra = own.filter { w -> starts.none { kotlin.math.abs(it - minuteOf(w.start)) < 5 } }
+    val extra = own.filter { w -> startsApart(w.start, starts) }
     if (extra.isEmpty()) return cache
     return cache.copy(activities = cache.activities + healthCache(HealthSnapshot("Brivel", emptyList(), extra, ""), profile, today).activities)
 }
@@ -209,7 +229,7 @@ fun AppData.deviceData(today: LocalDate): IntervalsCache? {
 private fun withOwn(own: List<Workout>, others: HealthSnapshot?): HealthSnapshot? {
     if (own.isEmpty()) return others
     val starts = own.map { minuteOf(it.start) }
-    val rest = others?.workouts?.filter { w -> starts.none { kotlin.math.abs(it - minuteOf(w.start)) < 5 } } ?: emptyList()
+    val rest = others?.workouts?.filter { w -> startsApart(w.start, starts) } ?: emptyList()
     return HealthSnapshot(others?.source ?: "Brivel", others?.days ?: emptyList(), (own + rest).sortedBy { it.start },
         others?.syncedAt ?: own.maxOf { it.start }.take(10))
 }
@@ -266,10 +286,14 @@ fun combinedHealth(phone: HealthSnapshot?, garmin: HealthSnapshot?): HealthSnaps
         fromGarmin[date]?.or(p) ?: p!!
     }
     val starts = garmin.workouts.map { minuteOf(it.start) }
-    val phoneOnly = phone.workouts.filter { w -> starts.none { kotlin.math.abs(it - minuteOf(w.start)) < 5 } }
+    val phoneOnly = phone.workouts.filter { w -> startsApart(w.start, starts) }
     return HealthSnapshot("${phone.source} y Garmin", days, (garmin.workouts + phoneOnly).sortedBy { it.start },
         maxOf(phone.syncedAt, garmin.syncedAt))
 }
+
+/** Ninguna de `starts` (minutos) empieza a menos de 5 minutos de `start`. Lee `start` una vez: leer la hora es caro en la web. */
+private fun startsApart(start: String, starts: List<Long>): Boolean =
+    starts.isEmpty() || minuteOf(start).let { m -> starts.none { kotlin.math.abs(it - m) < 5 } }
 
 internal fun minuteOf(start: String): Long =
     kotlinx.datetime.LocalDateTime.parse(start.take(19)).let { it.date.toEpochDays() * 1440L + it.hour * 60 + it.minute }

@@ -94,6 +94,10 @@ class WebApp {
     }
     private val json = Json { encodeDefaults = true }
 
+    /** El JSON de una pantalla, guardado como la pantalla misma (BrivelApp.cached): la web lo pide en cada pintado. */
+    private inline fun <reified T> cachedJson(vararg key: Any?, crossinline value: () -> T): String =
+        app.cached("json", *key) { json.encodeToString(value()) }
+
     val needsOnboarding: Boolean get() = app.needsOnboarding
 
     val healthNotice: String get() = HEALTH_NOTICE
@@ -167,7 +171,7 @@ class WebApp {
         syncer = null
     }
 
-    fun todayJson(): String = json.encodeToString(app.todayScreen())
+    fun todayJson(): String = cachedJson("today") { app.todayScreen() }
     // Widgets de Hoy (Widgets.kt): los de este navegador
     fun todayWidgetsJson(): String = json.encodeToString(app.todayWidgets())
     fun widgetChoicesJson(): String = json.encodeToString(app.widgetChoices())
@@ -181,10 +185,10 @@ class WebApp {
     fun setProgressTiles(keysJson: String) = app.setProgressTiles(Json.decodeFromString<List<String>>(keysJson))
 
     // Calendario y Progreso, como en las apps
-    fun monthJson(year: Int, month: Int): String = json.encodeToString(app.month(year, month))
-    fun dayJson(date: String): String = json.encodeToString(app.day(date))
-    fun progressJson(): String = json.encodeToString(app.progress())
-    fun planOverviewJson(): String? = app.planOverview()?.let { json.encodeToString(it) }
+    fun monthJson(year: Int, month: Int): String = cachedJson("month", year, month) { app.month(year, month) }
+    fun dayJson(date: String): String = cachedJson("day", date) { app.day(date) }
+    fun progressJson(): String = cachedJson("progress") { app.progress() }
+    fun planOverviewJson(): String? = app.planOverview()?.let { plan -> cachedJson("plan") { plan } }
     fun dateLabel(date: String): String = dateLabelCore(date)
     /** La fecha corta del pie de una gráfica: «6 oct». */
     fun chartDate(date: String): String = chartDateCore(date)
@@ -245,7 +249,7 @@ class WebApp {
     fun cannotTrain(date: String) = app.changeDay(date, 0)
 
     /** La sesión de fuerza de ese día serie a serie (StrengthScreen), o null si ese día no tiene fuerza. */
-    fun strengthJson(date: String): String? = app.strengthScreen(date)?.let { json.encodeToString(it) }
+    fun strengthJson(date: String): String? = app.strengthScreen(date)?.let { s -> cachedJson("strength", date) { s } }
     fun lastStrengthDate(): String? = app.lastStrengthDate()
     fun figureJson(pattern: String): String? = figureLinesJson(pattern)
 
@@ -299,13 +303,13 @@ class WebApp {
     fun ownZonesJson(): String = json.encodeToString(OWN_ZONES.map { (k, label) -> listOf(k, label) })
 
     // Actividades propias (Activities.kt): en la web se importan de un archivo FIT; grabar con el GPS es de las apps
-    fun activitiesJson(): String = json.encodeToString(app.activities())
+    fun activitiesJson(): String = cachedJson("activities") { app.activities() }
     fun activityJson(id: String): String? = app.activity(id)?.let { json.encodeToString(it) }
     fun importFit(bytes: ByteArray): String = app.importFit(bytes)
     fun deleteActivity(id: String) = app.deleteActivity(id)
 
     // Material (Gear.kt): zapatillas y bicis con sus kilómetros
-    fun gearJson(): String = json.encodeToString(app.gear())
+    fun gearJson(): String = cachedJson("gear") { app.gear() }
     fun gearSportsJson(): String = json.encodeToString(GEAR_LABEL.map { (k, label) -> listOf(k, label) })
     fun saveGear(id: String?, name: String, sport: String, since: String, startKm: String, limitKm: String) {
         fun km(text: String) = text.trim().replace(',', '.').let { if (it.isEmpty()) null else it.toDoubleOrNull() ?: throw IllegalArgumentException("Escribe los kilómetros con números") }

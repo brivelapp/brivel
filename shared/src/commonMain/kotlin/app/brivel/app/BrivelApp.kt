@@ -89,6 +89,29 @@ class BrivelApp(
     // Al abrir: lo que una versión anterior no apuntó (medallas ya ganadas, kilómetros del material)
     init { derived(data).let { if (it !== data) save(it) } }
 
+    // ------------------------------------------------------------ lo ya calculado (UX-R10W-001)
+
+    // Las tres apps vuelven a pedir su pantalla en cada pintado y, con un año de datos, calcularla cuesta cientos de ms.
+    // Se guarda hasta que cambian los datos (cada save deja otro AppData) o el día. Desde el hilo principal, como el resto.
+    private val memo = HashMap<List<Any?>, Any?>()
+    private var memoData: AppData? = null
+    private var memoDay: LocalDate? = null
+
+    /** Lo que da `compute` con los datos y el día de ahora, calculado una sola vez; `key`: la llamada y sus argumentos. */
+    internal fun <T> cached(vararg key: Any?, compute: () -> T): T {
+        val day = today()
+        if (memoData !== data || memoDay != day) {
+            memo.clear()
+            memoData = data
+            memoDay = day
+        }
+        val k = key.toList()
+        @Suppress("UNCHECKED_CAST")
+        return if (k in memo) memo[k] as T else compute().also { memo[k] = it }
+    }
+
+    private fun planner(): Planner = cached("planner") { Planner(data, today()) }
+
     /** Los datos combinados con los de otro dispositivo (sync/Syncer.kt). */
     internal fun replaceData(new: AppData) = save(new)
 
@@ -147,7 +170,7 @@ class BrivelApp(
 
     // ------------------------------------------------------------ apartados
 
-    fun todayScreen(): TodayScreen = buildToday(data, today())
+    fun todayScreen(): TodayScreen = cached("today") { buildToday(data, today(), planner()) }
 
     // ------------------------------------------------------------ widgets de Hoy (Widgets.kt)
 
@@ -158,7 +181,7 @@ class BrivelApp(
 
     private fun saveWidgets(slots: List<WidgetSlot>) = store.write(WIDGETS_KEY, json.encodeToString(slots))
 
-    fun todayWidgets(): List<WidgetView> = widgetViews(widgetSlots, data, today())
+    fun todayWidgets(): List<WidgetView> = widgetSlots.let { slots -> cached("widgets", slots) { widgetViews(slots, data, today(), ::progress) } }
     fun widgetChoices(): List<WidgetChoice> = WIDGETS.map { (key, title, text) -> WidgetChoice(key, title, text, widgetSlots.any { it.key == key }) }
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
@@ -173,7 +196,7 @@ class BrivelApp(
         get() = store.read(TILES_KEY)?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }
             ?.let(::cleanTiles) ?: DEFAULT_TILES
 
-    fun progressTiles(): List<WidgetView> = tileViews(progressTileKeys, data, today())
+    fun progressTiles(): List<WidgetView> = progressTileKeys.let { keys -> cached("tiles", keys) { tileViews(keys, data, today(), ::progress) } }
     fun tileChoices(): List<WidgetChoice> = PROGRESS_TILES.map { (key, title, text) -> WidgetChoice(key, title, text, key in progressTileKeys) }
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
@@ -181,12 +204,12 @@ class BrivelApp(
         require(keys.distinct().size == TILE_COUNT && keys.all { k -> PROGRESS_TILES.any { it.first == k } }) { "Elige $TILE_COUNT" }
         store.write(TILES_KEY, json.encodeToString(keys))
     }
-    fun month(year: Int, month: Int): MonthScreen = buildMonth(data, today(), year, month)
-    fun progress(): ProgressScreen = buildProgress(data, today())
+    fun month(year: Int, month: Int): MonthScreen = cached("month", year, month) { buildMonth(data, today(), year, month, planner()) }
+    fun progress(): ProgressScreen = cached("progress") { buildProgress(data, today()) }
     /** El plan entero, semana a semana (PlanOverview.kt); null sin objetivo. */
-    fun planOverview(): PlanOverview? = buildPlanOverview(data, today())
+    fun planOverview(): PlanOverview? = cached("plan") { buildPlanOverview(data, today(), planner()) }
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
-    fun day(date: String): DayView = Planner(data, today()).day(LocalDate.parse(date))
+    fun day(date: String): DayView = cached("day", date) { planner().day(LocalDate.parse(date)) }
 
     // ------------------------------------------------------------ acciones del día
 
@@ -215,7 +238,7 @@ class BrivelApp(
         val now = today()
         val from = LocalDate.parse(date)
         if (from < now) return emptyList()
-        val week = Planner(data, now).week(mondayOf(from)).days
+        val week = planner().week(mondayOf(from)).days
         return week.filter { it.date != date && it.date >= now.toString() && it.items.none { i -> i.slot == slot } }.map { it.date }
     }
 
@@ -595,7 +618,7 @@ class BrivelApp(
     /** Las sesiones de hoy (o solo la del deporte indicado) en el formato del reloj: para el relevo de Garmin, el Apple Watch y Health Connect. */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun watchWorkouts(sport: String? = null): List<WatchWorkout> {
-        val planner = Planner(data, today())
+        val planner = planner()
         val day = planner.day(today())
         val items = day.items.filter { sport == null || it.sport == sport }
         check(items.isNotEmpty()) { "Hoy no hay sesiones que enviar" }
@@ -630,7 +653,7 @@ class BrivelApp(
         val link = data.garminLink ?: return
         val sent = sentToday()
         if (sent.isEmpty()) return
-        val plan = Planner(data, today()).day(today()).items.map { WATCH_SPORT[it.sport] ?: "other" }.toSet()
+        val plan = planner().day(today()).items.map { WATCH_SPORT[it.sport] ?: "other" }.toSet()
         if ((sent - plan).isEmpty()) return
         try {
             garminClient.pruneWorkouts(link.token, today().toString(), plan.toList())
@@ -657,7 +680,7 @@ class BrivelApp(
         }
         val c = client() ?: throw IllegalStateException("Vincula primero tu cuenta de intervals.icu o conecta Garmin")
         try {
-            val planner = Planner(data, today())
+            val planner = planner()
             val day = planner.day(today())
             val items = day.items.filter { sport == null || it.sport == sport }
             check(items.isNotEmpty()) { "Hoy no hay sesiones que enviar" }
@@ -697,11 +720,12 @@ class BrivelApp(
     fun liftHint(exerciseLine: String): LiftHint = liftHint(daySummaries(data.sets), exerciseLine)
 
     /** La sesión de fuerza de ese día serie a serie, o null si ese día no tiene fuerza. */
-    fun strengthScreen(date: String): StrengthScreen? =
+    fun strengthScreen(date: String): StrengthScreen? = cached("strength", date) {
         day(date).items.firstOrNull { it.isStrength }?.let { item ->
             val s = strengthScreen(item, date, data.sets, data.customExercises)
             s.copy(exercises = s.exercises.map { e -> e.copy(original = originalOf(e.name, date)) })
         }
+    }
 
     /** Los ejercicios se cambian en las sesiones de hoy en adelante: las pasadas se quedan como se hicieron. */
     fun canSwapExercises(date: String): Boolean = date >= today().toString()
@@ -773,9 +797,9 @@ class BrivelApp(
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun rateRun(id: String, effort: String): String {
         require(effort in EFFORTS) { "Esa respuesta no existe" }
-        val before = Planner(data, today()).physiology?.easyPace
+        val before = planner().physiology?.easyPace
         save(data.copy(efforts = data.efforts + (id to effort)))
-        return if (before == null && Planner(data, today()).physiology?.easyPace != null) "Hecho: tus rodajes ya llevan ritmo en min/km"
+        return if (before == null && planner().physiology?.easyPace != null) "Hecho: tus rodajes ya llevan ritmo en min/km"
         else "Apuntado"
     }
 
@@ -938,7 +962,7 @@ class BrivelApp(
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun reminderText(date: String): String? {
         if (needsOnboarding) return null
-        val day = Planner(data, today()).day(LocalDate.parse(date))
+        val day = planner().day(LocalDate.parse(date))
         val pending = day.items.filter { it.slot !in day.doneSports && it.sport !in day.doneSports }.takeIf { it.isNotEmpty() } ?: return null
         return pending.joinToString(" y ") { item ->
             (if (item.isStrength) item.title else "${SPORT_LABEL[item.sport]} · ${item.title}") + ", ${item.durationMin} min"
@@ -1014,7 +1038,7 @@ class BrivelApp(
 
     // ------------------------------------------------------------ actividades propias (Activities.kt)
 
-    fun activities(): List<ActivityRow> = activityRows(data.activities)
+    fun activities(): List<ActivityRow> = cached("activities") { activityRows(data.activities) }
 
     private fun detailOf(id: String): ActivityDetail? =
         store.read(DETAIL_KEY + id)?.let { runCatching { json.decodeFromString<ActivityDetail>(it) }.getOrNull() }
@@ -1067,7 +1091,7 @@ class BrivelApp(
 
     // ------------------------------------------------------------ material (Gear.kt)
 
-    fun gear(): GearScreen = gearScreen(data)
+    fun gear(): GearScreen = cached("gear") { gearScreen(data) }
 
     /** Crea o cambia una zapatilla o una bici. Uno nuevo pasa a ser el que está en uso en su deporte. */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
