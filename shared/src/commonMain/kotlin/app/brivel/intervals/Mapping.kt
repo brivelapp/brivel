@@ -120,9 +120,10 @@ fun dayState(wellness: List<JsonObject>, activities: List<JsonObject>, today: Lo
     var streak = 0
     while (today.plusDays(-(streak + 1)).toString() in trained) streak += 1
     val byDay = wellness.associate { it["id"].str() to it["hrv"].num() }
-    val recent = activities.filter { it.date() >= today.plusDays(-2).toString() }
-    val daysAgo = trained.filter { it <= today.toString() }.map { LocalDate.parse(it).daysUntil(today) }
-    val month = activities.filter { it.date() > today.plusDays(-28).toString() }
+    val (twoDaysAgo, now, monthAgo) = Triple(today.plusDays(-2).toString(), today.toString(), today.plusDays(-28).toString())
+    val recent = activities.filter { it.date() >= twoDaysAgo }
+    val daysAgo = trained.filter { it <= now }.map { LocalDate.parse(it).daysUntil(today) }
+    val month = activities.filter { it.date() > monthAgo }
     // Horas de sueño: la de hoy es la noche pasada (el sueño se apunta el día en que te despiertas)
     val sleepByDay = wellness.associate { it["id"].str() to it["sleepSecs"].num()?.takeIf { s -> s > 0 } }
     val usualSleep = (1..28).mapNotNull { sleepByDay[today.plusDays(-it).toString()] }.takeIf { it.size >= 7 }?.let { median(it) / 3600 }

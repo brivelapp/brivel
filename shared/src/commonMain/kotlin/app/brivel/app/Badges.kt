@@ -26,14 +26,14 @@ internal fun streak(done: List<Boolean>): Int {
 /** Lo que miran las medallas, calculado una vez. */
 internal class BadgeFacts(data: AppData, private val today: LocalDate) {
     private val cache = data.deviceData(today)
-    private val acts = (cache?.activities ?: emptyList()).filter { it.date().isNotEmpty() && it.date() <= today.toString() }
+    private val acts = today.toString().let { end -> (cache?.activities ?: emptyList()).filter { it.date().isNotEmpty() && it.date() <= end } }
     private fun of(sport: String) = acts.filter { HEALTH_ACTIVITY_SPORTS[it["type"].str()] == sport }
     private fun km(a: kotlinx.serialization.json.JsonObject) = (a["distance"].num() ?: 0.0) / 1000
 
     /** La actividad más larga del deporte: kilómetros y su fecha. */
     fun longest(sport: String): Pair<Double, String?> = of(sport).maxByOrNull { km(it) }?.let { km(it) to it.date() } ?: (0.0 to null)
     fun kmIn(sport: String, days: Int): Pair<Double, String?> =
-        of(sport).filter { it.date() > today.plusDays(-days).toString() }.sumOf { km(it) } to null
+        today.plusDays(-days).toString().let { from -> of(sport).filter { it.date() > from }.sumOf { km(it) } to null }
 
     val first: Pair<Double, String?> = acts.filter { (it["moving_time"].num() ?: 0.0) >= MIN_ACTIVITY_S }.minOfOrNull { it.date() }
         .let { (if (it == null) 0.0 else 1.0) to it }
@@ -44,7 +44,8 @@ internal class BadgeFacts(data: AppData, private val today: LocalDate) {
         data.manualDone.filter { it.sport == "strength" }.map { it.date }).toSet()
     val strengthWeeks = streak((0 until 52).reversed().map { w ->
         val monday = mondayOf(today).plusDays(-7 * w)
-        strengthDates.count { it >= monday.toString() && it < monday.plusDays(7).toString() } >= 2
+        val (from, to) = monday.toString() to monday.plusDays(7).toString()  // fuera del bucle: en JavaScript, cada toString cuesta
+        strengthDates.count { it >= from && it < to } >= 2
     }).toDouble() to null
     val strengthDays = data.sets.filter { it.counts() }.map { it.date }.distinct().size.toDouble() to null
     /** Kilos movidos en total: peso × repeticiones de las series que cuentan; los ejercicios por tiempo no suman. */

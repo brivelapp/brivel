@@ -129,6 +129,25 @@ data class SessionMove(val from: String, val slot: String, val to: String)
 fun mondayOf(date: LocalDate): LocalDate = date.plusDays(-(date.dayOfWeek.isoDayNumber - 1))
 
 /** Calcula el plan de cualquier semana con los datos guardados en el móvil. */
+/**
+ * Cómo estabas un día pasado según el reloj o el móvil: solo depende de sus datos hasta ese día. Rehacerlo para las
+ * 26 semanas de softDays costaba cientos de ms en la web tras cada cambio (UX-R10W-001), así que se guarda mientras
+ * los datos del reloj sean los mismos objetos (deviceData los reutiliza). Desde el hilo principal, como BrivelApp.
+ */
+private class PastStates(val cache: IntervalsCache) { val byDay = HashMap<LocalDate, String?>() }
+private var pastStates: PastStates? = null
+
+private fun pastWatchReadiness(c: IntervalsCache, d: LocalDate): String? {
+    val memo = pastStates?.takeIf { it.cache === c } ?: PastStates(c).also { pastStates = it }
+    return memo.byDay.getOrPut(d) {
+        val day = d.toString()
+        runCatching {
+            watchReadiness(dayState(c.wellness.filter { (it["id"].str() ?: "") <= day },
+                c.activities.filter { (it["start_date_local"].str() ?: "").take(10) <= day }, d)).first
+        }.getOrNull()
+    }
+}
+
 class Planner(private val data: AppData, private val today: LocalDate) {
     private val profile = data.profile ?: UserProfile()
     private val goal = data.goal
@@ -270,14 +289,8 @@ class Planner(private val data: AppData, private val today: LocalDate) {
     private fun softDays(monday: LocalDate): Int {
         if (monday < today.plusDays(-182)) return 0
         return (0 until 7).map { monday.plusDays(it) }.filter { it < today }.count { d ->
-            val day = d.toString()
-            val status = data.readiness[day]?.let { readiness(it.sleep, it.energy, it.soreness) }
-                ?: cache?.let { c ->
-                    runCatching {
-                        watchReadiness(dayState(c.wellness.filter { (it["id"].str() ?: "") <= day },
-                            c.activities.filter { (it["start_date_local"].str() ?: "").take(10) <= day }, d)).first
-                    }.getOrNull()
-                }
+            val status = data.readiness[d.toString()]?.let { readiness(it.sleep, it.energy, it.soreness) }
+                ?: cache?.let { pastWatchReadiness(it, d) }
             status != null && status != "normal"
         }
     }
@@ -431,7 +444,12 @@ class Planner(private val data: AppData, private val today: LocalDate) {
 
     // ------------------------------------------------------------ común
 
-    fun week(monday: LocalDate): WeekView {
+    // Con los mismos datos y el mismo día, cada semana sale igual: Hoy, el mes, el día y la fuerza piden las mismas
+    private val weeks = HashMap<LocalDate, WeekView>()
+
+    fun week(monday: LocalDate): WeekView = weeks.getOrPut(monday) { buildWeek(monday) }
+
+    private fun buildWeek(monday: LocalDate): WeekView {
         val race = raceGoal()
         val base = when {
             goal?.kind == GoalKind.OWN -> emptyWeek(monday)
