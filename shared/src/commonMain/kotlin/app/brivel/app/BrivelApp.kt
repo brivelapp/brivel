@@ -1145,6 +1145,9 @@ class BrivelApp(
     // ------------------------------------------------------------ tus datos
 
     /** Todo lo guardado, en JSON (portabilidad, RGPD art. 20), con las series de las actividades propias que tenga este dispositivo. La clave de intervals.icu no se incluye. */
+    /** El nombre del archivo de «Exportar mis datos», igual en las tres: brivel-datos-AAAA-MM-DD.json. */
+    fun exportFileName(): String = "brivel-datos-${today()}.json"
+
     fun exportJson(): String {
         val pretty = Json { prettyPrint = true; encodeDefaults = true }
         val details = data.activities.mapNotNull { a -> detailOf(a.id)?.let { a.id to pretty.encodeToJsonElement(ActivityDetail.serializer(), it) } }

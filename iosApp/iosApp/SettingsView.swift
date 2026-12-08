@@ -1,5 +1,6 @@
 import SwiftUI
 import AuthenticationServices
+import UniformTypeIdentifiers
 import Shared
 
 /// Ajustes (2026-11-17): se abre con la rueda del Perfil. Una lista corta, una fila por cosa con su estado a la derecha; lo
@@ -8,6 +9,7 @@ import Shared
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @State private var confirmDelete = false
+    @State private var exportFile: JSONFile?  // «Exportar mis datos» como archivo, no como texto (UX-R03c-005)
 
     var body: some View {
         let _ = model.version
@@ -31,7 +33,7 @@ struct SettingsView: View {
                                 state: core.syncNeedsConsent ? "En pausa" : core.syncCode != nil ? "Sincronizado" : "Solo aquí",
                                 on: core.syncCode != nil && !core.syncNeedsConsent)
                 }
-                ShareLink("Exportar mis datos", item: core.exportJson()).foregroundStyle(Palette.text)
+                Button("Exportar mis datos") { exportFile = JSONFile(text: core.exportJson()) }.foregroundStyle(Palette.text)
                 Button("Borrar todo", role: .destructive) { confirmDelete = true }.foregroundStyle(Palette.danger)  // la lista lo pintaba en negro
             }
             Section {
@@ -50,6 +52,10 @@ struct SettingsView: View {
         .background(Palette.bg)
         .navigationTitle("Ajustes")
         .navigationBarTitleDisplayMode(.inline)
+        .fileExporter(isPresented: Binding(get: { exportFile != nil }, set: { if !$0 { exportFile = nil } }),
+                      document: exportFile, contentType: .json, defaultFilename: core.exportFileName()) { result in
+            if case .failure(let error) = result { model.message = error.localizedDescription } else { model.message = "Datos exportados" }
+        }
         .confirmationDialog("¿Borrar todo?", isPresented: $confirmDelete, titleVisibility: .visible) {
             // Antes desconecta Garmin; sin red no borra nada (UX-R03c-006)
             Button("Borrar", role: .destructive) { model.runAsync { try await core.deleteAllAndDisconnect() } }
@@ -237,4 +243,16 @@ private struct StateLine: View {
             Text(value).font(ok ? .ui(15, .bold) : .mono(14)).foregroundStyle(ok ? Palette.ok : Palette.text)
         }.font(.body15)
     }
+}
+
+/// El JSON de «Exportar mis datos» como archivo («Guardar en Archivos»). Antes, ShareLink lo mandaba como texto y además
+/// lo volvía a montar entero en cada repintado de Ajustes.
+struct JSONFile: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var text: String
+    init(text: String) { self.text = text }
+    init(configuration: ReadConfiguration) throws {
+        text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: Data(text.utf8)) }
 }

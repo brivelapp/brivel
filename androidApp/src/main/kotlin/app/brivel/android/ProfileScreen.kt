@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.net.Uri
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,6 +91,16 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
     val context = LocalContext.current
     var draft by remember(version) { mutableStateOf(app.data.profile ?: UserProfile()) }
     var confirmDelete by remember { mutableStateOf(false) }
+    // Un archivo («Guardar como»), no texto en un Intent: con actividades, el JSON pasaba del límite de Binder (~1 MB) y
+    // la app se cerraba (UX-R10a-030). Se escribe fuera del hilo principal.
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) act.suspend("Datos exportados") {
+            withContext(Dispatchers.IO) {
+                val out = context.contentResolver.openOutputStream(uri) ?: error("No se ha podido guardar el archivo")
+                out.use { it.write(app.exportJson().encodeToByteArray()) }
+            }
+        }
+    }
     // Dentro de Ajustes, cada fila abre su página: health, intervals, garmin, sync, notice, about
     var page by rememberSaveable(settings) { mutableStateOf<String?>(null) }
     BackHandler(settings) { if (page != null) page = null else openSettings(false) }
@@ -204,10 +216,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
                     val synced = app.syncCode != null && !app.syncNeedsConsent
                     SettingsRow("Otros dispositivos",
                         if (app.syncNeedsConsent) "En pausa" else if (app.syncCode != null) "Sincronizado" else "Solo aquí", synced) { page = "sync" }
-                    SettingsRow("Exportar mis datos") {
-                        val send = Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, app.exportJson())
-                        context.startActivity(Intent.createChooser(send, "Exportar mis datos"))
-                    }
+                    SettingsRow("Exportar mis datos") { export.launch(app.exportFileName()) }
                     SettingsRow("Borrar todo", color = Palette.danger) { confirmDelete = true }
                 }
                 SettingsGroup("Sobre Brivel") {

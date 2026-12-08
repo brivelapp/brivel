@@ -34,7 +34,7 @@ export function Profile({ core, act, synced, settings, setSettings }:
   const exportData = () => {
     const a = document.createElement("a")
     a.href = URL.createObjectURL(new Blob([core.exportJson()], { type: "application/json" }))
-    a.download = "brivel-datos.json"
+    a.download = core.exportFileName()
     a.click()
     URL.revokeObjectURL(a.href)
   }

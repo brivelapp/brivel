@@ -112,6 +112,15 @@ test("borrar mis datos desconecta antes Garmin y, sin red, no borra nada", async
   expect(disconnects).toEqual(["Bearer buzon", "Bearer buzon"])  // el servidor deja de recibir sus datos (UX-R03c-006)
 })
 
+test("exportar mis datos baja un archivo con la fecha, el mismo nombre que en las apps", async ({ page }) => {
+  await signUp(page)
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Perfil" }).click()
+  await page.getByRole("button", { name: "Ajustes" }).click()
+  const download = page.waitForEvent("download")
+  await page.getByRole("button", { name: /Exportar mis datos/ }).click()
+  expect((await download).suggestedFilename()).toBe("brivel-datos-2026-11-16.json")
+})
+
 test("los datos siguen ahí al recargar la página", async ({ page }) => {
   await signUp(page)
   await page.reload()

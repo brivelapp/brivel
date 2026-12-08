@@ -175,6 +175,7 @@ class ActivitiesTest {
         assertEquals(id, progress.recent.single().own)
         assertEquals("Curva de ritmo (carrera)", progress.curves.single().title)
         assertTrue("activityDetails" in a.exportJson())
+        assertTrue(Regex("""brivel-datos-\d{4}-\d{2}-\d{2}\.json""").matches(a.exportFileName()))  // el mismo en las tres
         a.deleteActivity(id)
         assertTrue(a.activities().isEmpty())
         assertNull(store.read(DETAIL_KEY + id))

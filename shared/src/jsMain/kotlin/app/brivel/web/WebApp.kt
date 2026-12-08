@@ -100,6 +100,7 @@ class WebApp {
 
     /** La confirmación de borrar, la misma que en las apps; antes, la web desconecta Garmin con web/src/garmin.ts. */
     fun deleteAllText(): String = app.deleteAllText("navegador")
+    fun exportFileName(): String = app.exportFileName()
     val deleteGarminFailed: String get() = DELETE_GARMIN_FAILED
 
     /** Como "Borrar todo de este móvil" en Perfil de las apps; deja de sincronizar (la web borra sus llaves). */
