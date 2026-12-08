@@ -70,6 +70,22 @@ const REGLAS = [
     mal: `Text(c.name, modifier = Modifier.clickable { pick(c) })`, bien: `Row(Modifier.clickable { pick(c) }) { Text(c.name); RowChevron() }`,
   },
   {
+    id: "estado-sin-guardar-android",
+    origen: "Auditoría UX del 2026-12-03 (UX-R10a-001 a 005, comprobado por R11): girar, el modo oscuro o la letra volvían a Hoy y perdían la subpantalla, la bienvenida, la serie y la rutina a medio escribir",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/,
+    patron: /\bvar \w+ by remember \{ mutable\w*StateOf(?!.*no se guarda)/,
+    mensaje: "Estado de pantalla con remember: se pierde al girar, al cambiar el modo oscuro o la letra y si el sistema cierra la app. Usa rememberSaveable (un borrador @Serializable, con stateSaver = jsonSaver<T>()) y la subpantalla, en la ruta de Root (Nav.kt). Si no debe guardarse, dilo en la línea: // no se guarda: <motivo>.",
+    mal: `var page by remember { mutableStateOf<String?>(null) }`, bien: `var now by remember { mutableLongStateOf(0L) }  // no se guarda: es el reloj`,
+  },
+  {
+    id: "hoja-sin-proteccion-android",
+    origen: "Auditoría UX del 2026-12-03 (UX-R10a-005, R4 P-10): los editores de rutina, sesión y material se cerraban al deslizar o con atrás y perdían lo escrito sin preguntar",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/, excepto: /\/Components\.kt$/,
+    patron: /\bModalBottomSheet\(/,
+    mensaje: "Hoja de Material suelta: deslizar, tocar fuera o el atrás la cierran y se pierde lo escrito sin preguntar. Usa Sheet (Components.kt), con changed = <hay cambios> si lleva un formulario.",
+    mal: `ModalBottomSheet(onDismissRequest = close) {`, bien: `Sheet(close, changed = r != start) {`,
+  },
+  {
     id: "ios-red-sin-runasync",
     origen: "Salir de la app justo después de «Enviar al reloj» cortaba la conexión (NSURLErrorDomain -1005, 2026-11-08)",
     archivos: /^iosApp\/iosApp\/.*\.swift$/, excepto: /\/BrivelApp\.swift$/,
@@ -149,7 +165,7 @@ function revisar(regla, ruta, texto) {
 if (process.argv.includes("--probar")) {
   let mal = 0
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }
