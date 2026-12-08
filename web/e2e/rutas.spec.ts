@@ -163,3 +163,46 @@ test("quien ya tiene datos no ve la portada mientras arranca la app (UX-R10W-003
   await expect(portada).toBeHidden()
   errors.length = 0  // el script cortado a propósito
 })
+
+test("«Cambiar objetivo» no lo borra al empezar: «Atrás» y el atrás del navegador lo dejan igual (R3c P1)", async ({ page }) => {
+  await alta(page)
+  const dialogos: string[] = []
+  page.on("dialog", (d) => { dialogos.push(d.message()); void d.dismiss() })
+  const objetivo = () => page.evaluate(() => JSON.parse(localStorage.getItem("brivel.data")!).goal?.kind)
+  await seccion(page, "Perfil")
+  await page.getByRole("button", { name: /^Objetivo/ }).click()
+  for (const salir of [() => page.getByRole("button", { name: "Atrás" }).click(), () => page.goBack()]) {
+    await page.getByRole("button", { name: "Cambiar objetivo" }).click()
+    await h1(page, "¿Cómo quieres usar Brivel?")
+    expect(ruta(page)).toBe("/perfil/objetivo/cambiar")
+    expect(await objetivo()).toBe("STRENGTH")  // sigue ahí hasta guardar otro
+    await salir()
+    await h1(page, "Objetivo")
+    await expect(page.getByRole("heading", { name: "Fuerza y músculo" })).toBeVisible()
+  }
+  // Recargar a mitad deja en la pregunta; cambiarlo de verdad sigue funcionando y vuelve al objetivo
+  await page.getByRole("button", { name: "Cambiar objetivo" }).click()
+  await page.reload()
+  await h1(page, "¿Cómo quieres usar Brivel?")
+  await page.getByRole("radio", { name: /Cardio y salud/ }).click()
+  await page.getByRole("button", { name: "Guardar objetivo" }).click()
+  await h1(page, "Objetivo")
+  await expect(page.getByRole("heading", { name: "Cardio y salud" })).toBeVisible()
+  expect(await objetivo()).toBe("FITNESS")
+  expect(dialogos, "sin confirm(): se puede cancelar").toEqual([])
+})
+
+test("Ajustes abierto desde Progreso dice «Volver a Progreso» y vuelve allí; desde Perfil, a Perfil", async ({ page }) => {
+  await alta(page)
+  await seccion(page, "Progreso")
+  await page.getByRole("button", { name: "Ir a Ajustes" }).click()
+  await h1(page, "Ajustes")
+  await page.locator("button.settings-row", { hasText: "Garmin Connect™" }).click()
+  await page.getByRole("button", { name: "Volver a Ajustes" }).click()
+  await page.getByRole("button", { name: "Volver a Progreso" }).click()  // también tras entrar y salir de una página de Ajustes
+  await h1(page, "Progreso")
+  await seccion(page, "Perfil")
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click()
+  await page.getByRole("button", { name: "Volver a Perfil" }).click()
+  await h1(page, "Perfil")
+})

@@ -102,17 +102,17 @@ private fun Question(
 /**
  * Primera vez: bienvenida y una pregunta por pantalla hasta el aviso de salud. Con perfil, solo el objetivo. Las respuestas
  * sobreviven a girar y a que el sistema cierre la app (UX-R10a-004). Con [leave] («Cambiar objetivo», que no borra el que
- * hay), atrás desde la primera pantalla vuelve sin cambiar nada (UX-R10a-007), y se llama también al guardar.
+ * hay), sin la portada, como en la web y en iOS: atrás desde la primera pregunta vuelve sin cambiar nada (UX-R10a-007,
+ * R3c P1), y se llama también al guardar.
  */
 @Composable
 fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
     val hasProfile = app.hasPlanProfile  // sin días (venía sin plan): se pregunta todo
-    var step by rememberSaveable { mutableIntStateOf(if (hasProfile) 1 else 0) }
+    var step by rememberSaveable { mutableIntStateOf(if (hasProfile || leave != null) 1 else 0) }
     var goal by rememberSaveable { mutableStateOf<GoalKind?>(null) }
     var race by rememberSaveable(stateSaver = jsonSaver<RaceInfo>()) { mutableStateOf(RaceInfo("", "running", "")) }
     var profile by rememberSaveable(stateSaver = jsonSaver<UserProfile>()) { mutableStateOf(app.data.profile ?: UserProfile()) }
     var accepted by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = step == 0 && leave != null) { leave?.invoke() }
     val links = LocalUriHandler.current
     val raceOk = goal != GoalKind.RACE || (race.name.isNotBlank() && runCatching { LocalDate.parse(race.date) }
         .getOrNull()?.let { it > systemToday() } == true)
@@ -139,7 +139,7 @@ fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
             SyncCard(app, act, 0, allowCreate = false)
         }
         1 -> Question(if (hasProfile) 0 else 1, "¿Cómo quieres usar Brivel?", "Podrás cambiarlo cuando quieras.",
-            if (hasProfile) leave else ({ step = 0 }), if (hasProfile) "Guardar objetivo" else "Siguiente", goal != null && raceOk,
+            leave ?: if (hasProfile) null else ({ step = 0 }), if (hasProfile) "Guardar objetivo" else "Siguiente", goal != null && raceOk,
             { if (hasProfile) act.run { app.setGoal(goal!!, race.takeIf { goal == GoalKind.RACE }); leave?.invoke() } else step = if (own) 6 else 2 },
             total) {
             // Muestra B (2026-11-18): los objetivos con plan juntos y «sin plan» aparte, para que no parezca otro objetivo

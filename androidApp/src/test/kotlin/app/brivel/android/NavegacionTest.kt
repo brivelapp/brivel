@@ -242,6 +242,17 @@ class NavegacionTest {
         existe("Cambiar objetivo")
     }
 
+    @Test fun quieroUnPlanSinPlanSeCancelaSinPortada() {
+        val app = cuenta(conPlan = false).apply { startWithoutPlan(1990) }
+        abrir(app)
+        tocar("Quiero un plan de Brivel")
+        existe("¿Cómo quieres usar Brivel?")  // la pregunta, como en la web y en iOS: sin la portada (R3c P1)
+        assertEquals(0, rule.onAllNodesWithText("Empezar").fetchSemanticsNodes().size)
+        atras()
+        assertEquals(GoalKind.OWN, app.data.goal?.kind)
+        existe("Quiero un plan de Brivel")
+    }
+
     @Test fun atrasTerminaDeOrdenarLosWidgets() {
         abrir(cuenta())
         rule.onAllNodesWithContentDescription("Opciones de", substring = true).onFirst().performScrollTo().performClick()

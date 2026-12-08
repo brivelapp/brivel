@@ -46,10 +46,12 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
   if (settings) {
     const titles: Record<string, string> = { garmin: "Garmin Connect™", intervals: "intervals.icu", dispositivos: "Otros dispositivos", "aviso-de-salud": "Aviso de salud" }
     const back = () => volver(page ? "/perfil/ajustes" : "/perfil")
+    // Abierto desde Progreso («Ir a Ajustes»), «‹» vuelve allí (volver) y lo dice, como ProfileScreen.kt
+    const up = page ? "Ajustes" : history.state?.desde?.startsWith("/progreso") ? "Progreso" : "Perfil"
     return (
       <main className="wide">
         <div className="row">
-          <button className="back" aria-label={page ? "Volver a Ajustes" : "Volver a Perfil"} onClick={back}>‹</button>
+          <button className="back" aria-label={`Volver a ${up}`} onClick={back}>‹</button>
           <h1>{page ? titles[page] : "Ajustes"}</h1>
         </div>
         {page === "garmin" && <GarminCard core={core} onDone={synced} />}
@@ -91,7 +93,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
   if (screen === "objetivo") return (
     <SubScreen title="Objetivo" back={() => volver("/perfil")} backLabel="Volver a Perfil">
       <section className="module"><h2>{core.goalLabel}</h2><p className="muted small-text">El plan se rehace al momento si lo cambias.</p></section>
-      <button className="secondary" onClick={() => { if (confirm("¿Cambiar de objetivo? El plan se rehará al momento.")) act(() => changeGoal(core)) }}>Cambiar objetivo</button>
+      <button className="secondary" onClick={changeGoal}>Cambiar objetivo</button>
       <OtherRaces core={core} act={act} />
     </SubScreen>
   )

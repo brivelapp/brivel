@@ -32,8 +32,8 @@ export function useWide() {
   return wide
 }
 
-/** Deja el objetivo para elegir otro. Sin perfil de plan (venía de «sin plan»), la bienvenida entera, en su dirección. */
-export const changeGoal = (core: WebApp) => { core.abandonGoal(); if (!core.hasProfile) ir("/bienvenida") }
+/** Elegir otro objetivo: la pregunta encima (App.tsx), sin borrar el que hay hasta guardar otro; «Atrás» lo deja igual (R3c P1). */
+export const changeGoal = () => ir("/perfil/objetivo/cambiar")
 
 /** Ejecuta una acción del núcleo y vuelve a pintar; si falla, enseña su texto (como el aviso de las apps). */
 export type Act = (f: () => void | string, success?: string) => void  // si f devuelve texto, ese es el aviso
@@ -391,7 +391,7 @@ export function Today({ core, act, synced, openStrength, openTrain }:
         </div>
         {/* Cambiar el objetivo vive en Perfil desde el 2026-11-23 (secciones): aquí, solo cuál es */}
         {screen.goalLine && <p className="muted goal">{screen.goalLine}</p>}
-        {screen.noPlan && <p className="goal"><button className="link" onClick={() => act(() => changeGoal(core))}>Quiero un plan de Brivel</button></p>}
+        {screen.noPlan && <p className="goal"><button className="link" onClick={changeGoal}>Quiero un plan de Brivel</button></p>}
       </header>
       {/* Las carreras preparatorias, con el objetivo, en Perfil → Objetivo (2026-11-23) */}
       <div className="layout">
@@ -400,7 +400,7 @@ export function Today({ core, act, synced, openStrength, openTrain }:
         <section className="module">
           <h3>Tu carrera ya pasó</h3>
           <p className="muted">¿Qué quieres ahora? Otra carrera, mantener la forma o descansar unos días.</p>
-          <button className="primary" onClick={() => act(() => changeGoal(core))}>Elegir objetivo</button>
+          <button className="primary" onClick={changeGoal}>Elegir objetivo</button>
         </section>
       )}
       {screen.stateTitle && <section className={`state ${tone}`}>

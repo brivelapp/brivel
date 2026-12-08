@@ -94,7 +94,7 @@ export function App() {
     if (core.hasProfile || ruta === "/bienvenida") {
       return (
         <>
-          <Onboarding core={core} onExit={() => volver("/")}
+          <Onboarding core={core} onExit={core.hasProfile ? undefined : () => volver("/")}
             onDone={(error) => { if (error) setMessage(error); else { ir("/hoy", true); syncSoon() } refresh() }} />
           {status}
         </>
@@ -116,6 +116,18 @@ export function App() {
       <>
         <Landing onStart={() => ir("/bienvenida")} onLogin={() => ir("/iniciar-sesion")} />
         <Footer core={core} act={act} />
+      </>
+    )
+  }
+
+  // «Cambiar objetivo», «Quiero un plan de Brivel» y «Elegir objetivo»: la pregunta encima, sin borrar el objetivo hasta
+  // guardar otro; «Atrás» y el atrás del navegador vuelven sin cambiar nada (R3c P1, como Onboarding.kt)
+  if (ruta === "/perfil/objetivo/cambiar") {
+    return (
+      <>
+        <Onboarding core={core} onExit={() => volver("/perfil/objetivo")}
+          onDone={(error) => { if (error) setMessage(error); else { volver("/perfil/objetivo"); syncSoon() } refresh() }} />
+        {status}
       </>
     )
   }

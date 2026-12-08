@@ -38,8 +38,11 @@ function Question({ number, total = QUESTIONS, title, subtitle, onBack, next = "
   )
 }
 
-/** Primera vez: siete preguntas. Con perfil (al cambiar de objetivo), solo el objetivo. `onExit`: volver a la portada o al Perfil. */
-export function Onboarding({ core, onExit, onDone }: { core: WebApp; onExit: () => void; onDone: (error?: string) => void }) {
+/**
+ * Primera vez: siete preguntas. Con perfil (al cambiar de objetivo), solo el objetivo. `onExit`, el «Atrás» de la primera
+ * pregunta: a la portada, o donde se estaba sin cambiar nada al cambiar de objetivo (R3c P1).
+ */
+export function Onboarding({ core, onExit, onDone }: { core: WebApp; onExit?: () => void; onDone: (error?: string) => void }) {
   const goalOnly = core.hasProfile
   const [step, setStep] = useState(1)
   const [goal, setGoal] = useState<string | null>(null)
@@ -70,7 +73,7 @@ export function Onboarding({ core, onExit, onDone }: { core: WebApp; onExit: () 
     case 1:
       return (
         <Question number={goalOnly ? 0 : 1} total={total} title="¿Cómo quieres usar Brivel?" subtitle="Podrás cambiarlo cuando quieras."
-          onBack={goalOnly ? undefined : onExit} next={goalOnly ? "Guardar objetivo" : "Siguiente"} nextEnabled={goal != null && raceOk}
+          onBack={onExit} next={goalOnly ? "Guardar objetivo" : "Siguiente"} nextEnabled={goal != null && raceOk}
           onNext={() => (goalOnly ? finish() : setStep(own ? 6 : 2))}>
           {/* Muestra B (2026-11-18): los objetivos con plan juntos y «sin plan» aparte, para que no parezca otro objetivo */}
           <p className="settings-title">Con un plan que Brivel ajusta cada día</p>

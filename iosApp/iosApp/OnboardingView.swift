@@ -60,9 +60,12 @@ private struct Question<Content: View>: View {
     }
 }
 
-/// Primera vez: bienvenida y una pregunta por pantalla hasta el aviso de salud. Con perfil, solo el objetivo.
+/// Primera vez: bienvenida y una pregunta por pantalla hasta el aviso de salud. Con perfil, solo el objetivo. Con `leave`
+/// («Cambiar objetivo», que no borra el que hay), sin la portada: «Atrás» en la primera pregunta vuelve sin cambiar nada
+/// (R3c P1, como Onboarding.kt), y se llama también al guardar.
 struct OnboardingView: View {
     @EnvironmentObject var model: AppModel
+    var leave: (() -> Void)? = nil
     @State private var step = UserDefaults.standard.object(forKey: "step") == nil ? -1 : UserDefaults.standard.integer(forKey: "step")  // `-step 6` en el CI
     @State private var goal: GoalKind?
     @State private var raceName = ""
@@ -95,14 +98,18 @@ struct OnboardingView: View {
         let firstTime = !hasProfile
         let year = draft.birthYear.map { KotlinInt(int: Int32($0)) }
         model.run {
-            if goal == .own && firstTime { try model.core.startWithoutPlan(birthYear: year); return }
-            if firstTime { model.core.saveProfile(profile: profile) }
-            try model.core.setGoal(kind: goal, race: race)
+            if goal == .own && firstTime {
+                try model.core.startWithoutPlan(birthYear: year)
+            } else {
+                if firstTime { model.core.saveProfile(profile: profile) }
+                try model.core.setGoal(kind: goal, race: race)
+            }
+            leave?()
         }
     }
 
     var body: some View {
-        switch step == -1 ? (hasProfile ? 1 : 0) : step {
+        switch step == -1 ? (hasProfile || leave != nil ? 1 : 0) : step {
         case 0:
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -119,8 +126,9 @@ struct OnboardingView: View {
             .background(Palette.bg)
         case 1:
             let raceOk = goal != .race || !raceName.trimmingCharacters(in: .whitespaces).isEmpty
+            let back: (() -> Void)? = leave ?? (hasProfile ? nil : ({ step = 0 } as () -> Void))
             Question(number: hasProfile ? 0 : 1, title: "¿Cómo quieres usar Brivel?", subtitle: "Podrás cambiarlo cuando quieras.",
-                     back: hasProfile ? nil : ({ step = 0 } as () -> Void), next: hasProfile ? "Guardar objetivo" : "Siguiente",
+                     back: back, next: hasProfile ? "Guardar objetivo" : "Siguiente",
                      nextEnabled: goal != nil && raceOk, total: total, onNext: { if hasProfile { save() } else { step = own ? 6 : 2 } }) {
                 // Muestra B (2026-11-18): los objetivos con plan juntos y «sin plan» aparte, para que no parezca otro objetivo
                 groupTitle("Con un plan que Brivel ajusta cada día")

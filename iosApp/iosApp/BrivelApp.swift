@@ -138,6 +138,7 @@ struct RootView: View {
     @SceneStorage("progress") private var progressPage: String?
     @SceneStorage("profile") private var profilePage: String?
     @SceneStorage("strength") private var strength: String?  // la sesión de fuerza abierta
+    @SceneStorage("goal") private var changingGoal = false  // «Cambiar objetivo» abierto (R3c P1)
     @State private var launched = false  // `onAppear` vuelve a llegar al cerrar la fuerza: restaurar, solo al abrir
     @Environment(\.scenePhase) private var phase
 
@@ -157,10 +158,14 @@ struct RootView: View {
         Group {
             if model.core.needsOnboarding {
                 OnboardingView().readableWidth()
+            } else if changingGoal {
+                // «Cambiar objetivo», «Quiero un plan de Brivel» y «Elegir objetivo»: la pregunta encima, sin borrar el
+                // objetivo hasta guardar otro; «Atrás» lo deja como estaba (R3c P1, como `changingGoal` en MainActivity.kt)
+                OnboardingView(leave: { changingGoal = false }).readableWidth()
             } else {
                 // El `set` llega también al tocar la pestaña ya elegida: así se sabe que se ha vuelto a tocar
                 TabView(selection: Binding(get: { tab }, set: { if $0 == tab { toRoot($0) }; tab = $0 })) {
-                    TodayView(openGoal: { model.run { model.core.abandonGoal() } }, openTrain: { tab = 2 }, detail: $detail).readableWidth()
+                    TodayView(openGoal: { changingGoal = true }, openTrain: { tab = 2 }, detail: $detail).readableWidth()
                         .tabItem { Label { Text("Hoy") } icon: { Image("tab_today").renderingMode(.template) } }.tag(0)
                     CalendarTabView().readableWidth()
                         .tabItem { Label { Text("Calendario") } icon: { Image("tab_calendar").renderingMode(.template) } }.tag(1)
@@ -169,7 +174,7 @@ struct RootView: View {
                     // «Ir a Ajustes» desde Tu semana u otra parte de Perfil abría esa parte: primero, su raíz (UX-R10i-019)
                     ProgressTabView(openProfile: { tab = 4; profilePage = nil; settings = true }, page: $progressPage).readableWidth()
                         .tabItem { Label { Text("Progreso") } icon: { Image("tab_progress").renderingMode(.template) } }.tag(3)
-                    ProfileView(settings: $settings, openGoal: { model.run { model.core.abandonGoal() } }, screen: $profilePage).readableWidth()
+                    ProfileView(settings: $settings, openGoal: { changingGoal = true }, screen: $profilePage).readableWidth()
                         .tabItem { Label { Text("Perfil") } icon: { Image("tab_profile").renderingMode(.template) } }.tag(4)
                 }
             }
@@ -198,6 +203,7 @@ struct RootView: View {
                 progressPage = page
                 profilePage = page
                 strength = nil
+                changingGoal = false
             } else if let strength {
                 model.strengthDate = strength  // con una fecha sin sesión, StrengthSessionView se cierra sola
             }

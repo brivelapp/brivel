@@ -71,6 +71,10 @@ test("sin plan: «Ya tengo mi rutina» pide solo el año y el aviso, y Hoy invit
   // Pedir un plan después pregunta todo lo que faltaba
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Hoy" }).click()
   await page.getByRole("button", { name: "Quiero un plan de Brivel" }).click()
+  // «Atrás» vuelve a Hoy sin plan, no a la portada, y sin perder nada (R3c P1)
+  await page.getByRole("button", { name: "Atrás" }).click()
+  await expect(page.getByRole("heading", { name: "Empieza por tu rutina" })).toBeVisible()
+  await page.getByRole("button", { name: "Quiero un plan de Brivel" }).click()
   await page.getByRole("radio", { name: /Cardio y salud/ }).click()
   await page.getByRole("button", { name: "Siguiente" }).click()
   await expect(page.getByRole("heading", { name: "¿Qué deportes haces?" })).toBeVisible()

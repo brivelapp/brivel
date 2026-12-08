@@ -113,6 +113,14 @@ const REGLAS = [
     bien: `Button("Cancelar") { if changed { asking = true } else { dismiss() } }`,
   },
   {
+    id: "objetivo-borrado-al-cambiar",
+    origen: "Auditoría UX del 2026-12-03 (R3c P1, UX-R02-003, UX-R10a-007): «Cambiar objetivo» borraba el objetivo antes de elegir otro y la pregunta no tenía salida",
+    archivos: /^(web\/src|androidApp\/src\/main|iosApp\/iosApp)\/.*\.(tsx?|kt|swift)$/,
+    patron: /\babandonGoal\(/,
+    mensaje: "Las apps no borran el objetivo para cambiarlo: abre la pregunta encima con su «Atrás» (Onboarding con leave, onExit en la web) y setGoal lo cambia al guardar.",
+    mal: `TodayView(openGoal: { model.run { model.core.abandonGoal() } })`, bien: `TodayView(openGoal: { changingGoal = true })`,
+  },
+  {
     id: "meta-de-minutos-fija",
     origen: "Las pantallas decían «de 150» también a los menores, cuya meta es 420 (2026-11-26)",
     archivos: /^(web\/src|androidApp\/src\/main|iosApp\/iosApp)\/.*\.(tsx?|kt|swift)$/,

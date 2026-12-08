@@ -12,8 +12,8 @@ const RUTAS = new RegExp(`^/(${[
   "calendario", "calendario/plan", "calendario/\\d{4}-\\d{2}-\\d{2}",
   "entrenar", "entrenar/(sesiones|rutinas|actividades|biblioteca)", "entrenar/fuerza/\\d{4}-\\d{2}-\\d{2}",
   "progreso", "progreso/(medallas|medidas)",
-  // El objetivo sigue en Perfil (decisión 7 de Gabriel, pendiente: ¿Hoy o Perfil?)
-  "perfil", "perfil/(semana|objetivo|material|ajustes)", "perfil/ajustes/(garmin|intervals|dispositivos|aviso-de-salud)",
+  // El objetivo sigue en Perfil (decisión 7 de Gabriel, pendiente: ¿Hoy o Perfil?); cambiarlo, su pregunta encima (R3c P1)
+  "perfil", "perfil/(semana|objetivo|material|ajustes)", "perfil/objetivo/cambiar", "perfil/ajustes/(garmin|intervals|dispositivos|aviso-de-salud)",
 ].join("|")})$`)
 // Una fecha que no existe (2026-02-30) rompería el núcleo al pintar: también es «No encontrado»
 const fechaValida = (f: string) => { const d = new Date(`${f}T00:00:00Z`); return !isNaN(d.getTime()) && d.toISOString().startsWith(f) }
