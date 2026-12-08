@@ -239,6 +239,12 @@ class WebApp {
     // Acciones de Hoy, las mismas que en DayContent de Android; los errores llegan a la web como excepciones con su texto
     fun markDone(date: String, sport: String) = app.markDone(date, sport)
     fun unmarkDone(date: String, sport: String) = app.unmarkDone(date, sport)
+    fun isMarkedDone(date: String, sport: String): Boolean = app.isMarkedDone(date, sport)
+
+    // Deshacer (UX T2): antes de cada acción, forgetUndo; si después hay undoText, el aviso lleva «Deshacer» (web/src/Notice.tsx)
+    val undoText: String? get() = app.undoText
+    fun forgetUndo() = app.forgetUndo()
+    fun undo(): String = app.undo()
     fun answerReadiness(sleep: Int, energy: Int, soreness: Int) = app.answerReadiness(sleep, energy, soreness)
     fun chooseAlternative(date: String, plannedSport: String, chosenSport: String) = app.chooseAlternative(date, plannedSport, chosenSport)
     fun clearChoice(date: String) = app.clearChoice(date)

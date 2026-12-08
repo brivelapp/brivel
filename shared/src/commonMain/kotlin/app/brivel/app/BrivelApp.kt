@@ -26,6 +26,7 @@ import app.brivel.sync.SyncClient
 import app.brivel.sync.SyncCode
 import app.brivel.sync.Syncer
 import app.brivel.sync.deriveKeys
+import app.brivel.sync.merge
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
@@ -112,6 +113,46 @@ class BrivelApp(
 
     private fun planner(): Planner = cached("planner") { Planner(data, today()) }
 
+    // ------------------------------------------------------------ deshacer (UX T2; decisión 1 del director, R4 P-02)
+
+    /** La última acción que se puede deshacer: su aviso, los datos de antes y de después, y los widgets de antes y de después. */
+    private class Undo(val text: String, val before: AppData, val after: AppData, val widgetsBefore: String?, val widgetsAfter: String?)
+    private var lastUndo: Undo? = null
+
+    /** El aviso de la última acción que se puede deshacer («Fuerza: hecha»), o null si no hay ninguna. */
+    val undoText: String? get() = lastUndo?.text
+
+    /**
+     * Cada app lo llama antes de una acción del usuario: si después hay `undoText`, es de esa acción y su aviso lleva
+     * «Deshacer». Qué acciones se pueden deshacer lo decide el núcleo (las que llevan `undoable`), no cada pantalla.
+     */
+    fun forgetUndo() { lastUndo = null }
+
+    /**
+     * Deshace la última acción reversible y devuelve el aviso. Solo vuelve atrás lo que cambió esa acción: lo que llegó
+     * después (otro dispositivo, Garmin, intervals.icu) se queda, combinado a tres bandas como al sincronizar
+     * (sync/Merge.kt). La próxima sincronización sube lo deshecho como cualquier otro cambio.
+     */
+    @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
+    fun undo(): String {
+        val u = checkNotNull(lastUndo) { "Ya no hay nada que deshacer" }
+        lastUndo = null
+        if (u.before !== u.after) {
+            val back = merge(base = u.after, local = u.before, remote = data).data
+            // Ninguna acción reversible toca la copia de intervals.icu; una medalla que ganó la acción se va con ella
+            save(back.copy(cache = data.cache, badges = back.badges.filterKeys { it in u.before.badges || it !in u.after.badges }))
+        }
+        if (store.read(WIDGETS_KEY) == u.widgetsAfter) store.write(WIDGETS_KEY, u.widgetsBefore)
+        return UNDONE_TEXT
+    }
+
+    /** Hace `action` y la deja lista para deshacer, con el aviso que da `text` ya hecha (puede contar lo que cambió). */
+    private inline fun <T> undoable(text: () -> String, action: () -> T): T {
+        val before = data
+        val widgets = store.read(WIDGETS_KEY)
+        return action().also { lastUndo = Undo(text(), before, data, widgets, store.read(WIDGETS_KEY)) }
+    }
+
     /** Los datos combinados con los de otro dispositivo (sync/Syncer.kt). */
     internal fun replaceData(new: AppData) = save(new)
 
@@ -186,7 +227,9 @@ class BrivelApp(
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun addWidget(key: String, wide: Boolean) = saveWidgets(addSlot(widgetSlots, key, wide))
-    fun removeWidget(key: String) = saveWidgets(widgetSlots.filterNot { it.key == key })
+    fun removeWidget(key: String) = undoable({ "${WIDGETS.firstOrNull { it.first == key }?.second ?: key}: quitado de Hoy" }) {
+        saveWidgets(widgetSlots.filterNot { it.key == key })
+    }
     fun setWidgetWide(key: String, wide: Boolean) = saveWidgets(widgetSlots.map { if (it.key == key) it.copy(wide = wide) else it })
     /** Lo pone en la posición `to` (0 es el primero, justo debajo de la sesión de hoy). */
     fun moveWidget(key: String, to: Int) = saveWidgets(moveSlot(widgetSlots, key, to))
@@ -214,15 +257,20 @@ class BrivelApp(
     // ------------------------------------------------------------ acciones del día
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
-    fun markDone(date: String, sport: String) {
+    fun markDone(date: String, sport: String) = undoable({ "${sportName(sport)}: hecha" }) {
         require(date <= today().toString()) { "No se puede marcar como hecha una sesión futura" }
         if (data.manualDone.none { it.date == date && it.sport == sport }) {
             save(data.copy(manualDone = data.manualDone + ManualDone(date, sport)))
         }
     }
 
-    fun unmarkDone(date: String, sport: String) =
+    /** «No la hice»: el camino sin prisa para quitar «La he hecho» (R4 P-02), que el aviso permite deshacer otra vez. */
+    fun unmarkDone(date: String, sport: String) = undoable({ "${sportName(sport)}: pendiente" }) {
         save(data.copy(manualDone = data.manualDone.filterNot { it.date == date && it.sport == sport }))
+    }
+
+    /** Si se marcó a mano con «La he hecho» (y no por una actividad): solo así se puede quitar con «No la hice». */
+    fun isMarkedDone(date: String, sport: String): Boolean = data.manualDone.any { it.date == date && it.sport == sport }
 
     /** La alternativa elegida pasa a ser la sesión del día (en la app y, al enviarla, en el reloj). */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
@@ -248,8 +296,10 @@ class BrivelApp(
         require(to in moveTargets(date, slot)) { "Solo se puede mover a un día que queda de esa semana y sin otra sesión igual" }
         val item = day(date).items.first { it.slot == slot }
         val origin = item.movedFrom ?: date
-        val others = data.moves.filterNot { it.to == date && it.slot == slot && it.from == origin }
-        save(data.copy(moves = if (to == origin) others else others + SessionMove(origin, slot, to)))
+        undoable({ moveText(item.sport, to, back = to == origin) }) {
+            val others = data.moves.filterNot { it.to == date && it.slot == slot && it.from == origin }
+            save(data.copy(moves = if (to == origin) others else others + SessionMove(origin, slot, to)))
+        }
     }
 
     // ------------------------------------------------------------ rutinas propias (Routines.kt)
@@ -314,12 +364,18 @@ class BrivelApp(
         }
     }
 
-    /** Quita un ejercicio del entreno libre de hoy, con las series que tuviera apuntadas hoy. */
+    /**
+     * Quita un ejercicio del entreno libre de hoy, con las series que tuviera apuntadas hoy. Sin series se puede deshacer;
+     * con series no, y cada app pregunta antes: pasado el aviso no habría forma de recuperarlas (R12 sobre R4 P-02).
+     */
     @Throws(Exception::class)
     fun removeWorkoutExercise(name: String) {
         val date = today().toString()
-        changeWorkout { w -> w.with(name) { it }.copy(exercises = w.exercises.filter { it.name != name }) }
-        save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise == name }))
+        val remove = {
+            changeWorkout { w -> w.with(name) { it }.copy(exercises = w.exercises.filter { it.name != name }) }
+            save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise == name }))
+        }
+        if (data.sets.any { it.date == date && it.exercise == name }) remove() else undoable({ "$name: quitado del entreno" }, remove)
     }
 
     /** Una serie más (`delta` 1) o una menos (−1) en un ejercicio del entreno libre de hoy; entre 1 y 10. */
@@ -447,11 +503,14 @@ class BrivelApp(
         require(target >= now && target < monday.plusDays(7)) { "Solo se pueden cambiar los días que quedan de esta semana" }
         val key = monday.toString()
         val weekday = Planner.weekdayOf(target)
-        val current = data.weekChanges[key]
-        val changes = (current?.changes ?: emptyMap()) + (weekday to minutes)
-        // Un cambio de otro día guarda el anterior: los días que ya pasaron siguen como estaban
-        val earlier = current?.let { if (it.since == now.toString()) it.earlier else it.earlier + it.copy(earlier = emptyList()) } ?: emptyList()
-        save(data.copy(weekChanges = data.weekChanges + (key to WeekChange(changes, now.toString(), earlier))))
+        val week = planner().week(monday)  // cómo estaba: el aviso dice adónde pasa cada sesión (R3a P6)
+        undoable({ dayChangeText(date, minutes, now.toString(), week, planner().week(monday)) }) {
+            val current = data.weekChanges[key]
+            val changes = (current?.changes ?: emptyMap()) + (weekday to minutes)
+            // Un cambio de otro día guarda el anterior: los días que ya pasaron siguen como estaban
+            val earlier = current?.let { if (it.since == now.toString()) it.earlier else it.earlier + it.copy(earlier = emptyList()) } ?: emptyList()
+            save(data.copy(weekChanges = data.weekChanges + (key to WeekChange(changes, now.toString(), earlier))))
+        }
     }
 
     /** Se puede cambiar lo propuesto (entrenar o no) en los días que quedan de esta semana. */
@@ -1206,6 +1265,7 @@ class BrivelApp(
         store.write(TILES_KEY, null)
         forgetSync()
         data = AppData()
+        lastUndo = null  // «Deshacer» nunca devuelve lo borrado
     }
 }
 

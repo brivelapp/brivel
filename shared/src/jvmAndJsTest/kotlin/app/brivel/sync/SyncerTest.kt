@@ -110,6 +110,24 @@ class SyncerTest {
     }
 
     @Test
+    fun undoTravelsAndKeepsWhatTheOtherDeviceDid() = runTest {
+        val (a, b) = pair()
+        a.syncer.sync(create = true)
+        b.syncer.sync()
+        a.app.forgetUndo()
+        a.mark(run.date, run.sport)
+        a.syncer.sync()  // la marca ya está en el servidor
+        b.mark(ride.date, ride.sport)
+        b.syncer.sync()
+        a.syncer.sync()  // llega lo de b mientras el aviso con «Deshacer» sigue en pantalla
+        a.app.undo()  // UX T2: quita solo la marca de a
+        a.syncer.sync()
+        b.syncer.sync()
+        assertEquals(setOf(ride), a.done)
+        assertEquals(setOf(ride), b.done)
+    }
+
+    @Test
     fun anotherDeviceUploadingAtTheSameTimeIsRetried() = runTest {
         val (a, b) = pair()
         a.syncer.sync(create = true)
