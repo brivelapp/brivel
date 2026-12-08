@@ -46,18 +46,22 @@ private struct NoticeView: View {
     private enum Part { case text, undo }
     @AccessibilityFocusState private var spoken: Part?  // VoiceOver dentro del aviso
     @FocusState private var typed: Bool  // el teclado (Acceso total con teclado) en «Deshacer»
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack {
             Spacer()
             if let notice = model.notice {
-                HStack(spacing: 8) {
+                // Con letra de accesibilidad, «Deshacer» baja debajo del texto: en fila se partía en «Desha / cer» (iPhone SE,
+                // captura aviso del CI 48122919487). AnyLayout conserva el foco de VoiceOver al cambiar de una a otra
+                let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
                     Text(notice.text).font(.small).foregroundStyle(Palette.bg)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
                         .accessibilityFocused($spoken, equals: .text)
                     if notice.undo {
                         Button { model.undo() } label: {
-                            Text("Deshacer").font(.ui(14, .bold, relativeTo: .subheadline))
+                            Text("Deshacer").font(.ui(14, .bold, relativeTo: .subheadline)).fixedSize()
                                 .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(TextActionStyle(color: Palette.inverseOk))
