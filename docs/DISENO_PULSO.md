@@ -56,7 +56,8 @@ acción, uno cada vez, abajo y por encima de lo pegado abajo. Fondo `text`, text
 puntero dentro (ni, en las apps, con el lector de pantalla activo); se anuncia. Lo reversible se deshace y lo
 irreversible se confirma, nunca las dos cosas; toda acción con «Deshacer» tiene además un camino fijo («No la hice»).
 Los diálogos quedan para lo que pide decidir. Qué se puede deshacer y sus textos los da el núcleo (`undoText`, `undo`).
-Web: `web/src/Notice.tsx`; Android: `Snackbar` con acción; iOS: componente propio en una ventana encima de las hojas.
+Web: `web/src/Notice.tsx`; Android: `Notice.kt` (el `Snackbar` de Material con su propio tiempo, que se para con el
+foco dentro; con letra de 1,5 o más, «Deshacer» va debajo del texto); iOS: componente propio en una ventana encima de las hojas.
 
 ## Pantallas
 

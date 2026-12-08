@@ -70,6 +70,14 @@ const REGLAS = [
     mal: `<p className="status" role="status">{message}</p>`, bien: `<Notice notice={notice} close={closeNotice} />`,
   },
   {
+    id: "aviso-fuera-de-notice-android",
+    origen: "UX T2 (2026-12-08): un solo aviso en Android, que dura 10 s con «Deshacer» y 4 s sin él, no se va con el foco dentro ni, con TalkBack, solo (decisión 1 del director, R4 P-01)",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/, excepto: /\/Notice\.kt$/,
+    patron: /\b(showSnackbar|SnackbarHost|Toast\.makeText)\(/,
+    mensaje: "Aviso hecho a mano. Lo que se dice tras una acción va por el aviso común (Notice.kt): act.run(\"texto\") { … } o act.show(texto); si se puede deshacer, que lo diga el núcleo con undoable.",
+    mal: `scope.launch { snackbar.showSnackbar(it) }`, bien: `act.show(it)`,
+  },
+  {
     id: "enlace-relativo-web",
     origen: "Rutas de la web (auditoría UX del 2026-12-03, R2 §5.4): desde /entrenar/rutinas, href=\"privacidad\" lleva a /entrenar/privacidad",
     archivos: /^web\/(src\/.*\.tsx|index\.html)$/,
@@ -199,7 +207,7 @@ function revisar(regla, ruta, texto) {
 if (process.argv.includes("--probar")) {
   let mal = 0
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

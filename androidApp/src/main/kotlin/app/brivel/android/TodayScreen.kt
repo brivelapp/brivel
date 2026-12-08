@@ -44,6 +44,8 @@ import app.brivel.app.SPORT_LABEL
 import app.brivel.app.BrivelApp
 import app.brivel.app.dateLabel
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 
@@ -172,15 +174,20 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, today: Boolean, only: Str
         val done = item.slot in day.doneSports || item.sport in day.doneSports
         SessionCard(item, done) {
             var open by rememberSaveable { mutableStateOf(false) }
+            val swap = remember { FocusRequester() }  // «La he hecho» y «No la hice», en el mismo sitio: el foco pasa de uno al otro
             val canChange = !done && !day.isPast && item.alternatives.isNotEmpty()
             // En flujo: con letra grande, «Empezar» se partía letra a letra al lado de «La he hecho»
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (item.isStrength && (day.isPast || today)) {
                     // Apuntar las series ya la cuenta como hecha
                     PrimaryButton(if (done) "Ver las series" else "Empezar", Modifier.weight(1f)) { act.openStrength(day.date) }
-                    if (!done) SecondaryButton("La he hecho") { act.run { app.markDone(day.date, item.sport) } }
+                    if (!done) SecondaryButton("La he hecho", Modifier.focusRequester(swap)) { act.run(next = swap) { app.markDone(day.date, item.sport) } }
                 } else if (!done && (day.isPast || today)) {
-                    PrimaryButton("La he hecho", Modifier.weight(1f)) { act.run { app.markDone(day.date, item.sport) } }
+                    PrimaryButton("La he hecho", Modifier.weight(1f).focusRequester(swap)) { act.run(next = swap) { app.markDone(day.date, item.sport) } }
+                }
+                // El camino sin prisa para quitar «La he hecho», además del «Deshacer» del aviso (R4 P-02)
+                if (done && app.isMarkedDone(day.date, item.sport)) {
+                    TextButton(onClick = { act.run(next = swap) { app.unmarkDone(day.date, item.sport) } }, Modifier.focusRequester(swap)) { LinkText("No la hice") }
                 }
                 if (canChange) SecondaryButton(if (open) "Cerrar" else "Cambiar") { open = !open }
             }
@@ -219,6 +226,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, today: Boolean, only: Str
 @Composable
 private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.PlanItem, act: Act, open: () -> Unit) {
     val done = item.slot in day.doneSports || item.sport in day.doneSports
+    val details = remember { FocusRequester() }  // «La he hecho» desaparece al pulsarlo: el foco pasa a «Detalles ›» (R4 P-08)
     Module(accent = if (done) Palette.ok else null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SportBadge(item.sport)
@@ -234,8 +242,8 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
         if (item.isStrength) PrimaryButton(if (done) "Ver las series" else "Empezar", Modifier.fillMaxWidth()) { act.openStrength(day.date) }
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (!done) TextButton(onClick = { act.run { app.markDone(day.date, item.sport) } }) { LinkText("La he hecho") }
-            TextButton(onClick = open) { LinkText("Detalles ›") }
+            if (!done) TextButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }) { LinkText("La he hecho") }
+            TextButton(onClick = open, Modifier.focusRequester(details)) { LinkText("Detalles ›") }
         }
     }
 }

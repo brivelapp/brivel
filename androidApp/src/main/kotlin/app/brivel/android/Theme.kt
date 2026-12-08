@@ -92,7 +92,8 @@ fun BrivelTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
         primary = c.ok, onPrimary = c.onOk, primaryContainer = c.okSoft, onPrimaryContainer = c.text,
         secondary = c.ok, onSecondary = c.onOk, secondaryContainer = c.chip, onSecondaryContainer = c.text,
         tertiary = c.caution, error = c.danger, outline = c.muted, outlineVariant = c.chip,
-        inverseSurface = c.text, inverseOnSurface = c.bg,
+        // El aviso (Notice.kt): fondo text, texto bg y «Deshacer» en inverseOk, el ok del otro modo (UX T2)
+        inverseSurface = c.text, inverseOnSurface = c.bg, inversePrimary = (if (dark) LightColors else DarkColors).ok,
     )
     CompositionLocalProvider(LocalColors provides c) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)

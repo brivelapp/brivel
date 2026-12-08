@@ -131,7 +131,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
         return next != null
     }
     // Entreno libre: cada cambio vuelve a buscar la serie que toca (puede haber una nueva, o haberse ido la actual)
-    fun edit(success: String? = null, block: () -> Unit) { act.run(success, block); goNext(current) }
+    fun edit(success: String? = null, block: () -> Unit) { act.run(success, block = block); goNext(current) }
     /** Una serie de más en el ejercicio `i` (en el libre, también en su lista de series); se apunta en la vista Serie. */
     fun more(i: Int) {
         val ex = exercises[i]
@@ -184,7 +184,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                                     TextButton(onClick = { more(i) }) { LinkText("Otra serie") }
                                     if (ex.sets > maxOf(1, ex.done.size)) TextButton(onClick = { edit { app.changeWorkoutSets(ex.name, -1) } }) { LinkText("Una serie menos") }
                                     TextButton(onClick = {
-                                        if (ex.done.isEmpty()) edit("Ejercicio quitado") { app.removeWorkoutExercise(ex.name) } else removing = ex.name
+                                        if (ex.done.isEmpty()) edit { app.removeWorkoutExercise(ex.name) } else removing = ex.name  // sin series se deshace
                                     }, modifier = Modifier.semantics { contentDescription = "Quitar ${ex.name}" }) { LinkText("Quitar") }
                                 }
                                 if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

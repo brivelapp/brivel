@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,11 +60,14 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen) {
     var reordering by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     BackHandler(reordering) { reordering = false }  // atrás termina de ordenar, como «Listo» (UX-R10a-010)
+    // El «⋯» de cada widget y, tras el último, «Añadir a Hoy»: al quitar uno, el foco pasa al siguiente (R4 P-08)
+    val requesters = remember { mutableMapOf<String, FocusRequester>() }
+    val focus = { i: Int -> requesters.getOrPut(widgets.getOrNull(i)?.key ?: "add") { FocusRequester() } }
     // Con letra muy grande, dos por fila no caben: cada uno a lo ancho (regla de tamaños del 2026-11-18)
     val pairs = LocalDensity.current.fontScale < 1.5f
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         if (reordering) TextButton(onClick = { reordering = false }) { LinkText("Listo") }
-        else TextButton(onClick = { adding = true }) { LinkText("Añadir a Hoy") }
+        else TextButton(onClick = { adding = true }, Modifier.focusRequester(focus(widgets.size))) { LinkText("Añadir a Hoy") }
     }
     if (widgets.isEmpty()) Secondary("Sin widgets. Con «Añadir a Hoy» pones los que quieras.")
     // Filas: un ancho solo; dos medios seguidos, juntos
@@ -73,16 +78,16 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen) {
         if (!w.wide && pairs && next != null && !next.wide) {
             val first = i
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, w, first, widgets.size, reordering) { reordering = true } }
-                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, next, first + 1, widgets.size, reordering) { reordering = true } }
+                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, w, first, widgets.size, reordering, focus) { reordering = true } }
+                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, next, first + 1, widgets.size, reordering, focus) { reordering = true } }
             }
             i += 2
         } else {
             val at = i
             if (!w.wide && pairs) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f)) { WidgetCard(app, act, screen, w, at, widgets.size, reordering) { reordering = true } }
+                Box(Modifier.weight(1f)) { WidgetCard(app, act, screen, w, at, widgets.size, reordering, focus) { reordering = true } }
                 Spacer(Modifier.weight(1f))
-            } else WidgetCard(app, act, screen, w, at, widgets.size, reordering) { reordering = true }
+            } else WidgetCard(app, act, screen, w, at, widgets.size, reordering, focus) { reordering = true }
             i++
         }
     }
@@ -92,7 +97,7 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, w: WidgetView, index: Int, count: Int,
-                       reordering: Boolean, startReorder: () -> Unit) {
+                       reordering: Boolean, focus: (Int) -> FocusRequester, startReorder: () -> Unit) {
     var menu by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxHeight()) {
         Module(Modifier.fillMaxHeight()
@@ -104,7 +109,7 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, w: WidgetV
                 if (reordering) {
                     TextButton(onClick = { act.run { app.moveWidget(w.key, index - 1) } }, enabled = index > 0) { Text("↑", fontSize = 18.sp) }
                     TextButton(onClick = { act.run { app.moveWidget(w.key, index + 1) } }, enabled = index < count - 1) { Text("↓", fontSize = 18.sp) }
-                } else Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { menu = true }
+                } else Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).focusRequester(focus(index)).clickable { menu = true }
                     .semantics { contentDescription = "Opciones de ${w.title}" }, contentAlignment = Alignment.Center) {
                     Text("⋯", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.muted)
                 }
@@ -126,7 +131,7 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, w: WidgetV
             }
             DropdownMenuItem(text = { Text("Ordenar los widgets") }, onClick = { menu = false; startReorder() })
             DropdownMenuItem(text = { Text("Quitar de Hoy", color = Palette.danger) },
-                onClick = { menu = false; act.run("${w.title}: quitado de Hoy") { app.removeWidget(w.key) } })
+                onClick = { menu = false; act.run(next = focus(index + 1)) { app.removeWidget(w.key) } })  // el aviso, del núcleo
         }
     }
 }

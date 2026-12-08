@@ -14,8 +14,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,24 +98,44 @@ object Core {
 }
 
 /** Ejecuta una acción, refresca las pantallas y enseña el error si lo hay. */
-class Act(val app: BrivelApp, private val scope: CoroutineScope, private val snackbar: SnackbarHostState,
+class Act(val app: BrivelApp, private val scope: CoroutineScope, private val notices: Notices,
           private val refresh: () -> Unit, val openStrength: (date: String) -> Unit = {}) {
-    fun show(text: String?) = scope.launch { snackbar.showSnackbar(text ?: "No se pudo completar") }
+    fun show(text: String?) = notices.show(text ?: "No se pudo completar")
 
-    fun run(success: String? = null, block: () -> Unit) {
+    /**
+     * Una acción del usuario. Si el núcleo la puede deshacer, el aviso es el suyo con «Deshacer» (UX T2, R4 P-02); si
+     * no, `success`, y sin texto cierra el aviso que hubiera. `next`: adónde va el foco si lo pulsado desaparece (R4 P-08).
+     */
+    fun run(success: String? = null, next: FocusRequester? = null, block: () -> Unit) {
+        app.forgetUndo()  // si después hay undoText, es de esta acción
+        notices.show(null)
+        done(next) {
+            block()
+            val undo = app.undoText
+            if (undo != null) notices.show(undo, "Deshacer") { done(next) { show(app.undo()) } } else success?.let { show(it) }
+        }
+    }
+
+    fun run(block: () -> Unit) = run(null, null, block)
+
+    // «Deshacer» entra aquí sin forgetUndo, que borraría lo que va a deshacer
+    private fun done(next: FocusRequester?, block: () -> Unit) {
         try {
             block()
-            success?.let { show(it) }
             syncSoon()
         } catch (e: Exception) {
             show(e.message)
         }
         refresh()
+        // Tras pintar, cuando ya está lo nuevo («No la hice» en lugar de «La he hecho»). Solo con teclado o D-pad: al
+        // tacto, Compose no da el foco a un botón. Si el destino no está (ordenando los widgets, «Listo» sustituye a
+        // «Añadir a Hoy»), no hay adónde llevarlo y el foco se queda como lo deje Compose
+        next?.let { scope.launch { withFrameNanos { }; runCatching { it.requestFocus() } } }
     }
 
-    fun run(block: () -> Unit) = run(null, block)
-
     fun suspend(success: String? = null, block: suspend () -> Unit) {
+        app.forgetUndo()  // las asíncronas no se deshacen
+        notices.show(null)
         scope.launch {
             try {
                 block()
@@ -170,9 +190,9 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     // «Cambiar objetivo»: la pregunta encima, sin borrar el objetivo hasta guardar otro; atrás lo deja como estaba (UX-R10a-007)
     var changingGoal by rememberSaveable { mutableStateOf(false) }
     val tabs = rememberSaveableStateHolder()  // cada pestaña guarda su desplazamiento y lo abierto al cambiar a otra
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val act = remember { Act(app, scope, snackbar, { version += 1 }) { strengthDate = it } }
+    val notices = remember { Notices(scope) }
+    val act = remember { Act(app, scope, notices, { version += 1 }) { strengthDate = it } }
     val context = LocalContext.current
 
     // Datos frescos sin pulsar nada: intervals.icu, Health Connect y Garmin si están conectados, y después lo que
@@ -184,8 +204,8 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
         if (app.data.health != null) runCatching { HealthConnectReader(context).sync(app) }
         // Solo lo que responde el relevo (desconectado desde Garmin Connect); sin conexión, en la próxima vez
         runCatching { app.retireFromWatch() }
-        (runCatching { app.pullGarmin() }.exceptionOrNull() as? GarminException)?.message?.let { scope.launch { snackbar.showSnackbar(it) } }
-        runCatching { app.syncDevices() }.getOrNull()?.let { scope.launch { snackbar.showSnackbar(it) } }
+        (runCatching { app.pullGarmin() }.exceptionOrNull() as? GarminException)?.message?.let { act.show(it) }
+        runCatching { app.syncDevices() }.getOrNull()?.let { act.show(it) }
         version += 1
     }
     LaunchedEffect(Unit) { scheduleReminder(context, app.data.reminderHour) }  // por si el sistema quitó la alarma
@@ -212,7 +232,7 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     BackHandler(enabled = !fullScreen && nav.canGoBack) { nav.back() }
     Scaffold(
         containerColor = Palette.bg,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { NoticeHost(notices) },  // en el Scaffold raíz: encima de la sesión de fuerza y de cualquier subpantalla
         bottomBar = {
             // Cinco pestañas: con letra grande, «Calendario» se cortaba. Todas encogen a la vez hasta que quepa la más larga
             val width = rememberTextWidth()
