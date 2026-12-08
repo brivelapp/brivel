@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    // serializer<T>() de jsonSaver (Components.kt) resuelto al compilar, sin reflexión: la versión con R8 no depende de ella
+    alias(libs.plugins.kotlinSerialization)
 }
 
 android {
