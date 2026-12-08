@@ -152,3 +152,14 @@ test("una dirección que no existe dice que no existe y lleva a Hoy", async ({ p
   await h1(page, "Hoy")
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
 })
+
+test("quien ya tiene datos no ve la portada mientras arranca la app (UX-R10W-003)", async ({ page }) => {
+  const portada = page.getByRole("heading", { name: "El sistema operativo de tu cuerpo" })
+  await page.route("**/assets/*.js", (r) => r.abort())  // la app sin arrancar: solo el HTML de index.html
+  await page.goto("/")
+  await expect(portada).toBeVisible()  // sin datos, la portada estática (buscadores y quien no tiene JavaScript)
+  await page.evaluate(() => localStorage.setItem("brivel.data", "{}"))
+  await page.reload()
+  await expect(portada).toBeHidden()
+  errors.length = 0  // el script cortado a propósito
+})

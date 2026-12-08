@@ -227,6 +227,10 @@ tr.done .tick { background: var(--ok); color: var(--on-ok); }
 
 /* Portada (Landing.tsx, lienzo de Pulso, opción A) */
 .landing { max-width: 1280px; margin: 0 auto; padding: 0 18px; }
+/* Arranque (public/arranque.js, UX-R10W-003): con datos, un esqueleto de Hoy en vez de la portada estática de index.html */
+.arranque, .con-datos .portada-estatica { display: none; }
+.con-datos .arranque { display: block; }
+.arranque .module { height: 160px; }
 .landing-head, .topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
 .topbar { padding-block: 14px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; }
