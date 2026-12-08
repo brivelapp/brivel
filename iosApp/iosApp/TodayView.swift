@@ -65,6 +65,7 @@ private struct CompactSession: View {
     let day: DayView
     let item: PlanItem
     let open: () -> Void
+    @AccessibilityFocusState private var toDetails: Bool  // «La he hecho» desaparece: el foco pasa a «Detalles ›» (R4 P-08)
 
     var body: some View {
         let done = day.doneSports.contains(item.slot) || day.doneSports.contains(item.sport)
@@ -88,10 +89,12 @@ private struct CompactSession: View {
             }
             HStack {
                 if !done {
-                    Button("La he hecho") { model.run { try model.core.markDone(date: day.date, sport: item.sport) } }.buttonStyle(TextActionStyle())
+                    Button("La he hecho") {
+                        model.run(focus: { toDetails = true }) { try model.core.markDone(date: day.date, sport: item.sport) }
+                    }.buttonStyle(TextActionStyle())
                 }
                 Spacer()
-                Button("Detalles ›", action: open).buttonStyle(TextActionStyle())
+                Button("Detalles ›", action: open).buttonStyle(TextActionStyle()).accessibilityFocused($toDetails)
             }
         }
     }
@@ -148,6 +151,8 @@ private struct SessionItem: View {
     @State private var open = false
     @State private var moving = false
     @State private var choosingWatch = false
+    // «La he hecho» y «No la hice» se sustituyen en el mismo sitio: el foco pasa al que queda, también tras «Deshacer»
+    @AccessibilityFocusState private var toMark: Bool
 
     private func sendToRoute() {
         model.runAsync(model.core.watchSentText) { _ = try await model.core.sendToday(sport: item.sport) }
@@ -169,11 +174,19 @@ private struct SessionItem: View {
                     Button { model.strengthDate = day.date } label: {
                         Text(done ? "Ver las series" : "Empezar").frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryStyle())
-                    if !done { Button("La he hecho") { model.run { try core.markDone(date: day.date, sport: item.sport) } }.buttonStyle(SecondaryStyle()) }
+                    if !done {
+                        Button("La he hecho") { model.run(focus: { toMark = true }) { try core.markDone(date: day.date, sport: item.sport) } }
+                            .buttonStyle(SecondaryStyle()).accessibilityFocused($toMark)
+                    }
                 } else if !done && (day.isPast || today) {
-                    Button { model.run { try core.markDone(date: day.date, sport: item.sport) } } label: {
+                    Button { model.run(focus: { toMark = true }) { try core.markDone(date: day.date, sport: item.sport) } } label: {
                         Text("La he hecho").frame(maxWidth: .infinity)
-                    }.buttonStyle(PrimaryStyle())
+                    }.buttonStyle(PrimaryStyle()).accessibilityFocused($toMark)
+                }
+                // El camino sin prisa para quitar «La he hecho», además del «Deshacer» del aviso (R4 P-02)
+                if done && core.isMarkedDone(date: day.date, sport: item.sport) {
+                    Button("No la hice") { model.run(focus: { toMark = true }) { core.unmarkDone(date: day.date, sport: item.sport) } }
+                        .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44).accessibilityFocused($toMark)
                 }
                 if !done && !day.isPast && !item.alternatives.isEmpty {
                     Button(open ? "Cerrar" : "Cambiar") { open.toggle() }.buttonStyle(SecondaryStyle())
@@ -295,7 +308,7 @@ private struct RateRunCard: View {
             Flow(spacing: 8) {
                 ForEach(FieldTestsKt.EFFORTS, id: \.self) { e in
                     Button(TextsKt.EFFORT_LABEL[e] ?? e) {
-                        model.run { model.message = try model.core.rateRun(id: run.id, effort: e) }
+                        model.run { try model.show(model.core.rateRun(id: run.id, effort: e)) }
                     }.buttonStyle(SecondaryStyle())
                 }
             }

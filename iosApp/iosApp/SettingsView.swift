@@ -54,7 +54,7 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(isPresented: Binding(get: { exportFile != nil }, set: { if !$0 { exportFile = nil } }),
                       document: exportFile, contentType: .json, defaultFilename: core.exportFileName()) { result in
-            if case .failure(let error) = result { model.message = error.localizedDescription } else { model.message = "Datos exportados" }
+            if case .failure(let error) = result { model.show(error.localizedDescription) } else { model.show("Datos exportados") }
         }
         .confirmationDialog("¿Borrar todo?", isPresented: $confirmDelete, titleVisibility: .visible) {
             // Antes desconecta Garmin; sin red no borra nada (UX-R03c-006)

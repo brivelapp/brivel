@@ -26,7 +26,7 @@ el otro). Modo claro y oscuro según el ajuste del móvil.
 | caution | `#F2B95A` | `#8C5A00` (antes `#9A6400`: 4,1:1 sobre caution-soft; 2026-11-19) | Ajuste, fuera de rango hacia el lado malo |
 | cautionSoft | `#3A2E17` | `#F6E7C8` | Fondo de la tarjeta de estado "con cuidado" y del aviso de salud |
 | danger | `#FF8A73` | `#B3402A` | Borrar datos |
-| inverseOk | `#1F7A5C` | `#5FD3A4` | La acción del aviso («Deshacer») sobre su fondo invertido (`text`): 4,65:1 y 8,59:1. En Android, `inversePrimary` (UX T2, 2026-12-08) |
+| inverseOk | `#1F7A5C` | `#5FD3A4` | La acción del aviso («Deshacer») sobre su fondo invertido (`text`): 4,65:1 y 8,59:1. En Android, `inversePrimary`; en iOS, `Palette.inverseOk` (UX T2, 2026-12-08) |
 | Zonas Z1–Z6 | `#4ECDC4` `#45B7D1` `#FFA500` `#FF6B35` `#FF4757` `#C0392B` | iguales | Siempre las mismas (app, reloj, documentación); texto `#0B1F22` encima |
 
 Sin morado. Radios: tarjeta 24, tarjeta de estado 20, pastilla de deporte 12, botones en cápsula. Relleno de tarjeta 18;
@@ -57,7 +57,9 @@ puntero dentro (ni, en las apps, con el lector de pantalla activo); se anuncia. 
 irreversible se confirma, nunca las dos cosas; toda acción con «Deshacer» tiene además un camino fijo («No la hice»).
 Los diálogos quedan para lo que pide decidir. Qué se puede deshacer y sus textos los da el núcleo (`undoText`, `undo`).
 Web: `web/src/Notice.tsx`; Android: `Notice.kt` (el `Snackbar` de Material con su propio tiempo, que se para con el
-foco dentro; con letra de 1,5 o más, «Deshacer» va debajo del texto); iOS: componente propio en una ventana encima de las hojas.
+foco dentro; con letra de 1,5 o más, «Deshacer» va debajo del texto); iOS: `iosApp/iosApp/Notice.swift`, en su propia
+ventana (`NoticeWindow`) encima de las hojas y de la fuerza, que deja pasar los toques de fuera del aviso (con letra de
+accesibilidad, «Deshacer» va debajo del texto).
 
 ## Pantallas
 

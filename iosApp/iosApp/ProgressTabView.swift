@@ -211,7 +211,7 @@ private struct MeasuresSection: View {
             TextField("Valor (\(TrainingKt.MEASURES[kind]?.unit ?? ""))", text: $value).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
                 .font(.mono(22, .semibold))
             Button {
-                guard let v = Double(value.replacingOccurrences(of: ",", with: ".")) else { model.message = "Escribe un número"; return }
+                guard let v = Double(value.replacingOccurrences(of: ",", with: ".")) else { model.show("Escribe un número"); return }
                 model.run("Medida apuntada") {
                     try model.core.logMeasure(kind: kind, value: v)
                     value = ""

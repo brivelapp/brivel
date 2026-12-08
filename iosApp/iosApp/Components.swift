@@ -15,6 +15,7 @@ enum Palette {
     static let caution = Color(light: 0x8C5A00, dark: 0xF2B95A)  // #9A6400 daba 4,1:1 sobre cautionSoft
     static let cautionSoft = Color(light: 0xF6E7C8, dark: 0x3A2E17)
     static let danger = Color(light: 0xB3402A, dark: 0xFF8A73)
+    static let inverseOk = Color(light: 0x5FD3A4, dark: 0x1F7A5C)  // «Deshacer» sobre el aviso, de fondo `text` (8,59:1 y 4,65:1, R9)
     // Las zonas no cambian con el modo: son el mismo código de color en la app, el reloj y la documentación
     static let zones: [String: Color] = ["Z1": Color(hex: 0x4ECDC4), "Z2": Color(hex: 0x45B7D1), "Z3": Color(hex: 0xFFA500),
                                          "Z4": Color(hex: 0xFF6B35), "Z5": Color(hex: 0xFF4757), "Z6": Color(hex: 0xC0392B)]

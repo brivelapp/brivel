@@ -156,6 +156,10 @@ jobs:
             shoot "$1" "$2-perfil-fuerza" -tab 4 -scrollTo fuerza
             shoot "$1" "$2-ajustes" -tab 4 -settings YES
             shoot "$1" "$2-fuerza" -tab 0 -strength auto
+            # El aviso con «Deshacer» (`-notice`) encima de Hoy y de una hoja con el teclado abierto: no queda debajo de nada
+            # (UX-R10i-004). A los 15 s ya no está: con acción dura 10 s
+            shoot "$1" "$2-aviso" -tab 0 -notice "Fuerza: hecha"
+            shoot "$1" "$2-aviso-hoja" -tab 2 -page sessions -sheet new -focus YES -notice "Fuerza: hecha"
             # «Listo» encima del teclado numérico en cada pantalla con cifras (`-focus YES` abre el teclado en el primer campo)
             shoot "$1" "$2-teclado-perfil-ano" -tab 4 -scrollTo ano -focus YES
             shoot "$1" "$2-teclado-semana" -tab 4 -page week -focus YES
