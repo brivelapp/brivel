@@ -15,5 +15,11 @@ export default defineConfig({
     channel: process.env.CHANNEL,
     trace: "retain-on-failure",
   },
+  // La de rendimiento mide tiempos: va sola, al final, para que las demás no le roben CPU (con ellas a la vez fallaba
+  // en local por ruido: Calendario 432 ms con tope 300; sola, ~100 ms)
+  projects: [
+    { name: "web", testIgnore: /rendimiento\.spec\.ts/ },
+    { name: "rendimiento", testMatch: /rendimiento\.spec\.ts/, dependencies: ["web"] },
+  ],
   webServer: external ? undefined : { command: "npx vite preview --host 127.0.0.1 --port 4173 --strictPort", url: "http://127.0.0.1:4173", reuseExistingServer: !process.env.CI },
 })
