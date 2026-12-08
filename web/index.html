@@ -7,8 +7,10 @@
     <title>Brivel · Plan de entrenamiento gratis que se adapta a ti</title>
     <meta name="description" content="Brivel te dice qué entrenar hoy y por qué: carrera, bici, natación y fuerza, con tu sueño, tu pulso y el tiempo que tienes. Gratis, sin anuncios y de código abierto." />
     <link rel="canonical" href="https://brivel.app/" />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Antes de pintar: quien ya tiene datos aquí no ve la portada mientras arranca la app (UX-R10W-003) -->
+    <script src="/arranque.js"></script>
     <meta name="theme-color" content="#F3F0E9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1412" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
@@ -33,9 +35,10 @@
     </script>
   </head>
   <body>
-    <!-- La portada (src/Landing.tsx) ya en el HTML, para buscadores y para quien no tenga JavaScript; React la sustituye -->
+    <!-- La portada (src/Landing.tsx) ya en el HTML, para buscadores y para quien no tenga JavaScript; React la sustituye.
+         Quien ya tiene datos (public/arranque.js) ve en su lugar el esqueleto de Hoy de debajo -->
     <div id="root">
-      <div class="landing">
+      <div class="landing portada-estatica">
         <header class="landing-head"><span class="brand">brivel</span></header>
         <section class="hero">
           <div class="hero-text">
@@ -51,8 +54,12 @@
           <div class="module"><h3>Gratis y abierto</h3><p class="muted">Sin pagos, sin anuncios y con el código a la vista de cualquiera.</p></div>
         </section>
         <footer class="legal">
-          <a href="privacidad">Privacidad</a> <a href="terminos">Términos</a> <a href="https://github.com/brivelapp/brivel">Código fuente</a>
+          <a href="/privacidad">Privacidad</a> <a href="/terminos">Términos</a> <a href="https://github.com/brivelapp/brivel">Código fuente</a>
         </footer>
+      </div>
+      <div class="arranque" aria-hidden="true">
+        <div class="topbar"><span class="brand"><span class="brand-mark"></span>brivel</span></div>
+        <main class="wide"><div class="module"></div><div class="module"></div></main>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

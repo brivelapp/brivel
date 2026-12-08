@@ -5,6 +5,7 @@ import { clearKeys } from "./sync"
 import { disconnectGarmin, sendToWatch } from "./garmin"
 import { Segmented } from "./ProfileParts"
 import { TodayWidgets } from "./Widgets"
+import { cambiar, ir, useRuta, volver } from "./ruta"
 import running from "../../iosApp/iosApp/Assets.xcassets/sport_running.imageset/sport_running.svg"
 import cycling from "../../iosApp/iosApp/Assets.xcassets/sport_cycling.imageset/sport_cycling.svg"
 import swimming from "../../iosApp/iosApp/Assets.xcassets/sport_swimming.imageset/sport_swimming.svg"
@@ -30,6 +31,9 @@ export function useWide() {
   }, [])
   return wide
 }
+
+/** Deja el objetivo para elegir otro. Sin perfil de plan (venía de «sin plan»), la bienvenida entera, en su dirección. */
+export const changeGoal = (core: WebApp) => { core.abandonGoal(); if (!core.hasProfile) ir("/bienvenida") }
 
 /** Ejecuta una acción del núcleo y vuelve a pintar; si falla, enseña su texto (como el aviso de las apps). */
 export type Act = (f: () => void | string, success?: string) => void  // si f devuelve texto, ese es el aviso
@@ -258,8 +262,8 @@ export function Footer({ core, act }: { core: WebApp; act: Act }) {
   }
   return (
     <footer className="legal">
-      <a href="privacidad">Privacidad</a>
-      <a href="terminos">Términos</a>
+      <a href="/privacidad">Privacidad</a>
+      <a href="/terminos">Términos</a>
       <a href="https://github.com/brivelapp/brivel">Código fuente</a>
       <button className="link" onClick={erase}>Borrar mis datos</button>
     </footer>
@@ -364,14 +368,15 @@ export function Today({ core, act, synced, openStrength, openTrain }:
   const screen: TodayScreen = JSON.parse(core.todayJson())
   const [tone, stateIcon] = STATE[screen.tone]
   const wide = useWide()
-  const [detail, setDetail] = useState<string | null>(null)  // la sesión abierta con «Detalles ›»
+  const ruta = useRuta()
+  const detail = ruta.startsWith("/hoy/sesion/") ? ruta.slice(12) : null  // la sesión abierta con «Detalles ›»
   const items = screen.day.items
   // En el ordenador el detalle va siempre a la derecha (decidido el 2026-11-23): de la elegida o, si no, de la primera
   const selected = items.some((i) => i.slot === detail) ? detail : wide ? items[0]?.slot ?? null : null
   if (!wide && selected) return (
     <main>
       <div className="row">
-        <button className="back" aria-label="Volver a Hoy" onClick={() => setDetail(null)}>‹</button>
+        <button className="back" aria-label="Volver a Hoy" onClick={() => volver("/hoy")}>‹</button>
         <h1 className="grow">{items.find((i) => i.slot === selected)?.title}</h1>
       </div>
       <DayContent core={core} day={screen.day} act={act} openStrength={openStrength} synced={synced} only={selected} />
@@ -386,7 +391,7 @@ export function Today({ core, act, synced, openStrength, openTrain }:
         </div>
         {/* Cambiar el objetivo vive en Perfil desde el 2026-11-23 (secciones): aquí, solo cuál es */}
         {screen.goalLine && <p className="muted goal">{screen.goalLine}</p>}
-        {screen.noPlan && <p className="goal"><button className="link" onClick={() => act(() => core.abandonGoal())}>Quiero un plan de Brivel</button></p>}
+        {screen.noPlan && <p className="goal"><button className="link" onClick={() => act(() => changeGoal(core))}>Quiero un plan de Brivel</button></p>}
       </header>
       {/* Las carreras preparatorias, con el objetivo, en Perfil → Objetivo (2026-11-23) */}
       <div className="layout">
@@ -395,7 +400,7 @@ export function Today({ core, act, synced, openStrength, openTrain }:
         <section className="module">
           <h3>Tu carrera ya pasó</h3>
           <p className="muted">¿Qué quieres ahora? Otra carrera, mantener la forma o descansar unos días.</p>
-          <button className="primary" onClick={() => act(() => core.abandonGoal())}>Elegir objetivo</button>
+          <button className="primary" onClick={() => act(() => changeGoal(core))}>Elegir objetivo</button>
         </section>
       )}
       {screen.stateTitle && <section className={`state ${tone}`}>
@@ -412,7 +417,7 @@ export function Today({ core, act, synced, openStrength, openTrain }:
         ? <DayContent core={core} day={screen.day} act={act} openStrength={openStrength} synced={synced} />
         : items.map((item) => (
           <CompactSession key={item.slot} core={core} day={screen.day} item={item} act={act} openStrength={openStrength}
-            wide={wide} selected={wide && item.slot === selected} open={() => setDetail(item.slot)} />
+            wide={wide} selected={wide && item.slot === selected} open={() => (wide ? cambiar : ir)(`/hoy/sesion/${item.slot}`)} />
         ))}
       {/* Widgets (Widgets.tsx), debajo de la sesión */}
       <TodayWidgets core={core} act={act} screen={screen} readiness={<ReadinessCard core={core} act={act} ask={screen.askReadiness} note={screen.readinessNote} />} />

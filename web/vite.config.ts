@@ -25,8 +25,9 @@ const csp = (): Plugin => ({
     html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 })
 
-// Fuentes e iconos de Pulso salen de iosApp/ (una sola copia en el repo); base relativa para alojarla en cualquier ruta
+// Fuentes e iconos de Pulso salen de iosApp/ (una sola copia en el repo). Base absoluta: con rutas de varios niveles
+// (/entrenar/biblioteca, src/ruta.ts) una relativa pediría los archivos a /entrenar/assets/ (auditoría UX 2026-12-03)
 // "ws": ktor (intervals.icu desde el núcleo) solo lo carga con import() dinámico en Node, nunca en el navegador
-export default defineConfig({ plugins: [react(), csp()], base: "./", server: { fs: { allow: [".."] } },
+export default defineConfig({ plugins: [react(), csp()], base: "/", server: { fs: { allow: [".."] } },
   define: { __APP_VERSION__: JSON.stringify(VERSION) },
   build: { rolldownOptions: { external: ["ws"] } } })

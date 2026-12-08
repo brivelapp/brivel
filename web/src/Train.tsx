@@ -1,6 +1,5 @@
 // Entrenar (docs/VISION.md §5; por secciones desde el 2026-11-23): arriba, las dos píldoras de lo que se hace ya
 // («Entrenar fuerza» y, en la web, que no graba con GPS, «Subir actividad»); debajo, lo tuyo plegado en una línea.
-import { useState } from "react"
 import type { WebApp } from "brivel-shared"
 import type { Act } from "./Today"
 import type { FreeWorkout, Routine } from "./types"
@@ -9,6 +8,7 @@ import { LibraryCard } from "./Library"
 import { SessionsCard } from "./Sessions"
 import { ActivitiesCard } from "./Activities"
 import { RowButton, SubScreen } from "./ProfileParts"
+import { ir, useRuta, volver } from "./ruta"
 
 const count = (n: number, one: string, many: string) => n === 0 ? "Ninguna todavía" : n === 1 ? `1 ${one}` : `${n} ${many}`
 
@@ -20,10 +20,11 @@ export function Train({ core, act, openStrength }: { core: WebApp; act: Act; ope
   const activityCount = (JSON.parse(core.activitiesJson()) as unknown[]).length
   const custom: unknown[] = JSON.parse(core.customExercisesJson())
   const start = (routineId: string | null) => act(() => openStrength(core.startWorkout(routineId)))
-  const [page, setPage] = useState<"sessions" | "routines" | "activities" | "library" | null>(null)  // cada parte, su pantalla
-  const back = () => setPage(null)
-  if (page === "sessions") return <SubScreen title="Sesiones" back={back} backLabel="Volver a Entrenar"><SessionsCard core={core} act={act} /></SubScreen>
-  if (page === "routines") return (
+  const page = useRuta().split("/")[2]  // cada parte, su pantalla: /entrenar/sesiones, rutinas, actividades o biblioteca
+  const setPage = (p: string) => ir(`/entrenar/${p}`)
+  const back = () => volver("/entrenar")
+  if (page === "sesiones") return <SubScreen title="Sesiones" back={back} backLabel="Volver a Entrenar"><SessionsCard core={core} act={act} /></SubScreen>
+  if (page === "rutinas") return (
     <SubScreen title="Rutinas de fuerza" back={back} backLabel="Volver a Entrenar">
       {!workout && routines.length > 0 && (
         <div className="row wrap">{routines.map((r) => <button key={r.id} className="secondary" onClick={() => start(r.id)}>Empezar «{r.name}» hoy</button>)}</div>
@@ -31,14 +32,14 @@ export function Train({ core, act, openStrength }: { core: WebApp; act: Act; ope
       <RoutinesCard core={core} act={act} />
     </SubScreen>
   )
-  if (page === "activities") return <SubScreen title="Actividades" back={back} backLabel="Volver a Entrenar"><ActivitiesCard core={core} act={act} /></SubScreen>
-  if (page === "library") return <SubScreen title="Biblioteca de ejercicios" back={back} backLabel="Volver a Entrenar"><LibraryCard core={core} /></SubScreen>
+  if (page === "actividades") return <SubScreen title="Actividades" back={back} backLabel="Volver a Entrenar"><ActivitiesCard core={core} act={act} /></SubScreen>
+  if (page === "biblioteca") return <SubScreen title="Biblioteca de ejercicios" back={back} backLabel="Volver a Entrenar"><LibraryCard core={core} /></SubScreen>
   return (
     <main className="wide">
       <header className="page-head"><div><p className="muted">Por tu cuenta</p><h1>Entrenar</h1></div></header>
       <div className="row pills">
         <button className="primary grow" onClick={() => workout ? openStrength(workout.date) : start(null)}>{workout ? "Seguir con la fuerza" : "Entrenar fuerza"}</button>
-        <button className="secondary grow" onClick={() => setPage("activities")}>Subir actividad</button>
+        <button className="secondary grow" onClick={() => setPage("actividades")}>Subir actividad</button>
       </div>
       {workout && (
         <section className="module">
@@ -49,12 +50,12 @@ export function Train({ core, act, openStrength }: { core: WebApp; act: Act; ope
       )}
       <h2 className="settings-title">Lo tuyo</h2>
       <div className="stack tight">
-        <RowButton title="Sesiones" value={count(sessions.length, "sesión", "sesiones") + " · carrera, bici, natación"} onClick={() => setPage("sessions")} />
-        <RowButton title="Rutinas de fuerza" value={count(routines.length, "rutina", "rutinas") + (custom.length ? ` · ${custom.length} ejercicios propios` : " · sustituyen a la del plan")} onClick={() => setPage("routines")} />
-        <RowButton title="Actividades" value={count(activityCount, "actividad", "actividades") + " · subir FIT, GPX o TCX"} onClick={() => setPage("activities")} />
+        <RowButton title="Sesiones" value={count(sessions.length, "sesión", "sesiones") + " · carrera, bici, natación"} onClick={() => setPage("sesiones")} />
+        <RowButton title="Rutinas de fuerza" value={count(routines.length, "rutina", "rutinas") + (custom.length ? ` · ${custom.length} ejercicios propios` : " · sustituyen a la del plan")} onClick={() => setPage("rutinas")} />
+        <RowButton title="Actividades" value={count(activityCount, "actividad", "actividades") + " · subir FIT, GPX o TCX"} onClick={() => setPage("actividades")} />
       </div>
       <h2 className="settings-title">Consultar</h2>
-      <RowButton title="Biblioteca de ejercicios" value="Busca por zona del cuerpo o material" onClick={() => setPage("library")} />
+      <RowButton title="Biblioteca de ejercicios" value="Busca por zona del cuerpo o material" onClick={() => setPage("biblioteca")} />
     </main>
   )
 }

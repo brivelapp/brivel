@@ -4,7 +4,7 @@ import { disconnectGarmin, finishGarmin, pullGarmin, startGarmin } from "./garmi
 
 // Nombre completo de la app y su icono, como piden las normas de marca de Garmin al conectar
 const GarminTitle = ({ text = "Garmin Connect™" }: { text?: string }) => (
-  <h3 className="row garmin-title"><img src="garmin-connect.png" alt="" width={28} height={28} />{text}</h3>
+  <h3 className="row garmin-title"><img src="/garmin-connect.png" alt="" width={28} height={28} />{text}</h3>
 )
 
 const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo conectar con Garmin")
@@ -67,7 +67,7 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>Acepto que Brivel reciba mis datos de Garmin, también los de salud, para adaptar mi plan. Puedo retirarlo
-          cuando quiera desconectando. {" "}<a href="privacidad#garmin">Política de privacidad</a></span>
+          cuando quiera desconectando. {" "}<a href="/privacidad#garmin">Política de privacidad</a></span>
       </label>
       <label className="check">
         <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
