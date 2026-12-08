@@ -1,5 +1,5 @@
 // Raíz de la web: portada, bienvenida e inicio de sesión para quien no tiene datos aquí; después, Hoy y Perfil
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { WebApp } from "brivel-shared"
 import { Footer, Today, type Act } from "./Today"
 import { Landing, Pulse } from "./Landing"
@@ -12,21 +12,26 @@ import { Train } from "./Train"
 import { SyncCard } from "./Sync"
 import { loadKeys } from "./sync"
 import { pullGarmin } from "./garmin"
+import { cambiar, existe, ir, llegar, useRuta, volver, vueltaGarmin, vueltaIntervals } from "./ruta"
 
-type Entry = "landing" | "onboarding" | "login"
-type Tab = "today" | "calendar" | "train" | "progress" | "profile"
-const TABS: [Tab, string][] = [["today", "Hoy"], ["calendar", "Calendario"], ["train", "Entrenar"], ["progress", "Progreso"], ["profile", "Perfil"]]
+// Cada sección, con su dirección (src/ruta.ts)
+const TABS: [string, string][] = [["hoy", "Hoy"], ["calendario", "Calendario"], ["entrenar", "Entrenar"], ["progreso", "Progreso"], ["perfil", "Perfil"]]
 
 export function App() {
   const core = useMemo(() => new WebApp(), [])
   const [, setVersion] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
-  const [entry, setEntry] = useState<Entry>("landing")
-  // De vuelta de Garmin (#garmin) o de intervals.icu (/intervals?code=…), a Perfil → Ajustes
-  const [tab, setTab] = useState<Tab>(() => (location.hash === "#garmin" || location.pathname === "/intervals" ? "profile" : "today"))
-  const [settings, setSettings] = useState(() => location.hash === "#garmin" || location.pathname === "/intervals")
-  const [strengthDate, setStrengthDate] = useState<string | null>(null)  // sesión de fuerza abierta, a pantalla completa
-  const closeStrength = useCallback(() => { core.closeStrength(); setStrengthDate(null) }, [core])
+  const ruta = useRuta()
+  useLayoutEffect(llegar, [ruta])  // arriba o donde se dejó, el foco y el título de la pestaña
+  const entrada = ruta === "/" || ruta === "/bienvenida" || ruta === "/iniciar-sesion"
+  const tab = entrada ? "hoy" : ruta.split("/")[1]
+  // Con datos, la portada y la entrada llevan a Hoy; sin ellos, lo de dentro lleva a la portada (R2 §5.1)
+  const canonical = core.needsOnboarding ? (core.hasProfile || entrada || !existe(ruta) ? null : "/") : entrada ? "/hoy" : null
+  useEffect(() => { if (canonical) cambiar(canonical) }, [canonical])
+  // Sesión de fuerza abierta, a pantalla completa
+  const strengthDate = existe(ruta) ? /^\/entrenar\/fuerza\/(.+)$/.exec(ruta)?.[1] ?? null : null
+  const openStrength = useCallback((date: string) => ir(`/entrenar/fuerza/${date}`), [])
+  const closeStrength = useCallback(() => { core.closeStrength(); volver("/entrenar") }, [core])
   // Al cerrar la sesión, el foco vuelve al botón que la abrió (para quien usa el teclado o un lector de pantalla)
   const lastStrength = useRef<string | null>(null)
   useEffect(() => {
@@ -59,12 +64,11 @@ export function App() {
       core.retireFromWatch().catch(() => {})
       if (core.intervalsAthlete) core.syncIntervals().then(refresh, () => {})
     }
-    if (location.pathname === "/intervals") {
-      const back = location.href
-      history.replaceState(null, "", "/")  // el código no se queda en el historial
+    const back = vueltaIntervals()
+    if (back) {
       core.finishIntervals(back).then(() => { setMessage("intervals.icu conectado"); refresh(); syncSoon() },
         (e) => setMessage(e instanceof Error && e.message ? e.message : "No se pudo conectar con intervals.icu"))
-    } else if (location.hash !== "#garmin") pull()
+    } else if (!vueltaGarmin) pull()
     const onVisible = () => { if (document.visibilityState === "visible") pull() }
     document.addEventListener("visibilitychange", onVisible)
     return () => document.removeEventListener("visibilitychange", onVisible)
@@ -87,19 +91,19 @@ export function App() {
 
   if (core.needsOnboarding) {
     // Con perfil (cambiar de objetivo) va directo a la pregunta del objetivo
-    if (core.hasProfile || entry === "onboarding") {
+    if (core.hasProfile || ruta === "/bienvenida") {
       return (
         <>
-          <Onboarding core={core} onExit={() => setEntry("landing")}
-            onDone={(error) => { if (error) setMessage(error); else { setTab("today"); syncSoon() } refresh() }} />
+          <Onboarding core={core} onExit={() => volver("/")}
+            onDone={(error) => { if (error) setMessage(error); else { ir("/hoy", true); syncSoon() } refresh() }} />
           {status}
         </>
       )
     }
-    if (entry === "login") {
+    if (ruta === "/iniciar-sesion") {
       return (
         <main className="question">
-          <button className="back" aria-label="Atrás" onClick={() => setEntry("landing")}>‹</button>
+          <button className="back" aria-label="Atrás" onClick={() => volver("/")}>‹</button>
           <h1 className="question-title">Iniciar sesión</h1>
           <p className="muted">Brivel no tiene cuentas con contraseña: en el móvil, abre Perfil → Ajustes → «Usar en otros dispositivos» → «Ver código» y escríbelo aquí.</p>
           <SyncCard core={core} onDone={synced} joinOnly />
@@ -107,9 +111,10 @@ export function App() {
         </main>
       )
     }
+    if (!existe(ruta)) return <NotFound home="/" />
     return (
       <>
-        <Landing onStart={() => setEntry("onboarding")} onLogin={() => setEntry("login")} />
+        <Landing onStart={() => ir("/bienvenida")} onLogin={() => ir("/iniciar-sesion")} />
         <Footer core={core} act={act} />
       </>
     )
@@ -130,17 +135,36 @@ export function App() {
         <span className="brand"><span className="brand-mark"><Pulse size={20} /></span>brivel</span>
         <div className="tabs">
           {TABS.map(([t, label]) => (
-            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => { setTab(t); setSettings(false) }}>{label}</button>
+            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => ir(`/${t}`)}>{label}</button>
           ))}
         </div>
       </nav>
-      {tab === "today" && <Today core={core} act={act} synced={synced} openStrength={setStrengthDate} openTrain={() => setTab("train")} />}
-      {tab === "calendar" && <Calendar core={core} act={act} openStrength={setStrengthDate} />}
-      {tab === "train" && <Train core={core} act={act} openStrength={setStrengthDate} />}
-      {tab === "progress" && <Progress core={core} act={act} openProfile={() => { setTab("profile"); setSettings(true) }} />}
-      {tab === "profile" && <Profile core={core} act={act} synced={synced} settings={settings} setSettings={setSettings} />}
+      {!existe(ruta) ? <NotFound home="/hoy" /> : <>
+        {tab === "hoy" && <Today core={core} act={act} synced={synced} openStrength={openStrength} openTrain={() => ir("/entrenar")} />}
+        {tab === "calendario" && <Calendar core={core} act={act} openStrength={openStrength} />}
+        {tab === "entrenar" && <Train core={core} act={act} openStrength={openStrength} />}
+        {tab === "progreso" && <Progress core={core} act={act} openProfile={() => ir("/perfil/ajustes")} />}
+        {tab === "perfil" && <Profile core={core} act={act} synced={synced} />}
+      </>}
       {status}
       <Footer core={core} act={act} />
     </>
+  )
+}
+
+/** Una dirección que no existe (R2 §5.1): lo dice y lleva a Hoy, o a la portada sin datos. */
+function NotFound({ home }: { home: string }) {
+  // El servidor responde con la app a cualquier dirección: que los buscadores no guarden las que no existen
+  useEffect(() => {
+    const robots = Object.assign(document.createElement("meta"), { name: "robots", content: "noindex" })
+    document.head.append(robots)
+    return () => robots.remove()
+  }, [])
+  return (
+    <main className="wide">
+      <h1>No encontrado</h1>
+      <p className="muted">Esta dirección no existe en Brivel.</p>
+      <div className="row"><button className="primary" onClick={() => ir(home)}>{home === "/hoy" ? "Ir a Hoy" : "Ir a la portada"}</button></div>
+    </main>
   )
 }

@@ -7,7 +7,8 @@ import { GarminCard } from "./Garmin"
 import { IntervalsCard } from "./Intervals"
 import { GearCard } from "./Activities"
 import { CheckList, Fold, LEVEL_CHOICES, RowButton, SPORT_NAME, STRENGTH_CHOICES, SubScreen, WeekBars, type Profile as ProfileData } from "./ProfileParts"
-import { OtherRaces } from "./Today"
+import { changeGoal, OtherRaces } from "./Today"
+import { ir, useRuta, volver } from "./ruta"
 
 /** «3 días · 2 h 30 min»: los días con minutos y el total de la semana. */
 const weekLine = (days: Record<string, number>) => {
@@ -23,13 +24,16 @@ const gearLine = (core: WebApp) => {
   return n === 0 ? "Ninguna todavía" : n === 1 ? "1 en tu material" : `${n} en tu material`
 }
 
-export function Profile({ core, act, synced, settings, setSettings }:
-  { core: WebApp; act: Act; synced: (m: string | null) => void; settings: boolean; setSettings: (open: boolean) => void }) {
+export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced: (m: string | null) => void }) {
   const profile: ProfileData = JSON.parse(core.profileJson())
   const save = (p: ProfileData) => act(() => core.saveProfileJson(JSON.stringify(p)))
   const [year, setYear] = useState<number | null>(profile.birthYear)
-  const [page, setPage] = useState<string | null>(null)  // dentro de Ajustes: garmin, intervals, sync o notice
-  const [screen, setScreen] = useState<string | null>(null)  // pantalla propia de Perfil: week, goal o gear
+  const [, , sub, subpage] = useRuta().split("/")  // /perfil/<sub>: semana, objetivo, material o ajustes[/<subpage>]
+  const settings = sub === "ajustes"
+  const page = settings ? subpage : undefined  // dentro de Ajustes: garmin, intervals, dispositivos o aviso-de-salud
+  const screen = settings ? undefined : sub  // pantalla propia de Perfil: semana, objetivo o material
+  const setPage = (p: string) => ir(`/perfil/ajustes/${p}`)
+  const setScreen = (p: string) => ir(`/perfil/${p}`)
 
   const exportData = () => {
     const a = document.createElement("a")
@@ -40,8 +44,8 @@ export function Profile({ core, act, synced, settings, setSettings }:
   }
 
   if (settings) {
-    const titles: Record<string, string> = { garmin: "Garmin Connect™", intervals: "intervals.icu", sync: "Otros dispositivos", notice: "Aviso de salud" }
-    const back = () => (page ? setPage(null) : setSettings(false))
+    const titles: Record<string, string> = { garmin: "Garmin Connect™", intervals: "intervals.icu", dispositivos: "Otros dispositivos", "aviso-de-salud": "Aviso de salud" }
+    const back = () => volver(page ? "/perfil/ajustes" : "/perfil")
     return (
       <main className="wide">
         <div className="row">
@@ -57,8 +61,8 @@ export function Profile({ core, act, synced, settings, setSettings }:
             <p className="muted small-text">Les pone un título que dice lo que fueron.</p>
           </section>
         </>}
-        {page === "sync" && <SyncCard core={core} onDone={synced} />}
-        {page === "notice" && <section className="module"><p className="muted small-text">{core.healthNotice}</p></section>}
+        {page === "dispositivos" && <SyncCard core={core} onDone={synced} />}
+        {page === "aviso-de-salud" && <section className="module"><p className="muted small-text">{core.healthNotice}</p></section>}
         {!page && <div className="settings">
           <SettingsGroup title="Conexiones">
             <SettingsRow name="Garmin Connect™" state={core.garminConnected ? "Conectado" : "Sin conectar"} on={core.garminConnected} onClick={() => setPage("garmin")} />
@@ -66,11 +70,11 @@ export function Profile({ core, act, synced, settings, setSettings }:
           </SettingsGroup>
           <SettingsGroup title="Tus datos">
             <SettingsRow name="Otros dispositivos" state={core.syncNeedsConsent ? "En pausa" : core.syncActive ? "Sincronizado" : "Solo aquí"}
-              on={core.syncActive && !core.syncNeedsConsent} onClick={() => setPage("sync")} />
+              on={core.syncActive && !core.syncNeedsConsent} onClick={() => setPage("dispositivos")} />
             <SettingsRow name="Exportar mis datos" onClick={exportData} />
           </SettingsGroup>
           <SettingsGroup title="Sobre Brivel">
-            <SettingsRow name="Aviso de salud" onClick={() => setPage("notice")} />
+            <SettingsRow name="Aviso de salud" onClick={() => setPage("aviso-de-salud")} />
           </SettingsGroup>
           <p className="muted small-text">Brivel {__APP_VERSION__}</p>
         </div>}
@@ -78,21 +82,21 @@ export function Profile({ core, act, synced, settings, setSettings }:
     )
   }
 
-  if (screen === "week") return (
-    <SubScreen title="Tu semana" back={() => setScreen(null)} backLabel="Volver a Perfil">
+  if (screen === "semana") return (
+    <SubScreen title="Tu semana" back={() => volver("/perfil")} backLabel="Volver a Perfil">
       <WeekBars core={core} days={profile.days} onCommit={(days) => save({ ...profile, days })} />
       <p className="muted small-text">Sin minutos, ese día es de descanso.</p>
     </SubScreen>
   )
-  if (screen === "goal") return (
-    <SubScreen title="Objetivo" back={() => setScreen(null)} backLabel="Volver a Perfil">
+  if (screen === "objetivo") return (
+    <SubScreen title="Objetivo" back={() => volver("/perfil")} backLabel="Volver a Perfil">
       <section className="module"><h2>{core.goalLabel}</h2><p className="muted small-text">El plan se rehace al momento si lo cambias.</p></section>
-      <button className="secondary" onClick={() => { if (confirm("¿Cambiar de objetivo? El plan se rehará al momento.")) act(() => core.abandonGoal()) }}>Cambiar objetivo</button>
+      <button className="secondary" onClick={() => { if (confirm("¿Cambiar de objetivo? El plan se rehará al momento.")) act(() => changeGoal(core)) }}>Cambiar objetivo</button>
       <OtherRaces core={core} act={act} />
     </SubScreen>
   )
-  if (screen === "gear") return (
-    <SubScreen title="Zapatillas y bicis" back={() => setScreen(null)} backLabel="Volver a Perfil">
+  if (screen === "material") return (
+    <SubScreen title="Zapatillas y bicis" back={() => volver("/perfil")} backLabel="Volver a Perfil">
       <GearCard core={core} act={act} />
     </SubScreen>
   )
@@ -101,7 +105,7 @@ export function Profile({ core, act, synced, settings, setSettings }:
     <main className="wide">
       <div className="row between">
         <h1>Perfil</h1>
-        <button className="settings-button" aria-label="Ajustes" onClick={() => setSettings(true)}>
+        <button className="settings-button" aria-label="Ajustes" onClick={() => ir("/perfil/ajustes")}>
           {/* Rueda: trazo de Lucide «settings» (ISC), el mismo que ic_settings.xml en Android */}
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
@@ -117,7 +121,7 @@ export function Profile({ core, act, synced, settings, setSettings }:
           <CheckList label="Deportes" options={core.pickableCardio.map((c) => [c, SPORT_NAME[c]] as [string, string])} selected={profile.cardio}
             onToggle={(c) => save({ ...profile, cardio: [...core.toggleCardio(profile.cardio, c)] })} />
         </Fold>
-        <RowButton title="Tu semana" value={weekLine(profile.days)} onClick={() => setScreen("week")} />
+        <RowButton title="Tu semana" value={weekLine(profile.days)} onClick={() => setScreen("semana")} />
         <Fold title="Fuerza" line={STRENGTH_CHOICES.find(([k]) => k === profile.strength)?.[1] ?? null}>
           <CheckList label="Fuerza" options={STRENGTH_CHOICES} selected={[profile.strength]} onToggle={(strength) => save({ ...profile, strength })} />
         </Fold>
@@ -135,8 +139,8 @@ export function Profile({ core, act, synced, settings, setSettings }:
           </label>
           {year != null && year >= 1000 && !core.ageOk(year) && <p className="caution-text">Hace falta tener al menos {core.minAge} años.</p>}
         </Fold>
-        {core.goalLabel && <RowButton title="Objetivo" value={core.goalLabel} onClick={() => setScreen("goal")} />}
-        <RowButton title="Zapatillas y bicis" value={gearLine(core)} onClick={() => setScreen("gear")} />
+        {core.goalLabel && <RowButton title="Objetivo" value={core.goalLabel} onClick={() => setScreen("objetivo")} />}
+        <RowButton title="Zapatillas y bicis" value={gearLine(core)} onClick={() => setScreen("material")} />
       </div>
     </main>
   )

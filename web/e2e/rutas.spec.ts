@@ -1,0 +1,154 @@
+import { expect, test, type Page } from "@playwright/test"
+import { alta } from "./alta"
+import { ANTES, DESPUES } from "./mapa"
+
+// Rutas de la web (src/ruta.ts, esquema de R2 en la auditoría UX del 2026-12-03): cada pantalla tiene su dirección, el
+// atrás y el adelante del navegador no sacan de Brivel, recargar deja en la misma pantalla y al volver se recupera el
+// desplazamiento, los pliegues abiertos y el foco (R4 P-05).
+
+const errors: string[] = []
+const ruta = (page: Page) => new URL(page.url()).pathname
+const h1 = (page: Page, texto: string) => expect(page.getByRole("heading", { level: 1, name: texto, exact: true })).toBeVisible()
+const seccion = (page: Page, nombre: string) =>
+  page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: nombre, exact: true }).click()
+
+test.beforeEach(({ page }) => {
+  errors.length = 0
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()) })
+  page.on("pageerror", (e) => errors.push(String(e)))
+})
+test.afterEach(() => { expect(errors, "errores en la consola del navegador").toEqual([]) })
+
+test("cada pantalla del mapa tiene su dirección y se abre por ella", async ({ page }) => {
+  test.setTimeout(120_000)
+  for (const p of ANTES) {
+    await test.step(p.id, async () => {
+      await page.goto("/")
+      await p.llegar(page)
+      expect(ruta(page)).toBe(p.ruta)
+      await page.goto(p.ruta)  // una pestaña nueva con esa dirección
+      await p.ver(page)
+    })
+  }
+  await alta(page)
+  for (const p of DESPUES) {
+    await test.step(p.id, async () => {
+      await page.goto("/hoy")
+      await p.llegar(page)
+      expect(ruta(page)).toBe(p.ruta)
+      await page.goto(p.ruta)
+      await p.ver(page)
+      expect(ruta(page)).toBe(p.ruta)
+    })
+  }
+})
+
+test("con datos, la portada lleva a Hoy, y lo legal se abre desde cualquier dirección", async ({ page }) => {
+  await alta(page)
+  await page.goto("/")
+  await h1(page, "Hoy")
+  expect(ruta(page)).toBe("/hoy")
+  await page.goto("/perfil/ajustes/aviso-de-salud")
+  const legal = page.getByRole("contentinfo")
+  expect(await legal.getByRole("link", { name: "Privacidad" }).evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname)).toBe("/privacidad")
+  expect(await legal.getByRole("link", { name: "Términos" }).evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname)).toBe("/terminos")
+})
+
+test("atrás y adelante del navegador se quedan en Brivel, y recargar deja en la misma pantalla", async ({ page }) => {
+  await alta(page)
+  await seccion(page, "Entrenar")
+  await page.getByRole("button", { name: /^Biblioteca de ejercicios/ }).click()
+  await h1(page, "Biblioteca de ejercicios")
+  await expect(page).toHaveTitle("Biblioteca de ejercicios · Brivel")
+  await page.goBack()
+  await h1(page, "Entrenar")
+  await page.goBack()
+  await h1(page, "Hoy")
+  await page.goForward()
+  await h1(page, "Entrenar")
+  await page.goForward()
+  await h1(page, "Biblioteca de ejercicios")
+  await page.reload()
+  await h1(page, "Biblioteca de ejercicios")
+  // «‹» hace lo mismo que el atrás: vuelve a la pantalla de antes sin apuntar otra en el historial
+  await page.getByRole("button", { name: "Volver a Entrenar" }).click()
+  await h1(page, "Entrenar")
+  await page.goBack()
+  await h1(page, "Hoy")
+  // Abierta directamente (sin pantalla de antes en Brivel), «‹» lleva a la de arriba
+  await page.goto("/perfil/ajustes/dispositivos")
+  await page.getByRole("button", { name: "Volver a Ajustes" }).click()
+  await h1(page, "Ajustes")
+  expect(ruta(page)).toBe("/perfil/ajustes")
+})
+
+test("al volver se recupera el desplazamiento, el pliegue abierto y el foco (R4 P-05)", async ({ page }) => {
+  await page.setViewportSize({ width: 420, height: 500 })
+  await alta(page)
+  await seccion(page, "Perfil")
+  const pliegue = (nombre: string) => page.locator("details.fold", { has: page.locator("summary", { hasText: nombre }) })
+  for (const volver of [() => page.goBack(), () => page.getByRole("button", { name: "Volver a Perfil" }).click()]) {
+    await pliegue("Fuerza").locator("summary").click()
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    const y = await page.evaluate(() => scrollY)
+    expect(y).toBeGreaterThan(100)
+    await page.getByRole("button", { name: /^Zapatillas y bicis/ }).click()
+    await h1(page, "Zapatillas y bicis")
+    expect(await page.evaluate(() => scrollY)).toBe(0)  // la pantalla nueva empieza arriba, con el foco en su título
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
+    await volver()
+    await h1(page, "Perfil")
+    await expect(pliegue("Fuerza")).toHaveAttribute("open", "")
+    await expect(pliegue("Tu nivel")).not.toHaveAttribute("open", "")
+    expect(await page.evaluate(() => scrollY)).toBe(y)
+    await expect(page.getByRole("button", { name: /^Zapatillas y bicis/ })).toBeFocused()
+    await pliegue("Fuerza").locator("summary").click()  // cerrado otra vez para la segunda vuelta
+  }
+})
+
+test("la vuelta de Garmin termina la conexión aunque no se abra su fila (UX-R02-002)", async ({ page }) => {
+  await alta(page)
+  // La clave que startGarmin deja en IndexedDB antes de ir a Garmin
+  await page.evaluate(async () => {
+    const keys = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]) as CryptoKeyPair
+    const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+    const pending = { state: "estado", publicKey: b64(new Uint8Array(await crypto.subtle.exportKey("raw", keys.publicKey))),
+      privateKey: b64(new Uint8Array(await crypto.subtle.exportKey("pkcs8", keys.privateKey)).slice(-32)) }
+    await new Promise((ok, mal) => {
+      const open = indexedDB.open("brivel", 1)
+      open.onupgradeneeded = () => open.result.createObjectStore("sync")
+      open.onsuccess = () => {
+        const tx = open.result.transaction("sync", "readwrite")
+        tx.objectStore("sync").put(pending, "garmin-pending")
+        tx.oncomplete = ok
+        tx.onerror = mal
+      }
+    })
+  })
+  const claims: string[] = []
+  await page.route("**/api/garmin/**", (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith("/claim")) { claims.push(route.request().postData() ?? ""); return route.fulfill({ json: { token: "buzon" } }) }
+    if (path.endsWith("/inbox")) return route.fulfill({ json: { items: [], more: false } })
+    return route.fulfill({ status: 404 })
+  })
+  await page.goto("/#garmin")  // la dirección de vuelta que pone el relevo
+  await h1(page, "Garmin Connect™")
+  await expect(page.getByRole("status")).toHaveText("Garmin conectado: los datos llegan cuando sincronices el reloj")
+  expect(claims).toEqual([JSON.stringify({ state: "estado" })])
+  expect(page.url()).not.toContain("#garmin")  // al recargar no vuelve a empezar
+  expect(ruta(page)).toBe("/perfil/ajustes/garmin")
+  expect(await page.locator(".garmin-title img").first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  await page.getByRole("button", { name: "Volver a Ajustes" }).click()
+  await expect(page.locator("button.settings-row", { hasText: "Garmin Connect™" })).toContainText("Conectado")
+})
+
+test("una dirección que no existe dice que no existe y lleva a Hoy", async ({ page }) => {
+  await alta(page)
+  await page.goto("/entrenar/no-existe")
+  await h1(page, "No encontrado")
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex")
+  await page.getByRole("button", { name: "Ir a Hoy" }).click()
+  await h1(page, "Hoy")
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
+})

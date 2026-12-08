@@ -5,6 +5,7 @@ import type { Metric, Milestone, Point, ProgressScreen, RecentActivity, WidgetCh
 import { Icon, SPORT_ICON, type Act } from "./Today"
 import { ActivityDialog, BadgesCard, Curves } from "./Activities"
 import { Choice, Fold, RowButton, SubScreen } from "./ProfileParts"
+import { ir, useRuta, volver } from "./ruta"
 
 const BODY = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps"]
 const fmt = (v: number | null) => v == null ? "—" : v >= 20 ? String(Math.round(v)) : String(Math.round(v * 10) / 10).replace(".", ",")
@@ -227,12 +228,13 @@ function Tiles({ core, act }: { core: WebApp; act: Act }) {
 
 export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; openProfile: () => void }) {
   const screen: ProgressScreen = JSON.parse(core.progressJson())
-  const [page, setPage] = useState<"medals" | "measures" | null>(null)  // las que tienen su pantalla (2026-11-23)
-  if (page === "medals" && screen.badges) return (
-    <SubScreen title="Medallas" back={() => setPage(null)} backLabel="Volver a Progreso"><BadgesCard badges={screen.badges} /></SubScreen>
+  const page = useRuta().split("/")[2]  // las que tienen su pantalla (2026-11-23): /progreso/medallas y /progreso/medidas
+  const setPage = (p: string) => ir(`/progreso/${p}`)
+  if (page === "medallas" && screen.badges) return (
+    <SubScreen title="Medallas" back={() => volver("/progreso")} backLabel="Volver a Progreso"><BadgesCard badges={screen.badges} /></SubScreen>
   )
-  if (page === "measures") return (
-    <SubScreen title="Tus medidas" back={() => setPage(null)} backLabel="Volver a Progreso"><Measures core={core} act={act} screen={screen} /></SubScreen>
+  if (page === "medidas") return (
+    <SubScreen title="Tus medidas" back={() => volver("/progreso")} backLabel="Volver a Progreso"><Measures core={core} act={act} screen={screen} /></SubScreen>
   )
   const body = screen.metrics.filter((m) => BODY.includes(m.key))
   const training = screen.metrics.filter((m) => !BODY.includes(m.key))
@@ -252,7 +254,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
       )}
       <div className="stack tight">
         {screen.badges && (
-          <RowButton title="Medallas" value={screen.badges.next[0] ? `La más cerca: ${screen.badges.next[0].title}` : screen.badges.nextLevel ?? ""} onClick={() => setPage("medals")} />
+          <RowButton title="Medallas" value={screen.badges.next[0] ? `La más cerca: ${screen.badges.next[0].title}` : screen.badges.nextLevel ?? ""} onClick={() => setPage("medallas")} />
         )}
         {screen.linked && body.length > 0 && (
           <Fold title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
@@ -312,7 +314,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
             <Curves curves={screen.curves} />
           </Fold>
         )}
-        <RowButton title="Tus medidas" value={screen.measures.length ? screen.measures.map((m) => m.label).join(", ") : "Apunta tu peso o tus perímetros"} onClick={() => setPage("measures")} />
+        <RowButton title="Tus medidas" value={screen.measures.length ? screen.measures.map((m) => m.label).join(", ") : "Apunta tu peso o tus perímetros"} onClick={() => setPage("medidas")} />
         {screen.strengthRecords.length + screen.milestones.length > 0
           ? <Fold title="Récords y marcas" line={screen.strengthRecords[0]?.title ?? screen.milestones[0]?.title ?? null}><Milestones core={core} screen={screen} /></Fold>
           : <div className="module row-button static"><span className="grow"><strong>Récords y marcas</strong><br /><span className="muted small-text">Saldrán al entrenar</span></span></div>}

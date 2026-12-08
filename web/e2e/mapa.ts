@@ -1,15 +1,20 @@
 import { expect, type Page } from "@playwright/test"
 
-// Mapa de funciones de la web: cada pantalla con el nombre que se le da al hablar, el archivo que la pinta y cómo
-// llegar a ella. Lo usan `verificar.spec.ts` (capturas y revisión de cada pantalla en varios anchos) y quien hable de
-// la app: «la pantalla de Medallas» es `progreso-medallas` en `Progress.tsx`.
+// Mapa de funciones de la web: cada pantalla con el nombre que se le da al hablar, el archivo que la pinta, su dirección
+// y cómo llegar a ella. Lo usan `verificar.spec.ts` (capturas y revisión de cada pantalla en varios anchos),
+// `rutas.spec.ts` (cada pantalla abierta por su dirección) y quien hable de la app: «la pantalla de Medallas» es
+// `progreso-medallas` en `Progress.tsx`, en /progreso/medallas.
 // Pantalla nueva o que cambia de sitio: se añade o se corrige aquí; si no, la verificación falla al no encontrarla.
 
 export type Pantalla = {
   id: string
   nombre: string
   archivo: string
-  /** Llega desde una página recién cargada y comprueba que se ve la pantalla. */
+  /** Su dirección (src/ruta.ts): abrirla en una pestaña nueva lleva a esta pantalla. */
+  ruta: string
+  /** Comprueba que se ve la pantalla. */
+  ver: (page: Page) => Promise<void>
+  /** Llega desde una página recién cargada, tocando como lo haría una persona, y comprueba que se ve la pantalla. */
   llegar: (page: Page) => Promise<void>
 }
 
@@ -18,49 +23,57 @@ const seccion = (page: Page, nombre: string) =>
 const titulo = (page: Page, texto: string) =>
   expect(page.getByRole("heading", { level: 1, name: texto, exact: true })).toBeVisible()
 const fila = (page: Page, texto: string) => page.getByRole("button", { name: new RegExp(`^${texto}`) }).click()
+const ajustes = async (page: Page) => { await seccion(page, "Perfil"); await page.getByRole("button", { name: "Ajustes" }).click() }
+
+/** Una pantalla: `tocar` la abre desde una página recién cargada y `ver` comprueba que está. */
+const pantalla = (id: string, nombre: string, archivo: string, ruta: string, ver: (p: Page) => Promise<void>,
+  tocar: (p: Page) => Promise<unknown> = async () => {}): Pantalla =>
+  ({ id, nombre, archivo, ruta, ver, llegar: async (p) => { await tocar(p); await ver(p) } })
 
 /** Antes del alta: lo que ve quien llega sin datos. */
 export const ANTES: Pantalla[] = [
-  { id: "portada", nombre: "Portada", archivo: "Landing.tsx", llegar: (p) => titulo(p, "El sistema operativo de tu cuerpo") },
-  { id: "iniciar-sesion", nombre: "Iniciar sesión", archivo: "App.tsx",
-    llegar: async (p) => { await p.getByRole("button", { name: "Iniciar sesión" }).click(); await titulo(p, "Iniciar sesión") } },
-  { id: "bienvenida", nombre: "Bienvenida (primera pregunta)", archivo: "Onboarding.tsx",
-    llegar: async (p) => { await p.getByRole("button", { name: "Empezar" }).click(); await expect(p.getByRole("radio").first()).toBeVisible() } },
+  pantalla("portada", "Portada", "Landing.tsx", "/", (p) => titulo(p, "El sistema operativo de tu cuerpo")),
+  pantalla("iniciar-sesion", "Iniciar sesión", "App.tsx", "/iniciar-sesion", (p) => titulo(p, "Iniciar sesión"),
+    (p) => p.getByRole("button", { name: "Iniciar sesión" }).click()),
+  pantalla("bienvenida", "Bienvenida (primera pregunta)", "Onboarding.tsx", "/bienvenida",
+    (p) => expect(p.getByRole("radio").first()).toBeVisible(), (p) => p.getByRole("button", { name: "Empezar" }).click()),
 ]
 
-/** Después del alta (ver `alta.ts`). */
+/** Después del alta (ver `alta.ts`), que es un lunes con fuerza. */
 export const DESPUES: Pantalla[] = [
-  { id: "hoy", nombre: "Hoy", archivo: "Today.tsx, Widgets.tsx", llegar: (p) => titulo(p, "Hoy") },
-  { id: "hoy-detalle", nombre: "Detalle de la sesión de hoy", archivo: "Today.tsx",
-    llegar: async (p) => {
-      // En el ordenador (≥ 900 px) va a la derecha de Hoy; en el móvil, en su pantalla tras «Detalles ›»
-      if ((p.viewportSize()?.width ?? 0) >= 900) return expect(p.getByRole("complementary", { name: "Detalle de la sesión" })).toBeVisible()
-      await p.getByRole("button", { name: "Detalles ›" }).first().click()
-      await expect(p.getByRole("button", { name: "Volver a Hoy" })).toBeVisible()
-    } },
-  { id: "calendario", nombre: "Calendario", archivo: "Calendar.tsx",
-    llegar: async (p) => { await seccion(p, "Calendario"); await expect(p.getByRole("button", { name: "Mes siguiente" })).toBeVisible() } },
-  { id: "entrenar", nombre: "Entrenar", archivo: "Train.tsx", llegar: async (p) => { await seccion(p, "Entrenar"); await titulo(p, "Entrenar") } },
+  pantalla("hoy", "Hoy", "Today.tsx, Widgets.tsx", "/hoy", (p) => titulo(p, "Hoy")),
+  // En el ordenador (≥ 900 px) va a la derecha de Hoy; en el móvil, en su pantalla tras «Detalles ›»
+  pantalla("hoy-detalle", "Detalle de la sesión de hoy", "Today.tsx", "/hoy/sesion/strength",
+    (p) => (p.viewportSize()?.width ?? 0) >= 900
+      ? expect(p.getByRole("complementary", { name: "Detalle de la sesión" })).toBeVisible()
+      : expect(p.getByRole("button", { name: "Volver a Hoy" })).toBeVisible(),
+    (p) => p.getByRole("button", { name: "Detalles ›" }).first().click()),
+  pantalla("calendario", "Calendario", "Calendar.tsx", "/calendario",
+    (p) => expect(p.getByRole("button", { name: "Mes siguiente" })).toBeVisible(), (p) => seccion(p, "Calendario")),
+  pantalla("calendario-plan", "Calendario → El plan entero", "Calendar.tsx", "/calendario/plan", (p) => titulo(p, "El plan entero"),
+    async (p) => { await seccion(p, "Calendario"); await p.getByRole("button", { name: "Ver semana a semana" }).click() }),
+  pantalla("entrenar", "Entrenar", "Train.tsx", "/entrenar", (p) => titulo(p, "Entrenar"), (p) => seccion(p, "Entrenar")),
   ...([["sesiones", "Sesiones"], ["rutinas", "Rutinas de fuerza"], ["actividades", "Actividades"], ["biblioteca", "Biblioteca de ejercicios"]] as const)
-    .map(([id, nombre]): Pantalla => ({ id: `entrenar-${id}`, nombre: `Entrenar → ${nombre}`, archivo: "Train.tsx",
-      llegar: async (p) => { await seccion(p, "Entrenar"); await fila(p, nombre); await titulo(p, nombre) } })),
-  { id: "progreso", nombre: "Progreso", archivo: "Progress.tsx", llegar: async (p) => { await seccion(p, "Progreso"); await titulo(p, "Progreso") } },
+    .map(([id, nombre]) => pantalla(`entrenar-${id}`, `Entrenar → ${nombre}`, "Train.tsx", `/entrenar/${id}`, (p) => titulo(p, nombre),
+      async (p) => { await seccion(p, "Entrenar"); await fila(p, nombre) })),
+  pantalla("progreso", "Progreso", "Progress.tsx", "/progreso", (p) => titulo(p, "Progreso"), (p) => seccion(p, "Progreso")),
   ...([["medallas", "Medallas"], ["medidas", "Tus medidas"]] as const)
-    .map(([id, nombre]): Pantalla => ({ id: `progreso-${id}`, nombre: `Progreso → ${nombre}`, archivo: "Progress.tsx",
-      llegar: async (p) => { await seccion(p, "Progreso"); await fila(p, nombre); await titulo(p, nombre) } })),
-  { id: "perfil", nombre: "Perfil", archivo: "Profile.tsx", llegar: async (p) => { await seccion(p, "Perfil"); await titulo(p, "Perfil") } },
+    .map(([id, nombre]) => pantalla(`progreso-${id}`, `Progreso → ${nombre}`, "Progress.tsx", `/progreso/${id}`, (p) => titulo(p, nombre),
+      async (p) => { await seccion(p, "Progreso"); await fila(p, nombre) })),
+  pantalla("perfil", "Perfil", "Profile.tsx", "/perfil", (p) => titulo(p, "Perfil"), (p) => seccion(p, "Perfil")),
+  // El objetivo sigue en Perfil (decisión 7 de Gabriel, pendiente: ¿Hoy o Perfil?)
   ...([["semana", "Tu semana"], ["objetivo", "Objetivo"], ["material", "Zapatillas y bicis"]] as const)
-    .map(([id, nombre]): Pantalla => ({ id: `perfil-${id}`, nombre: `Perfil → ${nombre}`, archivo: "Profile.tsx",
-      llegar: async (p) => { await seccion(p, "Perfil"); await fila(p, nombre); await titulo(p, nombre) } })),
-  { id: "ajustes", nombre: "Ajustes (la rueda de Perfil)", archivo: "Profile.tsx",
-    llegar: async (p) => { await seccion(p, "Perfil"); await p.getByRole("button", { name: "Ajustes" }).click(); await titulo(p, "Ajustes") } },
-  ...([["garmin", "Garmin Connect™"], ["intervals", "intervals.icu"], ["dispositivos", "Otros dispositivos"], ["aviso", "Aviso de salud"]] as const)
-    .map(([id, nombre]): Pantalla => ({ id: `ajustes-${id}`, nombre: `Ajustes → ${nombre}`, archivo: "Profile.tsx, Garmin.tsx, Intervals.tsx, Sync.tsx",
-      llegar: async (p) => {
-        await seccion(p, "Perfil"); await p.getByRole("button", { name: "Ajustes" }).click()
-        await p.locator("button.settings-row", { hasText: nombre }).click(); await titulo(p, nombre)
-      } })),
+    .map(([id, nombre]) => pantalla(`perfil-${id}`, `Perfil → ${nombre}`, "Profile.tsx", `/perfil/${id}`, (p) => titulo(p, nombre),
+      async (p) => { await seccion(p, "Perfil"); await fila(p, nombre) })),
+  pantalla("ajustes", "Ajustes (la rueda de Perfil)", "Profile.tsx", "/perfil/ajustes", (p) => titulo(p, "Ajustes"), ajustes),
+  ...([["garmin", "garmin", "Garmin Connect™"], ["intervals", "intervals", "intervals.icu"], ["dispositivos", "dispositivos", "Otros dispositivos"],
+    ["aviso", "aviso-de-salud", "Aviso de salud"]] as const)
+    .map(([id, ruta, nombre]) => pantalla(`ajustes-${id}`, `Ajustes → ${nombre}`, "Profile.tsx, Garmin.tsx, Intervals.tsx, Sync.tsx",
+      `/perfil/ajustes/${ruta}`, (p) => titulo(p, nombre),
+      async (p) => { await ajustes(p); await p.locator("button.settings-row", { hasText: nombre }).click() })),
+  pantalla("no-encontrado", "No encontrado (dirección que no existe)", "App.tsx", "/no-existe", (p) => titulo(p, "No encontrado"),
+    (p) => p.goto("/no-existe")),
   // La última: empezar un entreno cambia Entrenar («Seguir con la fuerza») para lo que venga detrás
-  { id: "entreno-libre", nombre: "Sesión de fuerza (entreno libre)", archivo: "Strength.tsx",
-    llegar: async (p) => { await seccion(p, "Entrenar"); await p.getByRole("button", { name: "Entrenar fuerza" }).click(); await titulo(p, "Entreno libre") } },
+  pantalla("entreno-libre", "Sesión de fuerza (entreno libre)", "Strength.tsx", "/entrenar/fuerza/2026-11-16", (p) => titulo(p, "Entreno libre"),
+    async (p) => { await seccion(p, "Entrenar"); await p.getByRole("button", { name: "Entrenar fuerza" }).click() }),
 ]

@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { get } from "node:http"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 
 const PORT = 8797
 const URL = `http://127.0.0.1:${PORT}/api/boveda`
@@ -20,9 +20,9 @@ before(async () => {
   mkdirSync(join(dist, "assets"), { recursive: true })
   copyFileSync(new globalThis.URL("../../web/public/_headers", import.meta.url).pathname, join(dist, "_headers"))
   // Lo que se crea aquí se borra en after(): un asset de prueba no debe acabar desplegado desde un web/dist sin recompilar
-  if (!existsSync(join(dist, "index.html"))) creados.push(join(dist, "index.html"))
+  for (const page of ["index.html", "privacidad.html"]) if (!existsSync(join(dist, page))) creados.push(join(dist, page))
   creados.push(join(dist, "assets", "prueba-abc123.js"))
-  for (const f of creados) writeFileSync(f, f.endsWith(".js") ? "export {}" : "<!doctype html><title>Brivel</title>")
+  for (const f of creados) writeFileSync(f, f.endsWith(".js") ? "export {}" : `<!doctype html><title>${basename(f)}</title>`)
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "brivel", "--local", "--persist-to", state], { stdio: "ignore" })
   dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--persist-to", state, "--test-scheduled"], { stdio: "ignore", detached: true })
   for (let i = 0; i < 60; i++) {
@@ -112,8 +112,9 @@ test("bajar cuenta como uso y a los 12 meses sin uso se borra", async () => {
   sql(`update bovedas set usado = '2026-01-01T00:00:00.000Z' where id = '${accountOf(recent)}'`)
   assert.equal((await again(recent)).status, 200)  // la baja: ya cuenta como usada hoy
   assert.ok(sql(`select usado from bovedas where id = '${accountOf(recent)}'`)[0].usado > "2026-01-02")
-  // Por node:http y sin reutilizar la conexión: con fetch, wrangler dev a veces la cierra ("other side closed")
-  const status = await new Promise((ok, ko) => get({ host: "127.0.0.1", port: PORT, path: "/__scheduled?cron=0+3+*+*+*", agent: false },
+  // Por node:http y sin reutilizar la conexión: con fetch, wrangler dev a veces la cierra ("other side closed").
+  // Por /cdn-cgi/handler/scheduled y no /__scheduled: esa la sirve ya la web (not_found_handling en wrangler.jsonc)
+  const status = await new Promise((ok, ko) => get({ host: "127.0.0.1", port: PORT, path: "/cdn-cgi/handler/scheduled?cron=0+3+*+*+*", agent: false },
     (r) => { r.resume(); r.on("end", () => ok(r.statusCode)) }).on("error", ko))
   assert.equal(status, 200)
   await new Promise((r) => setTimeout(r, 300))  // la tarea termina después de responder
@@ -150,3 +151,19 @@ test("la web va solo por HTTPS, no se deja enmarcar y guarda los assets con hash
   assert.match(asset.headers.get("cache-control") ?? "", /max-age=31536000, immutable/)
 })
 
+
+// Rutas de la web (web/src/ruta.ts, auditoría UX del 2026-12-03): una dirección de la app, abierta en el navegador o al
+// recargar, sirve index.html; las páginas legales y /api siguen igual (wrangler.jsonc, not_found_handling)
+test("una dirección de la app sirve la web; las páginas legales y /api siguen igual", async () => {
+  const nav = { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", Accept: "text/html" }
+  const app = await (await fetch(`http://127.0.0.1:${PORT}/`, { headers: nav })).text()
+  const page = await fetch(`http://127.0.0.1:${PORT}/perfil/ajustes/garmin`, { headers: nav })
+  assert.equal(page.status, 200)
+  assert.equal(await page.text(), app)
+  const legal = await fetch(`http://127.0.0.1:${PORT}/privacidad`, { headers: nav })
+  assert.equal(legal.status, 200)
+  assert.notEqual(await legal.text(), app)
+  const api = await fetch(`http://127.0.0.1:${PORT}/api/no-existe`, { headers: nav })
+  assert.equal(api.status, 404)
+  assert.deepEqual(await api.json(), { error: "No encontrado" })
+})

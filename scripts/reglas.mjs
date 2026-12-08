@@ -62,6 +62,14 @@ const REGLAS = [
     mal: `<span className="name" onClick={open}>`, bien: `<button className="link" onClick={open}>`,
   },
   {
+    id: "enlace-relativo-web",
+    origen: "Rutas de la web (auditoría UX del 2026-12-03, R2 §5.4): desde /entrenar/rutinas, href=\"privacidad\" lleva a /entrenar/privacidad",
+    archivos: /^web\/(src\/.*\.tsx|index\.html)$/,
+    patron: /\s(href|src)="(?![a-z]+:|\/|#)/,
+    mensaje: "Dirección relativa en la web: con rutas de varios niveles apunta a otro sitio. Empiézala por / (href=\"/privacidad\").",
+    mal: `<a href="privacidad">Privacidad</a>`, bien: `<a href="/privacidad">Privacidad</a>`,
+  },
+  {
     id: "clic-sin-boton-android",
     origen: "«Algunos botones no se distinguen de labels sin acción» (2026-11-09)",
     archivos: /^androidApp\/src\/main\/.*\.kt$/,

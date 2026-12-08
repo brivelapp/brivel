@@ -4,7 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-14",
   // La web (web/dist) la sirve Cloudflare sin pasar por el Worker; el Worker solo atiende /api
-  "assets": { "directory": "../web/dist", "run_worker_first": ["/api/*"] },
+  // Cualquier otra dirección (/hoy, /entrenar/rutinas…) sirve index.html: la web pinta la pantalla o «No encontrado»
+  // (web/src/ruta.ts). Los archivos, como /privacidad, van antes; /api/*, siempre al Worker
+  "assets": { "directory": "../web/dist", "run_worker_first": ["/api/*"], "not_found_handling": "single-page-application" },
   // Creada el 2026-11-02 con `wrangler d1 create brivel --jurisdiction=eu`: los datos se quedan en la UE y no se puede
   // cambiar después (docs/SINCRONIZACION.md)
   "d1_databases": [{ "binding": "DB", "database_name": "brivel", "database_id": "4ecfd370-b140-406e-a1be-c59d183ac4ee", "migrations_dir": "migrations" }],
