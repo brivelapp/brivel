@@ -90,7 +90,7 @@ private struct WidgetCard: View {
                 }
             }
             switch widget.key {
-            case "readiness": ReadinessWidget(ask: screen.askReadiness)
+            case "readiness": ReadinessWidget(ask: screen.askReadiness, note: screen.readinessNote)
             case "week": WeekWidget(screen: screen, wide: widget.wide)
             default: ValueWidget(widget: widget)
             }
@@ -143,6 +143,7 @@ private struct WeekWidget: View {
 private struct ReadinessWidget: View {
     @EnvironmentObject var model: AppModel
     let ask: Bool
+    let note: String  // sin preguntas, por qué no hacen falta hoy
     @State private var open = false
     @State private var sleep = 3
     @State private var energy = 3
@@ -151,7 +152,7 @@ private struct ReadinessWidget: View {
 
     var body: some View {
         if !ask {
-            Secondary("Hoy ya está ajustado con tus respuestas o con los datos de tu reloj.")
+            Secondary(note)
         } else if !open {
             Button { open = true } label: { Text("Responder 3 preguntas").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
         } else {

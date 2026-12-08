@@ -333,14 +333,23 @@ private fun format(v: Double?): String = when {
 }
 
 /** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo. */
+/**
+ * Los puntos de la ventana y la tendencia solo en los días con punto, como iOS y la web. Recortar la tendencia por su
+ * cuenta dejaba días sin sitio en la gráfica y la app se cerraba al abrir la métrica (UX-R07-004).
+ */
+internal fun chartSeries(points: List<Point>, trend: List<Point>, days: Int): Pair<List<Point>, List<Point>> {
+    val shown = lastDays(points, days)
+    val dates = shown.mapTo(HashSet()) { it.date }
+    return shown to trend.filter { it.date in dates }
+}
+
 @Composable
 private fun TrendChart(m: Metric) {
     var days by rememberSaveable(m.key) { mutableIntStateOf(CHART_DEFAULT_DAYS) }
     ChipRow {
         CHART_DAYS.forEach { n -> Chip(days == n, { days = n }, { Text("$n días") }) }
     }
-    val points = lastDays(m.points, days)
-    val trend = lastDays(m.trend, days)
+    val (points, trend) = chartSeries(m.points, m.trend, days)
     if (points.size < 2) return
     val band = Palette.band
     val dot = Palette.muted.copy(alpha = 0.45f)

@@ -62,6 +62,7 @@ data class TodayScreen(
     val warnings: List<String>,
     val info: List<String>,
     val askReadiness: Boolean,  // sin reloj vinculado: tres preguntas para ajustar el día
+    val readinessNote: String = "",  // sin preguntas, por qué no hacen falta hoy (UX-R01-002)
     val linked: Boolean,
     val goalFinished: Boolean,  // la carrera ya pasó: toca elegir objetivo otra vez
     val garminNote: String? = null,  // el plan se adapta en parte con datos de Garmin (atribución obligatoria)
@@ -145,6 +146,13 @@ fun buildToday(data: AppData, today: LocalDate): TodayScreen {
         info = week.info - setOfNotNull(week.minutesNote) + BADGES.filter { data.badges[it.id] == today.toString() }.map { "Medalla nueva: «${it.title}». Está en Progreso." },
         // Sin plan, las respuestas no ajustarían nada: no se pregunta
         askReadiness = !noPlan && !planner.hasRecoverySignals && data.readiness[today.toString()] == null && day.items.isNotEmpty(),
+        readinessNote = when {
+            noPlan -> "Sin un plan de Brivel no hay sesión que ajustar."
+            data.readiness[today.toString()] != null -> "Hoy ya está ajustado con tus respuestas."
+            planner.hasRecoverySignals -> "Hoy ya está ajustado con los datos de tu reloj."
+            day.items.isEmpty() -> "Hoy no hay sesión que ajustar."
+            else -> ""
+        },
         linked = data.cache != null, goalFinished = goalFinished,
         garminNote = GARMIN_DERIVED.takeIf { data.usesGarmin() },
         noPlan = noPlan, strengthDone = strengthDone, strengthLine = strengthLine(strengthDone, strength),

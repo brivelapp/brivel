@@ -29,6 +29,7 @@ class NoPlanTest {
         assertTrue(t.noPlan)
         assertNull(t.goalLine)
         assertFalse(t.askReadiness)
+        assertEquals("Sin un plan de Brivel no hay sesión que ajustar.", t.readinessNote)  // antes decía que ya estaba ajustado
         assertEquals("", t.stateTitle)  // sin reloj ni rutina: sin tarjeta de estado
         assertNull(t.nextRoutine)
         assertNull(a.planOverview())

@@ -21,6 +21,7 @@ import dev.whyoleg.cryptography.random.CryptographyRandom
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import kotlin.io.encoding.Base64
+import kotlinx.coroutines.CancellationException
 import app.brivel.sync.SyncClient
 import app.brivel.sync.SyncCode
 import app.brivel.sync.Syncer
@@ -1152,6 +1153,22 @@ class BrivelApp(
     }
 
     /** Borra todo del móvil, clave incluida, y deja de sincronizar: si no, la próxima sincronización lo borraría también en el servidor. */
+    /** El texto de la confirmación de «Borrar todo» en este dispositivo («móvil», «iPhone», «navegador»). */
+    fun deleteAllText(device: String): String = deleteAllMessage(device, garminConnected, syncCode != null)
+
+    /**
+     * «Borrar todo» en las apps: antes desconecta Garmin, porque si no su servidor seguiría mandando los datos al relevo.
+     * Sin red no borra nada (UX-R03c-006). La web desconecta con su propio cliente (web/src/garmin.ts) y llama a deleteAll.
+     */
+    @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
+    suspend fun deleteAllAndDisconnect() {
+        if (garminConnected) runCatching { disconnectGarmin() }.onFailure {
+            if (it is CancellationException) throw it
+            throw IllegalStateException(DELETE_GARMIN_FAILED, it)
+        }
+        deleteAll()
+    }
+
     fun deleteAll() {
         secrets.write(API_KEY, null)
         secrets.write(INTERVALS_TOKEN, null)

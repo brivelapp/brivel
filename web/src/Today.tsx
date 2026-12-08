@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { WebApp } from "brivel-shared"
 import type { DayView, PlanItem, Reason, TodayScreen, Tone } from "./types"
 import { clearKeys } from "./sync"
-import { sendToWatch } from "./garmin"
+import { disconnectGarmin, sendToWatch } from "./garmin"
 import { Segmented } from "./ProfileParts"
 import { TodayWidgets } from "./Widgets"
 import running from "../../iosApp/iosApp/Assets.xcassets/sport_running.imageset/sport_running.svg"
@@ -65,11 +65,11 @@ function ReasonRow({ core, reason, tone = "caution" }: { core: WebApp; reason: R
 const RATINGS: [string, string][] = [1, 2, 3, 4, 5].map((n) => [String(n), n === 1 ? "1 mal" : n === 5 ? "5 bien" : String(n)])
 
 /** Sin reloj vinculado: sueño, energía y agujetas de 1 (mal) a 5 (bien) ajustan la sesión de hoy. */
-function ReadinessCard({ core, act, ask }: { core: WebApp; act: Act; ask: boolean }) {
+function ReadinessCard({ core, act, ask, note }: { core: WebApp; act: Act; ask: boolean; note: string }) {
   const [answers, setAnswers] = useState({ sleep: 3, energy: 3, soreness: 3 })
   const [open, setOpen] = useState(false)
   const questions = [["sleep", "Sueño"], ["energy", "Energía"], ["soreness", "Agujetas o molestias"]] as const
-  if (!ask) return <p className="muted small-text">Hoy ya está ajustado con tus respuestas o con los datos de tu reloj.</p>
+  if (!ask) return <p className="muted small-text">{note}</p>
   if (!open) return <button className="secondary" onClick={() => setOpen(true)}>Responder 3 preguntas</button>
   return (
     <div className="stack">
@@ -247,8 +247,12 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
 
 /** Privacidad, términos y código fuente (AGPL), y borrar lo guardado en este navegador, como en Perfil de las apps. */
 export function Footer({ core, act }: { core: WebApp; act: Act }) {
-  const erase = () => {
-    if (!confirm("¿Borrar todos tus datos de este navegador? Si sincronizas, la copia del servidor se queda.")) return
+  const erase = async () => {
+    if (!confirm(`¿Borrar todos tus datos? ${core.deleteAllText()}`)) return
+    // Antes, Garmin: si no, su servidor seguiría mandando tus datos al relevo (UX-R03c-006); sin red no se borra nada
+    if (core.garminConnected) {
+      try { await disconnectGarmin(core) } catch { return act(() => { throw new Error(core.deleteGarminFailed) }) }
+    }
     act(() => core.deleteAll(), "Datos borrados")
     clearKeys()
   }
@@ -411,7 +415,7 @@ export function Today({ core, act, synced, openStrength, openTrain }:
             wide={wide} selected={wide && item.slot === selected} open={() => setDetail(item.slot)} />
         ))}
       {/* Widgets (Widgets.tsx), debajo de la sesión */}
-      <TodayWidgets core={core} act={act} screen={screen} readiness={<ReadinessCard core={core} act={act} ask={screen.askReadiness} />} />
+      <TodayWidgets core={core} act={act} screen={screen} readiness={<ReadinessCard core={core} act={act} ask={screen.askReadiness} note={screen.readinessNote} />} />
       </div>
       {/* En el ordenador, el detalle de la sesión elegida a la derecha, fijo al desplazar */}
       {wide && selected && (

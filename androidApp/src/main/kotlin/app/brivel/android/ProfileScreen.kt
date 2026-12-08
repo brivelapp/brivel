@@ -65,6 +65,7 @@ import app.brivel.app.SOURCE_URL
 import app.brivel.app.TERMS_URL
 import androidx.compose.ui.platform.LocalUriHandler
 import app.brivel.app.BrivelApp
+import app.brivel.app.healthReadNote
 import app.brivel.app.UserProfile
 import app.brivel.app.MIN_AGE
 import app.brivel.app.ageAllowed
@@ -221,8 +222,8 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, settings: Boolean, openGo
     if (confirmDelete) {
         AlertDialog(onDismissRequest = { confirmDelete = false },
             title = { Text("¿Borrar todo?") },
-            text = { Text("Se borran tu perfil, tu objetivo, tu historial y la clave de intervals.icu de este móvil. No se puede deshacer. Tus datos en intervals.icu no se tocan.") },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; act.run { app.deleteAll() } }) { Text("Borrar", color = Palette.danger) } },
+            text = { Text(app.deleteAllText("móvil")) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; act.suspend("Datos borrados") { app.deleteAllAndDisconnect() } }) { Text("Borrar", color = Palette.danger) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
     }
 }
@@ -313,7 +314,7 @@ private fun HealthCard(app: BrivelApp, act: Act, version: Int) {  // version: re
                 TonalButton(onClick = { request.launch(missing) }) { Text("Dar permiso a los datos nuevos") }
             }
         } else if (reader.available) {
-            Text("Brivel lee tu sueño, pulso y entrenos de Health Connect. Solo en este móvil.", fontSize = 15.sp)
+            Text(healthReadNote("Health Connect", "móvil"), fontSize = 15.sp)
             MoreInfo("¿Qué lee exactamente?", HEALTH_READS)
             Button(onClick = { request.launch(reader.permissions) }) { Text("Conectar Health Connect") }
         } else {

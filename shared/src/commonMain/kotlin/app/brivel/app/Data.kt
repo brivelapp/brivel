@@ -1,7 +1,8 @@
 package app.brivel.app
 
-// Lo que la app guarda en el propio móvil (docs/VISION.md §7): sin servidor ni cuentas. Los datos de salud no salen del
-// dispositivo; la clave de intervals.icu va aparte, en el almacén seguro del sistema (Keystore o Llavero).
+// Lo que la app guarda en el propio móvil (docs/VISION.md §7): sin cuentas. Los datos de salud solo salen del dispositivo
+// en la copia cifrada de «Otros dispositivos», si se activa; la clave de intervals.icu va aparte, en el almacén seguro
+// del sistema (Keystore o Llavero).
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject

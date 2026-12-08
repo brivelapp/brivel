@@ -51,6 +51,7 @@ class HealthDataTest {
         assertTrue(listOf("sleep", "hrv", "restingHR", "weight", "steps", "ctl", "tsb").all { k -> progress.metrics.any { it.key == k } })
         assertTrue(progress.weeklyMinutes.any { it.value > 0 })
         assertFalse(app.todayScreen().askReadiness)  // con datos del reloj no hacen falta las preguntas
+        assertEquals("Hoy ya está ajustado con los datos de tu reloj.", app.todayScreen().readinessNote)
         assertFalse(app.todayScreen().linked)  // pero enviar al reloj sigue necesitando intervals.icu
         val month = app.month(2026, 10)
         assertTrue(month.weeks.flatten().any { d -> d.done.any { it.title.startsWith("Carrera ·") } })
@@ -126,8 +127,10 @@ class HealthDataTest {
         val s = snapshot()
         app.importHealth(s.copy(days = s.days.map { it.copy(sleepMinutes = null, hrv = null) }))  // solo pasos y peso
         assertTrue(app.todayScreen().askReadiness)
+        assertEquals("", app.todayScreen().readinessNote)
         app.answerReadiness(2, 2, 3)
         assertFalse(app.todayScreen().askReadiness)
+        assertEquals("Hoy ya está ajustado con tus respuestas.", app.todayScreen().readinessNote)  // no «o con tu reloj» (UX-R01-002)
         assertTrue(app.todayScreen().day.adjustments.isNotEmpty())
     }
 

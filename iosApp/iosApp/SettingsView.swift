@@ -51,9 +51,10 @@ struct SettingsView: View {
         .navigationTitle("Ajustes")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("¿Borrar todo?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Borrar", role: .destructive) { model.run { core.deleteAll() } }
+            // Antes desconecta Garmin; sin red no borra nada (UX-R03c-006)
+            Button("Borrar", role: .destructive) { model.runAsync { try await core.deleteAllAndDisconnect() } }
         } message: {
-            Text("Se borran tu perfil, tu objetivo, tu historial y la clave de intervals.icu de este móvil. No se puede deshacer. Tus datos en intervals.icu no se tocan.")
+            Text(core.deleteAllText(device: "iPhone"))
         }
     }
 }
@@ -136,7 +137,7 @@ private struct HealthPage: View {
                     StateLine(label: "Leído", value: "\(health.days.count) días · \(health.workouts.count) entrenos")
                     StateLine(label: "Al día", value: health.syncedAt)
                 } else {
-                    Text("Brivel lee tu sueño, pulso y entrenos de Apple Salud. Solo en este iPhone.").font(.body15)
+                    Text(TextsKt.healthReadNote(source: "Apple Salud", device: "iPhone")).font(.body15)
                 }
                 MoreInfo(title: "¿Qué lee exactamente?", text: "Tu sueño y sus fases, tu variabilidad cardíaca, tu pulso en reposo, tu oxígeno en sangre, tu respiración, tu peso, tu grasa corporal, tus pasos y tus entrenamientos, de cualquier reloj o app. Solo lectura. Los permisos se cambian en Ajustes → Salud → Acceso a datos.")
             }

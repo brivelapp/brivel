@@ -5,6 +5,7 @@ package app.brivel.web
 // Puente de la versión web: el mismo controlador que las apps, con los datos en el navegador. Las pantallas salen en
 // JSON para que la interfaz (web/) reciba objetos planos de JavaScript.
 
+import app.brivel.app.DELETE_GARMIN_FAILED
 import app.brivel.app.TEST_FIELDS
 import app.brivel.app.EFFORTS
 import app.brivel.app.EFFORT_LABEL
@@ -96,6 +97,10 @@ class WebApp {
     val needsOnboarding: Boolean get() = app.needsOnboarding
 
     val healthNotice: String get() = HEALTH_NOTICE
+
+    /** La confirmación de borrar, la misma que en las apps; antes, la web desconecta Garmin con web/src/garmin.ts. */
+    fun deleteAllText(): String = app.deleteAllText("navegador")
+    val deleteGarminFailed: String get() = DELETE_GARMIN_FAILED
 
     /** Como "Borrar todo de este móvil" en Perfil de las apps; deja de sincronizar (la web borra sus llaves). */
     fun deleteAll() {

@@ -23,6 +23,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val b64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
@@ -47,10 +49,12 @@ private class FakeRelay {
     var pendingClaims = 1  // un 202 antes del token, como mientras Garmin aún no ha vuelto
     val inbox = mutableListOf<Pair<Long, ByteArray>>()
     var disconnected = false
+    var offline = false
     val sent = mutableListOf<String>()
     val pruned = mutableListOf<String>()
 
     val engine = MockEngine { request ->
+        if (offline) throw java.io.IOException("sin red")
         val path = request.url.encodedPath.removePrefix("/api/garmin")
         val authorized = request.headers[HttpHeaders.Authorization] == "Bearer buzon" && !disconnected
         val json = headersOf(HttpHeaders.ContentType, "application/json")
@@ -109,6 +113,35 @@ class GarminRelayTest {
         assertFalse(other.garminConnected)
         assertEquals(1, app.data.garmin!!.workouts.size)  // lo descargado se queda
         assertEquals(0, app.pullGarmin())
+    }
+
+    @Test
+    fun deletingEverythingDisconnectsGarminFirst() = runTest {
+        val relay = FakeRelay().apply { pendingClaims = 0 }
+        val app = BrivelApp(MemoryStore(), MemoryStore(), { LocalDate(2026, 11, 3) }, relay.engine)
+        app.saveProfile(UserProfile(birthYear = 1990, level = "intermediate", strength = "none", cardio = listOf("running"),
+            days = mapOf("MON" to 60)))
+        app.startGarmin()
+        app.finishGarmin()
+        assertTrue("Garmin se desconecta" in app.deleteAllText("móvil"))
+        app.deleteAllAndDisconnect()
+        assertTrue(relay.disconnected)  // el servidor deja de recibir sus datos (UX-R03c-006)
+        assertNull(app.data.profile)
+        assertFalse("Garmin" in app.deleteAllText("móvil"))
+    }
+
+    @Test
+    fun withoutNetworkDeletingKeepsEverything() = runTest {
+        val relay = FakeRelay().apply { pendingClaims = 0 }
+        val app = BrivelApp(MemoryStore(), MemoryStore(), { LocalDate(2026, 11, 3) }, relay.engine)
+        app.saveProfile(UserProfile(birthYear = 1990, level = "intermediate", strength = "none", cardio = listOf("running"),
+            days = mapOf("MON" to 60)))
+        app.startGarmin()
+        app.finishGarmin()
+        relay.offline = true
+        assertEquals(DELETE_GARMIN_FAILED, assertFailsWith<IllegalStateException> { app.deleteAllAndDisconnect() }.message)
+        assertTrue(app.garminConnected)
+        assertNotNull(app.data.profile)  // sin desconectar no se borra nada
     }
 
     @Test

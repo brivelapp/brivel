@@ -62,6 +62,7 @@ test("sin plan: «Ya tengo mi rutina» pide solo el año y el aviso, y Hoy invit
   await expect(page.getByRole("heading", { name: "Empieza por tu rutina" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Quiero un plan de Brivel" })).toBeVisible()
   await expect(page.getByText("0 de 2 días de fuerza")).toBeVisible()
+  await expect(page.getByText("Sin un plan de Brivel no hay sesión que ajustar.")).toBeVisible()  // no «ya está ajustado»
   await page.getByRole("button", { name: "Crear mi rutina" }).click()
   await expect(page.getByRole("heading", { name: "Entrenar" })).toBeVisible()
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Perfil" }).click()
@@ -73,6 +74,42 @@ test("sin plan: «Ya tengo mi rutina» pide solo el año y el aviso, y Hoy invit
   await page.getByRole("radio", { name: /Cardio y salud/ }).click()
   await page.getByRole("button", { name: "Siguiente" }).click()
   await expect(page.getByRole("heading", { name: "¿Qué deportes haces?" })).toBeVisible()
+})
+
+test("borrar mis datos desconecta antes Garmin y, sin red, no borra nada", async ({ page }) => {
+  await signUp(page)
+  // «¿Cómo estás hoy?» ya no dice que está ajustado cuando no lo está (UX-R01-002)
+  await expect(page.getByText("Hoy ya está ajustado con tus respuestas o con los datos de tu reloj.")).toHaveCount(0)
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("brivel.data")!)
+    data.garminLink = { privateKey: "a", publicKey: "b", token: "buzon", since: "2026-11-10" }
+    localStorage.setItem("brivel.data", JSON.stringify(data))
+  })
+  let online = false
+  const disconnects: string[] = []
+  await page.route("**/api/garmin/**", (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith("/inbox")) return route.fulfill({ json: { items: [], more: false } })
+    if (path.endsWith("/disconnect")) {
+      disconnects.push(route.request().headers()["authorization"])
+      return online ? route.fulfill({ status: 204 }) : route.abort("internetdisconnected")
+    }
+    return route.fulfill({ status: 404 })
+  })
+  await page.reload()
+  const messages: string[] = []
+  page.on("dialog", (d) => { messages.push(d.message()); d.accept() })
+  await page.getByRole("button", { name: "Borrar mis datos" }).click()
+  await expect(page.getByRole("status")).toHaveText("No se ha podido desconectar Garmin, así que no se ha borrado nada. Prueba con conexión.")
+  expect(messages[0]).toContain("Garmin se desconecta")
+  await expect(page.getByRole("navigation", { name: "Secciones" })).toBeVisible()  // todo sigue ahí
+  // la consola anota el corte de red simulado: no es un error de Brivel
+  errors.splice(0, errors.length, ...errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)))
+
+  online = true
+  await page.getByRole("button", { name: "Borrar mis datos" }).click()
+  await expect(page.getByRole("heading", { name: "El sistema operativo de tu cuerpo" })).toBeVisible()  // vuelve a la portada
+  expect(disconnects).toEqual(["Bearer buzon", "Bearer buzon"])  // el servidor deja de recibir sus datos (UX-R03c-006)
 })
 
 test("los datos siguen ahí al recargar la página", async ({ page }) => {

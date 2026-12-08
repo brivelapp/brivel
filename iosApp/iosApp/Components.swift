@@ -128,7 +128,8 @@ struct ZoneChip: View {
     let zone: String
     var body: some View {
         // Mínimos y no medidas fijas: con el texto grande del sistema, «Z2» no cabía en 24 puntos de alto
-        Text(zone).font(.mono(12, .semibold, relativeTo: .caption)).foregroundStyle(zone == "Z6" ? .white : Palette.onZone)  // el oscuro daba 3,1:1 en Z6.padding(.horizontal, 6)
+        Text(zone).font(.mono(12, .semibold, relativeTo: .caption)).foregroundStyle(zone == "Z6" ? .white : Palette.onZone)  // el oscuro daba 3,1:1 en Z6
+            .padding(.horizontal, 6)
             .frame(minWidth: 40, minHeight: 24).background(Palette.zones[zone] ?? Palette.chip).clipShape(Capsule())
     }
 }

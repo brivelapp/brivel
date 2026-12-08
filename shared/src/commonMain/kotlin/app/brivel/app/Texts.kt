@@ -65,7 +65,28 @@ val SPORT_TITLE: Map<Pair<String, String>, String> = mapOf(
  */
 const val INTERVALS_ACCESS = "Brivel leerá de intervals.icu tus actividades, tu sueño, tu VFC, tu pulso en reposo y tus " +
     "ajustes, para planificar y enseñarte tu progreso. También podrá poner nombre a tus actividades y mandar sesiones a " +
-    "tu calendario. Los datos se quedan en este dispositivo, no se usan para IA y puedes desconectar cuando quieras."
+    "tu calendario. Los datos se quedan en este dispositivo (y en tus otros dispositivos, cifrados, si activas «Otros " +
+    "dispositivos»), no se usan para IA y puedes desconectar cuando quieras."
+
+private const val NOT_MEDICAL = "No es una medición médica: si te encuentras mal, consulta a tu médico."
+
+/**
+ * Antes del permiso de leer la salud: para qué y dónde quedan los datos. Con «Otros dispositivos» activado, la copia
+ * cifrada lleva también la salud (sync/Merge.kt), así que no se promete que no salgan (UX-R08-019).
+ */
+fun healthReadNote(source: String, device: String): String =
+    "Brivel lee tu sueño, tu pulso y tus entrenos de $source para ajustar tu plan. Se quedan en este $device; si activas " +
+        "«Otros dispositivos», viajan cifrados a los tuyos."
+
+/** La confirmación de «Borrar todo», igual en las tres: lo que se borra y lo que no, según el estado real (UX-R03c-006). */
+fun deleteAllMessage(device: String, garmin: Boolean, synced: Boolean): String = listOfNotNull(
+    "Se borran de este $device tu perfil, tu objetivo, tu historial y tus conexiones. No se puede deshacer.",
+    "Garmin se desconecta, para que deje de mandar tus datos a Brivel.".takeIf { garmin },
+    "La copia cifrada del servidor se queda: si quieres quitarla también, bórrala antes en «Otros dispositivos».".takeIf { synced },
+    "Tus datos en intervals.icu no se tocan.",
+).joinToString(" ")
+
+const val DELETE_GARMIN_FAILED = "No se ha podido desconectar Garmin, así que no se ha borrado nada. Prueba con conexión."
 
 /** Términos técnicos con su explicación (se muestran al tocar). */
 val GLOSSARY: Map<String, String> = mapOf(
@@ -75,8 +96,10 @@ val GLOSSARY: Map<String, String> = mapOf(
     "Fatiga" to "Lo entrenado en la última semana (ATL). Sube rápido tras días duros y baja al descansar.",
     "Frescura" to "Tu carga acumulada menos el cansancio de estos últimos días. Por debajo de 0: estás cargando, lo " +
         "normal en semanas de entrenamiento. Por encima de 0: estás descansado, buen momento para una carrera o un test.",
-    "VFC" to "Variabilidad de la frecuencia cardíaca (HRV). Si se sale de tu rango normal, tu cuerpo está más cansado.",
-    "FC en reposo" to "Pulsaciones en reposo. Si sube varios días seguidos, suele indicar cansancio o enfermedad.",
+    // Describen el dato y lo que hace Brivel con él, sin interpretar la salud (docs/CUMPLIMIENTO.md, UX-R08-020)
+    "VFC" to "Variabilidad de la frecuencia cardíaca (HRV), según tu reloj. Si la media de tus últimos 7 días se sale de " +
+        "tu rango normal, Brivel quita la intensidad ese día. $NOT_MEDICAL",
+    "FC en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a lo normal en ti. $NOT_MEDICAL",
     "VO2max" to "El oxígeno máximo que puedes usar. Es una estimación de tu reloj; sube con el entrenamiento.",
 )
 

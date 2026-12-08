@@ -10,7 +10,7 @@ export interface WeekDot { letter: string; date: string; isToday: boolean; plann
 export interface TodayScreen {
   dateLabel: string; goalLine: string | null; stateTitle: string; stateDetail: Reason[]; tone: Tone; day: DayView
   meetsWho: boolean; weekMinutes: number; weekTarget: number; weekDone: number; strengthDays: number; weekDots: WeekDot[]; warnings: string[]; info: string[]
-  askReadiness: boolean; goalFinished: boolean; garminNote: string | null
+  askReadiness: boolean; readinessNote: string; goalFinished: boolean; garminNote: string | null
   noPlan: boolean; strengthDone: number; strengthLine: string; nextRoutine: string | null
   rateRun: { id: string; question: string; detail: string; note: string; source: string | null } | null
 }

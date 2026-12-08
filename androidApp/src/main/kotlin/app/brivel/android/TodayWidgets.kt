@@ -110,7 +110,7 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, w: WidgetV
                 }
             }
             when (w.key) {
-                "readiness" -> ReadinessWidget(act, screen.askReadiness)
+                "readiness" -> ReadinessWidget(act, screen.askReadiness, screen.readinessNote)
                 "week" -> WeekWidget(screen, w.wide)
                 else -> ValueWidget(w)
             }
@@ -167,13 +167,13 @@ private fun ColumnScope.WeekWidget(screen: TodayScreen, wide: Boolean) {
 
 /** Sueño, energía y agujetas de 1 a 5: sin reloj, ajustan la sesión de hoy. Se abren al tocar «Responder». */
 @Composable
-private fun ColumnScope.ReadinessWidget(act: Act, ask: Boolean) {
+private fun ColumnScope.ReadinessWidget(act: Act, ask: Boolean, note: String) {
     var open by remember { mutableStateOf(false) }
     var sleep by remember { mutableStateOf(3) }
     var energy by remember { mutableStateOf(3) }
     var soreness by remember { mutableStateOf(3) }
     when {
-        !ask -> Secondary("Hoy ya está ajustado con tus respuestas o con los datos de tu reloj.")
+        !ask -> Secondary(note)
         !open -> TonalButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text("Responder 3 preguntas") }
         else -> {
             Secondary("Si dormiste mal o estás cargado, la sesión de hoy será más suave.")

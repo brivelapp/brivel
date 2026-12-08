@@ -103,6 +103,22 @@ const REGLAS = [
     mal: `"Rodaje a ritmo cómodo"`, bien: `// nunca "recuperación" arriba y ritmo cómodo abajo`,
   },
   {
+    id: "salud-no-sale",
+    origen: "Auditoría UX del 2026-12-03 (UX-R08-019): el permiso de Apple Salud decía «Los datos no salen de tu iPhone» y con «Otros dispositivos» sí salen",
+    archivos: /^(iosApp\/project\.yml|(web\/src|androidApp\/src\/main|iosApp\/iosApp|shared\/src\/commonMain)\/.*\.(tsx?|kt|swift))$/,
+    patron: enTexto("no salen de tu|\\. Solo en este (móvil|iPhone)\\."), soloTexto: true,
+    mensaje: "La copia cifrada de «Otros dispositivos» lleva también la salud: no prometas que no sale del dispositivo. Usa healthReadNote() de Texts.kt.",
+    mal: `"Los datos no salen de tu iPhone."`, bien: `Text(healthReadNote("Health Connect", "móvil"))`,
+  },
+  {
+    id: "salud-interpretada",
+    origen: "Auditoría UX del 2026-12-03 (UX-R08-020): el glosario decía que el pulso en reposo alto «suele indicar cansancio o enfermedad»",
+    archivos: INTERFAZ,
+    patron: enTexto("suele indicar|tu cuerpo está (más )?cansado"), soloTexto: true,
+    mensaje: "Brivel no interpreta valores de salud (no es un producto sanitario, docs/CUMPLIMIENTO.md): di qué es el dato y qué hace Brivel con él; para lo médico, remite al médico.",
+    mal: `"Si sube varios días seguidos, suele indicar cansancio o enfermedad."`, bien: `"Tus pulsaciones en reposo, según tu reloj, frente a lo normal en ti."`,
+  },
+  {
     id: "accion-sin-fijar",
     origen: "Auditoría del 2026-12-02: una etiqueta (@v7) la puede mover quien controla la acción y el CI firma el apk",
     archivos: /^\.github\/workflows\/.*\.ya?ml$/,
