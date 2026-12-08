@@ -92,7 +92,12 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
         if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act) { nav.open(Tab.ENTRENAR, "routines") }  // atrás vuelve a Hoy
         if (day.items.isEmpty()) DayContent(app, day, act, today = true)
         else day.items.forEach { CompactSession(app, day, it, act) { nav.open(Tab.HOY, it.slot) } }
-        // Widgets (TodayWidgets.kt): las preguntas y la semana de serie, y los que se añadan
+        // shortcut: desde T3 el núcleo ya no da el widget de las preguntas (R3a P1); aquí, donde iba ese widget, hasta que
+        // R10a las meta en «Tu cuerpo hoy» con «Cambiar mis respuestas»
+        if (screen.stateTitle.isNotEmpty() && (screen.askReadiness || screen.readinessAnswers != null)) Module {
+            ReadinessWidget(act, screen.askReadiness, screen.readinessNote)
+        }
+        // Widgets (TodayWidgets.kt): la semana de serie y los que se añadan
         TodayWidgets(app, version, act, screen)
         Spacer(Modifier.height(24.dp))
     } }

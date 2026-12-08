@@ -144,7 +144,7 @@ private struct WeekWidget: View {
 }
 
 /// Sueño, energía y agujetas de 1 a 5: sin reloj, ajustan la sesión de hoy. Se abren al tocar «Responder».
-private struct ReadinessWidget: View {
+struct ReadinessWidget: View {
     @EnvironmentObject var model: AppModel
     let ask: Bool
     let note: String  // sin preguntas, por qué no hacen falta hoy

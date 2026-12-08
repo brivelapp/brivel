@@ -562,12 +562,19 @@ class Planner(private val data: AppData, private val today: LocalDate) {
         if (data.moves.isEmpty()) return week
         val items = week.days.associate { it.date to it.items.toMutableList() }
         val left = mutableMapOf<String, String>()  // día que se queda sin la sesión → día al que fue
-        for (m in data.moves) {
-            val from = items[m.from] ?: continue
-            val to = items[m.to] ?: continue
+        // Primero salen todas de su día y luego entran en el nuevo: así dos sesiones que se intercambian el día caben las
+        // dos (R3a P4). Si el día nuevo ya tiene una de ese hueco que no se mueve, la sesión se queda donde estaba
+        val taken = data.moves.mapNotNull { m ->
+            val from = items[m.from] ?: return@mapNotNull null
             val i = from.indexOfFirst { it.slot == m.slot }
-            if (i < 0 || to.any { it.slot == m.slot }) continue
-            val item = from.removeAt(i)
+            if (i < 0 || items[m.to] == null) null else Triple(m, i, from.removeAt(i))
+        }
+        for ((m, i, item) in taken) {
+            val to = items.getValue(m.to)
+            if (to.any { it.slot == m.slot }) {
+                items.getValue(m.from).let { it.add(i.coerceAtMost(it.size), item) }
+                continue
+            }
             // Elegir una alternativa el día nuevo se guarda con ese día
             to += (if (item.chosen) item else choose(m.to, listOf(item)).single()).copy(movedFrom = item.movedFrom ?: m.from)
             left[m.from] = m.to

@@ -172,7 +172,7 @@ private fun ColumnScope.WeekWidget(screen: TodayScreen, wide: Boolean) {
 
 /** Sueño, energía y agujetas de 1 a 5: sin reloj, ajustan la sesión de hoy. Se abren al tocar «Responder». */
 @Composable
-private fun ColumnScope.ReadinessWidget(act: Act, ask: Boolean, note: String) {
+internal fun ColumnScope.ReadinessWidget(act: Act, ask: Boolean, note: String) {
     var open by rememberSaveable { mutableStateOf(false) }
     var sleep by rememberSaveable { mutableStateOf(3) }
     var energy by rememberSaveable { mutableStateOf(3) }

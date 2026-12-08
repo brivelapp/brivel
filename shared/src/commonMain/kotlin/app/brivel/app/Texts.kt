@@ -17,6 +17,13 @@ val WEEKDAY_LABEL = mapOf("MON" to "Lunes", "TUE" to "Martes", "WED" to "Miérco
 val MONTH_LABEL = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
     "octubre", "noviembre", "diciembre")
 
+// «¿Tienes reloj?»: la única invitación a conectar el reloj en Hoy, que se puede cerrar (decisión 7 del director; R3a P7,
+// R3c P13). Cerrada, queda la línea del detalle de la sesión. Las dos llevan a la conexión de cada plataforma
+const val CONNECT_TITLE = "¿Tienes reloj?"
+const val CONNECT_TEXT = "Conéctalo para enviarle la sesión del día y que Brivel ajuste el plan con cómo duermes. Si lo cierras, está en Perfil → Ajustes."
+const val CONNECT_LINE = "¿Tienes reloj? Conéctalo para enviarle la sesión."
+const val CONNECT_ACTION = "Conectar"
+
 /** Nombre llano y cómo saber si vas bien (prueba del habla). [Práctica: ACSM] */
 val PLAIN_SESSION: Map<String, Pair<String, String>> = mapOf(
     "recovery" to ("Suave" to "Muy tranquilo: podrías ir cantando."),

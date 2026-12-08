@@ -14,8 +14,8 @@ import kotlinx.serialization.Serializable
 data class WidgetSlot(val key: String, val wide: Boolean)
 
 /**
- * Lo que enseña un widget. `readiness` y `week` los pinta cada app con lo de TodayScreen (preguntas y puntos de la
- * semana); los demás, con estos textos. Sin datos, `value` es null y `empty` dice cómo tenerlos.
+ * Lo que enseña un widget. `week` lo pinta cada app con lo de TodayScreen (los puntos de la semana); los demás, con estos
+ * textos. Sin datos, `value` es null y `empty` dice cómo tenerlos. `target`: la dirección que abre al tocarlo (R3a P2).
  */
 @Serializable
 data class WidgetView(
@@ -26,6 +26,9 @@ data class WidgetView(
     val unit: String = "",
     val detail: String? = null,  // «en tu normal», «en 26 días»
     val empty: String? = null,  // «Conecta tu reloj o Apple Salud»
+    // Adónde lleva tocarlo, como dirección de la web (src/ruta.ts) que las apps traducen a su pantalla (R3a P2, R4 P-11,
+    // regla K9 de R2: se abre en su sección y el atrás vuelve aquí). Sin datos, a la conexión que los trae
+    val target: String? = null,
 )
 
 /** Un widget del catálogo, para la lista de «Añadir a Hoy». */
@@ -34,7 +37,6 @@ data class WidgetChoice(val key: String, val title: String, val description: Str
 
 /** Catálogo: clave, título y para qué sirve. El orden es el de la lista de «Añadir». */
 val WIDGETS: List<Triple<String, String, String>> = listOf(
-    Triple("readiness", "¿Cómo estás hoy?", "Tres preguntas que ajustan la sesión si no hay datos del reloj"),
     Triple("week", "Esta semana", "Minutos de cardio y días de fuerza"),
     Triple("sleep", "Sueño", "Horas de anoche frente a tu normal"),
     Triple("hrv", "VFC", "Tu variabilidad cardiaca frente a tu normal"),
@@ -73,8 +75,11 @@ internal fun cleanTiles(keys: List<String>): List<String> {
     return if (valid.size == TILE_COUNT) valid else DEFAULT_TILES
 }
 
-/** Lo que trae Hoy de serie: las preguntas y la semana, como estaba antes de los widgets. */
-val DEFAULT_WIDGETS = listOf(WidgetSlot("readiness", true), WidgetSlot("week", true))
+/**
+ * Lo que trae Hoy de serie: la semana. Las tres preguntas de «¿Cómo estás hoy?» viven en la tarjeta «Tu cuerpo hoy» desde
+ * T3 (R3a P1, opción B), así que ya no son widget: quien lo tenía puesto lo pierde sin más (cleanSlots).
+ */
+val DEFAULT_WIDGETS = listOf(WidgetSlot("week", true))
 
 /** Quita claves que ya no existen (una versión vieja) y repetidas: lo guardado nunca rompe Hoy. */
 internal fun cleanSlots(slots: List<WidgetSlot>): List<WidgetSlot> =
@@ -93,15 +98,33 @@ internal fun moveSlot(slots: List<WidgetSlot>, key: String, to: Int): List<Widge
 
 /** Los widgets de Hoy con sus datos de hoy. */
 /** `progress`: Progreso ya calculado, si lo hay (BrivelApp lo guarda); si no, se calcula solo si algún widget lo necesita. */
+/** `connect`: la dirección de la conexión que trae los datos del reloj en esta plataforma (BrivelApp.connectRoute). */
 internal fun widgetViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate,
-                         progress: () -> ProgressScreen = { buildProgress(data, today) }): List<WidgetView> =
-    slotViews(cleanSlots(slots), data, today, progress)
+                         progress: () -> ProgressScreen = { buildProgress(data, today) }, connect: String = CONNECT_ROUTE): List<WidgetView> =
+    slotViews(cleanSlots(slots), data, today, progress, connect)
 
 internal fun tileViews(keys: List<String>, data: AppData, today: LocalDate,
-                       progress: () -> ProgressScreen = { buildProgress(data, today) }): List<WidgetView> =
-    slotViews(cleanTiles(keys).map { WidgetSlot(it, false) }, data, today, progress)
+                       progress: () -> ProgressScreen = { buildProgress(data, today) }, connect: String = CONNECT_ROUTE): List<WidgetView> =
+    slotViews(cleanTiles(keys).map { WidgetSlot(it, false) }, data, today, progress, connect)
 
-private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, build: () -> ProgressScreen): List<WidgetView> {
+/** La conexión de los datos del reloj en las apps: Health Connect en Android y Apple Salud en iOS (R2 §4). */
+const val CONNECT_ROUTE = "/perfil/ajustes/salud"
+
+/** Adónde lleva cada widget con datos (R2 §4, «Destino de cada widget»); sin datos, a la conexión que los trae. */
+private fun widgetTarget(key: String, today: LocalDate, hasValue: Boolean, connect: String): String? = when (key) {
+    "week" -> "/calendario/$today"
+    "sleep", "hrv", "restingHR", "steps" -> if (hasValue) "/progreso/cuerpo/$key" else connect
+    "vo2max" -> if (hasValue) "/progreso/carga" else connect
+    "form" -> if (hasValue) "/progreso/carga" else "/perfil/ajustes/intervals"
+    "weight", "waist" -> "/progreso/medidas"
+    "nextRace" -> "/perfil/objetivo"
+    "badge", "medals" -> "/progreso/medallas"
+    "activity" -> if (hasValue) null else connect  // shortcut: «Minutos por semana» aún no tiene dirección; con R5 M2, /progreso/semanal
+    else -> null
+}
+
+private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, build: () -> ProgressScreen,
+                      connect: String): List<WidgetView> {
     val progress by lazy(build)
     fun metric(key: String) = progress.metrics.firstOrNull { it.key == key }
     // «en tu normal» si cae en la media ± 1 DT de los últimos 60 días; si no, por encima o por debajo
@@ -144,8 +167,8 @@ private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, 
             "activity" -> progress.weeklyMinutes.lastOrNull()?.let { p -> base.copy(value = pyRound(p.value).toString(), unit = "min", detail = "de ${progress.weeklyTarget} esta semana") }
                 ?: base.copy(empty = noWatch)
             "medals" -> progress.badges?.let { b -> base.copy(value = "Nivel ${b.level}", detail = b.nextLevel) } ?: base
-            else -> base  // readiness y week: los pinta cada app
-        }
+            else -> base  // week: la pinta cada app
+        }.let { it.copy(target = widgetTarget(it.key, today, it.value != null || it.key == "week", connect)) }
     }
 }
 

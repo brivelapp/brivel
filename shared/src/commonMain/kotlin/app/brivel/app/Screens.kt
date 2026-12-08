@@ -50,7 +50,9 @@ data class TodayScreen(
     val goalLine: String?,  // "Maratón de Valencia · en 6 semanas · Base" o "Bloque 2 · semana 3 de 4"
     val headline: String,  // tu cuerpo hoy en una frase, salida de la misma decisión que la sesión
     val headlineDetail: List<Reason>,
-    val stateTitle: String,  // la tarjeta de estado: cómo estás ("Estás en tu punto normal.") o el ajuste de hoy
+    // «Tu cuerpo hoy» (R3a P1): cómo estás, el ajuste de hoy o, sin datos de cómo estás, por qué toca esta sesión; nunca
+    // repite la sesión que va debajo. Con sesión, stateDetail nunca va vacío: dice el porqué (UX-R01-001)
+    val stateTitle: String,
     val stateDetail: List<Reason>,
     val tone: Tone,
     val day: DayView,
@@ -61,8 +63,9 @@ data class TodayScreen(
     val weekDots: List<WeekDot>,
     val warnings: List<String>,
     val info: List<String>,
-    val askReadiness: Boolean,  // sin reloj vinculado: tres preguntas para ajustar el día
-    val readinessNote: String = "",  // sin preguntas, por qué no hacen falta hoy (UX-R01-002)
+    val askReadiness: Boolean,  // sin reloj vinculado: tres preguntas para ajustar el día, dentro de «Tu cuerpo hoy»
+    val readinessNote: String = "",  // para qué sirven las preguntas, lo respondido o por qué no hacen falta hoy (UX-R01-002)
+    val readinessAnswers: Readiness? = null,  // lo respondido hoy: «Cambiar mis respuestas» parte de ahí (UX-R03A-012)
     val linked: Boolean,
     val goalFinished: Boolean,  // la carrera ya pasó: toca elegir objetivo otra vez
     val garminNote: String? = null,  // el plan se adapta en parte con datos de Garmin (atribución obligatoria)
@@ -128,36 +131,96 @@ fun buildToday(data: AppData, today: LocalDate, planner: Planner = Planner(data,
     }
     val strength = week.strengthDays
     val strengthDone = week.days.count { "strength" in it.doneSports }
+    val weekTarget = if (noPlan) weeklyTarget(data, today) else cardioMinutes(week.days, onlyDone = false)
+    val weekDone = cardioMinutes(week.days, onlyDone = true)
+    val answers = data.readiness[today.toString()]
+    val skipped = !noPlan && day.items.isEmpty() && data.weekChanges[week.monday]?.changes?.get(day.weekday) == 0
+    // «Tu cuerpo hoy» (R3a P1, opción B): el ajuste; «Hoy no puedo» con adónde fue cada sesión; o, con sesión, cómo estás
+    // y por qué toca, con los motivos del motor y el paso de la semana. Sin plan, como antes (sin tarjeta si no hay nada)
+    val (stateTitle, stateDetail) = when {
+        noPlan || day.adjustments.isNotEmpty() -> (form?.text ?: headline) to (if (form != null) detail - form else detail)
+        skipped -> skippedToday(data, today, week)
+        day.items.isEmpty() -> headline to detail
+        else -> {
+            val why = listOf(sportWhy(week, day, weekDone, weekTarget))
+            val more = day.reasons + listOfNotNull(week.step?.let(::stepReason))
+            if (form != null) form.text to why + more else why.single().text to more
+        }
+    }
     return TodayScreen(
         dateLabel = dateLabel(today.toString()),
         goalLine = goalLine, headline = headline, headlineDetail = detail, day = day,
-        stateTitle = form?.text ?: headline, stateDetail = if (form != null) detail - form else detail, tone = tone,
+        stateTitle = stateTitle, stateDetail = stateDetail, tone = tone,
         weekMinutes = week.activeMinutes, strengthDays = strength,
         weekDots = week.days.map { d ->
             WeekDot(WEEKDAY_SHORT[d.weekday] ?: d.weekday.take(1), d.date, d.isToday, d.items.isNotEmpty(), d.doneSports.isNotEmpty())
         },
         weekLine = "Esta semana: ${week.activeMinutes} min de actividad y fuerza $strength ${if (strength == 1) "día" else "días"}",
         meetsWho = week.activeMinutes >= weeklyTarget(data, today) && strength >= 2,
-        weekTarget = if (noPlan) weeklyTarget(data, today) else cardioMinutes(week.days, onlyDone = false),
-        weekDone = cardioMinutes(week.days, onlyDone = true),
+        weekTarget = weekTarget, weekDone = weekDone,
         // Sin la frase de los minutos: «Esta semana» ya da la cifra (Gabriel, 2026-11-26)
         warnings = week.warnings - setOfNotNull(week.minutesNote),
         info = week.info - setOfNotNull(week.minutesNote) + BADGES.filter { data.badges[it.id] == today.toString() }.map { "Medalla nueva: «${it.title}». Está en Progreso." },
         // Sin plan, las respuestas no ajustarían nada: no se pregunta
-        askReadiness = !noPlan && !planner.hasRecoverySignals && data.readiness[today.toString()] == null && day.items.isNotEmpty(),
+        askReadiness = !noPlan && !planner.hasRecoverySignals && answers == null && day.items.isNotEmpty(),
+        // Cada caso dice lo suyo: nunca «ajustado» si nada lo ha ajustado (UX-R01-002, R3a P1)
         readinessNote = when {
             noPlan -> "Sin un plan de Brivel no hay sesión que ajustar."
-            data.readiness[today.toString()] != null -> "Hoy ya está ajustado con tus respuestas."
-            planner.hasRecoverySignals -> "Hoy ya está ajustado con los datos de tu reloj."
             day.items.isEmpty() -> "Hoy no hay sesión que ajustar."
-            else -> ""
+            answers != null -> answersText(answers) + if (day.adjustments.isEmpty()) " La sesión queda como estaba." else ""
+            planner.hasRecoverySignals -> if (day.adjustments.isEmpty()) "Con los datos de tu reloj, la sesión queda como estaba." else ""
+            else -> READINESS_ASK
         },
+        readinessAnswers = answers?.takeIf { !noPlan && day.items.isNotEmpty() },
         linked = data.cache != null, goalFinished = goalFinished,
         garminNote = GARMIN_DERIVED.takeIf { data.usesGarmin() },
         noPlan = noPlan, strengthDone = strengthDone, strengthLine = strengthLine(strengthDone, strength),
         nextRoutine = if (noPlan && day.items.isEmpty()) nextRoutine(planner, today) else null,
         rateRun = runToRate(data, planner, today),
     )
+}
+
+/** Para qué sirven las tres preguntas, sin prometer un ajuste que no siempre llega (R8 sobre R3a P1). */
+const val READINESS_ASK = "Sin datos de cómo has dormido. Contesta 3 preguntas y Brivel ajusta la sesión si hace falta."
+
+/** Lo respondido hoy, sobre cuánto (R8 sobre R3a P1): «Tus respuestas, de 1 (mal) a 5 (bien): sueño 2, energía 3 y agujetas 4.» */
+private fun answersText(r: Readiness) = "Tus respuestas, de 1 (mal) a 5 (bien): sueño ${r.sleep}, energía ${r.energy} y agujetas ${r.soreness}."
+
+/**
+ * Por qué toca hoy lo que toca (R3a P1, UX-R01-001), con lo mismo que decide el plan: lo que llevas esta semana de ese
+ * deporte y lo que viene mañana. «Hoy toca fuerza: llevas 0 de 2 días esta semana. Mañana, rodaje suave.»
+ */
+private fun sportWhy(week: WeekView, day: DayView, cardioDone: Int, cardioPlanned: Int): Reason {
+    val names = day.items.map { if (it.isStrength) "fuerza" else it.title.lowercase() }.distinct().joinToString(" y ")
+    val main = day.items.firstOrNull { !it.isStrength }
+    // Sin minutos de plan que contar (solo sesiones propias), no se dice una cuenta «de 0»
+    val count = if (main != null) "llevas $cardioDone de $cardioPlanned min de cardio esta semana".takeIf { cardioPlanned > 0 }
+    else week.days.count { it.date < day.date && "strength" in it.doneSports }.let { n ->
+        "llevas $n de ${week.strengthDays} ${if (week.strengthDays == 1) "día" else "días"} esta semana"
+    }
+    // El domingo, mañana es de la semana siguiente, que aún no está calculada: no se dice
+    val tomorrow = week.days.firstOrNull { it.date > day.date }?.let { t ->
+        if (t.items.isEmpty()) "descanso" else t.items.map { if (it.isStrength) "fuerza" else it.title.lowercase() }.distinct().joinToString(" y ")
+    }
+    return Reason("Hoy toca $names" + (count?.let { ": $it" } ?: "") + "." + (tomorrow?.let { " Mañana, $it." } ?: ""), null)
+}
+
+/** El paso de la semana en un plan sin fecha, en llano (R3a P1; R8: «bloque» y «descarga» solo al tocar). */
+private fun stepReason(s: app.brivel.engine.WeekStep): Reason =
+    if (s.deload) Reason("Semana más suave: un 30 % menos de carga para asimilar lo entrenado.", "Práctica")
+    else Reason((if (s.block == 0 && s.loadWeek == 0) "Primera semana. " else "") +
+        "Cada semana que cumples, el plan sube un poco hasta tu meta, con una más suave cada pocas semanas.", "Inferencia")
+
+/**
+ * Tras «Hoy no puedo» (UX-R03A-002): «Hoy no entrenas» y adónde ha ido cada sesión, no el texto del descanso del plan.
+ * Compara con la semana sin ese cambio, como el aviso (dayChangeLines); solo se calcula ese día.
+ */
+private fun skippedToday(data: AppData, today: LocalDate, week: WeekView): Pair<String, List<Reason>> {
+    val change = data.weekChanges.getValue(week.monday)
+    val asPlanned = data.copy(weekChanges = data.weekChanges + (week.monday to change.copy(changes = change.changes - Planner.weekdayOf(today))))
+    val before = Planner(asPlanned, today).week(mondayOf(today))
+    val lines = dayChangeLines(today.toString(), 0, today.toString(), before, week)
+    return lines.first() to lines.drop(1).map { Reason("$it.", null) }
 }
 
 /** Sin plan: lo de hoy es tu rutina (o nada) y arriba, cómo estás si el reloj lo dice; vacío si no hay nada. */

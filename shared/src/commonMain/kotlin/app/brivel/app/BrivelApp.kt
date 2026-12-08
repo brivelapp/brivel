@@ -52,6 +52,8 @@ private const val GARMIN_PUB = "garmin.pub"
 private const val GARMIN_STATE = "garmin.state"
 private const val WATCH_SENT_KEY = "garmin.sent"  // lo mandado hoy a Garmin desde este dispositivo: fecha|deporte,deporte
 private const val GARMIN_CONSENT_KEY = "brivel.garminConsent"  // fecha y versión de la política aceptadas (CUMPLIMIENTO #6)
+private const val CONNECT_CLOSED_KEY = "brivel.connect.closed"  // «¿Tienes reloj?» cerrada en este dispositivo (decisión 7)
+private const val WATCH_DESTINATION_KEY = "brivel.watch.destination"  // el último destino de «Enviar al reloj» en las apps (R3a P7)
 
 /**
  * store: datos de la app; secrets: almacén seguro del sistema (solo la clave de intervals.icu).
@@ -222,7 +224,13 @@ class BrivelApp(
 
     private fun saveWidgets(slots: List<WidgetSlot>) = store.write(WIDGETS_KEY, json.encodeToString(slots))
 
-    fun todayWidgets(): List<WidgetView> = widgetSlots.let { slots -> cached("widgets", slots) { widgetViews(slots, data, today(), ::progress) } }
+    /**
+     * La dirección de la conexión que trae los datos del reloj en esta plataforma: la de los widgets sin datos y la de
+     * «¿Tienes reloj?» (R3a P2 y P7). Las apps, Health Connect o Apple Salud; la web la cambia a Garmin.
+     */
+    var connectRoute: String = CONNECT_ROUTE
+
+    fun todayWidgets(): List<WidgetView> = widgetSlots.let { slots -> cached("widgets", slots) { widgetViews(slots, data, today(), ::progress, connectRoute) } }
     fun widgetChoices(): List<WidgetChoice> = WIDGETS.map { (key, title, text) -> WidgetChoice(key, title, text, widgetSlots.any { it.key == key }) }
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
@@ -239,7 +247,7 @@ class BrivelApp(
         get() = store.read(TILES_KEY)?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }
             ?.let(::cleanTiles) ?: DEFAULT_TILES
 
-    fun progressTiles(): List<WidgetView> = progressTileKeys.let { keys -> cached("tiles", keys) { tileViews(keys, data, today(), ::progress) } }
+    fun progressTiles(): List<WidgetView> = progressTileKeys.let { keys -> cached("tiles", keys) { tileViews(keys, data, today(), ::progress, connectRoute) } }
     fun tileChoices(): List<WidgetChoice> = PROGRESS_TILES.map { (key, title, text) -> WidgetChoice(key, title, text, key in progressTileKeys) }
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
@@ -249,8 +257,13 @@ class BrivelApp(
     }
     fun month(year: Int, month: Int): MonthScreen = cached("month", year, month) { buildMonth(data, today(), year, month, planner()) }
     fun progress(): ProgressScreen = cached("progress") { buildProgress(data, today()) }
-    /** El plan entero, semana a semana (PlanOverview.kt); null sin objetivo. */
+    /** El plan entero, semana a semana (PlanOverview.kt); null sin objetivo. Solo para su pantalla: cuesta semanas de plan. */
     fun planOverview(): PlanOverview? = cached("plan") { buildPlanOverview(data, today(), planner()) }
+    /**
+     * La línea de «El plan entero» en el Calendario sin calcular el plan entero (R3a P8 A, crítica de R10a): el mismo
+     * texto que `planOverview()?.subtitle`; null sin plan.
+     */
+    fun planSubtitle(): String? = cached("planSubtitle") { planSubtitleOf(data, today(), planner()) }
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun day(date: String): DayView = cached("day", date) { planner().day(LocalDate.parse(date)) }
 
@@ -281,24 +294,48 @@ class BrivelApp(
 
     fun clearChoice(date: String) = save(data.copy(choices = data.choices - date))
 
-    /** Días de esta semana, de hoy en adelante, a los que se puede mover la sesión `slot` de `date` (sin otra igual). */
-    fun moveTargets(date: String, slot: String): List<String> {
-        val now = today()
-        val from = LocalDate.parse(date)
-        if (from < now) return emptyList()
-        val week = planner().week(mondayOf(from)).days
-        return week.filter { it.date != date && it.date >= now.toString() && it.items.none { i -> i.slot == slot } }.map { it.date }
+    /**
+     * La hoja «Mover» (R3a P4, decisión 10 del director): cada día que queda de la semana con lo que pasaría, también los
+     * ocupados (intercambiar) y los que no se pueden elegir, con su motivo. Fuera de la semana, una fila que lo explica.
+     */
+    @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
+    fun moveSheet(date: String, slot: String): MoveSheet {
+        val week = planner().week(mondayOf(LocalDate.parse(date))).days
+        val item = week.first { it.date == date }.items.firstOrNull { it.slot == slot }
+        requireNotNull(item) { "Ese día ya no tiene esa sesión" }
+        return buildMoveSheet(item, week, date, today())
     }
 
-    /** Mueve la sesión a otro día de su semana; moverla al día del plan la devuelve a su sitio. */
+    /** Días a los que se puede mover (o intercambiar) la sesión `slot` de `date`: los de la hoja con acción. */
+    fun moveTargets(date: String, slot: String): List<String> {
+        if (LocalDate.parse(date) < today()) return emptyList()
+        return planner().day(LocalDate.parse(date)).items.firstOrNull { it.slot == slot }?.let {
+            moveSheet(date, slot).days.filter { d -> d.action != null }.map { d -> d.date }
+        } ?: emptyList()
+    }
+
+    /**
+     * Mueve la sesión a otro día de su semana; moverla al día del plan la devuelve a su sitio. Si ese día ya tiene una del
+     * mismo hueco, las intercambia: la otra pasa a `date` (R3a P4). Las dos cosas se deshacen con «Deshacer».
+     */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun moveSession(date: String, slot: String, to: String) {
-        require(to in moveTargets(date, slot)) { "Solo se puede mover a un día que queda de esa semana y sin otra sesión igual" }
+        require(to in moveTargets(date, slot)) { "Solo se puede mover a un día que queda de esa semana" }
         val item = day(date).items.first { it.slot == slot }
+        val other = day(to).items.firstOrNull { it.slot == slot }
         val origin = item.movedFrom ?: date
-        undoable({ moveText(item.sport, to, back = to == origin) }) {
-            val others = data.moves.filterNot { it.to == date && it.slot == slot && it.from == origin }
-            save(data.copy(moves = if (to == origin) others else others + SessionMove(origin, slot, to)))
+        val otherOrigin = other?.let { it.movedFrom ?: to }
+        val text = if (other != null) swapText(item.sport, to) else moveText(item.sport, to, back = to == origin)
+        undoable({ text }) {
+            // Cada sesión se apunta desde el día del plan: volver a él quita el cambio (Planner.moveSessions)
+            fun MutableList<SessionMove>.put(from: String, at: String) {
+                removeAll { it.from == from && it.slot == slot }
+                if (at != from) add(SessionMove(from, slot, at))
+            }
+            val moves = data.moves.toMutableList()
+            moves.put(origin, to)
+            if (otherOrigin != null) moves.put(otherOrigin, date)
+            save(data.copy(moves = moves))
         }
     }
 
@@ -526,6 +563,30 @@ class BrivelApp(
         day.availableMin ?: data.profile?.days?.values?.filter { it > 0 }?.sorted()?.let { it[it.size / 2] } ?: 45
 
     fun resetWeek() = save(data.copy(weekChanges = data.weekChanges - mondayOf(today()).toString()))
+
+    // ------------------------------------------------------------ «¿Tienes reloj?» (decisión 7 del director; R3a P7, R3c P13)
+
+    /**
+     * La única invitación a conectar el reloj en Hoy: sale mientras no haya nada conectado (Garmin, intervals.icu ni datos
+     * de Health Connect o Apple Salud) y no se haya cerrado en este dispositivo. Cerrada, no vuelve; la línea del detalle
+     * de la sesión (CONNECT_LINE) queda como camino fijo. Las apps añaden lo suyo (el Apple Watch, Health Connect).
+     */
+    val connectInvite: Boolean get() = store.read(CONNECT_CLOSED_KEY) == null && !hasWatchSource
+
+    /** Hay algo conectado que trae datos o recibe la sesión: Garmin, intervals.icu o datos de Health Connect o Apple Salud. */
+    val hasWatchSource: Boolean get() = garminConnected || linkedAthlete != null || data.health != null
+
+    /** «Cerrar» en «¿Tienes reloj?»: no vuelve a salir en este dispositivo (no se sincroniza, como los widgets). */
+    fun closeConnectInvite() = store.write(CONNECT_CLOSED_KEY, today().toString())
+
+    /**
+     * El último destino que eligió en «Enviar al reloj», en este dispositivo (R3a P7, crítica de R10a): con dos destinos
+     * (Garmin o intervals.icu y Health Connect o el Apple Watch), el botón de Hoy usa este sin preguntar cada vez; «Cambiar
+     * destino», en el detalle, lo cambia. null: aún no ha elegido.
+     */
+    var watchDestination: String?
+        get() = store.read(WATCH_DESTINATION_KEY)
+        set(value) = store.write(WATCH_DESTINATION_KEY, value)
 
     /** Sin reloj: sueño, energía y agujetas de 1 (mal) a 5 (bien) ajustan la sesión de hoy. */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
@@ -1263,6 +1324,8 @@ class BrivelApp(
         store.write(DATA_KEY, null)
         store.write(WIDGETS_KEY, null)
         store.write(TILES_KEY, null)
+        store.write(CONNECT_CLOSED_KEY, null)
+        store.write(WATCH_DESTINATION_KEY, null)
         forgetSync()
         data = AppData()
         lastUndo = null  // «Deshacer» nunca devuelve lo borrado

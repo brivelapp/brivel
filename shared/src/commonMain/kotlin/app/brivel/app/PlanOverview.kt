@@ -43,10 +43,23 @@ fun buildPlanOverview(data: AppData, today: LocalDate, planner: Planner = Planne
             items.filterNot { it.isStrength }.maxByOrNull { it.durationMin }?.let { "${it.title} · ${it.durationMin} min" },
             monday == first, races.filter { (_, d) -> d >= monday && d < monday.plusDays(7) }.joinToString(" y ") { it.first }.ifEmpty { null })
     }
-    val subtitle = if (race != null) "${weeks.size} ${if (weeks.size == 1) "semana" else "semanas"} hasta ${race.name}"
-        else "Previsión de 12 semanas si cumples lo planificado. Cada semana se recalcula con lo que hagas y cómo estés: " +
-            "descansas antes si tu cuerpo lo pide."
-    return PlanOverview(goalLabel(goal), subtitle, weeks)
+    return PlanOverview(goalLabel(goal), subtitle(race?.name, weeks.size), weeks)
+}
+
+private fun subtitle(race: String?, weeks: Int) =
+    if (race != null) "$weeks ${if (weeks == 1) "semana" else "semanas"} hasta $race"
+    else "Previsión de 12 semanas si cumples lo planificado. Cada semana se recalcula con lo que hagas y cómo estés: " +
+        "descansas antes si tu cuerpo lo pide."
+
+/**
+ * La línea de «El plan entero» en el Calendario, igual que la de buildPlanOverview pero sin calcular ninguna semana (R3a
+ * P8 A): con la cuenta llena, el plan entero costaba ~150 ms en cada visita al Calendario aunque estuviera cerrado.
+ */
+fun planSubtitleOf(data: AppData, today: LocalDate, planner: Planner = Planner(data, today)): String? {
+    data.goal?.takeIf { it.kind != GoalKind.OWN } ?: return null
+    val race = planner.raceGoal()?.takeIf { it.date >= today } ?: return subtitle(null, AHEAD_WEEKS)
+    val weeks = (mondayOf(race.date).toEpochDays() - mondayOf(today).toEpochDays()) / 7 + 1
+    return subtitle(race.name, weeks.toInt().coerceAtMost(MAX_WEEKS))
 }
 
 /** «Semana 3 de subida» o «Semana de descarga (más suave)». */

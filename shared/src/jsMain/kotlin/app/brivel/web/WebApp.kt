@@ -5,6 +5,10 @@ package app.brivel.web
 // Puente de la versión web: el mismo controlador que las apps, con los datos en el navegador. Las pantallas salen en
 // JSON para que la interfaz (web/) reciba objetos planos de JavaScript.
 
+import app.brivel.app.CONNECT_ACTION
+import app.brivel.app.CONNECT_LINE
+import app.brivel.app.CONNECT_TEXT
+import app.brivel.app.CONNECT_TITLE
 import app.brivel.app.DELETE_GARMIN_FAILED
 import app.brivel.app.TEST_FIELDS
 import app.brivel.app.EFFORTS
@@ -91,6 +95,8 @@ class WebApp {
     private val app = BrivelApp(local, WebStore(sessionStorage), ::browserToday).apply {
         // La hora local de una actividad, con el desfase que da el navegador para ese momento
         utcOffsetSeconds = { epoch -> -Date(epoch * 1000.0).getTimezoneOffset() * 60 }
+        // El navegador no lee Health Connect ni Apple Salud: los datos del reloj y «Enviar al reloj» llegan por Garmin
+        connectRoute = "/perfil/ajustes/garmin"
     }
     private val json = Json { encodeDefaults = true }
 
@@ -189,6 +195,8 @@ class WebApp {
     fun dayJson(date: String): String = cachedJson("day", date) { app.day(date) }
     fun progressJson(): String = cachedJson("progress") { app.progress() }
     fun planOverviewJson(): String? = app.planOverview()?.let { plan -> cachedJson("plan") { plan } }
+    /** La línea de «El plan entero» sin calcular el plan (R3a P8): el mes no pide planOverviewJson. */
+    fun planSubtitle(): String? = app.planSubtitle()
     fun dateLabel(date: String): String = dateLabelCore(date)
     /** La fecha corta del pie de una gráfica: «6 oct». */
     fun chartDate(date: String): String = chartDateCore(date)
@@ -248,7 +256,8 @@ class WebApp {
     fun answerReadiness(sleep: Int, energy: Int, soreness: Int) = app.answerReadiness(sleep, energy, soreness)
     fun chooseAlternative(date: String, plannedSport: String, chosenSport: String) = app.chooseAlternative(date, plannedSport, chosenSport)
     fun clearChoice(date: String) = app.clearChoice(date)
-    fun moveTargetsJson(date: String, slot: String): String = json.encodeToString(app.moveTargets(date, slot))
+    /** La hoja «Mover» (MoveSheet): cada día que queda de la semana, con «Mover aquí», «Intercambiar» o su motivo. */
+    fun moveSheetJson(date: String, slot: String): String = json.encodeToString(app.moveSheet(date, slot))
     fun moveSession(date: String, slot: String, to: String) = app.moveSession(date, slot, to)
     fun canChangeDay(date: String): Boolean = app.canChangeDay(date)
     fun preferTrain(date: String) = app.changeDay(date, app.minutesToTrain(app.day(date)))
@@ -356,6 +365,15 @@ class WebApp {
 
     /** Las sesiones de hoy (o la de ese deporte) para «Enviar al reloj», en JSON; lanza un error si no hay ninguna. */
     fun watchWorkoutsJson(sport: String?): String = json.encodeToString(app.watchWorkouts(sport))
+
+    // «¿Tienes reloj?» en Hoy (decisión 7): una sola invitación, que se cierra para siempre en este navegador
+    val connectInvite: Boolean get() = app.connectInvite
+    fun closeConnectInvite() = app.closeConnectInvite()
+    val connectTitle: String get() = CONNECT_TITLE
+    val connectText: String get() = CONNECT_TEXT
+    val connectLine: String get() = CONNECT_LINE
+    val connectAction: String get() = CONNECT_ACTION
+    val connectRoute: String get() = app.connectRoute
     val watchSentText: String get() = app.watchSentText
     fun setGarminLink(privateKey: String, publicKey: String, token: String) = app.setGarminLink(privateKey, publicKey, token)
     fun clearGarminLink() = app.clearGarminLink()

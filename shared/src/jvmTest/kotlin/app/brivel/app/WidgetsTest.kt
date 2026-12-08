@@ -20,9 +20,13 @@ class WidgetsTest {
         if (needsOnboarding) { saveProfile(profile); setGoal(GoalKind.FITNESS) }
     }
 
-    @Test fun `de serie las preguntas y la semana anchas`() {
+    @Test fun `de serie la semana ancha, y las preguntas ya no son widget (R3a P1)`() {
         assertEquals(DEFAULT_WIDGETS, app().widgetSlots)
-        assertEquals(listOf("readiness" to true, "week" to true), app().todayWidgets().map { it.key to it.wide })
+        assertEquals(listOf("week" to true), app().todayWidgets().map { it.key to it.wide })
+        assertTrue(WIDGETS.none { it.first == "readiness" })  // viven en «Tu cuerpo hoy»
+        // Quien lo tenía puesto lo pierde sin romper Hoy
+        val store = MemoryStore().apply { write("brivel.widgets.today", """[{"key":"readiness","wide":true},{"key":"week","wide":true}]""") }
+        assertEquals(listOf(WidgetSlot("week", true)), app(store).widgetSlots)
     }
 
     @Test fun `se añaden y se ordenan y cambian de tamaño y se quitan en este dispositivo`() {
@@ -34,12 +38,11 @@ class WidgetsTest {
         assertFailsWith<IllegalArgumentException> { a.addWidget("tiempo", wide = false) }
         a.moveWidget("hrv", 0)
         a.setWidgetWide("week", false)
-        a.removeWidget("readiness")
         val expected = listOf(WidgetSlot("hrv", false), WidgetSlot("week", false), WidgetSlot("sleep", false))
         assertEquals(expected, a.widgetSlots)
         assertEquals(expected, app(store).widgetSlots)  // otra vez abierta, igual
         assertTrue(a.widgetChoices().single { it.key == "hrv" }.inUse)
-        assertTrue(!a.widgetChoices().single { it.key == "readiness" }.inUse)
+        assertTrue(!a.widgetChoices().single { it.key == "steps" }.inUse)
         a.moveWidget("sleep", 99)  // fuera de rango: al final
         assertEquals("sleep", a.widgetSlots.last().key)
         // El orden no va en los datos que se sincronizan

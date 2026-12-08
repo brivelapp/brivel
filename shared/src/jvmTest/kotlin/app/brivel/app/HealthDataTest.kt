@@ -51,7 +51,11 @@ class HealthDataTest {
         assertTrue(listOf("sleep", "hrv", "restingHR", "weight", "steps", "ctl", "tsb").all { k -> progress.metrics.any { it.key == k } })
         assertTrue(progress.weeklyMinutes.any { it.value > 0 })
         assertFalse(app.todayScreen().askReadiness)  // con datos del reloj no hacen falta las preguntas
-        assertEquals("Hoy ya está ajustado con los datos de tu reloj.", app.todayScreen().readinessNote)
+        app.todayScreen().let { t ->  // «ajustado» solo si algo lo ajustó (UX-R01-002, R3a P1)
+            assertEquals(when { t.day.items.isEmpty() -> "Hoy no hay sesión que ajustar."
+                t.day.adjustments.isEmpty() -> "Con los datos de tu reloj, la sesión queda como estaba."
+                else -> "" }, t.readinessNote)
+        }
         assertFalse(app.todayScreen().linked)  // pero enviar al reloj sigue necesitando intervals.icu
         val month = app.month(2026, 10)
         assertTrue(month.weeks.flatten().any { d -> d.done.any { it.title.startsWith("Carrera ·") } })
@@ -127,10 +131,12 @@ class HealthDataTest {
         val s = snapshot()
         app.importHealth(s.copy(days = s.days.map { it.copy(sleepMinutes = null, hrv = null) }))  // solo pasos y peso
         assertTrue(app.todayScreen().askReadiness)
-        assertEquals("", app.todayScreen().readinessNote)
+        assertEquals(READINESS_ASK, app.todayScreen().readinessNote)  // dice para qué sirven (UX-R03A-012)
         app.answerReadiness(2, 2, 3)
         assertFalse(app.todayScreen().askReadiness)
-        assertEquals("Hoy ya está ajustado con tus respuestas.", app.todayScreen().readinessNote)  // no «o con tu reloj» (UX-R01-002)
+        // Lo respondido, sobre cuánto, y sin «ajustado»: lo dice el motivo del ajuste (R3a P1, UX-R03A-012)
+        assertEquals("Tus respuestas, de 1 (mal) a 5 (bien): sueño 2, energía 2 y agujetas 3.", app.todayScreen().readinessNote)
+        assertEquals(Readiness(2, 2, 3), app.todayScreen().readinessAnswers)
         assertTrue(app.todayScreen().day.adjustments.isNotEmpty())
     }
 

@@ -51,7 +51,12 @@ struct TodayView: View {
                         CompactSession(day: day, item: item) { detail = item.slot }
                     }
                 }
-                // Widgets (TodayWidgets.swift): las preguntas y la semana de serie, y los que se añadan
+                // shortcut: desde T3 el núcleo ya no da el widget de las preguntas (R3a P1); aquí, donde iba ese widget, hasta
+                // que R10i las meta en «Tu cuerpo hoy» con «Cambiar mis respuestas»
+                if !screen.stateTitle.isEmpty && (screen.askReadiness || screen.readinessAnswers != nil) {
+                    Module { ReadinessWidget(ask: screen.askReadiness, note: screen.readinessNote) }
+                }
+                // Widgets (TodayWidgets.swift): la semana de serie y los que se añadan
                 TodayWidgets(screen: screen)
             }.padding(.horizontal, 18).padding(.vertical, 16)
         }.background(Palette.bg)

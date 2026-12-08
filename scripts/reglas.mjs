@@ -177,6 +177,14 @@ const REGLAS = [
     mal: `"Los datos no salen de tu iPhone."`, bien: `Text(healthReadNote("Health Connect", "móvil"))`,
   },
   {
+    id: "ajustado-sin-ajuste",
+    origen: "Auditoría UX del 2026-12-03 (UX-R01-002, R3a P1; T3): «Hoy ya está ajustado con tus respuestas o con los datos de tu reloj» salía en las tres plataformas sin respuestas ni reloj",
+    archivos: INTERFAZ,
+    patron: enTexto("ya está ajustad"), soloTexto: true,
+    mensaje: "«Ya está ajustado» escrito en la app: solo es verdad si algo lo ajustó. Pinta readinessNote de TodayScreen (Screens.kt), que dice cada caso.",
+    mal: `Text("Hoy ya está ajustado con tus respuestas o con los datos de tu reloj.")`, bien: `Text(screen.readinessNote)`,
+  },
+  {
     id: "salud-interpretada",
     origen: "Auditoría UX del 2026-12-03 (UX-R08-020): el glosario decía que el pulso en reposo alto «suele indicar cansancio o enfermedad»",
     archivos: INTERFAZ,
