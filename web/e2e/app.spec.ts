@@ -39,7 +39,7 @@ test("la portada explica qué es y enlaza lo legal", async ({ page }) => {
 test("el alta lleva a Hoy con el objetivo, el plan de la semana y las cinco secciones", async ({ page }) => {
   await signUp(page)
   await expect(page.getByText(/Fuerza y músculo · bloque 1, semana 1 de subida/)).toBeVisible()
-  await expect(page.getByText("Esta semana")).toBeVisible()
+  await expect(page.getByRole("region", { name: "Esta semana" })).toBeVisible()
   await expect(page.getByText(/Fuerza de la semana por zona: /)).toBeVisible()
   for (const section of ["Hoy", "Calendario", "Entrenar", "Progreso", "Perfil"]) {
     await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: section }).click()
@@ -62,7 +62,9 @@ test("sin plan: «Ya tengo mi rutina» pide solo el año y el aviso, y Hoy invit
   await expect(page.getByRole("heading", { name: "Empieza por tu rutina" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Quiero un plan de Brivel" })).toBeVisible()
   await expect(page.getByText("0 de 2 días de fuerza")).toBeVisible()
-  await expect(page.getByText("Sin un plan de Brivel no hay sesión que ajustar.")).toBeVisible()  // no «ya está ajustado»
+  // Sin plan no hay sesión de Brivel que ajustar: ni «Tu cuerpo hoy» ni preguntas, y nada de «ya está ajustado» (R3a P1)
+  await expect(page.getByRole("region", { name: "Tu cuerpo hoy" })).toHaveCount(0)
+  await expect(page.getByText(/ajustad/)).toHaveCount(0)
   await page.getByRole("button", { name: "Crear mi rutina" }).click()
   await expect(page.getByRole("heading", { name: "Entrenar" })).toBeVisible()
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Perfil" }).click()
@@ -527,10 +529,10 @@ test("Hoy a gusto: se añade un widget eligiendo su tamaño, cambia de tamaño d
   await page.getByRole("menuitem", { name: "Ordenar los widgets" }).click()
   await page.getByRole("button", { name: "Subir VFC" }).click()
   await page.getByRole("button", { name: "Listo" }).click()
-  await expect(page.locator(".widget h3")).toHaveText(["¿Cómo estás hoy?", "VFC", "Esta semana"])
+  await expect(page.locator(".widget h3")).toHaveText(["VFC", "Esta semana"])
   await page.reload()
-  await expect(page.locator(".widget h3")).toHaveText(["¿Cómo estás hoy?", "VFC", "Esta semana"])  // se queda en este navegador
+  await expect(page.locator(".widget h3")).toHaveText(["VFC", "Esta semana"])  // se queda en este navegador
   await page.getByRole("button", { name: "Opciones de VFC" }).click()
   await page.getByRole("menuitem", { name: "Quitar de Hoy" }).click()
-  await expect(page.locator(".widget h3")).toHaveText(["¿Cómo estás hoy?", "Esta semana"])
+  await expect(page.locator(".widget h3")).toHaveText(["Esta semana"])
 })

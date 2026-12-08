@@ -147,12 +147,30 @@ export function Choice<T extends string | number>({ label, options, value, onCha
 }
 
 /** Una parte plegada en una línea, como «La más cerca» de Progreso: se abre al tocarla (Progreso y Entrenar). */
-export function Fold({ title, line, children, open }: { title: string; line: string | null; children: ReactNode; open?: boolean }) {
+export function Fold({ title, line, children, open, id }: { title: string; line: string | null; children: ReactNode; open?: boolean; id?: string }) {
   return (
-    <details className="module fold" open={open}>
+    <details className="module fold" open={open} data-fold={id}>
       <summary><span className="grow"><strong>{title}</strong>{line && <><br /><span className="muted small-text">{line}</span></>}</span><span className="chev" aria-hidden>›</span></summary>
       <div className="fold-body">{children}</div>
     </details>
+  )
+}
+
+/**
+ * Una tarjeta que invita a algo, con su acción y, si se puede, «Cerrar» (Callout de R6; decisión 7 del director: una sola
+ * invitación a conectar por pantalla, que se puede cerrar). La misma pieza servirá para los vacíos de Progreso (R3c P4).
+ */
+export function Callout({ title, text, action, onAction, onClose }:
+  { title: string; text: string; action: string; onAction: () => void; onClose?: () => void }) {
+  return (
+    <section className="module callout" aria-label={title}>
+      <h3>{title}</h3>
+      <p className="muted small-text">{text}</p>
+      <div className="row wrap">
+        <button className="secondary" onClick={onAction}>{action}</button>
+        {onClose && <button className="text muted" onClick={onClose}>Cerrar</button>}
+      </div>
+    </section>
   )
 }
 

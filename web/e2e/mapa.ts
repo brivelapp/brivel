@@ -60,6 +60,11 @@ export const DESPUES: Pantalla[] = [
   ...([["medallas", "Medallas"], ["medidas", "Tus medidas"]] as const)
     .map(([id, nombre]) => pantalla(`progreso-${id}`, `Progreso → ${nombre}`, "Progress.tsx", `/progreso/${id}`, (p) => titulo(p, nombre),
       async (p) => { await seccion(p, "Progreso"); await fila(p, nombre) })),
+  // Adonde llevan los widgets de Hoy con datos (R3a P2): Progreso con «Tu cuerpo» y la métrica abiertos, o con «Carga y
+  // frescura»; sin datos del reloj (el alta) es Progreso sin más. Solo se llega desde un widget con datos: aquí, por la dirección
+  ...([["cuerpo", "/progreso/cuerpo/sleep", "Tu cuerpo, con el sueño abierto"], ["carga", "/progreso/carga", "Carga y frescura"]] as const)
+    .map(([id, ruta, nombre]) => pantalla(`progreso-${id}`, `Progreso → ${nombre}`, "Progress.tsx", ruta, (p) => titulo(p, "Progreso"),
+      (p) => p.goto(ruta))),
   pantalla("perfil", "Perfil", "Profile.tsx", "/perfil", (p) => titulo(p, "Perfil"), (p) => seccion(p, "Perfil")),
   // El objetivo sigue en Perfil (decisión 7 de Gabriel, pendiente: ¿Hoy o Perfil?)
   ...([["semana", "Tu semana"], ["objetivo", "Objetivo"], ["material", "Zapatillas y bicis"]] as const)

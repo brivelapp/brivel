@@ -97,8 +97,11 @@ button.option::after { content: "›" / ""; color: var(--muted); font-size: 1.5r
 button.metric { position: relative; padding-right: 26px; }
 .metric::after { content: "›" / ""; position: absolute; right: 4px; top: 8px; color: var(--muted); font-size: 1.25rem; line-height: 1; transform: rotate(90deg); transition: transform .15s; }
 .metric[aria-expanded=true]::after { transform: rotate(270deg); }
-.tag { min-height: 0; margin-top: 4px; padding: 2px 8px; border-radius: 8px; background: var(--chip); color: var(--muted);
-  font-size: 0.6875rem; font-weight: 600; }
+/* La etiqueta de evidencia se toca para ver qué significa: la pastilla es pequeña, pero su botón mide 44 × 44 sin
+   ocupar más sitio (márgenes negativos); con el paso de la semana, Hoy ya la enseña siempre (R3a P1) */
+.tag { min-height: 44px; min-width: 44px; margin-block: -8px -10px; padding: 0; background: none; color: var(--muted);
+  display: inline-flex; align-items: center; align-self: flex-start; }
+.tag > span { padding: 2px 8px; border-radius: 8px; background: var(--chip); font-size: 0.6875rem; font-weight: 600; }
 fieldset { border: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 legend { font-size: 0.875rem; margin-bottom: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -399,6 +402,18 @@ main.wide ~ .legal { padding-block: 8px 32px; }
 .widget h3 { font-size: 0.9375rem; }
 .widget-value { font-size: 1.625rem; font-weight: 600; }
 .widget.reordering { outline: 2px dashed var(--muted); outline-offset: -2px; }
+/* El título del widget abre su sitio (R3a P2): se pulsa todo el título, con su chevron; mide 44 px de alto como mínimo */
+.widget-title { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: 44px; padding: 0; border-radius: 8px;
+  background: none; color: inherit; font: inherit; text-align: left; }
+.widget-title .icon { color: var(--muted); }
+/* «Tu cuerpo hoy»: las acciones de texto, en el color del texto (con el verde sobre la tarjeta teñida no llegaban a 4,5:1, R9) */
+.state button.text { color: var(--text); }
+.state button.secondary { background: var(--surface); align-self: flex-start; }
+/* La hoja «Mover» (R3a P4): un día por fila; sin acción, el motivo en gris y sin botón (no solo el color lo dice) */
+.move-days { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.move-day { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--chip); }
+.move-day:first-child { border-top: 0; }
+.move-day.off strong { color: var(--muted); }
 .icon-button { min-height: 44px; min-width: 44px; padding: 0; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 1.125rem; line-height: 1; }
 .icon-button:disabled { opacity: .35; }
 .widget-menu { position: absolute; z-index: 5; top: 48px; right: 8px; min-width: 210px; display: flex; flex-direction: column;

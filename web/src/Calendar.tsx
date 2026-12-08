@@ -12,12 +12,15 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 const hours = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`)
 
-/** El plan entero de un vistazo, debajo del día elegido; semana a semana, en su pantalla (/calendario/plan). */
-function WholePlan({ plan }: { plan: PlanOverview }) {
+/**
+ * El plan entero de un vistazo, debajo del día elegido; semana a semana, en su pantalla (/calendario/plan). Aquí solo su
+ * línea, que el núcleo da sin calcular el plan: el mes ya no paga sus ~150 ms en cada visita y cada cambio (R3a P8 A).
+ */
+function WholePlan({ subtitle }: { subtitle: string }) {
   return (
     <section className="module">
       <h3>El plan entero</h3>
-      <p className="muted small-text">{plan.subtitle}</p>
+      <p className="muted small-text">{subtitle}</p>
       <button className="secondary" onClick={() => ir("/calendario/plan")}>Ver semana a semana</button>
     </section>
   )
@@ -44,12 +47,13 @@ function PlanWeeks({ plan }: { plan: PlanOverview }) {
 
 /** /calendario/plan, el plan semana a semana (decisión del director, 2026-12-05); si no, el mes con el día de la dirección. */
 export function Calendar(props: { core: WebApp; act: Act; openStrength: (date: string) => void }) {
-  const json = props.core.planOverviewJson()
-  const plan: PlanOverview | null = json ? JSON.parse(json) : null
-  return useRuta() === "/calendario/plan" && plan ? <PlanWeeks plan={plan} /> : <Month {...props} plan={plan} />
+  const whole = useRuta() === "/calendario/plan"
+  const json = whole ? props.core.planOverviewJson() : null  // el plan entero, solo en su pantalla (R3a P8 A)
+  return json ? <PlanWeeks plan={JSON.parse(json) as PlanOverview} /> : <Month {...props} />
 }
 
-function Month({ core, act, openStrength, plan }: { core: WebApp; act: Act; openStrength: (date: string) => void; plan: PlanOverview | null }) {
+function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStrength: (date: string) => void }) {
+  const subtitle = core.planSubtitle()
   const now = new Date()
   // El día elegido va en la dirección (/calendario/2026-12-03): sigue ahí al recargar
   const selected = /^\/calendario\/(\d{4}-\d{2}-\d{2})$/.exec(useRuta())?.[1] ?? iso(now)
@@ -122,7 +126,7 @@ function Month({ core, act, openStrength, plan }: { core: WebApp; act: Act; open
             </section>
           ))}
           <DayContent key={selected} core={core} day={day} act={act} openStrength={openStrength} />
-          {plan && <WholePlan plan={plan} />}
+          {subtitle && <WholePlan subtitle={subtitle} />}
         </aside>
       </div>
     </main>

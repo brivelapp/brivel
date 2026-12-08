@@ -60,7 +60,7 @@ test("«Hoy no puedo entrenar» dice adónde pasa la sesión y se deshace", asyn
 test("mover la sesión a otro día se deshace y vuelve a hoy", async ({ page }) => {
   await fuerza(page).getByRole("button", { name: "Detalles ›" }).click()
   await page.getByRole("button", { name: "Moverla a otro día" }).click()
-  await page.getByRole("group", { name: "Mover a" }).getByRole("button").first().click()
+  await page.getByRole("dialog", { name: "Mover «Fuerza»" }).getByRole("button", { name: /^Mover aquí/ }).first().click()  // la hoja (T3)
   await expect(page.getByRole("status")).toHaveText(/^Fuerza: movida al \p{L}+$/u)
   await expect(fuerza(page)).toHaveCount(0)
   await undo(page).click()
@@ -75,12 +75,13 @@ test("quitar un widget se deshace: vuelve a su sitio y con su tamaño", async ({
     await sheet.getByRole("button", { name: new RegExp(`^${name}`) }).click()
     await sheet.getByRole("button", { name: /Medio · dos por fila/ }).click()
   }
-  const order = ["¿Cómo estás hoy?", "Esta semana", "VFC", "Sueño"]
+  const order = ["Esta semana", "VFC", "Sueño"]
   await expect(page.locator(".widget h3")).toHaveText(order)
   await page.getByRole("button", { name: "Opciones de VFC" }).click()
   await page.getByRole("menuitem", { name: "Quitar de Hoy" }).click()
   await expect(page.getByRole("status")).toHaveText("VFC: quitado de Hoy")
-  await expect(page.getByRole("button", { name: "Opciones de Sueño" })).toBeFocused()  // el widget siguiente
+  // el widget siguiente: su título, que abre su sitio (T3, R3a P2)
+  await expect(page.getByRole("region", { name: "Sueño" }).getByRole("button", { name: "Sueño", exact: true })).toBeFocused()
   await undo(page).click()
   await expect(page.locator(".widget h3")).toHaveText(order)  // no al final
   await expect(page.getByRole("region", { name: "VFC" })).not.toHaveClass(/wide/)

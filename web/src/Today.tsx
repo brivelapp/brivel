@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { WebApp } from "brivel-shared"
-import type { DayView, PlanItem, Reason, TodayScreen, Tone } from "./types"
+import type { DayView, MoveSheet, PlanItem, Readiness, Reason, TodayScreen, Tone } from "./types"
 import { clearKeys } from "./sync"
 import { disconnectGarmin, sendToWatch } from "./garmin"
-import { Segmented } from "./ProfileParts"
+import { Callout, Segmented } from "./ProfileParts"
 import { TodayWidgets } from "./Widgets"
 import { cambiar, ir, useRuta, volver } from "./ruta"
 import running from "../../iosApp/iosApp/Assets.xcassets/sport_running.imageset/sport_running.svg"
@@ -60,7 +60,7 @@ function ReasonRow({ core, reason, tone = "caution" }: { core: WebApp; reason: R
       <div>
         <p>{reason.text}</p>
         {reason.evidence && (
-          <button className="tag" aria-expanded={open} onClick={() => setOpen(!open)}>{reason.evidence}</button>
+          <button className="tag" aria-expanded={open} onClick={() => setOpen(!open)}><span>{reason.evidence}</span></button>
         )}
         {open && reason.evidence && <p className="muted small">{core.evidenceMeaning(reason.evidence)}</p>}
       </div>
@@ -71,28 +71,90 @@ function ReasonRow({ core, reason, tone = "caution" }: { core: WebApp; reason: R
 // Del 1 al 5, con el mismo selector que el Perfil
 const RATINGS: [string, string][] = [1, 2, 3, 4, 5].map((n) => [String(n), n === 1 ? "1 mal" : n === 5 ? "5 bien" : String(n)])
 
-/** Sin reloj vinculado: sueño, energía y agujetas de 1 (mal) a 5 (bien) ajustan la sesión de hoy. */
-function ReadinessCard({ core, act, ask, note }: { core: WebApp; act: Act; ask: boolean; note: string }) {
-  const [answers, setAnswers] = useState({ sleep: 3, energy: 3, soreness: 3 })
-  const [open, setOpen] = useState(false)
+/**
+ * El check-in dentro de «Tu cuerpo hoy» (R3a P1, opción B): sin datos de cómo has dormido, para qué sirven las tres
+ * preguntas y «Responder 3 preguntas»; respondidas, lo respondido y «Cambiar mis respuestas» (UX-R03A-012). El texto de
+ * cada caso sale del núcleo (readinessNote), sin «ajustado» si nada lo ajustó (UX-R01-002).
+ */
+function CheckIn({ core, act, screen }: { core: WebApp; act: Act; screen: TodayScreen }) {
+  const start: Readiness = screen.readinessAnswers ?? { sleep: 3, energy: 3, soreness: 3 }
+  const [answers, setAnswers] = useState<Readiness | null>(null)  // abiertas: lo que se está eligiendo
   const questions = [["sleep", "Sueño"], ["energy", "Energía"], ["soreness", "Agujetas o molestias"]] as const
-  if (!ask) return <p className="muted small-text">{note}</p>
-  if (!open) return <button className="secondary" onClick={() => setOpen(true)}>Responder 3 preguntas</button>
+  const canAsk = screen.askReadiness || screen.readinessAnswers != null
   return (
-    <div className="stack">
-      <p className="muted small-text">Si dormiste mal o estás cargado, la sesión de hoy será más suave.</p>
-      {questions.map(([key, label]) => (
-        <div key={key} className="stack tight">
-          <span>{label}</span>
-          <Segmented options={RATINGS} selected={String(answers[key])} label={label}
-            onSelect={(v) => setAnswers({ ...answers, [key]: Number(v) })} />
+    <>
+      {screen.readinessNote && <p className="small-text">{screen.readinessNote}</p>}
+      {canAsk && !answers && (
+        <button className={screen.askReadiness ? "secondary" : "text"} onClick={() => setAnswers(start)}>
+          {screen.askReadiness ? "Responder 3 preguntas" : "Cambiar mis respuestas"}
+        </button>
+      )}
+      {answers && (
+        <div className="stack">
+          {questions.map(([key, label]) => (
+            <div key={key} className="stack tight">
+              <span>{label}</span>
+              <Segmented options={RATINGS} selected={String(answers[key])} label={label}
+                onSelect={(v) => setAnswers({ ...answers, [key]: Number(v) })} />
+            </div>
+          ))}
+          <div className="row wrap">
+            <button className="primary" onClick={() => { act(() => core.answerReadiness(answers.sleep, answers.energy, answers.soreness)); setAnswers(null) }}>
+              Ajustar hoy
+            </button>
+            <button className="text" onClick={() => setAnswers(null)}>Cancelar</button>
+          </div>
         </div>
-      ))}
-      <button className="primary" onClick={() => act(() => core.answerReadiness(answers.sleep, answers.energy, answers.soreness))}>
-        Ajustar hoy
-      </button>
-    </div>
+      )}
+    </>
   )
+}
+
+/** «Enviar al reloj» con su espera a la vista: «Enviando…» mientras va (R3a P7, crítica de R10w), y el aviso al acabar. */
+function SendToWatch({ core, sport, synced }: { core: WebApp; sport: string; synced: (m: string | null) => void }) {
+  const [sending, setSending] = useState(false)
+  const send = () => {
+    if (sending) return
+    setSending(true)
+    sendToWatch(core, sport).then(() => synced(core.watchSentText), (e) => synced(e instanceof Error && e.message ? e.message : "No se pudo enviar"))
+      .finally(() => setSending(false))
+  }
+  return <button className="text" aria-disabled={sending} onClick={send}>{sending ? "Enviando…" : "Enviar al reloj"}</button>
+}
+
+/**
+ * La hoja «Mover» (R3a P4; decisión 10 del director): todos los días que quedan de la semana, también los ocupados por
+ * una sesión del mismo deporte («Intercambiar») y, sin botón y con su motivo, los que no se pueden elegir. Lo que hace lo
+ * dice el aviso, con «Deshacer» (T2).
+ */
+function MoveDialog({ core, act, date, slot, close }: { core: WebApp; act: Act; date: string; slot: string; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const sheet: MoveSheet = JSON.parse(core.moveSheetJson(date, slot))
+  useEffect(() => {
+    ref.current?.showModal()
+    ref.current?.querySelector<HTMLElement>("h2")?.focus()  // el lector empieza por lo que se está moviendo (R9)
+  }, [])
+  // Cerrar el diálogo devuelve el foco a «Moverla a otro día»; desde ahí sigue el aviso (App.tsx, successors)
+  const pick = (to: string) => { ref.current?.close(); act(() => core.moveSession(date, slot, to)) }
+  return (
+    <dialog className="sheet" ref={ref} onClose={close} aria-labelledby="mover-titulo">
+      <div className="row"><h2 className="grow" id="mover-titulo" tabIndex={-1}>{sheet.title}</h2><button className="text" onClick={() => ref.current?.close()}>Cancelar</button></div>
+      <p className="muted small-text">{sheet.text}</p>
+      <ul className="move-days">
+        {sheet.days.map((d) => (
+          <li key={d.date} className={d.action ? "move-day" : "move-day off"}>
+            <span className="grow"><strong>{d.day}</strong><br /><span className="muted small-text">{d.note}</span></span>
+            {d.action && <button className="text" aria-label={`${d.action}: ${d.day}`} onClick={() => pick(d.date)}>{d.action}</button>}
+          </li>
+        ))}
+      </ul>
+    </dialog>
+  )
+}
+
+/** «¿Tienes reloj?» cerrada (o con otra fuente que no envía): una línea en el detalle de hoy, a la conexión (decisión 7). */
+function ConnectLine({ core }: { core: WebApp }) {
+  return <button className="text" onClick={() => ir(core.connectRoute)}>{core.connectLine}</button>
 }
 
 export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }
@@ -145,8 +207,9 @@ const summary = (item: PlanItem) =>
   item.sport === "strength" ? item.exercises.map((e) => e.split(":")[0]).join(" · ") : item.doneDetail ?? item.target ?? item.hint
 
 /** La sesión de hoy, compacta: el detalle se abre con «Detalles ›» (en el ordenador, a la derecha). */
-function CompactSession({ core, day, item, act, openStrength, wide, selected, open }:
-  { core: WebApp; day: DayView; item: PlanItem; act: Act; openStrength: (date: string) => void; wide: boolean; selected: boolean; open: () => void }) {
+function CompactSession({ core, day, item, act, openStrength, wide, selected, open, synced }:
+  { core: WebApp; day: DayView; item: PlanItem; act: Act; openStrength: (date: string) => void; wide: boolean; selected: boolean; open: () => void
+    synced: (m: string | null) => void }) {
   const done = isDone(day, item)
   const label = core.sportLabel(item.sport)
   const strengthToday = item.sport === "strength" && day.date <= localToday()
@@ -164,9 +227,11 @@ function CompactSession({ core, day, item, act, openStrength, wide, selected, op
       {!wide && strengthToday && (
         <button className="primary" data-strength={day.date} onClick={() => openStrength(day.date)}>{done ? "Ver las series" : "Empezar"}</button>
       )}
-      <div className="row">
-        {!wide && !done && <button className="text grow" onClick={() => act(() => core.markDone(day.date, item.sport))}>La he hecho</button>}
-        {wide && <span className="grow" />}
+      <div className="row wrap">
+        {!wide && !done && <button className="text" onClick={() => act(() => core.markDone(day.date, item.sport))}>La he hecho</button>}
+        {/* A la vista, con un toque: con Garmin conectado (en la web, el único destino) y sin hacer (R3a P7) */}
+        {!wide && !done && day.isToday && core.garminConnected && <SendToWatch core={core} sport={item.sport} synced={synced} />}
+        <span className="grow" />
         <button className="text" aria-expanded={wide ? selected : undefined} onClick={open}>Detalles ›</button>
       </div>
     </section>
@@ -177,13 +242,7 @@ function CompactSession({ core, day, item, act, openStrength, wide, selected, op
 export function DayContent({ core, day, act, openStrength, synced, only }:
   { core: WebApp; day: DayView; act: Act; openStrength: (date: string) => void; synced?: (m: string | null) => void; only?: string }) {
   const [openSlot, setOpenSlot] = useState<string | null>(null)
-  const [movingSlot, setMovingSlot] = useState<string | null>(null)  // eligiendo a qué día mover esa sesión
-  const [sending, setSending] = useState(false)
-  const send = (sport: string) => {
-    setSending(true)
-    sendToWatch(core, sport).then(() => synced?.(core.watchSentText), (e) => synced?.(e instanceof Error && e.message ? e.message : "No se pudo enviar"))
-      .finally(() => setSending(false))
-  }
+  const [movingSlot, setMovingSlot] = useState<string | null>(null)  // la hoja «Mover» abierta para esa sesión
   const changeable = core.canChangeDay(day.date)
   return (
     <>
@@ -197,8 +256,6 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
       {day.items.filter((item) => only == null || item.slot === only).map((item) => {
         const done = day.doneSports.includes(item.slot) || day.doneSports.includes(item.sport)
         const open = openSlot === item.slot
-        const moving = movingSlot === item.slot
-        const targets: string[] = !done && !day.isPast ? JSON.parse(core.moveTargetsJson(day.date, item.slot)) : []
         return (
           <SessionCard key={item.slot} core={core} item={item} done={done}>
             <div className="row">
@@ -219,19 +276,11 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
               )}
             </div>
             {item.movedFrom && <p className="muted small-text">La has movido aquí desde el {core.dateLabel(item.movedFrom).toLowerCase()}.</p>}
-            {targets.length > 0 && (
-              <button className="text" aria-expanded={moving} onClick={() => setMovingSlot(moving ? null : item.slot)}>{moving ? "No moverla" : "Moverla a otro día"}</button>
+            {/* La hoja dice también por qué no se puede elegir un día (UX-R01-008): sale aunque no quede ninguno */}
+            {!done && !day.isPast && (
+              <button className="text" aria-haspopup="dialog" onClick={() => setMovingSlot(item.slot)}>Moverla a otro día</button>
             )}
-            {moving && (
-              <div className="row wrap" role="group" aria-label="Mover a">
-                {targets.map((t) => (
-                  <button key={t} className={`secondary${t === item.movedFrom ? " on" : ""}`}
-                    onClick={() => { act(() => core.moveSession(day.date, item.slot, t)); setMovingSlot(null) }}>
-                    {core.dateLabel(t)}{t === item.movedFrom ? " (su día)" : ""}
-                  </button>
-                ))}
-              </div>
-            )}
+            {movingSlot === item.slot && <MoveDialog core={core} act={act} date={day.date} slot={item.slot} close={() => setMovingSlot(null)} />}
             {open && item.alternatives.map((alt) => (
               <div className="row" key={alt.sport}>
                 <span className="badge small-badge"><Icon src={SPORT_ICON[alt.sport] ?? strength} label={core.sportLabel(alt.sport)} size={18} /></span>
@@ -239,9 +288,9 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
                 <button className="text" onClick={() => { act(() => core.chooseAlternative(day.date, item.slot, alt.sport)); setOpenSlot(null) }}>Haré esta</button>
               </div>
             ))}
-            {synced && day.isToday && core.garminConnected && (
-              <button className="text" disabled={sending} onClick={() => send(item.sport)}>Enviar al reloj</button>
-            )}
+            {synced && day.isToday && !done && (core.garminConnected
+              ? <SendToWatch core={core} sport={item.sport} synced={synced} />
+              : !core.connectInvite && <ConnectLine core={core} />)}
             {item.testKind && (day.isToday || day.isPast) && <TestResult core={core} act={act} date={day.date} kind={item.testKind} />}
             {item.chosen && <button className="text" onClick={() => act(() => core.clearChoice(day.date))}>Volver a la planificada</button>}
           </SessionCard>
@@ -410,12 +459,14 @@ export function Today({ core, act, synced, openStrength, openTrain }:
           <button className="primary" onClick={changeGoal}>Elegir objetivo</button>
         </section>
       )}
-      {screen.stateTitle && <section className={`state ${tone}`}>
+      {/* «Tu cuerpo hoy» (R3a P1, opción B): el porqué y, si falta el dato de hoy, las tres preguntas aquí mismo */}
+      {screen.stateTitle && <section className={`state ${tone}`} aria-label="Tu cuerpo hoy">
         <span className="state-icon"><Icon src={stateIcon} size={22} /></span>
         <div>
           <p className="state-title">{screen.stateTitle}</p>
           {screen.garminNote && <p className="muted small source">{screen.garminNote}</p>}
           {screen.stateDetail.map((r, i) => <ReasonRow key={i} core={core} reason={r} tone={tone} />)}
+          <CheckIn key={screen.dateLabel} core={core} act={act} screen={screen} />
         </div>
       </section>}
       {screen.noPlan && screen.day.items.length === 0 && <NoRoutineToday core={core} next={screen.nextRoutine} act={act} openStrength={openStrength} openTrain={openTrain} />}
@@ -423,11 +474,16 @@ export function Today({ core, act, synced, openStrength, openTrain }:
       {items.length === 0
         ? <DayContent core={core} day={screen.day} act={act} openStrength={openStrength} synced={synced} />
         : items.map((item) => (
-          <CompactSession key={item.slot} core={core} day={screen.day} item={item} act={act} openStrength={openStrength}
+          <CompactSession key={item.slot} core={core} day={screen.day} item={item} act={act} openStrength={openStrength} synced={synced}
             wide={wide} selected={wide && item.slot === selected} open={() => (wide ? cambiar : ir)(`/hoy/sesion/${item.slot}`)} />
         ))}
+      {/* La única invitación a conectar de Hoy, debajo de la sesión para no moverla; cerrada, no vuelve (decisión 7) */}
+      {core.connectInvite && (
+        <Callout title={core.connectTitle} text={core.connectText} action={core.connectAction} onAction={() => ir(core.connectRoute)}
+          onClose={() => act(() => core.closeConnectInvite())} />
+      )}
       {/* Widgets (Widgets.tsx), debajo de la sesión */}
-      <TodayWidgets core={core} act={act} screen={screen} readiness={<ReadinessCard core={core} act={act} ask={screen.askReadiness} note={screen.readinessNote} />} />
+      <TodayWidgets core={core} act={act} screen={screen} />
       </div>
       {/* En el ordenador, el detalle de la sesión elegida a la derecha, fijo al desplazar */}
       {wide && selected && (

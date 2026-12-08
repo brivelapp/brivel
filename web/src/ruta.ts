@@ -11,7 +11,8 @@ const RUTAS = new RegExp(`^/(${[
   "hoy", "hoy/sesion/[a-z_]+",
   "calendario", "calendario/plan", "calendario/\\d{4}-\\d{2}-\\d{2}",
   "entrenar", "entrenar/(sesiones|rutinas|actividades|biblioteca)", "entrenar/fuerza/\\d{4}-\\d{2}-\\d{2}",
-  "progreso", "progreso/(medallas|medidas)",
+  // «Tu cuerpo» con una métrica abierta y «Carga y frescura»: adonde llevan los widgets de Hoy (R3a P2, R2 §4)
+  "progreso", "progreso/(medallas|medidas|carga|cuerpo)", "progreso/cuerpo/[A-Za-z]+",
   // El objetivo sigue en Perfil (decisión 7 de Gabriel, pendiente: ¿Hoy o Perfil?); cambiarlo, su pregunta encima (R3c P1)
   "perfil", "perfil/(semana|objetivo|material|ajustes)", "perfil/objetivo/cambiar", "perfil/ajustes/(garmin|intervals|dispositivos|aviso-de-salud)",
 ].join("|")})$`)

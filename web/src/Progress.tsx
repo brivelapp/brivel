@@ -71,8 +71,8 @@ function TrendChart({ m, core }: { m: Metric; core: WebApp }) {
   )
 }
 
-function MetricRow({ m, core }: { m: Metric; core: WebApp }) {
-  const [open, setOpen] = useState(false)
+function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?: boolean }) {
+  const [open, setOpen] = useState(start)
   const { normalLow: low, normalHigh: high, latest } = m
   const ranged = low != null && high != null && latest != null && fmt(high) !== fmt(low)
   let rangeText = "", good = true, mark = 0, band: [number, number] = [0, 0]
@@ -89,7 +89,7 @@ function MetricRow({ m, core }: { m: Metric; core: WebApp }) {
   }
   return (
     <>
-    <button className="metric" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <button className="metric" data-metric={m.key} aria-expanded={open} onClick={() => setOpen(!open)}>
       <span className="row between"><span className="metric-label">{m.label}</span>
         <span className="mono metric-value">{(m.key.startsWith("measure-") ? fmt1 : fmt)(latest)}{m.unit && ` ${m.unit}`}</span></span>
       {m.source && <span className="muted small source">{m.source}</span>}
@@ -228,8 +228,17 @@ function Tiles({ core, act }: { core: WebApp; act: Act }) {
 
 export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; openProfile: () => void }) {
   const screen: ProgressScreen = JSON.parse(core.progressJson())
-  const page = useRuta().split("/")[2]  // las que tienen su pantalla (2026-11-23): /progreso/medallas y /progreso/medidas
+  const ruta = useRuta()
+  // Las que tienen su pantalla (2026-11-23): /progreso/medallas y /progreso/medidas. Desde los widgets de Hoy (R3a P2),
+  // /progreso/cuerpo/<métrica> y /progreso/carga abren su pliegue (y la métrica) y bajan hasta él; el atrás vuelve a Hoy
+  const [, , page, metric] = ruta.split("/")
   const setPage = (p: string) => ir(`/progreso/${p}`)
+  useEffect(() => {
+    if (page !== "cuerpo" && page !== "carga") return
+    const el = document.querySelector<HTMLElement>(metric ? `[data-metric="${metric}"]` : `[data-fold="${page}"] summary`)
+    el?.scrollIntoView({ block: "start" })
+    el?.focus({ preventScroll: true })  // después del título que pone llegar(): el lector sigue desde lo que se abrió
+  }, [ruta])
   if (page === "medallas" && screen.badges) return (
     <SubScreen title="Medallas" back={() => volver("/progreso")} backLabel="Volver a Progreso"><BadgesCard badges={screen.badges} /></SubScreen>
   )
@@ -257,15 +266,15 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
           <RowButton title="Medallas" value={screen.badges.next[0] ? `La más cerca: ${screen.badges.next[0].title}` : screen.badges.nextLevel ?? ""} onClick={() => setPage("medallas")} />
         )}
         {screen.linked && body.length > 0 && (
-          <Fold title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
+          <Fold id="cuerpo" open={page === "cuerpo" || undefined} title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
             <section className="module">
               <div className="row between"><h3>Tu cuerpo</h3><span className="muted small">último dato · banda = tu rango</span></div>
-              {body.map((m) => <MetricRow key={m.key} m={m} core={core} />)}
+              {body.map((m) => <MetricRow key={m.key} m={m} core={core} start={m.key === metric} />)}
             </section>
           </Fold>
         )}
         {screen.linked && (screen.status || training.length > 0) && (
-          <Fold title="Carga y frescura" line={screen.status ? screen.status.label : training.map((m) => m.label).slice(0, 3).join(", ")}>
+          <Fold id="carga" open={page === "carga" || undefined} title="Carga y frescura" line={screen.status ? screen.status.label : training.map((m) => m.label).slice(0, 3).join(", ")}>
             <section className="module">
               {screen.status && (
                 <>

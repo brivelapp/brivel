@@ -11,8 +11,9 @@ import { alta } from "./alta"
 // de guardar lo calculado → después), para que el CI, más lento y con otras pruebas a la vez, no falle por ruido; y
 // quedan muy por debajo de lo de antes. Si algo los baja de verdad, bájalos; no los subas sin el motivo escrito aquí.
 const TOPE_MS: Record<string, number> = {
-  "Calendario (pestaña)": 300,  // (672 → 96)
+  "Calendario (pestaña)": 200,  // (672 → 96 → 88): sin el plan entero, que solo se calcula en su pantalla (R3a P8 A)
   "Calendario: mes siguiente": 150,  // (608 → 48)
+  "Calendario: tocar otro día": 100,  // (589 en la auditoría, R3a P8 → 16): el mes ya calculado no se repite
   "Calendario otra vez": 150,  // (592 → 40): ya calculado, no se repite el trabajo
   "Progreso (pestaña)": 300,  // (952 → 88)
   "Progreso otra vez": 150,  // (920 → 40)
@@ -67,8 +68,8 @@ async function medir(page: Page, f: () => Promise<unknown>) {
   return page.evaluate(() => Math.max(0, ...(window as any).__toques as number[]))
 }
 
-test("con un año de datos, los toques no se congelan y el descanso no ocupa la CPU", async ({ page }) => {
-  test.setTimeout(120_000)
+/** Mide cada toque desde que carga la página; el alta y un año de datos. */
+async function preparar(page: Page) {
   await page.addInitScript(() => {
     const w = window as any
     w.__toques = []
@@ -77,6 +78,13 @@ test("con un año de datos, los toques no se congelan y el descanso no ocupa la 
   })
   await alta(page)
   await llenar(page)
+  // CPU=4 frena la CPU como un móvil corriente (la medida de la auditoría); los topes de aquí son sin frenar
+  if (process.env.CPU) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.CPU) })
+}
+
+test("con un año de datos, los toques no se congelan y el descanso no ocupa la CPU", async ({ page }) => {
+  test.setTimeout(120_000)
+  await preparar(page)
   await page.waitForTimeout(1000)  // lo que queda del arranque no cuenta en el primer toque
 
   const medido: Record<string, number> = {}
@@ -86,6 +94,10 @@ test("con un año de datos, los toques no se congelan y el descanso no ocupa la 
 
   await toque("Calendario (pestaña)", async () => { await seccion("Calendario"); await expect(page.getByRole("button", { name: "Mes siguiente" })).toBeVisible() })
   await toque("Calendario: mes siguiente", () => page.getByRole("button", { name: "Mes siguiente" }).click())
+  await toque("Calendario: tocar otro día", async () => {
+    await page.getByRole("gridcell", { name: /^Jueves 10 de diciembre/ }).click()
+    await expect(page.getByRole("heading", { level: 2, name: "Jueves 10 de diciembre" })).toBeVisible()
+  })
   await toque("Progreso (pestaña)", async () => { await seccion("Progreso"); await titulo("Progreso") })
   await toque("Calendario otra vez", async () => { await seccion("Calendario"); await expect(page.getByRole("button", { name: "Mes siguiente" })).toBeVisible() })
   await toque("Progreso otra vez", async () => { await seccion("Progreso"); await titulo("Progreso") })
@@ -114,4 +126,30 @@ test("con un año de datos, los toques no se congelan y el descanso no ocupa la 
   console.log(`Rendimiento con un año de datos (ms): ${JSON.stringify(medido)}; CPU en el descanso: ${cpu.toFixed(3)}`)
   for (const [nombre, tope] of Object.entries(TOPE_MS)) expect.soft(medido[nombre], nombre).toBeLessThanOrEqual(tope)
   expect(cpu, "fracción de CPU con el descanso en marcha").toBeLessThanOrEqual(DESCANSO_CPU)
+})
+
+// Mover cambia los datos: el núcleo vuelve a calcular el mes y el día, pero ya no el plan entero, que solo se pide en su
+// pantalla (R3a P8 A). Aparte de la prueba de arriba, para no cambiar lo que mide «Hoy (pestaña)» tras un cambio.
+const TOPE_MOVER_MS: Record<string, number> = {
+  "Calendario: abrir «Mover»": 100,  // (24)
+  "Calendario: mover a otro día": 200,  // (96 → 88; con CPU=4, 360 → 264): el criterio de R3a P8, < 200 ms
+}
+
+test("con un año de datos, mover una sesión en el Calendario responde al momento (R3a P8)", async ({ page }) => {
+  test.setTimeout(120_000)
+  await preparar(page)
+  await page.waitForTimeout(1000)
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Calendario", exact: true }).click()
+  await page.getByRole("gridcell", { name: /^Miércoles 18 de noviembre/ }).click()
+  const medido: Record<string, number> = {}
+  medido["Calendario: abrir «Mover»"] = await medir(page, async () => {
+    await page.getByRole("button", { name: "Moverla a otro día" }).click()
+    await expect(page.getByRole("dialog", { name: /^Mover «/ })).toBeVisible()
+  })
+  medido["Calendario: mover a otro día"] = await medir(page, async () => {
+    await page.getByRole("dialog", { name: /^Mover «/ }).getByRole("button", { name: /^Mover aquí/ }).first().click()
+    await expect(page.getByRole("status")).toHaveText(/: movida al /)
+  })
+  console.log(`Mover con un año de datos (ms): ${JSON.stringify(medido)}`)
+  for (const [nombre, tope] of Object.entries(TOPE_MOVER_MS)) expect.soft(medido[nombre], nombre).toBeLessThanOrEqual(tope)
 })

@@ -61,10 +61,19 @@ foco dentro; con letra de 1,5 o más, «Deshacer» va debajo del texto); iOS: `i
 ventana (`NoticeWindow`) encima de las hojas y de la fuerza, que deja pasar los toques de fuera del aviso (con letra de
 accesibilidad, «Deshacer» va debajo del texto).
 
+**Callout** (UX T3, 2026-12-08; decisión 7 del director): tarjeta que invita a algo, con título, texto, una acción
+secundaria y, si se puede, «Cerrar». En Hoy, «¿Tienes reloj?» es la única invitación a conectar, debajo de la sesión;
+cerrada no vuelve y queda una línea en el detalle de la sesión. Textos y cuándo sale, del núcleo (`connectInvite`,
+`CONNECT_*`). **Hoja «Mover»** (decisión 10): un día por fila con una sola acción a la derecha («Mover aquí» o
+«Intercambiar»); lo que no se puede elegir va sin botón y con su motivo (`moveSheet`). **Widget con destino:** solo su
+título es el botón, con `chevron_right` en icono; mantener pulsado sigue abriendo el menú (`WidgetView.target`).
+**ReasonRow:** la etiqueta de evidencia es una pastilla pequeña dentro de un botón de 44 × 44.
+
 ## Pantallas
 
-- **Hoy:** título y fecha → objetivo → tarjeta de estado → sesiones (acciones: "La he hecho", "Cambiar", enviar al
-  reloj) → semana (minutos OMS y círculos).
+- **Hoy:** título y fecha → objetivo → «Tu cuerpo hoy» (cómo estás o por qué toca la sesión, sin repetirla, y las tres
+  preguntas dentro si falta el dato de hoy; UX T3) → sesiones (acciones: "La he hecho", enviar al reloj, "Detalles") →
+  «¿Tienes reloj?» si no hay nada conectado → widgets (la semana de serie; cada uno abre su sitio desde su título).
 - **Progreso:** Tu cuerpo (barras de rango) → Forma (estado y curva) → Actividad semanal (OMS) → tiempos previstos →
   últimos entrenamientos.
 - **Calendario:** el mes y, debajo, el día elegido (hoy al abrir) con sus sesiones y acciones, sin hoja aparte: tocar

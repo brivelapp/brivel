@@ -1,11 +1,14 @@
 // Hoy a gusto de cada uno (decidido el 2026-11-23), como TodayWidgets.kt y TodayWidgets.swift: la sesión va fija arriba
 // (Today.tsx) y, debajo, widgets medios o anchos. Mantener pulsado, el clic derecho o «⋯» abren su menú: Medio, Ancho,
-// Ordenar los widgets y Quitar de Hoy (opción B). «Añadir» enseña los dos tamaños antes de ponerlo (opción C).
-import { useEffect, useRef, useState, type ReactNode } from "react"
+// Ordenar los widgets y Quitar de Hoy (opción B). «Añadir» enseña los dos tamaños antes de ponerlo (opción C). Tocar su
+// título abre su sitio (R3a P2, R4 P-11: el gesto es un atajo, nunca el único camino), y el atrás vuelve a Hoy.
+import { useEffect, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import type { TodayScreen, WidgetChoice, WidgetView } from "./types"
 import { Icon, type Act } from "./Today"
+import { ir } from "./ruta"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
+import chevron from "../../iosApp/iosApp/Assets.xcassets/chevron_right.imageset/chevron_right.svg"
 
 const LONG_PRESS_MS = 500
 
@@ -68,22 +71,25 @@ function Menu({ w, act, core, close, reorder }: { w: WidgetView; act: Act; core:
   )
 }
 
-function Widget({ w, index, count, core, act, screen, reordering, setReordering, readiness }:
+function Widget({ w, index, count, core, act, screen, reordering, setReordering }:
   { w: WidgetView; index: number; count: number; core: WebApp; act: Act; screen: TodayScreen; reordering: boolean;
-    setReordering: (v: boolean) => void; readiness: ReactNode }) {
+    setReordering: (v: boolean) => void }) {
   const [menu, setMenu] = useState(false)
   const timer = useRef<number | undefined>(undefined)
-  const press = () => { timer.current = window.setTimeout(() => setMenu(true), LONG_PRESS_MS) }
+  const pressed = useRef(false)  // el menú se abrió manteniendo pulsado: soltar no abre además el destino (crítica de R10w)
+  const press = () => { pressed.current = false; timer.current = window.setTimeout(() => { pressed.current = true; setMenu(true) }, LONG_PRESS_MS) }
   const release = () => window.clearTimeout(timer.current)
-  const body = w.key === "readiness" ? readiness
-    : w.key === "week" ? <Week screen={screen} wide={w.wide} />
-    : <Value w={w} />
+  const open = () => { if (pressed.current) pressed.current = false; else if (w.target) ir(w.target) }
+  const body = w.key === "week" ? <Week screen={screen} wide={w.wide} /> : <Value w={w} />
   return (
     <section className={`module widget${w.wide ? " wide" : ""}${reordering ? " reordering" : ""}`} aria-label={w.title}
       onContextMenu={(e) => { e.preventDefault(); setMenu(true) }}
       onPointerDown={(e) => { if (e.pointerType !== "mouse") press() }} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>
       <div className="row">
-        <h3 className="grow">{w.title}</h3>
+        {/* Solo el título es el botón, con su chevron: dentro van «⋯» y el menú, y no se anidan controles (R9, R10i) */}
+        <h3 className="grow">{w.target && !reordering
+          ? <button className="widget-title" onClick={open}>{w.title}<Icon src={chevron} size={18} /></button>
+          : w.title}</h3>
         {reordering ? (
           <span className="row">
             <button className="icon-button" aria-label={`Subir ${w.title}`} disabled={index === 0} onClick={() => act(() => core.moveWidget(w.key, index - 1))}>↑</button>
@@ -134,7 +140,7 @@ function AddWidget({ core, act, close }: { core: WebApp; act: Act; close: () => 
 }
 
 /** Los widgets de Hoy, debajo de la sesión. */
-export function TodayWidgets({ core, act, screen, readiness }: { core: WebApp; act: Act; screen: TodayScreen; readiness: ReactNode }) {
+export function TodayWidgets({ core, act, screen }: { core: WebApp; act: Act; screen: TodayScreen }) {
   const widgets: WidgetView[] = JSON.parse(core.todayWidgetsJson())
   const [reordering, setReordering] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -149,7 +155,7 @@ export function TodayWidgets({ core, act, screen, readiness }: { core: WebApp; a
       <div className="widgets">
         {widgets.map((w, i) => (
           <Widget key={w.key} w={w} index={i} count={widgets.length} core={core} act={act} screen={screen}
-            reordering={reordering} setReordering={setReordering} readiness={readiness} />
+            reordering={reordering} setReordering={setReordering} />
         ))}
       </div>
       {widgets.length === 0 && <p className="muted small-text">Sin widgets. Con «Añadir a Hoy» pones los que quieras.</p>}

@@ -1,5 +1,6 @@
 // Forma del JSON de TodayScreen (shared/.../app/Screens.kt y Planner.kt): solo los campos que pinta la web
 export type Tone = "OK" | "CAUTION" | "REST"
+export interface Readiness { sleep: number; energy: number; soreness: number }
 export interface Reason { text: string; evidence: string | null }
 export interface Step { name: string; reps: number; minutes: number; intensityZone: string; target: string | null; meters: number | null; detail: string | null }
 export interface PlanItem { sport: string; title: string; hint: string; durationMin: number; steps: Step[]; exercises: string[]; notes: string | null; chosen: boolean; slot: string
@@ -10,7 +11,7 @@ export interface WeekDot { letter: string; date: string; isToday: boolean; plann
 export interface TodayScreen {
   dateLabel: string; goalLine: string | null; stateTitle: string; stateDetail: Reason[]; tone: Tone; day: DayView
   meetsWho: boolean; weekMinutes: number; weekTarget: number; weekDone: number; strengthDays: number; weekDots: WeekDot[]; warnings: string[]; info: string[]
-  askReadiness: boolean; readinessNote: string; goalFinished: boolean; garminNote: string | null
+  askReadiness: boolean; readinessNote: string; readinessAnswers: Readiness | null; goalFinished: boolean; garminNote: string | null
   noPlan: boolean; strengthDone: number; strengthLine: string; nextRoutine: string | null
   rateRun: { id: string; question: string; detail: string; note: string; source: string | null } | null
 }
@@ -66,5 +67,9 @@ export interface GearRow { id: string; name: string; sport: string; label: strin
 export interface GearScreen { rows: GearRow[]; garminNote: string | null }
 export interface Milestone { title: string; value: string; date: string | null; source: string | null }
 // Widgets de Hoy (Widgets.kt): readiness y week se pintan con TodayScreen; los demás, con estos textos
-export interface WidgetView { key: string; title: string; wide: boolean; value: string | null; unit: string; detail: string | null; empty: string | null }
+export interface WidgetView { key: string; title: string; wide: boolean; value: string | null; unit: string; detail: string | null; empty: string | null
+  target: string | null }  // la dirección que abre al tocarlo (R3a P2)
+// La hoja «Mover» (Move.kt): cada día que queda de la semana con lo que pasaría; sin acción, no se puede elegir
+export interface MoveDay { date: string; day: string; note: string; action: string | null }
+export interface MoveSheet { title: string; text: string; days: MoveDay[] }
 export interface WidgetChoice { key: string; title: string; description: string; inUse: boolean }
