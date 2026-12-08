@@ -9,7 +9,7 @@ private let weekDays: [(String, String)] = [("MON", "L"), ("TUE", "M"), ("WED", 
 private func decimal(_ text: String) -> Double { Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0 }
 
 /// Un paso mientras se edita: los números, como texto, para poder teclear la coma y dejar el campo vacío.
-private struct DraftStep: Identifiable {
+private struct DraftStep: Identifiable, Hashable {
     let id = UUID()
     var name = ""
     var minutes = "30"
@@ -60,10 +60,13 @@ private struct SessionEditor: View {
     @State private var selected: [String] = []
     @State private var saveError: String?
     @State private var confirmDelete = false
-    @State private var loaded = false
+    @State private var original: [AnyHashable]?  // lo que había al abrir: si cambia, la hoja no se cierra sin preguntar
+    @State private var asking = false
 
     private func number(of step: DraftStep) -> Int { (steps.firstIndex { $0.id == step.id } ?? 0) + 1 }
     private var total: Int { Int(steps.reduce(0.0) { $0 + $1.total }.rounded()) }
+    private var draft: [AnyHashable] { [name, sport, steps, selected] }
+    private var changed: Bool { original.map { $0 != draft } ?? false }
 
     var body: some View {
         NavigationStack {
@@ -109,17 +112,19 @@ private struct SessionEditor: View {
             }
             .background(Palette.bg)
             .navigationTitle(start == nil ? "Nueva sesión" : "Editar sesión").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { if changed { asking = true } else { dismiss() } } } }
             .keyboardDone()
             .onAppear {
-                guard !loaded, let start else { loaded = true; return }
-                name = start.name
-                sport = start.sport
-                selected = start.days
-                steps = start.steps.map {
-                    DraftStep(name: $0.name, minutes: oneDecimal($0.minutes), zone: $0.intensityZone, reps: String($0.reps), rest: oneDecimal($0.restMinutes))
+                guard original == nil else { return }
+                if let start {
+                    name = start.name
+                    sport = start.sport
+                    selected = start.days
+                    steps = start.steps.map {
+                        DraftStep(name: $0.name, minutes: oneDecimal($0.minutes), zone: $0.intensityZone, reps: String($0.reps), rest: oneDecimal($0.restMinutes))
+                    }
                 }
-                loaded = true
+                original = draft
             }
             .confirmationDialog("¿Borrar la sesión «\(start?.name ?? "")»?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Borrar", role: .destructive) {
@@ -128,6 +133,7 @@ private struct SessionEditor: View {
                 }
             }
         }
+        .keepsDraft(changed, asking: $asking) { dismiss() }
     }
 
     private func save() {

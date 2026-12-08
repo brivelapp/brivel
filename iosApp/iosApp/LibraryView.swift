@@ -126,7 +126,7 @@ struct ExercisePicker: View {
             }
             .background(Palette.bg)
             .navigationTitle("Añadir ejercicio").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }  // sin formulario: solo se busca y se elige
         }
     }
 }

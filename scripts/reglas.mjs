@@ -79,6 +79,16 @@ const REGLAS = [
     mal: `Task { try await model.core.sendToWatch() }`, bien: `Task { notifyOk = (try? await Reminders.requestAccess()) == true }`,
   },
   {
+    id: "ios-cancelar-sin-preguntar",
+    origen: "Auditoría UX del 2026-12-03 (UX-R10i-001): las hojas con formulario se cerraban al deslizar o con «Cancelar» y se perdía lo escrito",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    // Una hoja sin nada que perder (buscar y elegir) lo dice en la línea: `// sin formulario: …`
+    patron: /Button\("Cancelar"\)\s*\{\s*dismiss\(\)\s*\}(?!.*\/\/ sin formulario)/,
+    mensaje: "«Cancelar» que cierra la hoja sin mirar si hay cambios: con un formulario a medias se pierde lo escrito, y deslizar hacia abajo también la cierra. Usa keepsDraft(changed, asking:) de Components.swift y pregunta si hay cambios; si la hoja no tiene formulario, dilo con «// sin formulario: …» en esa línea.",
+    mal: `.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }`,
+    bien: `Button("Cancelar") { if changed { asking = true } else { dismiss() } }`,
+  },
+  {
     id: "meta-de-minutos-fija",
     origen: "Las pantallas decían «de 150» también a los menores, cuya meta es 420 (2026-11-26)",
     archivos: /^(web\/src|androidApp\/src\/main|iosApp\/iosApp)\/.*\.(tsx?|kt|swift)$/,
@@ -149,7 +159,7 @@ function revisar(regla, ruta, texto) {
 if (process.argv.includes("--probar")) {
   let mal = 0
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

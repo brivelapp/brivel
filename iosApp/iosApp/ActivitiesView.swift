@@ -335,6 +335,11 @@ private struct GearEditor: View {
     @State private var startKm = ""
     @State private var limitKm = ""
     @State private var error: String?
+    @State private var original: [AnyHashable]?  // lo que había al abrir: si cambia, la hoja no se cierra sin preguntar
+    @State private var asking = false
+
+    private var draft: [AnyHashable] { [name, sport, since, startKm, limitKm] }
+    private var changed: Bool { original.map { $0 != draft } ?? false }
 
     private static let day: DateFormatter = {
         let f = DateFormatter()
@@ -370,19 +375,23 @@ private struct GearEditor: View {
                 TextField("Avisar al pasar de (km, opcional)", text: $limitKm).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
                 if let error { Secondary(error, color: Palette.caution) }
                 Button { save() } label: { Text("Guardar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-                Button("Cancelar") { dismiss() }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+                Button("Cancelar") { if changed { asking = true } else { dismiss() } }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
             }.padding(20)
         }
         .keyboardDone()
         .background(Palette.surface)
         .onAppear {
-            guard let old else { return }
-            name = old.name
-            sport = old.sport
-            since = Self.day.date(from: old.since) ?? Date()
-            startKm = old.startKm > 0 ? oneDecimal(old.startKm) : ""
-            limitKm = old.limitKm.map { oneDecimal($0.doubleValue) } ?? ""
+            guard original == nil else { return }
+            if let old {
+                name = old.name
+                sport = old.sport
+                since = Self.day.date(from: old.since) ?? Date()
+                startKm = old.startKm > 0 ? oneDecimal(old.startKm) : ""
+                limitKm = old.limitKm.map { oneDecimal($0.doubleValue) } ?? ""
+            }
+            original = draft
         }
+        .keepsDraft(changed, asking: $asking) { dismiss() }
     }
 }
 

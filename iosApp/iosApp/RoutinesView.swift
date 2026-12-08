@@ -11,7 +11,7 @@ private func daysText(_ selected: [String]) -> String {
         : days.filter { selected.contains($0.0) }.map { (TextsKt.WEEKDAY_LABEL[$0.0] ?? $0.0).lowercased() }.joined(separator: ", ")
 }
 
-private struct DraftExercise: Identifiable {
+private struct DraftExercise: Identifiable, Hashable {
     let id = UUID()
     var name: String
     var sets: Int
@@ -46,8 +46,11 @@ private struct RoutineEditor: View {
     @State private var saveError: String?
     @State private var query = ""
     @State private var confirmDelete = false
-    @State private var loaded = false
+    @State private var original: [AnyHashable]?  // lo que había al abrir: si cambia, la hoja no se cierra sin preguntar
+    @State private var asking = false
 
+    private var draft: [AnyHashable] { [name, selected, exercises, rir] }
+    private var changed: Bool { original.map { $0 != draft } ?? false }
     private var all: [ExerciseCard] { model.core.library(query: "", pattern: nil, equipment: nil) }
     private func timed(_ name: String) -> Bool { all.first { $0.name == name }?.timed ?? false }
 
@@ -93,14 +96,16 @@ private struct RoutineEditor: View {
             .keyboardDone()
             .background(Palette.bg)
             .navigationTitle(start == nil ? "Nueva rutina" : "Editar rutina").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { if changed { asking = true } else { dismiss() } } } }
             .onAppear {
-                guard !loaded, let start else { loaded = true; return }
-                name = start.name
-                selected = start.days
-                exercises = start.exercises.map { DraftExercise(name: $0.name, sets: Int($0.sets), low: Int($0.low), high: Int($0.high), linked: $0.linked) }
-                rir = Int(start.rir)
-                loaded = true
+                guard original == nil else { return }
+                if let start {
+                    name = start.name
+                    selected = start.days
+                    exercises = start.exercises.map { DraftExercise(name: $0.name, sets: Int($0.sets), low: Int($0.low), high: Int($0.high), linked: $0.linked) }
+                    rir = Int(start.rir)
+                }
+                original = draft
             }
             .sheet(isPresented: $picking) { picker }
             .confirmationDialog("¿Borrar la rutina «\(start?.name ?? "")»?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -110,6 +115,7 @@ private struct RoutineEditor: View {
                 }
             }
         }
+        .keepsDraft(changed, asking: $asking) { dismiss() }
     }
 
     private var picker: some View {
@@ -153,6 +159,11 @@ private struct NewExercise: View {
     @State private var pattern = "sentadilla"
     @State private var timed = false
     @State private var saveError: String?
+    @State private var original: [AnyHashable]?  // lo que había al abrir: si cambia, la hoja no se cierra sin preguntar
+    @State private var asking = false
+
+    private var draft: [AnyHashable] { [name, pattern, timed] }
+    private var changed: Bool { original.map { $0 != draft } ?? false }
 
     var body: some View {
         NavigationStack {
@@ -168,8 +179,10 @@ private struct NewExercise: View {
             }
             .padding(18).background(Palette.bg)
             .navigationTitle("Nuevo ejercicio").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { if changed { asking = true } else { dismiss() } } } }
+            .onAppear { if original == nil { original = draft } }
         }
+        .keepsDraft(changed, asking: $asking) { dismiss() }
     }
 
     private func save() {

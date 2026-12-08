@@ -239,6 +239,20 @@ extension View {
     }
 }
 
+extension View {
+    /// Hoja con formulario (UX-R10i-001): con cambios sin guardar, deslizar hacia abajo ya no la cierra y se perdía lo
+    /// escrito. «Cancelar» y el gesto de escape de VoiceOver preguntan antes de descartar; sin cambios, cierran sin más.
+    /// El «Cancelar» de la hoja hace lo mismo: `if changed { asking = true } else { dismiss() }`.
+    func keepsDraft(_ changed: Bool, asking: Binding<Bool>, dismiss: @escaping () -> Void) -> some View {
+        interactiveDismissDisabled(changed)
+            .accessibilityAction(.escape) { if changed { asking.wrappedValue = true } else { dismiss() } }
+            .confirmationDialog("¿Descartar los cambios?", isPresented: asking, titleVisibility: .visible) {
+                Button("Descartar", role: .destructive, action: dismiss)
+                Button("Seguir editando", role: .cancel) {}
+            }
+    }
+}
+
 struct PrimaryStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { Primary(configuration: configuration) }
 
