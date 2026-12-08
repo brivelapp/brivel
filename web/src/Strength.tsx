@@ -44,7 +44,6 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   const [restTotal, setRestTotal] = useState(0)
   const [logged, setLogged] = useState<[StrengthExercise, LoggedSet] | null>(null)  // la última serie apuntada
   const [restView, setRestView] = useState(false)  // tras "Serie hecha"; al abrir una serie de la tabla, la serie y el descanso abajo
-  const [now, setNow] = useState(Date.now())
   const [picking, setPicking] = useState(false)  // entreno libre: eligiendo un ejercicio que añadir
   const [adding, setAdding] = useState(false)  // «Otra serie»: una de más en un ejercicio ya acabado
 
@@ -58,17 +57,13 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
     nav.wakeLock?.request("screen").then((l) => { lock = l }, () => {})
     return () => { lock?.release().catch(() => {}) }
   }, [])
+  // Solo el final del descanso: la cuenta atrás la pinta su propio componente (useLeft), sin repintar la sesión (UX-R10W-002)
   useEffect(() => {
     if (restEnd == null) return
-    const t = window.setInterval(() => {
-      const n = Date.now()
-      setNow(n)
-      if (n >= restEnd) { setRestEnd(null); navigator.vibrate?.(300) }
-    }, 250)
-    return () => clearInterval(t)
+    const t = window.setTimeout(() => { setRestEnd(null); navigator.vibrate?.(300) }, Math.max(0, restEnd - Date.now()))
+    return () => clearTimeout(t)
   }, [restEnd])
   if (!screen) return null
-  const left = restEnd == null ? 0 : Math.max(0, Math.ceil((restEnd - now) / 1000))
   const e = exercises[current]
   const pending = pendingIndex(exercises)
 
@@ -92,7 +87,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
     setAdding(false)
     const next = goNext(current)
     // En una superserie no se descansa hasta acabar la ronda (restSeconds 0)
-    if (!editing && next && ex.restSeconds > 0) { setRestTotal(ex.restSeconds); setNow(Date.now()); setRestEnd(Date.now() + ex.restSeconds * 1000); setRestView(true) }
+    if (!editing && next && ex.restSeconds > 0) { setRestTotal(ex.restSeconds); setRestEnd(Date.now() + ex.restSeconds * 1000); setRestView(true) }
   }
   const rate = (rir: number) => {
     if (!logged) return
@@ -147,7 +142,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
           </SessionRows>
         ))
         : restEnd != null && restView
-          ? <Rest left={left} total={restTotal} e={e} setNo={setNo} logged={logged} rate={rate}
+          ? <Rest end={restEnd} total={restTotal} e={e} setNo={setNo} logged={logged} rate={rate}
               adjust={(s) => { const end = restEnd + s * 1000; setRestEnd(end <= Date.now() ? null : end) }} skip={() => setRestEnd(null)} />
           : e && (adding || !(setNo > e.sets && pending < 0))
             ? <SetView key={`${e.name}-${setNo}`} core={core} e={e} setNo={setNo} next={exercises[current + 1]} done={(w, r, k) => save(e, w, r, k)}
@@ -163,13 +158,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
       )}
       {picking && <ExercisePicker core={core} close={() => setPicking(false)}
         choose={(name) => { setPicking(false); setRestView(false); edit(() => core.addWorkoutExercise(name)) }} />}
-      {restEnd != null && (mode === "session" || !restView) && (
-        <div className="rest-bar" role="timer" aria-label="Descanso">
-          <strong>Descanso</strong>
-          <span className="rest-track"><span style={{ width: `${(left / Math.max(restTotal, 1)) * 100}%` }} /></span>
-          <span className="mono">{clock(left)}</span>
-        </div>
-      )}
+      {restEnd != null && (mode === "session" || !restView) && <RestBar end={restEnd} total={restTotal} />}
     </main>
   )
 }
@@ -241,10 +230,34 @@ function SetView({ core, e, setNo, next, done, swap }: { core: WebApp; e: Streng
   )
 }
 
-function Rest({ left, total, e, setNo, logged, rate, adjust, skip }: {
-  left: number; total: number; e?: StrengthExercise; setNo: number; logged: [StrengthExercise, LoggedSet] | null
+const secondsLeft = (end: number) => Math.max(0, Math.ceil((end - Date.now()) / 1000))
+
+/** Los segundos que quedan hasta `end`: vuelve a pintar solo a quien lo usa, y una vez por segundo. */
+function useLeft(end: number) {
+  const [, setShown] = useState(() => secondsLeft(end))
+  useEffect(() => {
+    const t = window.setInterval(() => setShown(secondsLeft(end)), 250)
+    return () => clearInterval(t)
+  }, [end])
+  return secondsLeft(end)
+}
+
+function RestBar({ end, total }: { end: number; total: number }) {
+  const left = useLeft(end)
+  return (
+    <div className="rest-bar" role="timer" aria-label="Descanso">
+      <strong>Descanso</strong>
+      <span className="rest-track"><span style={{ width: `${(left / Math.max(total, 1)) * 100}%` }} /></span>
+      <span className="mono">{clock(left)}</span>
+    </div>
+  )
+}
+
+function Rest({ end, total, e, setNo, logged, rate, adjust, skip }: {
+  end: number; total: number; e?: StrengthExercise; setNo: number; logged: [StrengthExercise, LoggedSet] | null
   rate: (rir: number) => void; adjust: (s: number) => void; skip: () => void
 }) {
+  const left = useLeft(end)
   const r = 52, c = 2 * Math.PI * r
   const last = e && (e.done.find((d) => d.set === setNo) ?? e.previous.find((d) => d.set === setNo))
   const ring = useRef<HTMLDivElement>(null)
