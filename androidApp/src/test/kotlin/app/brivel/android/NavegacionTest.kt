@@ -1,0 +1,270 @@
+package app.brivel.android
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import app.brivel.app.BrivelApp
+import app.brivel.app.GoalKind
+import app.brivel.app.Routine
+import app.brivel.app.RoutineExercise
+import app.brivel.app.UserProfile
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respondError
+import io.ktor.http.HttpStatusCode
+import kotlinx.datetime.LocalDate
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+// Estado y atrás de Android (auditoría UX del 2026-12-03, UX-R10a-001…011 y 021): lo que no sobrevivía a girar, al modo
+// oscuro, a la letra o a que el sistema cierre la app, y el atrás que salía de la app fuera de Hoy. Root de verdad en la
+// JVM con Robolectric; StateRestorationTester guarda y restaura el estado como al recrear la actividad.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w360dp-h800dp-xxhdpi")
+class NavegacionTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun cuenta(conPlan: Boolean = true) =
+        BrivelApp(Memoria(), Memoria(), { LocalDate(2026, 11, 16) }, MockEngine { respondError(HttpStatusCode.ServiceUnavailable) }).apply {
+            if (conPlan) {
+                saveProfile(UserProfile(birthYear = 1990, level = "intermediate", strength = "gym", cardio = listOf("running"),
+                    days = mapOf("MON" to 60, "WED" to 45, "SAT" to 90)))
+                setGoal(GoalKind.FITNESS)
+            }
+        }
+
+    private fun abrir(app: BrivelApp, opening: Opening? = null) = StateRestorationTester(rule).apply {
+        setContent { BrivelTheme { Root(app, opening = opening) } }
+        rule.waitForIdle()
+    }
+
+    private fun pestana(nombre: String) = rule.onNode(hasText(nombre) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+    private fun tocar(texto: String) {
+        val nodo = rule.onAllNodesWithText(texto).onFirst()
+        runCatching { nodo.performScrollTo() }  // fuera de una lista con desplazamiento ya está a la vista
+        nodo.performClick()
+        rule.waitForIdle()
+    }
+    private fun existe(texto: String) = rule.onAllNodesWithText(texto).onFirst().assertExists()
+    private fun atras() {
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    /** Todo el texto a la vista, también lo escrito en los campos y lo que hay en hojas y diálogos. */
+    private fun textos(): List<String> = rule.onAllNodes(SemanticsMatcher("con texto") {
+        it.config.getOrNull(SemanticsProperties.Text) != null || it.config.getOrNull(SemanticsProperties.EditableText) != null
+    }, useUnmergedTree = true).fetchSemanticsNodes().flatMap { n ->
+        n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(n.config.getOrNull(SemanticsProperties.EditableText)?.text)
+    }.filter { it != "Drag handle" }  // el asa de la hoja de Material se anuncia o no según cómo se abrió: no es contenido
+
+    /** Girar (o que el sistema cierre la app y la vuelva a abrir) no cambia lo que se ve. */
+    private fun StateRestorationTester.girar() {
+        val antes = textos()
+        emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        assertEquals(antes, textos())
+    }
+
+    // ---------------------------------------------------------------- restauración (UX-R10a-001 a 005)
+
+    @Test fun girarConservaLaSubpantalla() {
+        val tester = abrir(cuenta())
+        tocar("Detalles ›")
+        tester.girar()
+        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza")
+        tester.girar()
+        pestana("Progreso").performClick(); tocar("Tus medidas")
+        rule.onNode(hasSetTextAction()).performTextInput("72")
+        tester.girar()
+        pestana("Perfil").performClick(); rule.onNodeWithContentDescription("Ajustes").performClick(); tocar("Aviso de salud")
+        tester.girar()
+    }
+
+    /** Cada hoja y formulario se guarda al girar sin cerrar la app (rememberSaveable falla con lo que no cabe en un Bundle). */
+    @Test fun girarEnHojasYFormularios() {
+        val tester = abrir(cuenta())
+        tocar("Responder 3 preguntas")
+        tester.girar()
+        pestana("Calendario").performClick(); rule.onNodeWithContentDescription("Mes siguiente").performClick()
+        tester.girar()
+        pestana("Entrenar").performClick(); tocar("Sesiones"); tocar("Nueva sesión")
+        tester.girar()
+        androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle()  // sin cambios, cierra sin preguntar
+        atras(); tocar("Biblioteca de ejercicios")
+        rule.onNode(hasSetTextAction()).performTextInput("remo")
+        tester.girar()
+        pestana("Progreso").performClick(); tocar("Editar")
+        tester.girar()
+        androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle()
+        pestana("Perfil").performClick(); tocar("Zapatillas y bicis"); tocar("Añadir zapatillas o bici")
+        tester.girar()
+        androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle()
+        atras(); rule.onNodeWithContentDescription("Ajustes").performClick(); tocar("Otros dispositivos")
+        tester.girar()
+        atras(); tocar("Garmin Connect™")
+        tester.girar()
+    }
+
+    /** UX-R11-005: con letra 2,0, las páginas de Ajustes se abrían tan desplazadas como la lista, sin título ni «‹». */
+    @Test fun unaPaginaDeAjustesSeAbreArriba() {
+        RuntimeEnvironment.setFontScale(2f)
+        abrir(cuenta())
+        pestana("Perfil").performClick(); rule.onNodeWithContentDescription("Ajustes").performClick()
+        tocar("Aviso de salud")
+        rule.onNodeWithContentDescription("Volver a Ajustes").assertIsDisplayed()
+    }
+
+    @Test fun cambiarDePestanaNoPierdeLaSubpantalla() {
+        abrir(cuenta())
+        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza")
+        pestana("Hoy").performClick(); pestana("Entrenar").performClick()
+        existe("Nueva rutina")
+    }
+
+    @Test fun volverDeUnaSubpantallaDejaLaRaizComoEstaba() {
+        abrir(cuenta())
+        pestana("Perfil").performClick(); tocar("Deportes")
+        existe("Bici")  // solo se ve con «Deportes» abierto (la fila cerrada dice «Correr»)
+        tocar("Tu semana"); atras()
+        existe("Bici")
+    }
+
+    @Test fun laBienvenidaSigueEnSuPreguntaYAtrasVuelveALaAnterior() {
+        val tester = abrir(cuenta(conPlan = false))
+        tocar("Empezar"); tocar("Cardio y salud"); tocar("Siguiente")
+        existe("¿Qué deportes haces?")
+        tester.girar()
+        atras()
+        existe("¿Cómo quieres usar Brivel?")
+        rule.onNodeWithText("Cardio y salud").assertIsSelected()
+    }
+
+    @Test fun laSerieConservaElPesoAlGirar() {
+        val app = cuenta()
+        app.saveRoutine(Routine("", "Pierna", listOf(RoutineExercise("Sentadilla frontal con barra", 3, 8, 12)), emptyList(), since = ""))
+        val tester = abrir(app)
+        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza"); tocar("Empezar «Pierna» hoy")
+        repeat(2) { rule.onNodeWithContentDescription("Más kg").performClick() }
+        rule.waitForIdle()
+        tester.girar()
+    }
+
+    @Test fun unaRutinaAMedioSobreviveYNoSeDescartaSinPreguntar() {
+        val tester = abrir(cuenta())
+        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza"); tocar("Nueva rutina")
+        val nombre = rule.onNode(hasSetTextAction() and hasText("Nombre"))
+        nombre.performTextInput("Pierna")
+        tester.girar()
+        nombre.performTouchInput { swipeDown() }
+        rule.waitForIdle()
+        tocar("Seguir editando")
+        existe("Pierna")
+        androidx.test.espresso.Espresso.pressBack()  // el atrás, en la ventana de la hoja
+        rule.waitForIdle()
+        tocar("Seguir editando")
+        existe("Pierna")
+        nombre.performTouchInput { swipeDown() }
+        rule.waitForIdle()
+        tocar("Descartar")
+        assertEquals(0, rule.onAllNodesWithText("Pierna").fetchSemanticsNodes().size)
+    }
+
+    // ---------------------------------------------------------------- atrás (UX-R10a-006 a 010)
+
+    @Test fun enHoyElAtrasEsDelSistema() {
+        abrir(cuenta())
+        // Sin nada que cerrar, el atrás es del sistema: sale de la app con su animación de atrás predictivo
+        assertFalse(rule.runOnIdle { rule.activity.onBackPressedDispatcher.hasEnabledCallbacks() })
+    }
+
+    @Test fun atrasEnOtraPestanaVuelveAHoy() {
+        abrir(cuenta())
+        pestana("Calendario").performClick()
+        atras()
+        pestana("Hoy").assertIsSelected()
+    }
+
+    @Test fun atrasCierraLaSubpantallaYLuegoVaAHoy() {
+        abrir(cuenta())
+        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza")
+        atras()
+        existe("Por tu cuenta")
+        atras()
+        pestana("Hoy").assertIsSelected()
+    }
+
+    @Test fun irAAjustesDesdeProgresoVuelveAProgreso() {
+        abrir(cuenta())
+        pestana("Progreso").performClick(); tocar("Ir a Ajustes")
+        existe("Exportar mis datos")
+        atras()
+        pestana("Progreso").assertIsSelected()
+    }
+
+    @Test fun tocarLaPestanaActivaVuelveASuRaiz() {
+        abrir(cuenta())
+        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza")
+        pestana("Entrenar").performClick()
+        existe("Por tu cuenta")
+    }
+
+    @Test fun cambiarObjetivoSeCancelaSinPerderlo() {
+        val app = cuenta()
+        abrir(app)
+        pestana("Perfil").performClick(); tocar("Objetivo"); tocar("Cambiar objetivo")
+        existe("¿Cómo quieres usar Brivel?")
+        atras()
+        assertEquals(GoalKind.FITNESS, app.data.goal?.kind)
+        existe("Cambiar objetivo")
+    }
+
+    @Test fun atrasTerminaDeOrdenarLosWidgets() {
+        abrir(cuenta())
+        rule.onAllNodesWithContentDescription("Opciones de", substring = true).onFirst().performScrollTo().performClick()
+        tocar("Ordenar los widgets")
+        existe("Listo")
+        atras()
+        existe("Añadir a Hoy")
+    }
+
+    @Test fun crearMiRutinaDesdeHoyAbreRutinasYAtrasVuelveAHoy() {
+        val app = cuenta(conPlan = false).apply { startWithoutPlan(1990) }
+        abrir(app)
+        tocar("Crear mi rutina")
+        existe("Nueva rutina")
+        atras()
+        pestana("Hoy").assertIsSelected()
+    }
+
+    @Test fun laNotificacionDeGrabarAbreGrabar() {
+        abrir(cuenta(), Opening("entrenar/record"))
+        pestana("Entrenar").assertIsSelected()
+        existe("Grabar con GPS")
+        atras()
+        pestana("Hoy").assertIsSelected()
+    }
+}

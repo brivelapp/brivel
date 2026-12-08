@@ -16,9 +16,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,12 +57,12 @@ internal fun Consent(text: String, checked: Boolean, onChange: (Boolean) -> Unit
  */
 @Composable
 fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int, allowCreate: Boolean = true) {
-    var view by remember { mutableStateOf(SyncView.IDLE) }
-    var consent by remember { mutableStateOf(false) }
-    var adult by remember { mutableStateOf(false) }
-    var typed by remember { mutableStateOf("") }
-    var showCode by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var view by rememberSaveable { mutableStateOf(SyncView.IDLE) }
+    var consent by rememberSaveable { mutableStateOf(false) }
+    var adult by rememberSaveable { mutableStateOf(false) }
+    var typed by rememberSaveable { mutableStateOf("") }
+    var showCode by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     Module {
         val code = app.syncCode

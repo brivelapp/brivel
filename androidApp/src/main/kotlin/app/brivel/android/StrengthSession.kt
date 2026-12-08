@@ -109,12 +109,14 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     var setNo by rememberSaveable { mutableIntStateOf((exercises.getOrNull(current)?.done?.size ?: 0) + 1) }
     var restEnd by rememberSaveable { mutableLongStateOf(0L) }
     var restTotal by rememberSaveable { mutableIntStateOf(0) }
-    var logged by remember { mutableStateOf<Pair<StrengthExercise, LoggedSet>?>(null) }  // la última serie apuntada
+    var logged by rememberSaveable(stateSaver = jsonSaver<Pair<StrengthExercise, LoggedSet>?>()) {
+        mutableStateOf<Pair<StrengthExercise, LoggedSet>?>(null)  // la última serie apuntada: al girar, su valoración sigue (UX-R10a-003)
+    }
     // Tras "Serie hecha", el descanso a pantalla; al abrir una serie de la tabla, la serie y el descanso abajo
     var restView by rememberSaveable { mutableStateOf(false) }  // la serie recién apuntada, en el descanso
-    var picking by remember { mutableStateOf(false) }  // entreno libre: eligiendo un ejercicio que añadir
-    var confirmDiscard by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf<String?>(null) }  // ejercicio con series que se va a quitar
+    var picking by rememberSaveable { mutableStateOf(false) }  // entreno libre: eligiendo un ejercicio que añadir
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf<String?>(null) }  // ejercicio con series que se va a quitar
     var adding by rememberSaveable { mutableStateOf(false) }  // «Otra serie»: una de más en un ejercicio ya acabado
 
     /** La serie que toca según el núcleo (alterna las superseries); sin ninguna, la sesión completa. */
@@ -136,7 +138,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
         if (screen.free) act.run { app.changeWorkoutSets(ex.name, 1) }
         current = i; setNo = ex.done.size + 1; adding = true; mode = "set"; restView = false
     }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }  // no se guarda: es el reloj
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(restEnd) {
         while (restEnd > 0) {
@@ -151,7 +153,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (restEnd > System.currentTimeMillis()) scheduleRestAlert(context, restEnd) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { scheduleRestAlert(context, null) }
     DisposableEffect(Unit) { onDispose { scheduleRestAlert(context, null) } }
-    var notifyOk by remember { mutableStateOf(canNotify(context)) }
+    var notifyOk by remember { mutableStateOf(canNotify(context)) }  // no se guarda: se lee del sistema
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifyOk = it }
 
     Column(Modifier.fillMaxSize().background(Palette.bg)) {
@@ -258,18 +260,19 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
 
 @Composable
 private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: StrengthExercise?, swap: ((String) -> Unit)?, done: (Double?, Int, String?) -> Unit) {
-    var sheet by remember { mutableStateOf<String?>(null) }  // "card" o "swap"
+    var sheet by rememberSaveable { mutableStateOf<String?>(null) }  // "card" o "swap"
     val today = e.done.firstOrNull { it.set == setNo }
     val previous = today ?: e.previous.firstOrNull { it.set == setNo }
     // El peso de partida: al corregir, el de esa serie; si no, el de la última serie de trabajo de hoy, el propuesto o
     // el de la última vez
     val lastToday = e.done.lastOrNull { it.kind != "warmup" && it.kind != "drop" }
-    var weight by remember(e.name, setNo) { mutableStateOf(if (today != null) today.weightKg else lastToday?.weightKg ?: e.weightKg ?: previous?.weightKg) }
-    var kind by remember(e.name, setNo) { mutableStateOf(today?.kind) }
+    // Lo ajustado con − y + sobrevive a girar (UX-R10a-003)
+    var weight by rememberSaveable(e.name, setNo) { mutableStateOf(if (today != null) today.weightKg else lastToday?.weightKg ?: e.weightKg ?: previous?.weightKg) }
+    var kind by rememberSaveable(e.name, setNo) { mutableStateOf(today?.kind) }
     // Con el mismo peso, las repeticiones de la última vez; si cambia el peso, el mínimo del rango (progresión doble)
-    var reps by remember(e.name, setNo) { mutableIntStateOf(e.done.firstOrNull { it.set == setNo }?.reps
+    var reps by rememberSaveable(e.name, setNo) { mutableIntStateOf(e.done.firstOrNull { it.set == setNo }?.reps
         ?: previous?.takeIf { it.weightKg == e.weightKg }?.reps ?: e.repsLow) }
-    var typing by remember { mutableStateOf(false) }
+    var typing by rememberSaveable { mutableStateOf(false) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (n in 1..maxOf(e.sets, e.done.size)) {
@@ -366,7 +369,7 @@ private fun StepButton(text: String, description: String, onClick: () -> Unit) {
 
 @Composable
 private fun WeightDialog(weight: Double?, dismiss: () -> Unit, save: (Double?) -> Unit) {
-    var text by remember { mutableStateOf(weight?.let { kg(it).removeSuffix(" kg") } ?: "") }
+    var text by rememberSaveable { mutableStateOf(weight?.let { kg(it).removeSuffix(" kg") } ?: "") }
     AlertDialog(onDismissRequest = dismiss, containerColor = Palette.surface,
         title = { Text("Peso") },
         text = {

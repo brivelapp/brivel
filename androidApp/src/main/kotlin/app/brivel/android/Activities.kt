@@ -33,15 +33,14 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,9 +96,8 @@ private fun TableRow(cells: List<String>, header: Boolean = false) = Row(Modifie
 @Composable
 fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
     val a = remember(id) { app.activity(id) } ?: return close()
-    var confirmDelete by remember { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Palette.surface) {
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    Sheet(close) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(a.title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -165,8 +163,8 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
 fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
     val rows = remember(version) { app.activities() }
     val context = LocalContext.current
-    var open by remember { mutableStateOf<String?>(null) }
-    var all by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var all by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) act.run("Actividad importada") {
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -197,9 +195,9 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
 @Composable
 fun GearCard(app: BrivelApp, act: Act, version: Int) {
     val screen = remember(version) { app.gear() }
-    var editing by remember { mutableStateOf<GearRow?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<GearRow?>(null) }
+    var editing by rememberSaveable(stateSaver = jsonSaver<GearRow?>()) { mutableStateOf<GearRow?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable(stateSaver = jsonSaver<GearRow?>()) { mutableStateOf<GearRow?>(null) }
     Module {
         PrimaryButton("Añadir zapatillas o bici", Modifier.fillMaxWidth()) { adding = true }
         screen.garminNote?.let { Source(it) }
@@ -252,13 +250,16 @@ private fun km(text: String): Double? = text.trim().replace(',', '.').let {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GearEditor(app: BrivelApp, act: Act, old: GearRow?, close: () -> Unit) {
-    var name by remember { mutableStateOf(old?.name ?: "") }
-    var sport by remember { mutableStateOf(old?.sport ?: GEAR_LABEL.keys.first()) }
-    var since by remember { mutableStateOf(old?.since ?: systemToday().toString()) }
-    var startKm by remember { mutableStateOf(old?.startKm?.takeIf { it > 0 }?.let { oneDecimal(it) } ?: "") }
-    var limitKm by remember { mutableStateOf(old?.limitKm?.let { oneDecimal(it) } ?: "") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var picking by remember { mutableStateOf(false) }
+    // Lo de partida, para saber si hay cambios que no se deben perder sin preguntar
+    val start = remember { listOf(old?.name ?: "", old?.sport ?: GEAR_LABEL.keys.first(), old?.since ?: systemToday().toString(),
+        old?.startKm?.takeIf { it > 0 }?.let { oneDecimal(it) } ?: "", old?.limitKm?.let { oneDecimal(it) } ?: "") }
+    var name by rememberSaveable { mutableStateOf(start[0]) }
+    var sport by rememberSaveable { mutableStateOf(start[1]) }
+    var since by rememberSaveable { mutableStateOf(start[2]) }
+    var startKm by rememberSaveable { mutableStateOf(start[3]) }
+    var limitKm by rememberSaveable { mutableStateOf(start[4]) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
         // El selector trabaja en UTC: la fecha elegida es la de ese instante en UTC; no deja elegir un día futuro
         val state = rememberDatePickerState(
@@ -275,8 +276,7 @@ private fun GearEditor(app: BrivelApp, act: Act, old: GearRow?, close: () -> Uni
     }
     fun decimal(t: String) = t.filter { it.isDigit() || it == ',' || it == '.' }
     // En una hoja, como los demás formularios con texto (Routines.kt): con imePadding el teclado no tapa «Guardar»
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Palette.surface) {
+    Sheet(close, changed = listOf(name, sport, since, startKm, limitKm) != start) {
         Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if (old == null) "Añadir material" else "Cambiar material", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -328,7 +328,7 @@ private fun BadgeRow(b: BadgeView) = Row(verticalAlignment = Alignment.Top) {
 @Composable
 fun BadgesCard(badges: BadgesScreen) {
     val all = badges.earned + badges.next
-    var shown by remember { mutableStateOf<String?>(null) }
+    var shown by rememberSaveable { mutableStateOf<String?>(null) }
     Module {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.ok), contentAlignment = Alignment.Center) {

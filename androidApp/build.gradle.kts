@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    // serializer<T>() de jsonSaver (Components.kt) resuelto al compilar, sin reflexión: la versión con R8 no depende de ella
+    alias(libs.plugins.kotlinSerialization)
 }
 
 android {
@@ -55,6 +57,7 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(libs.kotlinx.serialization.json)  // borradores guardables (jsonSaver en Components.kt); ya llega con :shared
     testImplementation(kotlin("test-junit"))  // tests de la JVM de lo que no necesita un móvil (src/test)
     // Las pantallas de verdad dibujadas en la JVM, con capturas, sin emulador (PantallasTest.kt)
     testImplementation(platform(libs.compose.bom))

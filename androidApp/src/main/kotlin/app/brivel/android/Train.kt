@@ -1,6 +1,7 @@
 package app.brivel.android
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,28 +26,30 @@ import app.brivel.app.BrivelApp
 
 /** Entrenar (docs/VISION.md §5), como web/src/Train.tsx: empezar un entreno sin plan, tus rutinas y la biblioteca. */
 @Composable
-fun TrainTab(app: BrivelApp, version: Int, act: Act) {
+fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val workout = remember(version) { app.workoutToday }
     val routines = remember(version) { app.routines }
     val sessions = remember(version) { app.ownSessions.size }
     val activities = remember(version) { app.activities().size }
-    var confirmDiscard by remember { mutableStateOf(false) }
-    var page by rememberSaveable { mutableStateOf<String?>(null) }  // cada parte, su pantalla (2026-11-23)
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val page = nav.page(Tab.ENTRENAR)  // cada parte, su pantalla (2026-11-23); la ruta vive en Root (Nav.kt)
+    fun go(page: String) = nav.open(Tab.ENTRENAR, page)
+    val keep = rememberSaveableStateHolder()  // la raíz sigue igual al volver de una subpantalla (UX-R10a-002)
     fun start(routineId: String?) = act.run { act.openStrength(app.startWorkout(routineId).date) }
     fun count(n: Int, one: String, many: String) = when (n) { 0 -> "Ninguna todavía"; 1 -> "1 $one"; else -> "$n $many" }
     when (page) {
-        "record" -> return SubScreen("Grabar con GPS", { page = null }) { RecordCard(app, act, version) }
-        "sessions" -> return SubScreen("Sesiones", { page = null }) { SessionsCard(app, act, version) }
-        "routines" -> return SubScreen("Rutinas de fuerza", { page = null }) {
+        "record" -> return SubScreen("Grabar con GPS", nav::back) { RecordCard(app, act, version) }
+        "sessions" -> return SubScreen("Sesiones", nav::back) { SessionsCard(app, act, version) }
+        "routines" -> return SubScreen("Rutinas de fuerza", nav::back) {
             if (workout == null) routines.forEach { r ->
                 TonalButton(onClick = { start(r.id) }, modifier = Modifier.fillMaxWidth()) { Text("Empezar «${r.name}» hoy") }
             }
             RoutinesCard(app, act, version)
         }
-        "activities" -> return SubScreen("Actividades", { page = null }) { ActivitiesCard(app, act, version) }
-        "library" -> return SubScreen("Biblioteca de ejercicios", { page = null }) { LibraryCard(app) }
+        "activities" -> return SubScreen("Actividades", nav::back) { ActivitiesCard(app, act, version) }
+        "library" -> return SubScreen("Biblioteca de ejercicios", nav::back) { LibraryCard(app) }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+    keep.SaveableStateProvider("root") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ScreenTitle("Entrenar", subtitle = "Por tu cuenta")
         // Por secciones (2026-11-23): arriba, las dos píldoras de lo que se hace ya; debajo, lo tuyo plegado en una línea
@@ -54,7 +57,7 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act) {
             PrimaryButton(if (workout != null) "Seguir con la fuerza" else "Entrenar fuerza") {
                 if (workout != null) act.openStrength(workout.date) else start(null)
             }
-            SecondaryButton("Grabar con GPS") { page = "record" }
+            SecondaryButton("Grabar con GPS") { go("record") }
         }
         if (workout != null) Module {
             Text("Hoy: ${workout.name}", fontWeight = FontWeight.Bold)
@@ -62,14 +65,14 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act) {
             TextButton(onClick = { confirmDiscard = true }) { LinkText("Descartar el entreno") }
         }
         GroupTitle("Lo tuyo")
-        RowButton("Grabar con GPS", "Carrera, bici o caminata, desde el móvil") { page = "record" }
-        RowButton("Sesiones", count(sessions, "sesión", "sesiones") + " · carrera, bici, natación") { page = "sessions" }
-        RowButton("Rutinas de fuerza", count(routines.size, "rutina", "rutinas") + " · sustituyen a la del plan") { page = "routines" }
-        RowButton("Actividades", count(activities, "actividad", "actividades") + " · subir FIT, GPX o TCX") { page = "activities" }
+        RowButton("Grabar con GPS", "Carrera, bici o caminata, desde el móvil") { go("record") }
+        RowButton("Sesiones", count(sessions, "sesión", "sesiones") + " · carrera, bici, natación") { go("sessions") }
+        RowButton("Rutinas de fuerza", count(routines.size, "rutina", "rutinas") + " · sustituyen a la del plan") { go("routines") }
+        RowButton("Actividades", count(activities, "actividad", "actividades") + " · subir FIT, GPX o TCX") { go("activities") }
         GroupTitle("Consultar")
-        RowButton("Biblioteca de ejercicios", "Busca por zona del cuerpo o material") { page = "library" }
+        RowButton("Biblioteca de ejercicios", "Busca por zona del cuerpo o material") { go("library") }
         Spacer(Modifier.height(24.dp))
-    }
+    } }
     if (confirmDiscard) DiscardWorkoutDialog({ confirmDiscard = false }) {
         confirmDiscard = false
         act.run("Entreno descartado: hoy vuelve a tu plan") { app.discardWorkout() }

@@ -9,6 +9,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -194,7 +195,7 @@ fun SendToWatch(app: BrivelApp, act: Act, sport: String) {
     val healthConnect = remember { runCatching { planner.available }.getOrDefault(false) }
     val route = app.watchRoute
     if (route == null && !healthConnect) return
-    var choosing by remember { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     fun toRoute() = act.suspend(app.watchSentText) { app.sendToday(sport) }
     fun toHealthConnect() = act.suspend("Enviada a Health Connect: la verás en el reloj o la app que lea allí los entrenamientos planificados") {
         planner.send(app, app.watchWorkouts(sport))

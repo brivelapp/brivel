@@ -29,14 +29,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,14 +50,14 @@ import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
 import app.brivel.app.Reason
 import app.brivel.app.TodayScreen
-import app.brivel.app.WidgetChoice
 import app.brivel.app.WidgetView
 
 @Composable
 fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen) {
     val widgets = remember(version) { app.todayWidgets() }
-    var reordering by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
+    var reordering by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    BackHandler(reordering) { reordering = false }  // atrás termina de ordenar, como «Listo» (UX-R10a-010)
     // Con letra muy grande, dos por fila no caben: cada uno a lo ancho (regla de tamaños del 2026-11-18)
     val pairs = LocalDensity.current.fontScale < 1.5f
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -93,7 +93,7 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen) {
 @Composable
 private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, w: WidgetView, index: Int, count: Int,
                        reordering: Boolean, startReorder: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxHeight()) {
         Module(Modifier.fillMaxHeight()
             .then(if (reordering) Modifier.border(2.dp, Palette.muted, RoundedCornerShape(24.dp)) else Modifier)
@@ -168,10 +168,10 @@ private fun ColumnScope.WeekWidget(screen: TodayScreen, wide: Boolean) {
 /** Sueño, energía y agujetas de 1 a 5: sin reloj, ajustan la sesión de hoy. Se abren al tocar «Responder». */
 @Composable
 private fun ColumnScope.ReadinessWidget(act: Act, ask: Boolean, note: String) {
-    var open by remember { mutableStateOf(false) }
-    var sleep by remember { mutableStateOf(3) }
-    var energy by remember { mutableStateOf(3) }
-    var soreness by remember { mutableStateOf(3) }
+    var open by rememberSaveable { mutableStateOf(false) }
+    var sleep by rememberSaveable { mutableStateOf(3) }
+    var energy by rememberSaveable { mutableStateOf(3) }
+    var soreness by rememberSaveable { mutableStateOf(3) }
     when {
         !ask -> Secondary(note)
         !open -> TonalButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text("Responder 3 preguntas") }
@@ -193,12 +193,12 @@ private fun ColumnScope.ReadinessWidget(act: Act, ask: Boolean, note: String) {
 // Del 1 al 5, con el mismo selector que el Perfil
 private val RATINGS = (1..5).map { n -> "$n" to when (n) { 1 -> "1 mal"; 5 -> "5 bien"; else -> "$n" } }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddWidgetSheet(app: BrivelApp, act: Act, close: () -> Unit) {
-    var picked by remember { mutableStateOf<WidgetChoice?>(null) }
+    var pickedKey by rememberSaveable { mutableStateOf<String?>(null) }
     val choices = remember { app.widgetChoices().filterNot { it.inUse } }
-    ModalBottomSheet(onDismissRequest = close, containerColor = Palette.surface) {
+    val picked = choices.firstOrNull { it.key == pickedKey }
+    Sheet(close, full = false) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val p = picked
@@ -217,11 +217,11 @@ private fun AddWidgetSheet(app: BrivelApp, act: Act, close: () -> Unit) {
                             }
                         }
                     }
-                    TextButton(onClick = { picked = null }) { LinkText("Elegir otro") }
+                    TextButton(onClick = { pickedKey = null }) { LinkText("Elegir otro") }
                 }
                 choices.isEmpty() -> Secondary("Ya tienes todos en Hoy.")
                 else -> choices.forEach { c ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { picked = c }.padding(vertical = 8.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { pickedKey = c.key }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(c.title, fontWeight = FontWeight.SemiBold)

@@ -3,9 +3,9 @@ package app.brivel.android
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -66,16 +66,17 @@ private val BODY = listOf("sleep", "sleepScore", "deepSleep", "remSleep", "hrv",
 
 /** Tu evolución: cómo está tu cuerpo frente a tu rango normal, tu forma y tu actividad (punto 8 de la revisión). */
 @Composable
-fun ProgressTab(app: BrivelApp, version: Int, act: Act, openProfile: () -> Unit) {
+fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val screen = remember(version) { app.progress() }
-    var openActivity by remember { mutableStateOf<String?>(null) }
-    var page by rememberSaveable { mutableStateOf<String?>(null) }  // Medallas y Tus medidas tienen su pantalla (2026-11-23)
+    var openActivity by rememberSaveable { mutableStateOf<String?>(null) }
+    val page = nav.page(Tab.PROGRESO)  // Medallas y Tus medidas tienen su pantalla (2026-11-23); la ruta, en Root (Nav.kt)
+    val keep = rememberSaveableStateHolder()  // la raíz sigue igual al volver de una subpantalla (UX-R10a-002)
     when (page) {
-        "medals" -> screen.badges?.let { b -> return SubScreen("Medallas", { page = null }) { BadgesCard(b) } }
-        "measures" -> return SubScreen("Tus medidas", { page = null }) { Measures(app, act, screen) }
+        "medals" -> screen.badges?.let { b -> return SubScreen("Medallas", nav::back) { BadgesCard(b) } }
+        "measures" -> return SubScreen("Tus medidas", nav::back) { Measures(app, act, screen) }
     }
     openActivity?.let { ActivitySheet(app, act, it) { openActivity = null } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+    keep.SaveableStateProvider("root") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ScreenTitle("Progreso", subtitle = "Últimos 90 días")
         // Arriba, los cuatro que elige cada uno (decidido el 2026-11-23); debajo, cada parte plegada en una línea
@@ -83,9 +84,9 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, openProfile: () -> Unit)
         if (!screen.linked) Module {
             Secondary("Para ver tu sueño, tu VFC, tu pulso en reposo o tu VO2max, conecta Health Connect " +
                 "(los datos de tu reloj o tu báscula en este móvil) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
-            SecondaryButton("Ir a Ajustes", onClick = openProfile)
+            SecondaryButton("Ir a Ajustes") { nav.open(Tab.PERFIL, "settings") }  // atrás vuelve aquí (UX-R10a-008)
         }
-        screen.badges?.let { b -> RowButton("Medallas", b.next.firstOrNull()?.let { "La más cerca: ${it.title}" } ?: b.nextLevel ?: "") { page = "medals" } }
+        screen.badges?.let { b -> RowButton("Medallas", b.next.firstOrNull()?.let { "La más cerca: ${it.title}" } ?: b.nextLevel ?: "") { nav.open(Tab.PROGRESO, "medals") } }
         val body = screen.metrics.filter { it.key in BODY }
         if (screen.linked && body.isNotEmpty()) Fold("Tu cuerpo", body.take(3).joinToString(", ") { it.label } + if (body.size > 3) "…" else "") {
             Module {
@@ -143,14 +144,14 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, openProfile: () -> Unit)
             }
         }
         if (screen.curves.isNotEmpty()) Fold("Curvas de ritmo y potencia", screen.curves.joinToString(" · ") { it.title }) { Curves(screen.curves) }
-        RowButton("Tus medidas", if (screen.measures.isEmpty()) "Apunta tu peso o tus perímetros" else screen.measures.joinToString(", ") { it.label }) { page = "measures" }
+        RowButton("Tus medidas", if (screen.measures.isEmpty()) "Apunta tu peso o tus perímetros" else screen.measures.joinToString(", ") { it.label }) { nav.open(Tab.PROGRESO, "measures") }
         // Sin récords no se abre una pantalla vacía: la fila lo dice y no lleva flecha
         if (screen.strengthRecords.isEmpty() && screen.milestones.isEmpty()) Module {
             Text("Récords y marcas", fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Secondary("Saldrán al entrenar")
         } else Fold("Récords y marcas", screen.strengthRecords.firstOrNull()?.title ?: screen.milestones.firstOrNull()?.title) { Milestones(screen) }
         Spacer(Modifier.height(24.dp))
-    }
+    } }
 }
 
 /** Los cuatro de arriba; «Editar» abre la lista para elegir otros cuatro. */
@@ -158,7 +159,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, openProfile: () -> Unit)
 @Composable
 private fun ProgressTiles(app: BrivelApp, version: Int, act: Act) {
     val tiles = remember(version) { app.progressTiles() }
-    var editing by remember { mutableStateOf<List<String>?>(null) }
+    var editing by rememberSaveable { mutableStateOf<List<String>?>(null) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         TextButton(onClick = { editing = tiles.map { it.key } }) { LinkText("Editar") }
     }
@@ -180,7 +181,7 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act) {
         }
     }
     editing?.let { chosen ->
-        ModalBottomSheet(onDismissRequest = { editing = null }, containerColor = Palette.surface) {
+        Sheet({ editing = null }, full = false) {
             Column(Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Elige 4", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -202,8 +203,8 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act) {
 /** Medidas corporales apuntadas a mano (Training.kt): su evolución y el formulario para apuntar la de hoy. */
 @Composable
 private fun Measures(app: BrivelApp, act: Act, screen: ProgressScreen) {
-    var kind by remember { mutableStateOf(MEASURES.keys.first()) }
-    var value by remember { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(MEASURES.keys.first()) }
+    var value by rememberSaveable { mutableStateOf("") }
     Module {
         ChipRow {
             MEASURES.forEach { (k, m) -> Chip(selected = kind == k, label = { Text(m.label) }, onClick = { kind = k }) }
@@ -253,7 +254,7 @@ private fun Milestones(screen: ProgressScreen) {
 /** Un entrenamiento: al tocarlo, lo medido y los minutos en cada zona. */
 @Composable
 private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SportBadge(r.sport, 32.dp)
@@ -284,7 +285,7 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
 /** Un indicador: valor, barra frente a tu rango y una frase; al tocarlo, su evolución y qué significa. */
 @Composable
 private fun MetricRow(m: Metric, first: Boolean) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val low = m.normalLow
     val high = m.normalHigh
     val latest = m.latest

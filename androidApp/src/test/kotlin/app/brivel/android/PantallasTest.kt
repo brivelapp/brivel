@@ -41,7 +41,7 @@ import kotlin.test.assertEquals
 // nuevo falla, lo arreglado obliga a quitarlo; PENDIENTES=1 la reescribe). Lo pidió Gabriel el 2026-11-18: «la app
 // parece pensada para un único tamaño», «el icono de Entrenar está más pequeño que el resto».
 
-private class Memoria : KeyValueStore {
+internal class Memoria : KeyValueStore {
     private val map = mutableMapOf<String, String>()
     override fun read(key: String) = map[key]
     override fun write(key: String, value: String?) { if (value == null) map.remove(key) else map[key] = value }

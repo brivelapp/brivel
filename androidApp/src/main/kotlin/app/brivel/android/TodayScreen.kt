@@ -27,6 +27,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,22 +46,20 @@ import app.brivel.app.dateLabel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.activity.compose.BackHandler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayTab(app: BrivelApp, version: Int, act: Act, openTrain: () -> Unit = {}, openGoal: () -> Unit) {
+fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> Unit) {
     val screen = remember(version) { app.todayScreen() }
     val day = screen.day
-    // «Detalles ›» abre la sesión entera en su pantalla; atrás vuelve a Hoy
-    var detail by remember { mutableStateOf<String?>(null) }
-    val opened = day.items.firstOrNull { it.slot == detail }
+    // «Detalles ›» abre la sesión entera en su pantalla (la ruta, en Root: Nav.kt); atrás vuelve a Hoy
+    val opened = nav.page(Tab.HOY)?.let { slot -> day.items.firstOrNull { it.slot == slot } }
+    val keep = rememberSaveableStateHolder()  // la raíz sigue igual al volver de una subpantalla (UX-R10a-002)
     if (opened != null) {
-        BackHandler { detail = null }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { detail = null }, modifier = Modifier.semantics { contentDescription = "Volver a Hoy" }) {
+                TextButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a Hoy" }) {
                     Text("‹", fontSize = 26.sp, color = Palette.text)
                 }
                 Text(opened.title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
@@ -69,7 +69,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, openTrain: () -> Unit = {},
         }
         return
     }
-    Column(
+    keep.SaveableStateProvider("root") { Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -87,21 +87,21 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, openTrain: () -> Unit = {},
         // Tu cuerpo hoy en una frase: sale de la misma decisión que la sesión
         if (screen.stateTitle.isNotEmpty()) StateCard(screen.tone, screen.stateTitle, screen.stateDetail, screen.garminNote)
         screen.rateRun?.let { RateRun(app, act, it) }
-        if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act, openTrain)
+        if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act) { nav.open(Tab.ENTRENAR, "routines") }  // atrás vuelve a Hoy
         if (day.items.isEmpty()) DayContent(app, day, act, today = true)
-        else day.items.forEach { CompactSession(app, day, it, act) { detail = it.slot } }
+        else day.items.forEach { CompactSession(app, day, it, act) { nav.open(Tab.HOY, it.slot) } }
         // Widgets (TodayWidgets.kt): las preguntas y la semana de serie, y los que se añadan
         TodayWidgets(app, version, act, screen)
         Spacer(Modifier.height(24.dp))
-    }
+    } }
 }
 
 /** El resultado de un test de campo (TEST_FIELDS): con él, cada sesión lleva su ritmo, sus vatios o su pulso. */
 @Composable
 private fun TestResult(app: BrivelApp, act: Act, date: String, kind: String) {
-    var open by remember { mutableStateOf(false) }
-    var main by remember { mutableStateOf("") }
-    var hr by remember { mutableStateOf("") }
+    var open by rememberSaveable { mutableStateOf(false) }
+    var main by rememberSaveable { mutableStateOf("") }
+    var hr by rememberSaveable { mutableStateOf("") }
     val (mainLabel, hrLabel) = TEST_FIELDS.getValue(kind)
     PrimaryButton("Apuntar el resultado", Modifier.fillMaxWidth()) { main = ""; hr = ""; open = true }
     if (open) AlertDialog(onDismissRequest = { open = false }, containerColor = Palette.surface,
@@ -171,7 +171,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, today: Boolean, only: Str
     for (item in day.items.filter { only == null || it.slot == only }) {
         val done = item.slot in day.doneSports || item.sport in day.doneSports
         SessionCard(item, done) {
-            var open by remember { mutableStateOf(false) }
+            var open by rememberSaveable { mutableStateOf(false) }
             val canChange = !done && !day.isPast && item.alternatives.isNotEmpty()
             // En flujo: con letra grande, «Empezar» se partía letra a letra al lado de «La he hecho»
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -197,7 +197,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, today: Boolean, only: Str
             if (item.chosen) TextButton(onClick = { act.run { app.clearChoice(day.date) } }) { LinkText("Volver a la planificada") }
             item.movedFrom?.let { Secondary("La has movido aquí desde el ${dateLabel(it).lowercase()}.") }
             val targets = remember(day, item.slot) { if (done || day.isPast) emptyList() else app.moveTargets(day.date, item.slot) }
-            var moving by remember { mutableStateOf(false) }
+            var moving by rememberSaveable { mutableStateOf(false) }
             if (targets.isNotEmpty()) TextButton(onClick = { moving = !moving }) { LinkText(if (moving) "No moverla" else "Moverla a otro día") }
             if (moving) ChipRow {
                 targets.forEach { t ->

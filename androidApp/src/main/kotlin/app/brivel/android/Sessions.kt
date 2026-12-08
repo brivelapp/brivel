@@ -13,17 +13,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,22 +45,20 @@ import kotlin.math.roundToInt
 /** Minutos con decimales (30″ = 0,5): se escribe como texto para poder teclear la coma. */
 @Composable
 private fun MinutesField(label: String, value: Double, modifier: Modifier, onChange: (Double) -> Unit) {
-    var text by remember { mutableStateOf(if (value == 0.0) "" else oneDecimal(value)) }
+    var text by rememberSaveable { mutableStateOf(if (value == 0.0) "" else oneDecimal(value)) }
     OutlinedTextField(text, { t ->
         text = t.filter { c -> c.isDigit() || c == ',' || c == '.' }.take(5)
         onChange(text.replace(',', '.').toDoubleOrNull() ?: 0.0)
     }, label = { Text(label) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = modifier)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: () -> Unit) {
-    var s by remember { mutableStateOf(start) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var s by rememberSaveable(stateSaver = jsonSaver<OwnSession>()) { mutableStateOf(start) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     fun setStep(i: Int, step: OwnStep) { s = s.copy(steps = s.steps.mapIndexed { j, x -> if (j == i) step else x }) }
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Palette.surface) {
+    Sheet(close, changed = s != start) {
         Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if (start.id.isEmpty()) "Nueva sesión" else "Editar sesión", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -122,7 +117,7 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
 /** En Entrenar: las sesiones propias, hacer una hoy y crear otra. */
 @Composable
 fun SessionsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int) {
-    var editing by remember { mutableStateOf<OwnSession?>(null) }
+    var editing by rememberSaveable(stateSaver = jsonSaver<OwnSession?>()) { mutableStateOf<OwnSession?>(null) }
     Module {
         PrimaryButton("Nueva sesión", Modifier.fillMaxWidth()) { editing = OwnSession("", "", "running", listOf(OwnStep("", 30.0, "Z2")), since = "") }
         if (app.ownSessions.isEmpty()) Secondary("Aún no tienes ninguna. Móntala paso a paso y va al calendario y al reloj como las del plan.")
