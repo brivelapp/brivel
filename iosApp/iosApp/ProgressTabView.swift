@@ -7,14 +7,15 @@ private let bodyKeys = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "
 struct ProgressTabView: View {
     @EnvironmentObject var model: AppModel
     let openProfile: () -> Void
-    @State private var page = UserDefaults.standard.string(forKey: "page")  // `-page measures` en el CI; Medallas y Tus medidas tienen su pantalla (2026-11-23)
+    @Binding var page: String?  // Medallas y Tus medidas tienen su pantalla (2026-11-23); la guarda RootView para restaurarla
 
     var body: some View {
         let _ = model.version
         let screen = model.core.progress()
         switch page {
         case "medals":
-            if let badges = screen.badges { SubScreen(title: "Medallas", back: { page = nil }) { BadgesSection(badges: badges) } }
+            // Restaurada sin medallas, la lista: una pantalla vacía no tendría «‹» para volver
+            if let badges = screen.badges { SubScreen(title: "Medallas", back: { page = nil }) { BadgesSection(badges: badges) } } else { progressList(screen) }
         case "measures": SubScreen(title: "Tus medidas", back: { page = nil }) { MeasuresSection(screen: screen) }
         default: progressList(screen)
         }

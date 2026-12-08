@@ -113,6 +113,7 @@ struct StrengthSessionView: View {
                 }
             }
             .background(Palette.bg.ignoresSafeArea())
+            .accessibilityAction(.escape, close)  // el gesto de escape de VoiceOver cierra, como «‹» (UX-R10i-017)
             .sensoryFeedback(.success, trigger: restDone)
             // La pantalla no se apaga entre series
             .onAppear {

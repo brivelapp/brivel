@@ -582,6 +582,7 @@ struct SubScreen<Content: View>: View {
             }.padding(.horizontal, 18).padding(.vertical, 16)
         }.background(Palette.bg)
         .keyboardDone()  // Tu semana y Tus medidas tienen cifras: sin esto, el teclado numérico no se cerraba
+        .accessibilityAction(.escape, back)  // el gesto de escape de VoiceOver (Z con dos dedos) vuelve, como «‹» (UX-R10i-017)
     }
 }
 

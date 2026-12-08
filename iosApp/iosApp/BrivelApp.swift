@@ -129,9 +129,28 @@ struct BrivelMain: App {
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
-    @State private var tab = UserDefaults.standard.integer(forKey: "tab")  // `-tab N` al lanzar: capturas del CI
-    @State private var settings = UserDefaults.standard.bool(forKey: "settings")  // la rueda del Perfil abre Ajustes (`-settings YES`: capturas del CI)
+    // Lo abierto vuelve si iOS cierra la app en segundo plano (UX-R10i-006), como `rememberSaveable` en Android. Los
+    // argumentos de las capturas del CI (`-tab N`, `-page week`, `-settings YES`, `-strength auto`) mandan: ver `onAppear`
+    @SceneStorage("tab") private var tab = UserDefaults.standard.integer(forKey: "tab")
+    @SceneStorage("settings") private var settings = UserDefaults.standard.bool(forKey: "settings")  // la rueda del Perfil abre Ajustes
+    @SceneStorage("today") private var detail: String?  // la sesión de Hoy abierta con «Detalles ›»
+    @SceneStorage("train") private var trainPage: String?  // la parte de Entrenar, Progreso o Perfil abierta en su pantalla
+    @SceneStorage("progress") private var progressPage: String?
+    @SceneStorage("profile") private var profilePage: String?
+    @SceneStorage("strength") private var strength: String?  // la sesión de fuerza abierta
+    @State private var launched = false  // `onAppear` vuelve a llegar al cerrar la fuerza: restaurar, solo al abrir
     @Environment(\.scenePhase) private var phase
+
+    /// Vuelve a la raíz de una pestaña: tocarla cuando ya está elegida (UX-R10i-014), como en las apps del sistema.
+    private func toRoot(_ t: Int) {
+        switch t {
+        case 0: detail = nil
+        case 2: trainPage = nil
+        case 3: progressPage = nil
+        case 4: profilePage = nil; settings = false
+        default: break
+        }
+    }
 
     var body: some View {
         let _ = model.version
@@ -139,16 +158,18 @@ struct RootView: View {
             if model.core.needsOnboarding {
                 OnboardingView().readableWidth()
             } else {
-                TabView(selection: $tab) {
-                    TodayView(openGoal: { model.run { model.core.abandonGoal() } }, openTrain: { tab = 2 }).readableWidth()
+                // El `set` llega también al tocar la pestaña ya elegida: así se sabe que se ha vuelto a tocar
+                TabView(selection: Binding(get: { tab }, set: { if $0 == tab { toRoot($0) }; tab = $0 })) {
+                    TodayView(openGoal: { model.run { model.core.abandonGoal() } }, openTrain: { tab = 2 }, detail: $detail).readableWidth()
                         .tabItem { Label { Text("Hoy") } icon: { Image("tab_today").renderingMode(.template) } }.tag(0)
                     CalendarTabView().readableWidth()
                         .tabItem { Label { Text("Calendario") } icon: { Image("tab_calendar").renderingMode(.template) } }.tag(1)
-                    TrainView().readableWidth()
+                    TrainView(page: $trainPage).readableWidth()
                         .tabItem { Label { Text("Entrenar") } icon: { Image("sport_strength").renderingMode(.template) } }.tag(2)
-                    ProgressTabView(openProfile: { tab = 4; settings = true }).readableWidth()
+                    // «Ir a Ajustes» desde Tu semana u otra parte de Perfil abría esa parte: primero, su raíz (UX-R10i-019)
+                    ProgressTabView(openProfile: { tab = 4; profilePage = nil; settings = true }, page: $progressPage).readableWidth()
                         .tabItem { Label { Text("Progreso") } icon: { Image("tab_progress").renderingMode(.template) } }.tag(3)
-                    ProfileView(settings: $settings, openGoal: { model.run { model.core.abandonGoal() } }).readableWidth()
+                    ProfileView(settings: $settings, openGoal: { model.run { model.core.abandonGoal() } }, screen: $profilePage).readableWidth()
                         .tabItem { Label { Text("Perfil") } icon: { Image("tab_profile").renderingMode(.template) } }.tag(4)
                 }
             }
@@ -164,11 +185,28 @@ struct RootView: View {
             }
         }
         .onAppear {
+            guard !launched else { return }
+            launched = true
+            let launch = UserDefaults.standard  // los argumentos de lanzamiento llegan aquí; la app nunca guarda estas claves
+            if ["tab", "strength", "step"].contains(where: { launch.object(forKey: $0) != nil }) {
+                // Capturas del CI: cada lanzamiento enseña lo que piden sus argumentos, no lo que iOS haya restaurado
+                let page = launch.string(forKey: "page")
+                tab = launch.integer(forKey: "tab")
+                settings = launch.bool(forKey: "settings")
+                detail = nil
+                trainPage = page
+                progressPage = page
+                profilePage = page
+                strength = nil
+            } else if let strength {
+                model.strengthDate = strength  // con una fecha sin sesión, StrengthSessionView se cierra sola
+            }
             // `-strength auto` al lanzar: la última sesión de fuerza de esta semana abierta, para las capturas del CI
-            if UserDefaults.standard.string(forKey: "strength") == "auto" {
+            if launch.string(forKey: "strength") == "auto" {
                 model.strengthDate = model.core.lastStrengthDate()
             }
         }
+        .onChange(of: model.strengthDate) { _, date in strength = date }
         .alert(model.message ?? "", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("Vale", role: .cancel) {}
         }

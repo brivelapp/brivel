@@ -56,6 +56,7 @@ private struct Question<Content: View>: View {
         }
         .padding(20)
         .background(Palette.bg)
+        .accessibilityAction(.escape) { back?() }  // el gesto de escape de VoiceOver, como «Atrás» (UX-R10i-017)
     }
 }
 

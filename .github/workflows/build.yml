@@ -180,6 +180,19 @@ jobs:
           }
           xcrun simctl ui "$DEVICE" appearance light
           sizes "$DEVICE" "402"
+          # Lo abierto vuelve tras cerrar iOS la app en segundo plano (UX-R10i-006): se deja abierto, se pasa a Ajustes del
+          # sistema, se termina Brivel (como hace iOS sin memoria) y se abre sin argumentos. Debe salir lo que se dejó
+          restored() {  # nombre, argumentos de lo que se deja abierto
+            local name=$1; shift
+            xcrun simctl launch "$DEVICE" app.brivel "$@"
+            sleep 10
+            xcrun simctl launch "$DEVICE" com.apple.Preferences
+            sleep 3
+            xcrun simctl terminate "$DEVICE" app.brivel
+            shoot "$DEVICE" "402-$name"
+          }
+          restored restaurar-sesiones -tab 2 -page sessions
+          restored restaurar-fuerza -tab 0 -strength auto
           xcrun simctl shutdown "$DEVICE"
           for kind in "iPhone SE" "iPhone 17 Pro Max" "iPad mini" "iPad Pro 13"; do
             OTHER=$(device "$kind")

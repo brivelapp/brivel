@@ -5,7 +5,7 @@ struct TodayView: View {
     @EnvironmentObject var model: AppModel
     let openGoal: () -> Void
     var openTrain: () -> Void = {}
-    @State private var detail: String? = nil  // la sesión abierta con «Detalles ›»
+    @Binding var detail: String?  // la sesión abierta con «Detalles ›»; la guarda RootView para restaurarla
 
     var body: some View {
         let _ = model.version
@@ -23,6 +23,7 @@ struct TodayView: View {
                     DayContent(day: day, linked: model.core.watchRoute != nil, today: true, only: opened.slot)
                 }.padding(.horizontal, 18).padding(.vertical, 16)
             }.background(Palette.bg)
+            .accessibilityAction(.escape) { detail = nil }  // el gesto de escape de VoiceOver vuelve, como «‹» (UX-R10i-017)
         } else {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
