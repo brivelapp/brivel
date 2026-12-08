@@ -12,6 +12,7 @@ struct TodayWidgets: View {
     let screen: TodayScreen
     @State private var reordering = false
     @State private var adding = false
+    @AccessibilityFocusState private var focus: String?  // tras «Quitar de Hoy», el widget siguiente o «Añadir a Hoy» (R4 P-08)
 
     /// Filas: un ancho solo; dos medios seguidos, juntos. Con texto de accesibilidad, cada uno a lo ancho.
     private func rows(_ widgets: [WidgetView]) -> [[WidgetView]] {
@@ -35,14 +36,15 @@ struct TodayWidgets: View {
             HStack {
                 Spacer()
                 if reordering { Button("Listo") { reordering = false }.buttonStyle(TextActionStyle()) }
-                else { Button("Añadir a Hoy") { adding = true }.buttonStyle(TextActionStyle()) }
+                else { Button("Añadir a Hoy") { adding = true }.buttonStyle(TextActionStyle()).accessibilityFocused($focus, equals: "") }
             }
             if widgets.isEmpty { Secondary("Sin widgets. Con «Añadir a Hoy» pones los que quieras.") }
             ForEach(Array(rows(widgets).enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(row, id: \.key) { w in
-                        WidgetCard(widget: w, index: widgets.firstIndex { $0.key == w.key } ?? 0, count: widgets.count,
-                                   screen: screen, reordering: $reordering)
+                        let index = widgets.firstIndex { $0.key == w.key } ?? 0
+                        WidgetCard(widget: w, index: index, count: widgets.count, screen: screen, reordering: $reordering,
+                                   focus: $focus, next: index + 1 < widgets.count ? widgets[index + 1].key : "")
                     }
                     // Un medio solo ocupa media fila, como en Android y la web
                     if row.count == 1, !row[0].wide, !typeSize.isAccessibilitySize { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
@@ -60,6 +62,8 @@ private struct WidgetCard: View {
     let count: Int
     let screen: TodayScreen
     @Binding var reordering: Bool
+    let focus: AccessibilityFocusState<String?>.Binding
+    let next: String  // el widget de después; "" es «Añadir a Hoy»
 
     @ViewBuilder private var menuItems: some View {
         Button { model.run { model.core.setWidgetWide(key: widget.key, wide: false) } } label: {
@@ -69,7 +73,7 @@ private struct WidgetCard: View {
             Label(widget.wide ? "Ancho ✓" : "Ancho", systemImage: "rectangle")
         }
         Button { reordering = true } label: { Label("Ordenar los widgets", systemImage: "arrow.up.arrow.down") }
-        Button(role: .destructive) { model.run("\(widget.title): quitado de Hoy") { model.core.removeWidget(key: widget.key) } } label: {
+        Button(role: .destructive) { model.run(focus: { focus.wrappedValue = next }) { model.core.removeWidget(key: widget.key) } } label: {
             Label("Quitar de Hoy", systemImage: "minus.circle")
         }
     }
@@ -86,7 +90,7 @@ private struct WidgetCard: View {
                 } else {
                     Menu { menuItems } label: {
                         Text("⋯").font(.ui(18, .bold)).foregroundStyle(Palette.muted).frame(minWidth: 40, minHeight: 40)
-                    }.accessibilityLabel("Opciones de \(widget.title)")
+                    }.accessibilityLabel("Opciones de \(widget.title)").accessibilityFocused(focus, equals: widget.key)
                 }
             }
             switch widget.key {

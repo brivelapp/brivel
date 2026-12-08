@@ -169,7 +169,8 @@ struct StrengthSessionView: View {
                     addSet: { more(ex, i, free: true) },
                     removeSet: { edit { try model.core.changeWorkoutSets(name: ex.name, delta: -1) } },
                     remove: {
-                        if ex.done.isEmpty { edit("Ejercicio quitado") { try model.core.removeWorkoutExercise(name: ex.name) } } else { removing = ex.name }
+                        // Sin series se puede deshacer y el aviso es el del núcleo («…: quitado del entreno»); con series, se pregunta
+                        if ex.done.isEmpty { edit { try model.core.removeWorkoutExercise(name: ex.name) } } else { removing = ex.name }
                     },
                     link: { on in edit { try model.core.linkWorkoutExercise(name: ex.name, linked: on) } }) : nil,
                     more: free ? nil : { more(ex, i, free: false) }

@@ -121,6 +121,14 @@ const REGLAS = [
     bien: `Button("Cancelar") { if changed { asking = true } else { dismiss() } }`,
   },
   {
+    id: "ios-exito-en-alerta",
+    origen: "UX T2 (2026-12-08): iOS decía cada éxito y cada error en una alerta «Vale» que había que cerrar (decisión 1 del director, R2, R4 P-01)",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    patron: /Button\("Vale"/,
+    mensaje: "Lo que se dice tras una acción va por el Notice (model.run(texto) o model.show en BrivelApp.swift); un diálogo solo si pide decidir.",
+    mal: `.alert(model.message ?? "", isPresented: $shown) { Button("Vale", role: .cancel) {} }`, bien: `model.run("Medida apuntada") { try model.core.logMeasure(kind: kind, value: v) }`,
+  },
+  {
     id: "objetivo-borrado-al-cambiar",
     origen: "Auditoría UX del 2026-12-03 (R3c P1, UX-R02-003, UX-R10a-007): «Cambiar objetivo» borraba el objetivo antes de elegir otro y la pregunta no tenía salida",
     archivos: /^(web\/src|androidApp\/src\/main|iosApp\/iosApp)\/.*\.(tsx?|kt|swift)$/,
@@ -199,7 +207,7 @@ function revisar(regla, ruta, texto) {
 if (process.argv.includes("--probar")) {
   let mal = 0
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

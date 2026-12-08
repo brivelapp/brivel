@@ -1,4 +1,5 @@
 import SwiftUI
+import Accessibility  // AccessibilityNotification (iOS 17)
 import Shared
 
 /// Envuelve el núcleo compartido: cada acción sube `version` y las pantallas se recalculan.
@@ -6,7 +7,7 @@ import Shared
 final class AppModel: ObservableObject {
     let core: Shared.BrivelApp
     @Published var version = 0
-    @Published var message: String?
+    @Published var notice: Notice?  // lo que se dice tras una acción: el aviso común (Notice.swift)
     @Published var strengthDate: String?  // sesión de fuerza abierta, a pantalla completa
 
     init() {
@@ -23,19 +24,57 @@ final class AppModel: ObservableObject {
         Reminders.reschedule(core)  // el texto de cada aviso depende del plan: se rehace tras cada cambio
     }
 
-    /// Ejecuta una acción del núcleo y enseña el error si lo hay.
-    func run(_ success: String? = nil, _ block: () throws -> Void) {
+    /// Enseña el aviso en lugar del que hubiera, y VoiceOver lo lee: el texto y después la acción (WCAG 4.1.3). Con
+    /// prioridad alta, que el foco pase al control siguiente no lo corta.
+    func show(_ text: String, undo: Bool = false) {
+        notice = Notice(text: text, undo: undo)
+        var spoken = AttributedString(undo ? "\(text). Deshacer" : text)
+        spoken.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(spoken).post()
+    }
+
+    /// Adónde vuelve el foco de VoiceOver tras «Deshacer»: el mismo sitio que tras la acción (R4 P-08).
+    private var refocus: (() -> Void)?
+
+    /// Antes de cada acción del usuario: lo que se podía deshacer era de la anterior y su «Deshacer» ya no vale.
+    private func begin() {
+        core.forgetUndo()
+        refocus = nil
+        if notice?.undo == true { notice = nil }
+    }
+
+    /// Ejecuta una acción del núcleo y la dice en el aviso, o su error. Si el núcleo la puede deshacer, el aviso es el suyo
+    /// y lleva «Deshacer» (UX T2, como `run` en App.tsx); si no, `success`. `focus` lleva el foco de VoiceOver al control
+    /// siguiente cuando el pulsado desaparece («La he hecho», «Quitar de Hoy»), y otra vez tras «Deshacer».
+    func run(_ success: String? = nil, focus: (() -> Void)? = nil, _ block: () throws -> Void) {
+        begin()
         do {
             try block()
-            if let success { message = success }
+            if let text = core.undoText { show(text, undo: true); refocus = focus } else if let success { show(success) }
+            if let focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: focus) }  // tras pintar: puede ser nuevo
             syncSoon()
         } catch {
-            message = error.localizedDescription
+            show(error.localizedDescription)
         }
         refresh()
     }
 
+    /// «Deshacer» del aviso. No pasa por `begin`: `forgetUndo` borraría lo que va a deshacer.
+    func undo() {
+        do {
+            show(try core.undo())
+            if let refocus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: refocus) }
+            syncSoon()
+        } catch {
+            show(error.localizedDescription)
+        }
+        refocus = nil
+        refresh()
+    }
+
+    /// Las acciones asíncronas no se deshacen: su aviso nunca lleva «Deshacer».
     func runAsync(_ success: String? = nil, _ block: @escaping () async throws -> Void) {
+        begin()
         // Al salir de la app, iOS corta enseguida la red (NSURLError -1005): así deja terminar lo que ya está en marcha
         var background = UIBackgroundTaskIdentifier.invalid
         func endBackground() {
@@ -48,10 +87,10 @@ final class AppModel: ObservableObject {
             defer { endBackground() }
             do {
                 try await block()
-                if let success { message = success }
+                if let success { show(success) }
                 syncSoon()
             } catch {
-                message = readable(error)
+                show(readable(error))
             }
             refresh()
         }
@@ -74,10 +113,10 @@ final class AppModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             if Task.isCancelled { return }
             do {
-                if let conflict = try await core.syncDevices() { message = conflict }
+                if let conflict = try await core.syncDevices() { show(conflict) }
             } catch {
                 // Solo lo que responde el servidor (copia borrada, otra versión); sin conexión se sube más tarde
-                if (error as NSError).userInfo["KotlinException"] is SyncException { message = error.localizedDescription }
+                if (error as NSError).userInfo["KotlinException"] is SyncException { show(error.localizedDescription) }
             }
             refresh()
         }
@@ -91,9 +130,9 @@ final class AppModel: ObservableObject {
         try? await core.retireFromWatch()
         do { _ = try await core.pullGarmin() } catch {
             // Solo lo que responde el relevo (desconectado desde Garmin Connect); sin conexión, en la próxima vez
-            if (error as NSError).userInfo["KotlinException"] is GarminException { message = error.localizedDescription }
+            if (error as NSError).userInfo["KotlinException"] is GarminException { show(error.localizedDescription) }
         }
-        if let conflict = try? await core.syncDevices() { message = conflict }
+        if let conflict = try? await core.syncDevices() { show(conflict) }
         refresh()
     }
 
@@ -101,9 +140,9 @@ final class AppModel: ObservableObject {
         pending?.cancel()
         Task {
             do {
-                message = try await core.syncDevices() ?? "Sincronizado"
+                show(try await core.syncDevices() ?? "Sincronizado")
             } catch {
-                message = readable(error)
+                show(readable(error))
             }
             refresh()
         }
@@ -192,6 +231,7 @@ struct RootView: View {
         .onAppear {
             guard !launched else { return }
             launched = true
+            NoticeWindow.install(model)
             let launch = UserDefaults.standard  // los argumentos de lanzamiento llegan aquí; la app nunca guarda estas claves
             if ["tab", "strength", "step"].contains(where: { launch.object(forKey: $0) != nil }) {
                 // Capturas del CI: cada lanzamiento enseña lo que piden sus argumentos, no lo que iOS haya restaurado
@@ -211,10 +251,9 @@ struct RootView: View {
             if launch.string(forKey: "strength") == "auto" {
                 model.strengthDate = model.core.lastStrengthDate()
             }
+            // `-notice "Fuerza: hecha"` al lanzar: el aviso con «Deshacer», para ver en las capturas del CI que queda encima
+            if let text = launch.string(forKey: "notice") { model.show(text, undo: true) }
         }
         .onChange(of: model.strengthDate) { _, date in strength = date }
-        .alert(model.message ?? "", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button("Vale", role: .cancel) {}
-        }
     }
 }
