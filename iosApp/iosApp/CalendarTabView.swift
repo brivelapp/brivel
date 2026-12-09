@@ -132,7 +132,8 @@ private struct DayCell: View {
     var body: some View {
         let done = day.done.count + day.manual.count
         VStack(alignment: .leading, spacing: 3) {
-            Text("\(day.dayOfMonth)").font(.mono(12, relativeTo: .caption))
+            // Con letra de accesibilidad, «30» se partía en «3 / 0» en el iPhone SE (lámina mover, CI 48264196437)
+            Text("\(day.dayOfMonth)").font(.mono(12, relativeTo: .caption)).lineLimit(1).minimumScaleFactor(0.5)
                 .foregroundStyle(day.inMonth ? Color.primary : Palette.muted)
             HStack(spacing: 1) { ForEach(Array(day.planned.prefix(2).enumerated()), id: \.offset) { _, p in Glyph(name: sportIcon(p.sport), size: 14, color: Palette.muted) } }
             if done > 0 {
