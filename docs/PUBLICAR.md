@@ -1,0 +1,121 @@
+# Publicar en TestFlight y en Google Play
+
+El CI (`.github/workflows/build.yml`) sube cada versión de `master` a TestFlight y construye el AAB para Google Play,
+pero solo cuando existen sus secretos. Sin ellos, todo sigue como antes: la `.ipa` sin firmar para AltStore y el APK
+de prueba. Esta guía explica cómo crear esos secretos sin que su valor pase por el chat ni por el historial del shell.
+
+Reglas:
+- Los secretos se crean con `gh secret set NOMBRE`. Si se pasa un archivo, va por la entrada (`< archivo` o una
+  tubería). Si no, `gh` pide el valor y no lo enseña.
+- Las claves se guardan en `~/Documentos/Brivel/claves/`, fuera del repositorio, que es público.
+- Hazlo todo desde la raíz del repo (`~/proyectos/brivel`): `gh` crea los secretos en `brivelapp/brivel`.
+
+## 1. iOS: TestFlight
+
+### Clave de la API de App Store Connect
+
+1. En App Store Connect, abre **Users and Access → Integrations → App Store Connect API → Team Keys** y crea la clave
+   «Brivel CI» con el rol **Admin**. La firma en la nube, que el CI usa para firmar sin guardar un certificado,
+   necesita ese rol.
+2. Descarga el `AuthKey_<KEY_ID>.p8`. Apple solo deja bajarlo una vez. Muévelo a `~/Documentos/Brivel/claves/`.
+3. Apunta el **Key ID**, que sale en la fila de la clave, y el **Issuer ID**, que sale encima de la tabla.
+
+```bash
+gh secret set ASC_KEY_ID          # pide el Key ID
+gh secret set ASC_ISSUER_ID       # pide el Issuer ID
+base64 -w0 ~/Documentos/Brivel/claves/AuthKey_*.p8 | gh secret set ASC_KEY_P8_B64
+```
+
+### Antes de la primera subida
+
+- En **Certificates, Identifiers & Profiles → Identifiers → app.brivel**, comprueba que **HealthKit** está marcado. La
+  app lo pide (`iosApp/iosApp/iosApp.entitlements`). Xcode suele marcarlo solo al firmar, pero mirarlo cuesta poco.
+- Los acuerdos pendientes de **Business** en App Store Connect bloquean la subida: acéptalos.
+
+### Cómo funciona (trabajo `testflight`)
+
+- Corre en cada push a `master`, o a mano (`gh workflow run build --ref <rama>`), después de que pase el trabajo
+  `android`, que incluye las reglas y los tests del núcleo.
+- `xcodebuild archive` compila **sin firmar**. Firmar en un runner nuevo crearía un certificado de desarrollo en cada
+  ejecución y pediría un iPhone registrado. Después, una firma ad hoc añade los permisos (HealthKit), y
+  `xcodebuild -exportArchive` (`iosApp/ExportOptions.plist`) firma la app para la App Store con el certificado que
+  guarda Apple y la sube a TestFlight.
+- La compilación es el número de ejecución del CI y la versión es `$(cat VERSION).<compilación>`, igual que en la
+  `.ipa` y en Android.
+- Cada subida tiene una versión nueva (0.2.N). Para los probadores **externos**, Apple puede pedir una revisión beta
+  de cada versión. Los internos (hasta 100 del equipo) la prueban en cuanto Apple termina de procesarla.
+
+### Cifrado (cumplimiento de exportación)
+
+Si no se decide, App Store Connect pregunta en cada compilación si la app usa cifrado («Missing Compliance»), y la
+compilación no se puede probar hasta responder. Brivel cifra la copia de «Otros dispositivos» con AES-GCM, y en iOS
+solo usa el cifrado del sistema (CryptoKit y CommonCrypto; el binario no incluye OpenSSL). Responde el cuestionario
+una vez en App Store Connect con esos datos. Cuando sepas la respuesta, se puede fijar en `iosApp/project.yml` con
+`INFOPLIST_KEY_ITSAppUsesNonExemptEncryption` para que no vuelva a preguntar. Es una decisión legal: el CI no la toma.
+
+### Manifiesto de privacidad (`iosApp/iosApp/PrivacyInfo.xcprivacy`)
+
+- Sin rastreo y sin dominios de rastreo. Datos recogidos: solo el identificador de usuario, vinculado, sin rastreo y
+  para el funcionamiento de la app. La copia de «Otros dispositivos» está cifrada de extremo a extremo.
+- APIs con razón obligatoria
+  ([lista de Apple](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)):
+  solo **UserDefaults**, con la razón `CA92.1`: la app lee y escribe sus propios datos y los argumentos de
+  lanzamiento.
+- Comprobado el 2026-12-09 en el binario de la `.ipa` del CI (master 04464fb, Xcode 26.6), que incluye el núcleo de
+  Kotlin, Ktor y kotlinx. Importa `NSUserDefaults` y `clock_gettime`, que no está en la lista. No importa `stat`,
+  `fstat`, `lstat`, `fstatat`, `getattrlist*`, `statfs`, `statvfs` ni `mach_absolute_time`, ni usa `systemUptime`,
+  `creationDate`, `modificationDate` ni las claves de espacio en disco. El runtime de Kotlin/Native solo usaba
+  `mach_absolute_time` con mimalloc, en Kotlin 1.9.10 o anterior
+  ([Kotlin](https://kotlinlang.org/docs/multiplatform/multiplatform-privacy-manifest.html)); Brivel usa Kotlin 2.4.
+- Si una librería nueva usa otra API de la lista, Apple lo avisa al subir la compilación (ITMS-91053). Añade entonces
+  la categoría y su razón.
+
+## 2. Android: Google Play
+
+### Clave de subida
+
+Google Play firma la app con su propia clave («firma de apps de Google Play»). Nosotros solo firmamos el AAB con una
+**clave de subida**, que le sirve a Google para saber que el AAB viene de nosotros. Si se pierde o se filtra, se pide
+un cambio de clave en Play Console (**Configuración → Integridad de la app**) y la app sigue actualizándose.
+
+```bash
+mkdir -p ~/Documentos/Brivel/claves
+~/.local/opt/jdk-21.0.12.1+1/bin/keytool -genkeypair -v -storetype PKCS12 \
+  -keystore ~/Documentos/Brivel/claves/brivel-upload.jks -alias brivel-upload \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Brivel"
+```
+
+`keytool` pide la contraseña. Con PKCS12, el almacén y la clave comparten esa contraseña, que es la que lee Gradle. La
+validez de 10 000 días son unos 27 años, y Android recomienda al menos 25. Guarda la contraseña en tu gestor de
+contraseñas.
+
+```bash
+base64 -w0 ~/Documentos/Brivel/claves/brivel-upload.jks | gh secret set BRIVEL_UPLOAD_KEYSTORE_B64
+gh secret set BRIVEL_UPLOAD_KEYSTORE_PASSWORD   # pide la contraseña
+gh secret set BRIVEL_UPLOAD_KEY_ALIAS           # pide el alias: brivel-upload
+```
+
+Con esos tres secretos, el trabajo `android` del CI ejecuta `:androidApp:bundleRelease`: compila con R8 y firma con la
+clave de subida (`androidApp/build.gradle.kts`, firma `upload`). Deja el AAB en el artefacto `brivel-release-aab`.
+`versionCode` es el número de ejecución del CI y `targetSdk` es 36. Sin los secretos, la versión release se firma con
+la clave de pruebas, y Play la rechaza.
+
+### Primera subida, a mano, a la prueba cerrada
+
+1. Descarga el AAB de una ejecución de `master`: `gh run download <id> -n brivel-release-aab`.
+2. En Play Console: **Crear app** (nombre Brivel, idioma español de España, app, gratis) y acepta las declaraciones.
+3. **Probar y publicar → Pruebas → Prueba cerrada → Crear canal** (o usa «Alpha») → **Crear versión**. En **Firma de
+   apps**, deja la opción por defecto: Google genera la clave de firma. La clave con la que firmas esta primera versión
+   queda registrada como clave de subida.
+4. Sube el `.aab`, escribe las notas de la versión en español y añade la lista de probadores (correos o un grupo de
+   Google).
+5. Antes de publicar, Play Console te pedirá rellenar **Contenido de la app**: política de privacidad
+   (https://brivel.app/privacidad), seguridad de los datos, público objetivo, clasificación, declaración de **Health
+   Connect** (permisos de salud) y de **servicio en primer plano de ubicación** (grabar actividades). Después,
+   **Revisar y publicar**.
+6. Una cuenta **personal** creada después del 13-11-2023 necesita una prueba cerrada con **12 probadores** inscritos
+   durante **14 días seguidos** antes de pedir acceso a producción
+   ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/14151465)).
+
+Las siguientes versiones también se suben a mano desde el artefacto. Automatizar la subida necesitaría una cuenta de
+servicio de Google Cloud con su propio secreto, y queda para más adelante.

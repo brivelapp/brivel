@@ -8,13 +8,20 @@ targets:
   iosApp:
     type: application
     platform: iOS
-    sources: [iosApp]
+    sources: [iosApp]  # con PrivacyInfo.xcprivacy, que XcodeGen copia como recurso
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.brivel
+        # Firma automática con el equipo de Apple Developer (TestFlight, docs/PUBLICAR.md). Los builds del simulador y la
+        # .ipa de AltStore siguen sin firmar (CODE_SIGNING_ALLOWED=NO en el CI)
+        DEVELOPMENT_TEAM: 5FGYHF6J6N
+        CODE_SIGN_STYLE: Automatic
         PRODUCT_NAME: Brivel
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Las de siempre escritas: la App Store rechaza una app de iPad sin las cuatro orientaciones (ITMS-90474)
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         MARKETING_VERSION: "0.2.1"  # en el CI: $(cat VERSION).<compilación>, como en Android
         CURRENT_PROJECT_VERSION: "1"
         ENABLE_USER_SCRIPT_SANDBOXING: NO

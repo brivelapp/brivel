@@ -4,6 +4,7 @@ name: build
 on:
   push:
   pull_request:
+  workflow_dispatch:  # a mano, p. ej. para subir a TestFlight una rama (trabajo testflight)
 
 # El token del CI solo lee el repo: ningún paso escribe en él (los artefactos no lo necesitan)
 permissions:
@@ -20,11 +21,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ios: ${{ steps.ver.outputs.ios }}
+      testflight: ${{ steps.ver.outputs.testflight }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with: { fetch-depth: 0 }
+      # TestFlight solo con la clave de la API de App Store Connect (docs/PUBLICAR.md): sin ella no se pide un Mac.
+      # Aquí solo llega si existen, no su valor
       - id: ver
-        run: echo "ios=$(scripts/toca-ios.sh "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}")" >> "$GITHUB_OUTPUT"
+        env: { ASC: "${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8_B64 != '' }}" }
+        run: |
+          echo "ios=$(scripts/toca-ios.sh "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}")" >> "$GITHUB_OUTPUT"
+          echo "testflight=$ASC" >> "$GITHUB_OUTPUT"
 
   android:
     runs-on: ubuntu-latest
@@ -44,6 +51,23 @@ jobs:
           echo "BRIVEL_KEYSTORE=$RUNNER_TEMP/brivel.jks" >> "$GITHUB_ENV"
       - env: { BRIVEL_KEYSTORE_PASSWORD: "${{ secrets.BRIVEL_KEYSTORE_PASSWORD }}" }
         run: ./gradlew detekt :shared:compileCommonMainKotlinMetadata :shared:jvmTest :shared:jsNodeTest :shared:jsBrowserProductionLibraryDistribution :androidApp:testDebugUnitTest :androidApp:assembleDebug --console=plain
+      # Google Play (docs/PUBLICAR.md): el AAB con R8, firmado con la clave de subida, solo si están sus secretos
+      - name: Clave de subida a Google Play
+        env: { UPLOAD_KEYSTORE_B64: "${{ secrets.BRIVEL_UPLOAD_KEYSTORE_B64 }}" }
+        if: env.UPLOAD_KEYSTORE_B64 != ''
+        run: |
+          echo "$UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/brivel-upload.jks"
+          echo "BRIVEL_UPLOAD_KEYSTORE=$RUNNER_TEMP/brivel-upload.jks" >> "$GITHUB_ENV"
+      - if: env.BRIVEL_UPLOAD_KEYSTORE != ''
+        env:
+          BRIVEL_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.BRIVEL_UPLOAD_KEYSTORE_PASSWORD }}
+          BRIVEL_UPLOAD_KEY_ALIAS: ${{ secrets.BRIVEL_UPLOAD_KEY_ALIAS }}
+        run: ./gradlew :androidApp:bundleRelease --console=plain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        if: env.BRIVEL_UPLOAD_KEYSTORE != ''
+        with:
+          name: brivel-release-aab
+          path: androidApp/build/outputs/bundle/release/*.aab
       - run: npm ci && npm run build  # la versión web, con el núcleo recién compilado
         working-directory: web
       - run: npx playwright install --with-deps chromium && npm run e2e  # la web construida, en un navegador
@@ -102,6 +126,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST" | grep -q location
           /usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$PLIST"
           /usr/libexec/PlistBuddy -c "Print :NSHealthShareUsageDescription" "$PLIST"
+          # El manifiesto de privacidad (obligatorio en la App Store) va dentro de la app y es un plist válido
+          plutil -lint build/Build/Products/Debug-iphonesimulator/Brivel.app/PrivacyInfo.xcprivacy
           # La versión visible es 0.<menor>.<compilación>, como en Android y la web
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST" | grep -qx "$(cat ../VERSION).${{ github.run_number }}"
       # Capturas en el simulador para revisar la interfaz de iOS sin un Mac
@@ -285,6 +311,51 @@ jobs:
         with:
           name: brivel-ipa
           path: iosApp/Brivel.ipa
+
+  # TestFlight (docs/PUBLICAR.md): en master o lanzado a mano, con el núcleo y Android en verde y solo si existe la clave
+  # de la API de App Store Connect. El archivo se compila sin firmar: firmarlo aquí crearía un certificado de desarrollo
+  # nuevo en cada ejecución (el runner no guarda la clave privada) y pediría un dispositivo registrado. Una firma ad hoc
+  # le pone los permisos (HealthKit) y -exportArchive lo firma para la App Store con el certificado que guarda Apple
+  # (firma en la nube; la clave necesita el rol Admin) y lo sube
+  testflight:
+    needs: [cambios, android]
+    if: needs.cambios.outputs.testflight == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6
+      - run: brew install xcodegen
+      - name: Archivo sin firmar, con los permisos de la app
+        working-directory: iosApp
+        run: |
+          # Desde el 28-4-2026 App Store Connect solo acepta compilaciones con Xcode 26 o posterior
+          xcodebuild -version
+          [ "$(xcodebuild -version | awk 'NR == 1 { split($2, v, "."); print v[1] }')" -ge 26 ]
+          xcodegen
+          xcodebuild archive -project iosApp.xcodeproj -scheme iosApp -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat ../VERSION).${{ github.run_number }}
+          APP="$RUNNER_TEMP/Brivel.xcarchive/Products/Applications/Brivel.app"
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          # Xcode solo mete los permisos al firmar: sin esto, la versión de TestFlight llegaría sin Apple Salud
+          codesign -f -s - --entitlements iosApp/iosApp.entitlements "$APP"
+          codesign -d --entitlements - "$APP" | grep -q com.apple.developer.healthkit
+      - name: Firmar y subir a TestFlight
+        working-directory: iosApp
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          # La clave .p8, solo en un archivo temporal del runner (nunca en el registro) y borrada al acabar el paso
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$KEY"' EXIT
+          (umask 077; echo "$ASC_KEY_P8_B64" | base64 -d > "$KEY")
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -exportOptionsPlist ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
   # Cuánto del núcleo ejecutan los tests de la JVM: el informe queda como artefacto y el resumen, en el registro
   coverage:
