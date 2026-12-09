@@ -418,13 +418,42 @@ class BrivelApp(
         val routine = routineId?.let { id ->
             data.routines.firstOrNull { it.id == id } ?: throw IllegalArgumentException("Esa rutina ya no existe")
         }
-        val w = FreeWorkout(today().toString(), routine?.name ?: "Entreno libre", routine?.exercises ?: emptyList(), routine?.rir ?: 2)
+        val w = FreeWorkout(today().toString(), routine?.name ?: NO_ROUTINE_NAME, routine?.exercises ?: emptyList(), routine?.rir ?: 2)
         save(data.copy(workouts = data.workouts + w))
         return w
     }
 
+    /**
+     * La píldora de fuerza de Entrenar (R3b C1 con los nombres de la decisión 3 de Gabriel, 2026-12-09): con la fuerza de
+     * hoy, del plan o de una rutina, sin empezar, «Empezar la fuerza de hoy», y las apps ponen «Entrenar sin rutina» debajo;
+     * empezada (o con una sin rutina), «Seguir con la fuerza»; sin fuerza hoy, o ya hecha, «Entrenar sin rutina».
+     */
+    val trainStrengthAction: String get() {
+        val date = today().toString()
+        val day = day(date)
+        return when {
+            workoutToday != null -> TODAY_STRENGTH_GO_ON
+            day.items.none { it.isStrength } || "strength" in day.doneSports -> NO_ROUTINE_ACTION
+            data.sets.any { it.date == date } -> TODAY_STRENGTH_GO_ON
+            else -> TODAY_STRENGTH_START
+        }
+    }
+
+    /** Lo que abre la píldora: la fuerza de hoy o, si dice «Entrenar sin rutina», una nueva. Devuelve su fecha. */
+    @Throws(Exception::class)
+    fun openTrainStrength(): String =
+        if (trainStrengthAction == NO_ROUTINE_ACTION) startWorkout(null).date else today().toString()
+
+    /**
+     * Bajo la píldora, si empezar una sin rutina quitaría de hoy la fuerza del plan o de una rutina (UX-R03b-001): vuelve
+     * al descartarla (`discardWorkout`). null si no quita nada o si ya se ha empezado alguna.
+     */
+    val noRoutineNote: String? get() = NO_ROUTINE_REPLACES.takeIf {
+        trainStrengthAction != TODAY_STRENGTH_GO_ON && day(today().toString()).items.any { it.isStrength }
+    }
+
     private fun changeWorkout(change: (FreeWorkout) -> FreeWorkout) {
-        val w = workoutToday ?: throw IllegalStateException("Hoy no hay un entreno libre empezado")
+        val w = workoutToday ?: throw IllegalStateException("No tienes ningún entreno de fuerza empezado hoy.")
         save(data.copy(workouts = data.workouts.filter { it.date != w.date } + change(w)))
     }
 

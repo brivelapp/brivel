@@ -18,7 +18,7 @@ const TOPE_MS: Record<string, number> = {
   "Progreso (pestaña)": 300,  // (952 → 88)
   "Progreso otra vez": 150,  // (920 → 40)
   "Hoy (pestaña)": 150,  // (168 → 24)
-  "Entrenar fuerza (abrir la sesión)": 200,  // (472 → 64)
+  "Entrenar sin rutina (abrir la sesión)": 200,  // (472 → 64)
   "Elegir ejercicio": 200,  // (864 → 64)
   "Serie hecha": 200,  // (880 → 72)
   "Descanso: +15 s": 150,  // (552 → 24): antes esperaba a la CPU, ocupada por el descanso
@@ -104,8 +104,8 @@ test("con un año de datos, los toques no se congelan y el descanso no ocupa la 
   await toque("Hoy (pestaña)", async () => { await seccion("Hoy"); await titulo("Hoy") })
 
   await seccion("Entrenar")
-  await toque("Entrenar fuerza (abrir la sesión)", async () => {
-    await page.getByRole("button", { name: "Entrenar fuerza" }).click()
+  await toque("Entrenar sin rutina (abrir la sesión)", async () => {
+    await page.getByRole("button", { name: "Entrenar sin rutina" }).click()
     await expect(page.getByRole("button", { name: "Cerrar la sesión" })).toBeVisible()
   })
   await page.getByRole("button", { name: "Añadir ejercicio" }).click()

@@ -171,8 +171,11 @@ private fun AppData.withRenamedExercises(): AppData {
     fun n(s: String) = RENAMED_EXERCISES[s] ?: s
     fun List<RoutineExercise>.fix() = map { it.copy(name = n(it.name)) }
     return copy(sets = sets.map { it.copy(exercise = n(it.exercise)) }, routines = routines.map { it.copy(exercises = it.exercises.fix()) },
-        workouts = workouts.map { it.copy(exercises = it.exercises.fix()) })
+        workouts = workouts.map { it.copy(name = if (it.name == OLD_NO_ROUTINE_NAME) NO_ROUTINE_NAME else it.name, exercises = it.exercises.fix()) })
 }
+
+/** Lo empezado sin rutina antes de la decisión 3 (2026-12-09), o en un dispositivo sin actualizar, se guardó con este nombre. */
+private const val OLD_NO_ROUTINE_NAME = "Entreno libre"  // nombre antiguo: migrate lo cambia
 
 private fun migrateSchema(data: AppData): AppData = when {
     data.schema >= SCHEMA && data.lifts.isEmpty() -> data

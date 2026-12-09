@@ -103,6 +103,22 @@ test("Hoy enseña la fuerza a medias: «Seguir · 1 de N series» y sin «Hecha�
   await expect(fuerza.getByRole("button", { name: "La he hecho" })).toBeVisible()
 })
 
+test("Entrenar abre la fuerza del plan y deja «Entrenar sin rutina» debajo; a medias, solo «Seguir» (decisión 3, R3b C1)", async ({ page }) => {
+  await seccion(page, "Entrenar")
+  await expect(page.getByText("Sustituye a la fuerza de hoy hasta que la descartes.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Entrenar sin rutina" })).toBeVisible()
+  await page.getByRole("button", { name: "Empezar la fuerza de hoy" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Fuerza", exact: true })).toBeVisible()  // la del plan
+  await page.getByLabel("kg", { exact: true }).fill("40")
+  await page.getByRole("button", { name: "Serie hecha" }).click()
+  await page.getByRole("button", { name: "Cerrar la sesión" }).click()
+  await seccion(page, "Entrenar")
+  await expect(page.getByRole("button", { name: "Seguir con la fuerza" })).toBeVisible()
+  // Una sin rutina escondería la del plan a medias: ni el enlace ni el aviso
+  await expect(page.getByRole("button", { name: "Entrenar sin rutina" })).toHaveCount(0)
+  await expect(page.getByText(/Sustituye a la fuerza/)).toHaveCount(0)
+})
+
 test("importar varios archivos a la vez, con el botón ocupado mientras tanto y un error por archivo (R3b C5)", async ({ page }) => {
   await seccion(page, "Entrenar")
   await page.getByRole("button", { name: /^Actividades/ }).click()

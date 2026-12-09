@@ -32,7 +32,7 @@ class TrainingTest {
         // Vacío: hay sesión de fuerza, sin ejercicios todavía, y es la única del día
         val empty = a.strengthScreen(date)!!
         assertTrue(empty.free && empty.exercises.isEmpty())
-        assertEquals(listOf("Entreno libre"), a.day(date).items.filter { it.isStrength }.map { it.title })
+        assertEquals(listOf(NO_ROUTINE_NAME), a.day(date).items.filter { it.isStrength }.map { it.title })
         a.addWorkoutExercise(bench)
         a.addWorkoutExercise("Plancha frontal")
         assertFailsWith<IllegalArgumentException> { a.addWorkoutExercise(bench) }  // repetido
@@ -54,6 +54,41 @@ class TrainingTest {
         assertNull(a.workoutToday)
         assertTrue(a.data.sets.isEmpty())
         assertEquals(planned, a.strengthScreen(date)!!.exercises.map { it.name })  // vuelve el plan
+    }
+
+    @Test fun `Entrenar ofrece primero la fuerza de hoy y «Entrenar sin rutina» debajo, con un solo nombre`() {
+        // Lunes con fuerza del plan (decisión 3 de Gabriel, 2026-12-09; R3b C1): la píldora abre la del plan
+        val a = app()
+        assertEquals(TODAY_STRENGTH_START, a.trainStrengthAction)
+        assertEquals(NO_ROUTINE_REPLACES, a.noRoutineNote)
+        assertEquals(date, a.openTrainStrength())
+        assertNull(a.workoutToday)  // no ha empezado una sin rutina
+        val first = a.strengthScreen(date)!!.exercises.first().name
+        a.logSet(date, first, 1, 20.0, 10, null)
+        assertEquals(TODAY_STRENGTH_GO_ON, a.trainStrengthAction)  // a medias: sin el enlace, que la escondería
+        assertNull(a.noRoutineNote)
+        a.markDone(date, "strength")
+        assertEquals(NO_ROUTINE_ACTION, a.trainStrengthAction)  // hecha: otra, sin rutina, avisando de que la sustituye
+        assertEquals(NO_ROUTINE_REPLACES, a.noRoutineNote)
+
+        // Martes sin fuerza: la píldora es «Entrenar sin rutina» y empieza una, que se llama «Fuerza sin rutina»
+        val tuesday = today.plusDays(1)
+        val b = app { tuesday }
+        assertEquals(NO_ROUTINE_ACTION, b.trainStrengthAction)
+        assertNull(b.noRoutineNote)
+        assertEquals(tuesday.toString(), b.openTrainStrength())
+        assertEquals(NO_ROUTINE_NAME, b.workoutToday!!.name)
+        assertEquals(NO_ROUTINE_NAME, b.strengthScreen(tuesday.toString())!!.title)
+        assertEquals(NO_ROUTINE_HINT, b.day(tuesday.toString()).items.single { it.isStrength }.hint)
+        assertEquals(TODAY_STRENGTH_GO_ON, b.trainStrengthAction)
+        assertEquals(tuesday.toString(), b.openTrainStrength())  // abre la misma, no otra
+        assertEquals(1, b.data.workouts.size)
+        val error = assertFailsWith<IllegalStateException> { app { tuesday }.addWorkoutExercise(bench) }
+        assertEquals("No tienes ningún entreno de fuerza empezado hoy.", error.message)
+
+        // Lo guardado con el nombre de antes (o desde un dispositivo sin actualizar) sale con el nuevo
+        val old = migrate(AppData(workouts = listOf(FreeWorkout(date, "Entreno libre"), FreeWorkout("2026-10-20", "Torso"))))
+        assertEquals(listOf(NO_ROUTINE_NAME, "Torso"), old.workouts.map { it.name })
     }
 
     @Test fun leavingAnEmptyFreeWorkoutGivesTheDayBackToThePlan() {

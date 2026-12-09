@@ -42,15 +42,27 @@ struct TrainView: View {
     @ViewBuilder private var trainList: some View {
         let workout = model.core.workoutToday
         let routines = model.core.routines
+        let action = model.core.trainStrengthAction
+        let note = model.core.noRoutineNote
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenTitle(text: "Entrenar", subtitle: "Por tu cuenta")
                 // Por secciones (2026-11-23): arriba, las dos píldoras de lo que se hace ya; debajo, lo tuyo plegado
                 FitRow(spacing: 10) {
-                    Button { if let workout { model.strengthDate = workout.date } else { start(nil) } } label: {
-                        Text(workout != nil ? "Seguir con la fuerza" : "Entrenar fuerza").frame(maxWidth: .infinity)
+                    Button { model.run { model.strengthDate = try model.core.openTrainStrength() } } label: {
+                        Text(action).frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryStyle())
                     Button { page = "record" } label: { Text("Grabar con GPS").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
+                }
+                // Los días con fuerza del plan o de una rutina, la píldora abre esa; sin rutina, debajo (R3b C1, decisión 3)
+                if action == TextsKt.TODAY_STRENGTH_START || note != nil {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if action == TextsKt.TODAY_STRENGTH_START {
+                            Button(TextsKt.NO_ROUTINE_ACTION) { start(nil) }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        if let note { Secondary(note) }
+                    }
                 }
                 if let workout {
                     Module {

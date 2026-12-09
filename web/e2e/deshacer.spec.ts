@@ -87,9 +87,9 @@ test("quitar un widget se deshace: vuelve a su sitio y con su tamaño", async ({
   await expect(page.getByRole("region", { name: "VFC" })).not.toHaveClass(/wide/)
 })
 
-test("en el entreno libre, quitar un ejercicio sin series se deshace; con series se pregunta y no hay «Deshacer»", async ({ page }) => {
+test("en la fuerza sin rutina, quitar un ejercicio sin series se deshace; con series se pregunta y no hay «Deshacer»", async ({ page }) => {
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Entrenar" }).click()
-  await page.getByRole("button", { name: "Entrenar fuerza" }).click()
+  await page.getByRole("button", { name: "Entrenar sin rutina" }).click()
   for (const name of ["Sentadilla con barra", "Remo con mancuerna"]) {
     await page.getByRole("button", { name: "Añadir ejercicio" }).click()
     const picker = page.getByRole("dialog", { name: "Añadir ejercicio" })

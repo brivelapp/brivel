@@ -79,8 +79,9 @@ export const DESPUES: Pantalla[] = [
   pantalla("no-encontrado", "No encontrado (dirección que no existe)", "App.tsx", "/no-existe", (p) => titulo(p, "No encontrado"),
     (p) => p.goto("/no-existe")),
   // Al final: empezar un entreno cambia Entrenar («Seguir con la fuerza») para lo que venga detrás
-  pantalla("entreno-libre", "Sesión de fuerza (entreno libre)", "Strength.tsx", "/entrenar/fuerza/2026-11-16", (p) => titulo(p, "Entreno libre"),
-    async (p) => { await seccion(p, "Entrenar"); await p.getByRole("button", { name: "Entrenar fuerza" }).click() }),
+  pantalla("fuerza-sin-rutina", "Sesión de fuerza (Fuerza sin rutina)", "Strength.tsx", "/entrenar/fuerza/2026-11-16",
+    (p) => titulo(p, "Fuerza sin rutina"),
+    async (p) => { await seccion(p, "Entrenar"); await p.getByRole("button", { name: "Entrenar sin rutina" }).click() }),
   // Como la sesión de fuerza, va sin las secciones: detrás de ella, y empezando en Hoy (R3c P1)
   pantalla("perfil-objetivo-cambiar", "Perfil → Objetivo → Cambiar objetivo", "Onboarding.tsx, App.tsx", "/perfil/objetivo/cambiar",
     (p) => titulo(p, "¿Cómo quieres usar Brivel?"),

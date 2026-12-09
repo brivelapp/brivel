@@ -60,6 +60,8 @@ import androidx.compose.runtime.produceState
 import app.brivel.app.CONNECT_ACTION
 import app.brivel.app.CONNECT_TEXT
 import app.brivel.app.CONNECT_TITLE
+import app.brivel.app.NO_ROUTINE_ACTION
+import app.brivel.app.NO_ROUTINE_TODAY
 import app.brivel.app.MOVE_SWAP
 import app.brivel.app.TodayScreen
 
@@ -214,7 +216,7 @@ private fun RateRun(app: BrivelApp, act: Act, run: RunToRate) = Module {
     Secondary(run.note)
 }
 
-/** Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o un entreno libre; sin rutinas, crear la primera. */
+/** Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o «Entrenar sin rutina»; sin rutinas, crear la primera. */
 @Composable
 private fun NoRoutineToday(app: BrivelApp, next: String?, version: Int, act: Act) {
     val routines = remember(version) { app.routines }
@@ -224,12 +226,12 @@ private fun NoRoutineToday(app: BrivelApp, next: String?, version: Int, act: Act
             Text("Empieza por tu rutina", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Secondary("Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.")
             PrimaryButton("Crear mi rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }  // el editor, no Entrenar: dos toques menos (R3b C3)
-            SecondaryButton("Entrenar sin rutina", Modifier.fillMaxWidth()) { start(null) }
+            SecondaryButton(NO_ROUTINE_ACTION, Modifier.fillMaxWidth()) { start(null) }
         } else {
             Text("Hoy no te toca rutina", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            next?.let { Secondary("$it. Si te apetece entrenar hoy, elige una o empieza en blanco.") }
+            next?.let { Secondary("$it. $NO_ROUTINE_TODAY") }
             routines.forEach { r -> TonalButton(onClick = { start(r.id) }, modifier = Modifier.fillMaxWidth()) { Text("Hacer «${r.name}» hoy") } }
-            SecondaryButton("Entreno libre", Modifier.fillMaxWidth()) { start(null) }
+            SecondaryButton(NO_ROUTINE_ACTION, Modifier.fillMaxWidth()) { start(null) }
         }
     }
 }
