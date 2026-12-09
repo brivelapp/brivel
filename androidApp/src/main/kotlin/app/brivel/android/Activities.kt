@@ -58,6 +58,7 @@ import app.brivel.app.importedText
 import app.brivel.app.importingText
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -196,13 +197,14 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
                     busy = progress
                     if (uris.size > 1) act.show(progress)  // TalkBack oye por cuál va (R9)
                     try {
-                        // Fuera del hilo principal: con un archivo grande la pantalla se congelaba (UX-R10a-014).
-                        // shortcut: importFit cambia los datos desde otro hilo; el botón ocupado impide otra importación a la vez,
-                        // pero no otra acción: si un día se pierde algo, que el núcleo dé leer y apuntar por separado
-                        id = withContext(Dispatchers.Default) {
-                            app.importFit(context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                ?: throw IllegalArgumentException("No se pudo abrir el archivo"))
-                        }
+                        // Leer el archivo, fuera del hilo principal; apuntarlo, en él: la caché del núcleo (BrivelApp.cached)
+                        // solo admite un hilo, como en iOS. El respiro deja pintar «Importando…» antes (UX-R10a-014).
+                        // shortcut: un FIT enorme aún congela un momento al apuntarlo; si pasa, que el núcleo separe leer y apuntar
+                        val bytes = withContext(Dispatchers.IO) {
+                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        } ?: throw IllegalArgumentException("No se pudo abrir el archivo")
+                        delay(50)
+                        id = app.importFit(bytes)
                         ok++
                     } catch (e: CancellationException) {
                         throw e
