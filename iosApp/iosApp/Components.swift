@@ -316,7 +316,9 @@ struct StateCard<Actions: View>: View {
                 Glyph(name: icon, color: tone == .ok ? Palette.onOk : Palette.bg)
                     .frame(width: 44, height: 44).background(fg).clipShape(Circle()).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.ui(16, .bold, relativeTo: .headline))
+                    // fixedSize: dentro de la fila con el icono, SwiftUI dejaba el texto largo en 2 líneas con «…» (lámina cuerpo,
+                    // iPhone 17, CI 48264196437)
+                    Text(title).font(.ui(16, .bold, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
                     if let source { Source(text: source) }
                     ForEach(Array(detail.enumerated()), id: \.offset) { _, r in ReasonRow(reason: r, color: fg) }
                 }
@@ -340,7 +342,7 @@ struct ReasonRow: View {
         HStack(alignment: .top, spacing: 10) {
             RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 3, height: 16).padding(.top, 3)
             VStack(alignment: .leading, spacing: 4) {
-                Text(reason.text).font(.small)
+                Text(reason.text).font(.small).fixedSize(horizontal: false, vertical: true)
                 if let tag = reason.evidence {
                     Button(tag) { open.toggle() }
                         .font(.ui(11, .semibold, relativeTo: .caption2)).foregroundStyle(Palette.muted)
