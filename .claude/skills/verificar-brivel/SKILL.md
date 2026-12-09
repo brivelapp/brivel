@@ -13,6 +13,7 @@ captura y comprueba realmente cómo se ve», «revisa antes de subir»).
 ```bash
 scripts/verificar-web.sh                    # todo: unos 30 s si el núcleo no cambió
 scripts/verificar-web.sh --grep "375 px"    # un solo ancho
+LETRA=2 scripts/verificar-web.sh             # con la letra del navegador al 200 %, a 320 y 1280 px
 ```
 
 Desde la raíz del repo. El script pone `JAVA_HOME`, recompila el núcleo JS solo si `shared/src` cambió, construye la

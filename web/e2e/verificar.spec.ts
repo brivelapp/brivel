@@ -11,7 +11,10 @@ import { ANTES, DESPUES, type Pantalla } from "./mapa"
 // consola, si algo se sale, o si aparece un control pequeño o una fila desigual que no estaba en e2e/pendientes/.
 // Se lanza con ../scripts/verificar-web.sh (o dentro de `npm run e2e`).
 
-const ANCHOS = [320, 375, 768, 1280]  // móvil pequeño, móvil, tableta, ordenador
+// LETRA=2: la letra del navegador al 200 % (WCAG 1.4.4), a 320 y 1280 px, en <ancho>-letra-2/
+const LETRA = Number(process.env.LETRA ?? 1)
+const ANCHOS = LETRA === 1 ? [320, 375, 768, 1280] : [320, 1280]  // móvil pequeño, móvil, tableta, ordenador
+const SUFIJO = LETRA === 1 ? "" : `-letra-${LETRA}`
 const SALIDA = fileURLToPath(new URL("../verificacion/", import.meta.url))
 const TOQUE_MINIMO = 44  // px: Apple pide 44 pt y Material 48 dp; WCAG 2.5.5 (AAA) 44 px
 
@@ -52,16 +55,20 @@ function revisar(minimo: number): Hallazgo[] {
 }
 
 for (const ancho of ANCHOS) {
-  test(`verificar todas las pantallas a ${ancho} px`, async ({ page }) => {
+  test(`verificar todas las pantallas a ${ancho} px${SUFIJO}`, async ({ page }) => {
     test.setTimeout(240_000)
     const errores: string[] = []
     page.on("console", (m) => { if (m.type() === "error") errores.push(m.text()) })
     page.on("pageerror", (e) => errores.push(String(e)))
     await page.setViewportSize({ width: ancho, height: 900 })
-    const carpeta = `${SALIDA}${ancho}/`
+    if (LETRA !== 1) await page.addInitScript((p) => {  // al empezar aún no hay <html>: también al cargar
+      const poner = () => document.documentElement?.style.setProperty("font-size", p)
+      poner(); document.addEventListener("DOMContentLoaded", poner)
+    }, `${LETRA * 100}%`)
+    const carpeta = `${SALIDA}${ancho}${SUFIJO}/`
     rmSync(carpeta, { recursive: true, force: true })  // sin capturas de pantallas que ya no existen
     mkdirSync(carpeta, { recursive: true })
-    const informe: string[] = [`# Verificación a ${ancho} px`, ""]
+    const informe: string[] = [`# Verificación a ${ancho} px${SUFIJO}`, ""]
     const graves: string[] = []  // desbordes: fallan siempre
     const vistos = new Map<string, string[]>()  // controles pequeños y filas desiguales (sin medidas) → pantallas
 
@@ -94,7 +101,7 @@ for (const ancho of ANCHOS) {
 
     // Trinquete: lo pequeño o desigual que ya había está en e2e/pendientes/<ancho>.txt; lo nuevo falla y lo arreglado
     // obliga a quitarlo de la lista, que así solo puede menguar. PENDIENTES=1 la reescribe con lo que hay ahora.
-    const lista = fileURLToPath(new URL(`./pendientes/${ancho}.txt`, import.meta.url))
+    const lista = fileURLToPath(new URL(`./pendientes/${ancho}${SUFIJO}.txt`, import.meta.url))
     const actuales = [...vistos.keys()].sort()
     if (process.env.PENDIENTES) {
       mkdirSync(dirname(lista), { recursive: true })
