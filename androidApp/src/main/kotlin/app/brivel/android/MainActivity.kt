@@ -99,7 +99,9 @@ object Core {
 
 /** Ejecuta una acción, refresca las pantallas y enseña el error si lo hay. */
 class Act(val app: BrivelApp, private val scope: CoroutineScope, private val notices: Notices,
-          private val refresh: () -> Unit, val openStrength: (date: String) -> Unit = {}) {
+          private val refresh: () -> Unit, val openStrength: (date: String) -> Unit = {},
+          /** El editor de rutina a pantalla completa ("" la nueva), desde Rutinas y desde Hoy (decisión 6 del director). */
+          val openRoutine: (id: String) -> Unit = {}) {
     fun show(text: String?) = notices.show(text ?: "No se pudo completar")
 
     /**
@@ -177,6 +179,9 @@ class Act(val app: BrivelApp, private val scope: CoroutineScope, private val not
     }
 }
 
+/** La dirección de la sesión de fuerza de un día (brivel://entrenar/fuerza/2026-11-16), como en la web. */
+private const val STRENGTH_ROUTE = "entrenar/fuerza/"
+
 private val TABS = listOf("Hoy" to R.drawable.ic_tab_today, "Calendario" to R.drawable.ic_tab_calendar,
     "Entrenar" to R.drawable.ic_sport_strength, "Progreso" to R.drawable.ic_tab_progress, "Perfil" to R.drawable.ic_tab_profile)
 
@@ -186,13 +191,19 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     var version by remember { mutableIntStateOf(0) }  // no se guarda: cuenta los cambios para recalcular las pantallas
     // La pestaña y la subpantalla de cada una (Nav.kt): sobreviven a girar y a cambiar de pestaña (UX-R10a-001, 002)
     val nav = rememberNav()
-    var strengthDate by rememberSaveable { mutableStateOf<String?>(null) }  // sesión de fuerza abierta, a pantalla completa
+    // Sesión de fuerza abierta, a pantalla completa. Si el sistema cerró la app con un descanso en marcha, al abrirla se
+    // vuelve a él (R4 P-05): el descanso lo guarda el núcleo
+    var strengthDate by rememberSaveable {
+        mutableStateOf(app.todayScreen().day.date.takeIf { d -> app.rest(d)?.let { it.endsAt > app.nowMillis() } == true })
+    }
+    // El editor de rutina ("" la nueva): modal, sin pestañas, que borrarían lo escrito al cambiar de una a otra (decisión 6)
+    var editingRoutine by rememberSaveable { mutableStateOf<String?>(null) }
     // «Cambiar objetivo»: la pregunta encima, sin borrar el objetivo hasta guardar otro; atrás lo deja como estaba (UX-R10a-007)
     var changingGoal by rememberSaveable { mutableStateOf(false) }
     val tabs = rememberSaveableStateHolder()  // cada pestaña guarda su desplazamiento y lo abierto al cambiar a otra
     val scope = rememberCoroutineScope()
     val notices = remember { Notices(scope) }
-    val act = remember { Act(app, scope, notices, { version += 1 }) { strengthDate = it } }
+    val act = remember { Act(app, scope, notices, { version += 1 }, { strengthDate = it }) { editingRoutine = it } }
     val context = LocalContext.current
 
     // Datos frescos sin pulsar nada: intervals.icu, Health Connect y Garmin si están conectados, y después lo que
@@ -222,11 +233,14 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     LaunchedEffect(intervalsReturn) {
         intervalsReturn?.let { act.suspend("intervals.icu conectado") { app.finishIntervals(it) } }
     }
-    // Desde una notificación: la subpantalla que pide (la de grabar, UX-R10a-021)
-    LaunchedEffect(opening) { opening?.let { nav.open(it.route) } }
+    // Desde una notificación: la subpantalla que pide (la de grabar, UX-R10a-021) o la sesión de fuerza del descanso
+    LaunchedEffect(opening) {
+        val route = opening?.route ?: return@LaunchedEffect
+        if (route.startsWith(STRENGTH_ROUTE)) strengthDate = route.removePrefix(STRENGTH_ROUTE) else nav.open(route)
+    }
 
     val onboarding = version >= 0 && app.needsOnboarding  // version: se recalcula tras cada acción
-    val fullScreen = onboarding || changingGoal || strengthDate != null  // sin pestañas; cada una con su atrás
+    val fullScreen = onboarding || changingGoal || strengthDate != null || editingRoutine != null  // sin pestañas; cada una con su atrás
     // Atrás cierra la subpantalla y, en la raíz de una pestaña que no es Hoy, vuelve a Hoy (UX-R10a-008). En Hoy sin nada
     // abierto no se registra: el atrás es del sistema, sale de la app y tiene su animación de atrás predictivo
     BackHandler(enabled = !fullScreen && nav.canGoBack) { nav.back() }
@@ -261,6 +275,8 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
                     Onboarding(app, act, leave = if (onboarding) null else ({ changingGoal = false }))
                 } else if (strengthDate != null) {
                     StrengthSession(app, strengthDate!!, version, act) { act.run { app.closeStrength() }; strengthDate = null }
+                } else if (editingRoutine != null) {
+                    RoutineEditor(app, act, editingRoutine!!) { editingRoutine = null }
                 } else tabs.SaveableStateProvider(nav.tab.name) {
                     when (nav.tab) {
                         Tab.HOY -> TodayTab(app, version, act, nav) { changingGoal = true }

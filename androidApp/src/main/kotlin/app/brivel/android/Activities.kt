@@ -51,6 +51,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import app.brivel.app.importedText
+import app.brivel.app.importingText
+import kotlinx.coroutines.Dispatchers
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -158,23 +167,65 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
 }
 
-/** Entrenar: las actividades propias y el botón de importar un archivo de actividad. */
+/** El nombre del archivo elegido, para decir cuál falló («roto.fit: …»); sin él, el final de su dirección. */
+private fun fileName(context: Context, uri: Uri): String =
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { c -> c.takeIf { it.moveToFirst() }?.getString(0) } ?: uri.lastPathSegment ?: "Archivo"
+
+/**
+ * Entrenar: las actividades propias y el botón de importar archivos de actividad (R3b C5). Uno o varios a la vez: con uno
+ * se abre la actividad; con varios, la lista y el aviso de cuántas, con un error por archivo.
+ */
 @Composable
 fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
     val rows = remember(version) { app.activities() }
     val context = LocalContext.current
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var all by rememberSaveable { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) act.run("Actividad importada") {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IllegalArgumentException("No se pudo abrir el archivo")
-            open = app.importFit(bytes)
+    var busy by remember { mutableStateOf<String?>(null) }  // no se guarda: «Importando 2 de 3…» dura lo que la importación
+    // Sin filtrar por tipo: el sistema da los .fit como application/octet-stream y filtrarlos los esconde (R12, R10a). Se
+    // valida el contenido al importar
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty() || busy != null) return@rememberLauncherForActivityResult
+        act.suspend(null) {
+            var id: String? = null
+            var ok = 0
+            val errors = mutableListOf<String>()
+            try {
+                uris.forEachIndexed { i, uri ->
+                    val progress = importingText(i + 1, uris.size)
+                    busy = progress
+                    if (uris.size > 1) act.show(progress)  // TalkBack oye por cuál va (R9)
+                    try {
+                        // Leer el archivo, fuera del hilo principal; apuntarlo, en él: la caché del núcleo (BrivelApp.cached)
+                        // solo admite un hilo, como en iOS. El respiro deja pintar «Importando…» antes (UX-R10a-014).
+                        // shortcut: un FIT enorme aún congela un momento al apuntarlo; si pasa, que el núcleo separe leer y apuntar
+                        val bytes = withContext(Dispatchers.IO) {
+                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        } ?: throw IllegalArgumentException("No se pudo abrir el archivo")
+                        delay(50)
+                        id = app.importFit(bytes)
+                        ok++
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {  // un archivo que no se lee no para los demás
+                        val why = e.message ?: "No se pudo importar"
+                        errors += if (uris.size > 1) "${fileName(context, uri)}: $why" else why
+                    }
+                }
+            } finally {
+                busy = null
+            }
+            if (uris.size == 1) open = id
+            act.show((listOfNotNull(importedText(ok).takeIf { ok > 0 }) + errors).joinToString(". "))
         }
     }
     open?.let { ActivitySheet(app, act, it) { open = null } }
     Module {
-        TonalButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importar un archivo FIT, GPX o TCX") }
+        // Ocupado y no desactivado: así no pierde el foco, y lo que dice se anuncia (R9)
+        TonalButton(onClick = { if (busy == null) picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
+            Text(busy ?: "Importar archivos FIT, GPX o TCX")
+        }
         if (rows.isEmpty()) Secondary("Aún no tienes ninguna. Cuentan en tu plan y en Progreso como las del reloj.")
         (if (all) rows else rows.take(5)).forEach { r ->
             Row(Modifier.fillMaxWidth().clickable { open = r.id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

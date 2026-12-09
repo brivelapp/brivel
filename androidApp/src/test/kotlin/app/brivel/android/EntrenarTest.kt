@@ -1,0 +1,494 @@
+package app.brivel.android
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToLog
+import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
+import app.brivel.app.BrivelApp
+import app.brivel.app.GoalKind
+import app.brivel.app.KeyValueStore
+import app.brivel.app.REST_DONE
+import app.brivel.app.Routine
+import app.brivel.app.RoutineExercise
+import app.brivel.app.UserProfile
+import app.brivel.app.dateLabel
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respondError
+import io.ktor.http.HttpStatusCode
+import kotlinx.datetime.LocalDate
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowAlarmManager
+import java.io.ByteArrayInputStream
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+// UX T4 «Entrenar» en Android (t4-especificacion.md §2 y §6), como web/e2e/entrenar.spec.ts: el descanso del núcleo
+// (sobrevive a girar y a que el sistema cierre la app, con su notificación fuera de ella), «Deshacer» en «Serie hecha» y
+// «Saltar», terminar una grabación en dos pasos, el editor de rutina modal con su borrador, importar varios archivos, tu
+// historial delante y Hoy con la fuerza a medias. Lunes 16 de noviembre de 2026: hoy tocan carrera y fuerza. La hora del
+// núcleo va con el reloj de la prueba (mainClock), para que el descanso corra cuando la prueba lo dice. Las capturas, en
+// build/verificacion/entrenar/.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w360dp-h800dp-xxhdpi")
+class EntrenarTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val hoy = "2026-11-16"
+    // La hora de verdad al empezar: el receptor de la notificación abre su propio núcleo, con el reloj del sistema
+    private val inicio = System.currentTimeMillis()
+    private val contexto get() = RuntimeEnvironment.getApplication()
+
+    private fun cuenta(store: KeyValueStore = Memoria(), conPlan: Boolean = true) =
+        BrivelApp(store, Memoria(), { LocalDate(2026, 11, 16) }, MockEngine { respondError(HttpStatusCode.ServiceUnavailable) }).apply {
+            if (conPlan) {
+                saveProfile(UserProfile(birthYear = 1990, level = "intermediate", strength = "gym", cardio = listOf("running"),
+                    days = mapOf("MON" to 60, "WED" to 45, "SAT" to 90)))
+                setGoal(GoalKind.FITNESS)
+            }
+            nowMillis = { inicio + rule.mainClock.currentTime }
+        }
+
+    private var actual by mutableStateOf<BrivelApp?>(null)
+
+    /** Root con `app`; al cambiar `actual`, otro Root sin nada guardado: como abrir la app después de que el sistema la cierre. */
+    private fun abrir(app: BrivelApp) = StateRestorationTester(rule).apply {
+        actual = app
+        setContent { BrivelTheme { actual?.let { a -> key(a) { Root(a) } } } }
+        rule.waitForIdle()
+    }
+
+    private fun tocar(texto: String) {
+        val nodo = rule.onAllNodesWithText(texto).onFirst()
+        runCatching { nodo.performScrollTo() }  // fuera de una lista con desplazamiento ya está a la vista
+        nodo.performClick()
+        rule.waitForIdle()
+    }
+    private fun pestana(nombre: String) {
+        rule.onNode(hasText(nombre) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        rule.waitForIdle()
+    }
+    private fun existe(texto: String) = rule.onAllNodesWithText(texto).onFirst().assertExists()
+    private fun cuantos(texto: String) = rule.onAllNodesWithText(texto).fetchSemanticsNodes().size
+    private fun aviso(texto: String) = rule.onNodeWithText(texto).assertIsDisplayed()
+    private fun aviso(texto: Regex) = rule.onNode(SemanticsMatcher("texto ~ $texto") { n ->
+        n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { texto.matches(it.text) }
+    }).assertIsDisplayed()
+    private fun pasan(ms: Long) { rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
+    private fun atras() {
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+    private fun captura(nombre: String) {
+        rule.waitForIdle()
+        val ruta = File(File("build/verificacion/entrenar").apply { mkdirs() }, "$nombre.png").path
+        if (rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size > 1) captureScreenRoboImage(ruta)
+        else rule.onRoot().captureRoboImage(ruta)
+    }
+    /** «1:30»: lo que queda del descanso, como lo pinta la sesión. */
+    private fun BrivelApp.queda(): String {
+        val s = ((rest(hoy)!!.endsAt - nowMillis() + 999) / 1000).toInt()
+        return "%d:%02d".format(s / 60, s % 60)
+    }
+
+    /** Hoy › «Empezar»: la sesión de fuerza de hoy, en su primera serie. Devuelve su primer ejercicio. */
+    private fun empezar(app: BrivelApp): String {
+        tocar("Empezar")
+        return app.strengthScreen(hoy)!!.exercises.first().also { assertTrue(it.restSeconds > 0, "el primero descansa entre series") }.name
+    }
+
+    // ---------------------------------------------------------------- el descanso y «Deshacer» (§2.1, criterios 1 a 4)
+
+    @Test fun serieHechaSeDeshaceYVuelveALaSerieSinDescanso() {
+        val app = cuenta()
+        abrir(app)
+        val ej = empezar(app)
+        val series = app.strengthScreen(hoy)!!.exercises.first().sets
+        tocar("Serie hecha")
+        aviso("$ej: serie 1 apuntada")
+        existe("Saltar")
+        assertNotNull(app.rest(hoy))
+        captura("descanso")
+        tocar("Deshacer")
+        aviso("Deshecho")
+        rule.onNodeWithText("Serie 1 de $series", substring = true).assertIsDisplayed()
+        assertEquals(0, cuantos("Saltar"))
+        assertNull(app.rest(hoy))
+        assertTrue(app.strengthScreen(hoy)!!.exercises.first().done.isEmpty())
+    }
+
+    @Test fun saltarSeDeshaceConLoQueLeQuede() {
+        val app = cuenta()
+        abrir(app)
+        empezar(app)
+        tocar("Serie hecha")
+        pasan(20_000)
+        val antes = app.rest(hoy)
+        tocar("Saltar")
+        aviso("Descanso: saltado")
+        assertEquals(0, cuantos("Saltar"))
+        tocar("Deshacer")
+        existe("Saltar")  // el descanso otra vez, con lo que le quedaba
+        assertEquals(antes, app.rest(hoy))
+        existe(app.queda())
+    }
+
+    @Test fun borrarLaSerieEsElCaminoFijoEnElDescansoYDesdeLaTabla() {
+        val app = cuenta()
+        abrir(app)
+        val ej = empezar(app)
+        tocar("Serie hecha")
+        tocar("Borrar la serie")  // en la tarjeta de la serie apuntada, sin límite de tiempo
+        aviso("$ej: serie 1 borrada")
+        assertNull(app.rest(hoy))
+        assertTrue(app.strengthScreen(hoy)!!.exercises.first().done.isEmpty())
+        rule.onNodeWithText("Serie 1 de", substring = true).assertIsDisplayed()
+
+        // Desde la tabla: la serie hecha se abre con «Guardar cambio» y, debajo, «Borrar la serie»
+        tocar("Serie hecha")
+        tocar("Saltar")
+        tocar("Sesión")
+        rule.onAllNodesWithContentDescription("Serie 1").onFirst().performScrollTo().performClick()
+        rule.waitForIdle()
+        existe("Guardar cambio")
+        captura("serie-hecha-borrar")
+        tocar("Borrar la serie")
+        aviso("$ej: serie 1 borrada")
+        assertTrue(app.strengthScreen(hoy)!!.exercises.first().done.isEmpty())
+    }
+
+    @Test fun elDescansoSobreviveAGirarYAQueElSistemaCierreLaApp() {
+        val store = Memoria()
+        val app = cuenta(store)
+        val tester = abrir(app)
+        empezar(app)
+        tocar("Serie hecha")
+        pasan(20_000)
+        tester.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        existe("Saltar")
+        existe(app.queda())
+
+        // Matar el proceso: otro núcleo sobre el mismo almacén y Root sin nada guardado. Se abre la sesión, en el descanso
+        pasan(10_000)
+        val otra = cuenta(store, conPlan = false)
+        actual = otra
+        rule.waitForIdle()
+        existe("Saltar")
+        existe(otra.queda())
+        assertEquals(app.rest(hoy), otra.rest(hoy))
+
+        // Pasado el final, la serie siguiente con «Descanso terminado hace…» y el aviso
+        pasan(otra.rest(hoy)!!.endsAt - otra.nowMillis() + 100)
+        aviso(REST_DONE)
+        pasan(40_000)
+        existe("$REST_DONE hace 0:40")
+        assertEquals(0, cuantos("Saltar"))
+    }
+
+    @Test fun laCuentaAtrasNoRepintaLaSesionEntera() {
+        val app = cuenta()
+        abrir(app)
+        empezar(app)
+        tocar("Serie hecha")
+        pasan(1_000)
+        val antes = strengthPaints
+        val ahora = app.queda()
+        pasan(10_000)
+        existe(app.queda())  // la cuenta atrás sigue
+        assertTrue(ahora != app.queda())
+        // Antes: la sesión entera, cada 250 ms (40 veces en 10 s). Ahora solo el anillo, una vez por segundo
+        assertTrue(strengthPaints - antes <= 2, "la sesión se ha pintado ${strengthPaints - antes} veces en 10 s")
+    }
+
+    // ---------------------------------------------------------------- fuera de la app (§2.2, criterio 5)
+
+    @Test fun fueraDeLaAppLaCuentaAtrasEnUnaNotificacionConMasQuinceYSaltar() {
+        shadowOf(contexto).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        val app = cuenta(PrefsStore(contexto))  // el receptor abre el núcleo con los almacenes de siempre
+        abrir(app)
+        val ej = empezar(app)
+        tocar("Serie hecha")
+        // Sin alarma exacta, el descanso ofrece pedirla
+        tocar("Avisarme justo al acabar")
+        assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, shadowOf(rule.activity).nextStartedActivity.action)
+        assertEquals(0, cuantos("Avisarme justo al acabar"))
+
+        val rest = app.rest(hoy)!!
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)  // sale de la app
+        val avisos = shadowOf(contexto.getSystemService(NotificationManager::class.java))
+        val n = avisos.allNotifications.single { it.channelId == "rest-live" }
+        val sigue = app.resumeSet(hoy)!!  // la serie que toca después (el núcleo alterna las superseries)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, contexto.getSystemService(NotificationManager::class.java).getNotificationChannel("rest-live").importance)
+        assertEquals(rest.endsAt, n.`when`)
+        assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertTrue(n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertEquals("Descanso", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("Después: ${app.strengthScreen(hoy)!!.exercises[sigue.exercise].name} · serie ${sigue.set}", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(listOf("+15 s", "Saltar"), n.actions.map { it.title.toString() })
+        // Tocarla abre la sesión de ese día
+        assertEquals(Uri.parse("brivel://entrenar/fuerza/$hoy"), shadowOf(n.contentIntent).savedIntent.data)
+
+        // El aviso del final, a su hora: «Descanso terminado»
+        val alarma = shadowOf(contexto.getSystemService(AlarmManager::class.java)).scheduledAlarms
+            .single { shadowOf(it.operation).savedIntent.component?.className == RestReceiver::class.java.name }
+        assertEquals(rest.endsAt, alarma.triggerAtMs)
+
+        // «+15 s» desde la notificación: el núcleo lo apunta y la cuenta atrás se repinta
+        RestReceiver().onReceive(contexto, shadowOf(n.actions[0].actionIntent).savedIntent)
+        assertTrue(core(contexto).rest(hoy)!!.endsAt > rest.endsAt)
+        // «Saltar» desde la notificación: el descanso se olvida y la notificación se va
+        val otra = avisos.allNotifications.single { it.channelId == "rest-live" }
+        RestReceiver().onReceive(contexto, shadowOf(otra.actions[1].actionIntent).savedIntent)
+        assertNull(app.rest(hoy))
+        assertTrue(avisos.allNotifications.none { it.channelId == "rest-live" })
+
+        // Al volver, nada que quitar; y el aviso de fin (de una alarma anterior) dice «Descanso terminado»
+        RestReceiver().onReceive(contexto, shadowOf(alarma.operation).savedIntent)
+        assertEquals(REST_DONE, avisos.allNotifications.single().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertTrue(avisos.allNotifications.isEmpty())
+    }
+
+    @Test fun laNotificacionAbreLaSesionDeEseDia() {
+        val app = cuenta()
+        rule.setContent { BrivelTheme { Root(app, opening = Opening("entrenar/fuerza/$hoy")) } }
+        rule.waitForIdle()
+        existe("Serie hecha")
+    }
+
+    // ---------------------------------------------------------------- Hoy con la fuerza a medias (§2.7, criterio 6)
+
+    @Test fun hoyDiceSeguirConLaFuerzaAMediasYSinHecha() {
+        val app = cuenta()
+        val ex = app.strengthScreen(hoy)!!.exercises
+        app.logSet(hoy, ex.first().name, 1, 40.0, 10, null)
+        abrir(app)
+        existe("Seguir · 1 de ${ex.sumOf { it.sets }} series")
+        assertEquals(0, cuantos("Hecha"))
+        assertEquals(0, cuantos("Empezar"))
+    }
+
+    // ---------------------------------------------------------------- el editor de rutina, modal (§2.3, criterio 7)
+
+    @Test fun elEditorDeRutinaEsModalYGuardaLoEscrito() {
+        val store = Memoria()
+        val app = cuenta(store).apply {
+            saveRoutine(Routine("", "Pierna", listOf(RoutineExercise("Sentadilla frontal con barra", 3, 8, 12)), listOf("MON"), since = ""))
+        }
+        val tester = abrir(app)
+        pestana("Entrenar"); tocar("Rutinas de fuerza"); tocar("Nueva rutina")
+        // Modal: sin pestañas, que borrarían lo escrito al cambiar de una a otra
+        assertEquals(0, rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().size)
+        existe("Añade los ejercicios: puedes elegir varios a la vez.")
+        rule.onNode(hasSetTextAction() and hasText("Nombre")).performTextInput("Torso")
+        tocar("L")
+        val nota = "El lunes era de «Pierna»: al guardar, pasa a «Torso»."
+        existe(nota)
+        captura("editor")
+
+        // Girar: sigue lo escrito (el borrador está en el núcleo)
+        tester.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        existe("Torso")
+        existe(nota)
+
+        // «Añadir ejercicios»: varios a la vez, con casillas
+        tocar("Añadir ejercicios")
+        rule.onNodeWithText("Añadir").assertIsNotEnabled()
+        val dos = app.libraryByZone("", null, null, false).take(2).map { it.name }
+        dos.forEach { tocar(it) }
+        captura("editor-anadir")
+        rule.onNodeWithText("Añadir 2").assertIsEnabled()
+        tocar("Añadir 2")
+        dos.forEach { existe(it) }
+
+        // Atrás con cambios pregunta; «Seguir editando» lo deja como estaba
+        atras()
+        existe("¿Descartar los cambios?")
+        tocar("Seguir editando")
+        existe("Torso")
+
+        // Si el sistema cierra la app, el borrador sigue en Rutinas y se retoma
+        actual = cuenta(store, conPlan = false)
+        rule.waitForIdle()
+        pestana("Entrenar"); tocar("Rutinas de fuerza")
+        existe("Torso · borrador sin guardar")
+        existe("Pierna · 1 ejercicio · lunes")
+        tocar("Torso · borrador sin guardar")
+        dos.forEach { existe(it) }
+        tocar("Guardar")
+        aviso("Rutina guardada")
+        val guardadas = actual!!.routines
+        assertEquals(listOf("MON"), guardadas.single { it.name == "Torso" }.days)
+        assertEquals(emptyList(), guardadas.single { it.name == "Pierna" }.days)
+        assertEquals(emptyList(), actual!!.routineDraftList)
+        assertEquals(0, cuantos("borrador sin guardar"))
+    }
+
+    @Test fun cancelarSinCambiosCierraYConCambiosPregunta() {
+        val app = cuenta()
+        abrir(app)
+        pestana("Entrenar"); tocar("Rutinas de fuerza"); tocar("Nueva rutina")
+        tocar("Cancelar")
+        existe("Nueva rutina")  // de vuelta en Rutinas, sin preguntar
+        assertEquals(0, cuantos("¿Descartar los cambios?"))
+        tocar("Nueva rutina")
+        rule.onNode(hasSetTextAction() and hasText("Nombre")).performTextInput("Torso")
+        tocar("Cancelar")
+        tocar("Descartar")
+        assertEquals(emptyList(), app.routineDraftList)
+        assertEquals(0, cuantos("Torso"))
+    }
+
+    // ---------------------------------------------------------------- importar varios (§2.4, criterio 8)
+
+    @Test fun importarDosArchivosConUnoRotoDiceLosDosResultadosSinAbrirNinguno() {
+        val bueno = Uri.parse("content://pruebas/rodaje.gpx")
+        val roto = Uri.parse("content://pruebas/roto.fit")
+        shadowOf(rule.activity.contentResolver).registerInputStream(bueno, ByteArrayInputStream(GPX.toByteArray()))
+        shadowOf(rule.activity.contentResolver).registerInputStream(roto, ByteArrayInputStream(byteArrayOf(1, 2, 3)))
+        // El selector del sistema devuelve los dos archivos
+        val registro = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                dispatchResult(requestCode, listOf(bueno, roto))
+            }
+        }
+        val dueno = object : ActivityResultRegistryOwner { override val activityResultRegistry = registro }
+        val app = cuenta()
+        rule.setContent { CompositionLocalProvider(LocalActivityResultRegistryOwner provides dueno) { BrivelTheme { Root(app) } } }
+        pestana("Entrenar"); tocar("Actividades")
+        tocar("Importar archivos FIT, GPX o TCX")
+        runCatching { rule.waitUntil(10_000) { app.activities().isNotEmpty() && cuantos("Importar archivos FIT, GPX o TCX") == 1 } }
+            .onFailure {
+                println("IMPORTAR " + rule.onAllNodes(SemanticsMatcher("t") { n -> n.config.getOrNull(SemanticsProperties.Text) != null }, true).fetchSemanticsNodes().flatMap { n -> n.config[SemanticsProperties.Text].map { t -> t.text } })
+                throw it
+            }
+        rule.waitForIdle()
+        aviso(Regex("^Actividad importada\\. roto\\.fit: .+$"))
+        assertEquals(1, app.activities().size)
+        existe(app.activities().single().title)  // en la lista, sin abrir su ficha
+        assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size)
+    }
+
+    // ---------------------------------------------------------------- grabar en dos pasos (§2.6, criterio 9)
+
+    @Test fun grabarSeTerminaEnDosPasos() {
+        val app = cuenta()
+        val t0 = System.currentTimeMillis() / 1000 - 120
+        app.startRecording("running", t0)
+        for (t in 0..60) app.recordPoint(t0 + t, 38.5 + t * 4 / 111195.0, -0.1, 50.0, 8.0)
+        abrir(app)
+        pestana("Entrenar"); tocar("Grabar con GPS")
+        existe("Pausar")
+        assertEquals(0, cuantos("Terminar y guardar"))
+        assertEquals(0, cuantos("Terminar"))
+        tocar("Pausar")
+        existe("Seguir")
+        captura("grabar-en-pausa")
+        tocar("Terminar y guardar")
+        aviso("Actividad guardada")
+        assertEquals(0, cuantos("Deshacer"))  // nunca con «Deshacer» (decisión 5)
+        assertEquals(1, app.activities().size)
+        assertNull(app.recordingView(t0 + 200))
+    }
+
+    // ---------------------------------------------------------------- tu historial delante (§2.5)
+
+    @Test fun laBibliotecaPoneTusEjerciciosArribaYLaFichaTuHistorialDelante() {
+        val app = cuenta()
+        val ej = app.strengthScreen(hoy)!!.exercises.first().name
+        app.logSet(hoy, ej, 1, 40.0, 10, null)
+        abrir(app)
+        pestana("Entrenar"); tocar("Biblioteca de ejercicios")
+        existe("Tus ejercicios")
+        existe("última vez: ${dateLabel(hoy).lowercase()}")
+        captura("biblioteca")
+        rule.onAllNodesWithText(ej).onFirst().performClick()
+        rule.waitForIdle()
+        val historial = rule.onAllNodesWithText("Tu historial").onFirst().fetchSemanticsNode().boundsInRoot.top
+        val tecnica = rule.onAllNodesWithText("Cómo se hace").onFirst().fetchSemanticsNode().boundsInRoot.top
+        assertTrue(historial < tecnica, "«Tu historial» va antes que «Cómo se hace»")
+        captura("ficha-con-historial")
+        tocar("Cerrar")
+
+        // Buscando algo que no está: crearlo con ese nombre
+        rule.onNode(hasSetTextAction() and hasText("Buscar")).performTextInput("Zancada imposible")
+        rule.waitForIdle()
+        assertEquals(0, cuantos("Tus ejercicios"))
+        existe("Ningún ejercicio con «Zancada imposible»")
+        tocar("Nuevo ejercicio «Zancada imposible»")
+        existe("Nuevo ejercicio")
+        assertEquals(2, rule.onAllNodes(hasSetTextAction() and hasText("Zancada imposible")).fetchSemanticsNodes().size)  // el buscador y el nombre
+    }
+
+    @Test fun capturasConLetraAlDoble() {
+        RuntimeEnvironment.setFontScale(2f)
+        val app = cuenta()
+        abrir(app)
+        empezar(app)
+        tocar("Serie hecha")
+        captura("descanso-letra-2")
+        atras()
+        pestana("Entrenar"); tocar("Rutinas de fuerza"); tocar("Nueva rutina")
+        captura("editor-letra-2")
+        tocar("Añadir ejercicios")
+        captura("editor-anadir-letra-2")
+    }
+}
+
+/** Un GPX de carrera de un minuto a 3 m/s, hace dos días. */
+private val GPX = """<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="pruebas" version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Rodaje</name><type>running</type><trkseg>
+""" + (0..60).joinToString("\n") { t ->
+    "<trkpt lat=\"${38.5 + t * 3 / 111195.0}\" lon=\"-0.1\"><time>2026-11-14T07:%02d:%02dZ</time></trkpt>".format(30 + t / 60, t % 60)
+} + "\n</trkseg></trk></gpx>"

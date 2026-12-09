@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
+import app.brivel.app.FINISH_RECORDING
 import app.brivel.app.RECORD_SPORTS
 import app.brivel.app.SPORT_LABEL
 import kotlinx.coroutines.delay
@@ -72,7 +73,9 @@ class RecordService : Service(), LocationListener {
             // Sin permiso o sin GPS: no se graba; la tarjeta de Entrenar lo vuelve a intentar al abrirse
             stopSelf()
         }
-        return START_NOT_STICKY  // si el sistema lo cierra, no puede volver solo con la app en segundo plano
+        // Si el sistema lo cierra, no puede volver solo: desde Android 12 no se arranca un servicio de ubicación desde segundo
+        // plano (R12 y R10a sobre R4 P-06). La grabación sigue en el núcleo y RecordCard reanuda el servicio al abrir la app
+        return START_NOT_STICKY
     }
 
     override fun onLocationChanged(l: Location) = Core.get(this).recordPoint(l.time / 1000, l.latitude, l.longitude,
@@ -150,11 +153,12 @@ fun RecordCard(app: BrivelApp, act: Act, version: Int) {
             }
             if (!view.hasSignal) Secondary("Buscando la señal del GPS: sal a cielo abierto. La distancia empieza a contar con el primer punto.")
             else if (!RecordService.allowed(context)) Secondary("Brivel ya no tiene permiso de ubicación: actívalo en los ajustes del móvil para seguir grabando.", Palette.caution)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TonalButton(onClick = { act.run { if (view.paused) app.resumeRecording(now()) else app.pauseRecording(now()) } }, modifier = Modifier.weight(1f)) {
-                    Text(if (view.paused) "Seguir" else "Pausar")
-                }
-                PrimaryButton("Terminar", Modifier.weight(1f)) {
+            // Terminar va en dos pasos (decisión 5 del director, R4 P-06): en marcha solo «Pausar», y en pausa «Terminar y
+            // guardar», sin «Deshacer». Un toque sudado ya no termina la carrera (UX-R04-007)
+            if (!view.paused) TonalButton(onClick = { act.run { app.pauseRecording(now()) } }, modifier = Modifier.fillMaxWidth()) { Text("Pausar") }
+            else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TonalButton(onClick = { act.run { app.resumeRecording(now()) } }, modifier = Modifier.weight(1f)) { Text("Seguir") }
+                PrimaryButton(FINISH_RECORDING, Modifier.weight(1f)) {
                     act.run("Actividad guardada") {
                         opened = app.finishRecording()
                         RecordService.stop(context)

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.produceState
 import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,7 +55,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +81,9 @@ import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
 import app.brivel.app.FIGURES
 import app.brivel.app.LoggedSet
+import app.brivel.app.REST_DONE
+import app.brivel.app.RestState
+import app.brivel.app.restOverText
 import app.brivel.app.SET_KINDS
 import app.brivel.app.StrengthExercise
 import app.brivel.app.kg
@@ -93,27 +98,35 @@ private fun effort(rir: Int) = if (rir == 0) "Hasta no poder más" else "Termina
 private fun setText(s: LoggedSet, timed: Boolean) =
     (s.weightKg?.let { "${kg(it).removeSuffix(" kg")} × " } ?: "") + if (timed) "${s.reps}″" else "${s.reps}"
 
-/** Al girar el móvil o cambiar de modo, la sesión sigue en la misma serie y con el mismo descanso. */
+/** Las veces que se ha pintado la sesión entera: la cuenta atrás del descanso no debe hacerlo cada segundo (EntrenarTest). */
+internal var strengthPaints = 0
+
+/**
+ * Al girar el móvil, cambiar de modo o que el sistema cierre la app, la sesión sigue en la misma serie y con el mismo
+ * descanso: el descanso lo guarda el núcleo (Rest.kt, UX T4) y «Deshacer» lo devuelve con la serie.
+ */
 @Composable
 fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close: () -> Unit) {
     val screen = remember(version) { app.strengthScreen(date) } ?: return close()
     val exercises = screen.exercises
+    val rest = remember(version) { app.rest(date) }
+    SideEffect { strengthPaints++ }
     BackHandler(onBack = close)
     // La pantalla no se apaga entre series
     val view = LocalView.current
     DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
 
     fun firstPending() = exercises.indexOfFirst { it.done.size < it.sets }
+    val resume = remember { app.resumeSet(date) }  // al abrir, la serie que toca tras la última apuntada (R4 P-05)
     var mode by rememberSaveable { mutableStateOf("set") }
-    var current by rememberSaveable { mutableIntStateOf(firstPending().coerceAtLeast(0)) }
-    var setNo by rememberSaveable { mutableIntStateOf((exercises.getOrNull(current)?.done?.size ?: 0) + 1) }
-    var restEnd by rememberSaveable { mutableLongStateOf(0L) }
-    var restTotal by rememberSaveable { mutableIntStateOf(0) }
+    var current by rememberSaveable { mutableIntStateOf(resume?.exercise ?: firstPending().coerceAtLeast(0)) }
+    var setNo by rememberSaveable { mutableIntStateOf(resume?.set ?: ((exercises.getOrNull(current)?.done?.size ?: 0) + 1)) }
     var logged by rememberSaveable(stateSaver = jsonSaver<Pair<StrengthExercise, LoggedSet>?>()) {
-        mutableStateOf<Pair<StrengthExercise, LoggedSet>?>(null)  // la última serie apuntada: al girar, su valoración sigue (UX-R10a-003)
+        // La última serie apuntada: al girar o al volver con el descanso en marcha, su valoración sigue (UX-R10a-003)
+        mutableStateOf(rest?.let { r -> exercises.firstOrNull { it.name == r.exercise }?.let { ex -> ex.done.firstOrNull { it.set == r.set }?.let { ex to it } } })
     }
     // Tras "Serie hecha", el descanso a pantalla; al abrir una serie de la tabla, la serie y el descanso abajo
-    var restView by rememberSaveable { mutableStateOf(false) }  // la serie recién apuntada, en el descanso
+    var restView by rememberSaveable { mutableStateOf(rest != null && rest.endsAt > app.nowMillis()) }  // la serie recién apuntada, en el descanso
     var picking by rememberSaveable { mutableStateOf(false) }  // entreno libre: eligiendo un ejercicio que añadir
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }  // ejercicio con series que se va a quitar
@@ -138,23 +151,55 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
         if (screen.free) act.run { app.changeWorkoutSets(ex.name, 1) }
         current = i; setNo = ex.done.size + 1; adding = true; mode = "set"; restView = false
     }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }  // no se guarda: es el reloj
+    /** «Borrar la serie»: el camino fijo, sin límite de tiempo, de «Deshacer» (decisión 1 del director); sigue por la que toca. */
+    fun removeSet(ex: StrengthExercise, set: Int) = act.run {
+        app.deleteSet(date, ex.name, set)
+        logged = null
+        restView = false
+        goNext(exercises.indexOfFirst { it.name == ex.name }.coerceAtLeast(0))
+    }
+    // «Deshacer» de «Serie hecha» (o una sincronización) quitó la serie apuntada: se vuelve a ella, sin descanso (R4 P-02)
+    LaunchedEffect(screen) {
+        val (ex, s) = logged ?: return@LaunchedEffect
+        val i = exercises.indexOfFirst { it.name == ex.name }
+        if (exercises.getOrNull(i)?.done?.any { it.set == s.set } == true) return@LaunchedEffect
+        if (i >= 0) { current = i; setNo = s.set }
+        logged = null
+        restView = false
+    }
+    // En marcha o acabado: cambia una vez, al final. La cuenta atrás la pintan RestView y RestBar, sin repintar la sesión
     val haptic = LocalHapticFeedback.current
-    LaunchedEffect(restEnd) {
-        while (restEnd > 0) {
-            now = System.currentTimeMillis()
-            if (now >= restEnd) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); restEnd = 0 }
-            delay(250)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val running by produceState(rest != null && rest.endsAt > app.nowMillis(), rest) {
+        val left = (rest?.endsAt ?: 0L) - app.nowMillis()
+        value = left > 0
+        if (left <= 0) return@produceState
+        delay(left)
+        value = false
+        // Con la sesión delante: vibra y lo dice el aviso, también a TalkBack (R4 P-04 B, R9). Fuera, la notificación
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            act.show(REST_DONE)
         }
     }
-    val restLeft = if (restEnd > 0) ((restEnd - now + 999) / 1000).toInt().coerceAtLeast(0) else 0
-    // Con la app cerrada, el móvil avisa al acabar el descanso; al volver, el aviso pendiente se quita
+    // Fuera de la app, la cuenta atrás en una notificación y el aviso al acabar (RestAlert.kt); al volver, se quitan
     val context = LocalContext.current
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (restEnd > System.currentTimeMillis()) scheduleRestAlert(context, restEnd) }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { scheduleRestAlert(context, null) }
-    DisposableEffect(Unit) { onDispose { scheduleRestAlert(context, null) } }
+    val next = exercises.getOrNull(current)?.let { "Después: ${it.name} · serie $setNo" }.orEmpty()
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        // Al girar también se para la actividad: ahí no sale de la app y no hay nada que avisar
+        if ((context as? android.app.Activity)?.isChangingConfigurations != true) scheduleRest(context, app.rest(date), next, app.nowMillis())
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { scheduleRest(context, null, next) }
+    DisposableEffect(Unit) { onDispose { scheduleRest(context, null, "") } }
     var notifyOk by remember { mutableStateOf(canNotify(context)) }  // no se guarda: se lee del sistema
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifyOk = it }
+    val exactOk = remember(version) { exactAlarms(context) }  // al volver de Ajustes, version cambia y se lee otra vez
+    // shortcut: se ofrece una vez por sesión abierta; si se niega, vuelve a salir en la siguiente
+    var askedExact by rememberSaveable { mutableStateOf(false) }
+
+    // Tras «Serie hecha», el descanso desde arriba: con letra grande, la serie se había desplazado y el anillo quedaba fuera
+    val scroll = rememberScrollState()
+    LaunchedEffect(restView) { if (restView) scroll.scrollTo(0) }
 
     Column(Modifier.fillMaxSize().background(Palette.bg)) {
         Column(Modifier.padding(horizontal = 18.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -168,7 +213,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
             Segmented(listOf("set" to "Serie", "session" to "Sesión"), mode) { mode = it }
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
+            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             val e = exercises.getOrNull(current)
@@ -197,13 +242,16 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                         }
                     }
                 }
-                restEnd > 0 && restView -> {
+                rest != null && running && restView -> {
                     if (!notifyOk && Build.VERSION.SDK_INT >= 33) TextButton(onClick = { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
                         LinkText("Avisarme al acabar el descanso si salgo de la app")
+                    } else if (notifyOk && !exactOk && !askedExact) TextButton(onClick = { askedExact = true; askExactAlarms(context) }) {
+                        LinkText("Avisarme justo al acabar")  // sin alarma exacta, el aviso puede llegar algo tarde
                     }
-                    RestView(restLeft, restTotal, e, setNo, logged,
-                        adjust = { restEnd += it * 1000L; if (restEnd <= System.currentTimeMillis()) restEnd = 0 },
-                        skip = { restEnd = 0 },
+                    RestView(app, rest, e, setNo, logged,
+                        adjust = { s -> act.run { app.adjustRest(s) } },  // otra acción: quita el «Deshacer» de la serie
+                        skip = { act.run { app.skipRest() } },
+                        remove = ::removeSet,
                         rate = { rir ->
                             logged?.let { (ex, s) ->
                                 act.run { app.logSet(date, ex.name, s.set, s.weightKg, s.reps, rir, s.kind) }
@@ -214,17 +262,18 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                 e == null || !adding && setNo > e.sets && firstPending() < 0 -> Finished(screen.other, close)
                 else -> SetView(app, e, setNo, exercises.getOrNull(current + 1),
                     swap = { r: String -> act.run { app.swapExercise(date, e.name, r) } }
-                        .takeIf { !screen.free && app.canSwapExercises(date) && e.done.isEmpty() }) { weight, reps, kind ->
+                        .takeIf { !screen.free && app.canSwapExercises(date) && e.done.isEmpty() },
+                    restOver = rest?.endsAt?.takeIf { !running }, remove = { removeSet(e, setNo) }) { weight, reps, kind ->
                     val editing = e.done.firstOrNull { it.set == setNo }
-                    act.run { app.logSet(date, e.name, setNo, weight, reps, editing?.rir, kind) }
-                    logged = e to LoggedSet(setNo, weight, reps, editing?.rir, kind)
-                    adding = false
-                    val more = goNext(current)
-                    // En una superserie no se descansa hasta acabar la ronda (restSeconds 0)
-                    if (editing == null && more && e.restSeconds > 0) {
-                        restTotal = e.restSeconds
-                        restEnd = System.currentTimeMillis() + e.restSeconds * 1000L
-                        restView = true
+                    act.run {
+                        // Una serie nueva la apunta setDone, que empieza el descanso si toca (en una superserie, al acabar la
+                        // ronda) y se deshace; corregir una ya apuntada no toca el descanso. Con un error, la misma serie
+                        if (editing != null) app.logSet(date, e.name, setNo, weight, reps, editing.rir, kind)
+                        else app.setDone(date, e.name, setNo, weight, reps, kind)
+                        logged = e to LoggedSet(setNo, weight, reps, editing?.rir, kind)
+                        adding = false
+                        goNext(current)
+                        if (editing == null) restView = app.rest(date) != null
                     }
                 }
             }
@@ -238,7 +287,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
             }
             Spacer(Modifier.height(16.dp))
         }
-        if (restEnd > 0 && (mode == "session" || !restView)) RestBar(restLeft, restTotal)
+        if (rest != null && running && (mode == "session" || !restView)) RestBar(app, rest)
     }
     if (picking) ExercisePicker(app, { picking = false }) { name ->
         picking = false
@@ -259,7 +308,8 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
 }
 
 @Composable
-private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: StrengthExercise?, swap: ((String) -> Unit)?, done: (Double?, Int, String?) -> Unit) {
+private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: StrengthExercise?, swap: ((String) -> Unit)?,
+                    restOver: Long?, remove: () -> Unit, done: (Double?, Int, String?) -> Unit) {
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }  // "card" o "swap"
     val today = e.done.firstOrNull { it.set == setNo }
     val previous = today ?: e.previous.firstOrNull { it.set == setNo }
@@ -280,6 +330,7 @@ private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: Stren
                 .background(if (e.done.any { it.set == n }) Palette.ok else Palette.chip))
         }
     }
+    if (today == null && restOver != null) RestOver(app, restOver)  // al volver con el descanso ya pasado (R4 P-04)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(Palette.band), contentAlignment = Alignment.Center) {
             ExerciseFigure(app, e.name, 56.dp)
@@ -293,7 +344,8 @@ private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: Stren
         }
     }
     ChipRow {
-        TextButton(onClick = { sheet = "card" }) { LinkText("Cómo se hace") }
+        // Si ya lo has hecho, la ficha abre con tu historial delante y el enlace lo dice (R3b C6)
+        TextButton(onClick = { sheet = "card" }) { LinkText(if (e.previous.isNotEmpty() || e.done.isNotEmpty()) "Cómo se hace · Tu historial" else "Cómo se hace") }
         if (swap != null) TextButton(onClick = { sheet = "swap" }) { LinkText("Cambiar ejercicio") }
     }
     sheet?.let { s ->
@@ -330,7 +382,8 @@ private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: Stren
         Chip(selected = kind == null, label = { Text("Normal") }, onClick = { kind = null })
         SET_KINDS.forEach { (k, label) -> Chip(selected = kind == k, label = { Text(label) }, onClick = { kind = k }) }
     }
-    PrimaryButton(if (e.done.any { it.set == setNo }) "Guardar cambio" else "Serie hecha", Modifier.fillMaxWidth()) { done(weight, reps, kind) }
+    PrimaryButton(if (today != null) "Guardar cambio" else "Serie hecha", Modifier.fillMaxWidth()) { done(weight, reps, kind) }
+    if (today != null) TextButton(onClick = remove) { LinkText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
     previous?.takeIf { e.done.none { it.set == setNo } }?.let { Secondary("La última vez: ${setText(it, e.timed)}") }
     next?.let {
         Text(buildAnnotatedString {
@@ -384,8 +437,10 @@ private fun WeightDialog(weight: Double?, dismiss: () -> Unit, save: (Double?) -
 }
 
 @Composable
-private fun RestView(left: Int, total: Int, e: StrengthExercise?, setNo: Int, logged: Pair<StrengthExercise, LoggedSet>?,
-                     adjust: (Int) -> Unit, skip: () -> Unit, rate: (Int) -> Unit) {
+private fun RestView(app: BrivelApp, rest: RestState, e: StrengthExercise?, setNo: Int, logged: Pair<StrengthExercise, LoggedSet>?,
+                     adjust: (Int) -> Unit, skip: () -> Unit, remove: (StrengthExercise, Int) -> Unit, rate: (Int) -> Unit) {
+    val left = rememberLeft(app, rest.endsAt)
+    val total = rest.seconds
     val ok = Palette.ok
     val track = Palette.chip
     Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
@@ -413,6 +468,7 @@ private fun RestView(left: Int, total: Int, e: StrengthExercise?, setNo: Int, lo
         Module(background = Palette.okSoft) {
             Secondary("${ex.name} · serie ${s.set} apuntada")
             Text(setText(s, ex.timed), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { remove(ex, s.set) }) { LinkText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
             // Opcional: con lo que te quedaba, Brivel no sube el peso si fuiste más cerca del fallo de lo indicado
             ex.rir?.let {
                 Secondary("¿Cuántas más podías hacer?")
@@ -442,7 +498,9 @@ private fun RestView(left: Int, total: Int, e: StrengthExercise?, setNo: Int, lo
 }
 
 @Composable
-private fun RestBar(left: Int, total: Int) {
+private fun RestBar(app: BrivelApp, rest: RestState) {
+    val left = rememberLeft(app, rest.endsAt)
+    val total = rest.seconds
     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp).clip(CircleShape).background(Palette.text)
         .padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -452,6 +510,35 @@ private fun RestBar(left: Int, total: Int) {
         }
         Text("%d:%02d".format(left / 60, left % 60), color = Palette.bg, fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
     }
+}
+
+/**
+ * Los segundos que quedan hasta `end`: repinta solo a quien lo lee y solo cuando cambia la cifra, no la sesión entera
+ * (como useLeft de la web, UX-R10W-002). No es región viva: TalkBack no lo lee cada segundo (R9).
+ */
+@Composable
+private fun rememberLeft(app: BrivelApp, end: Long): Int {
+    fun left() = ((end - app.nowMillis() + 999) / 1000).toInt().coerceAtLeast(0)
+    val left by produceState(left(), end) {
+        while (true) {
+            value = left()
+            if (value == 0) break
+            delay(250)
+        }
+    }
+    return left
+}
+
+/** «Descanso terminado hace 1:40», cada segundo, hasta que el núcleo deja de decirlo (15 min). */
+@Composable
+private fun RestOver(app: BrivelApp, end: Long) {
+    val text by produceState(restOverText(((app.nowMillis() - end) / 1000).toInt()), end) {
+        while (value != null) {
+            delay(1000)
+            value = restOverText(((app.nowMillis() - end) / 1000).toInt())
+        }
+    }
+    text?.let { Secondary(it) }
 }
 
 /** Un ejercicio en la vista Sesión: una fila por serie con la última vez, lo de hoy y la serie actual marcada. */

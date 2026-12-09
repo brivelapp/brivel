@@ -19,7 +19,8 @@ import java.util.Calendar
 
 private const val CHANNEL = "daily"
 
-private fun core(context: Context) = BrivelApp(PrefsStore(context), KeystoreStore(context), { systemToday() })
+/** El núcleo con los almacenes de siempre, para los avisos con la app cerrada (recordatorio y descanso). */
+internal fun core(context: Context) = BrivelApp(PrefsStore(context), KeystoreStore(context), { systemToday() })
 
 private fun alarmIntent(context: Context) = PendingIntent.getBroadcast(context, 0,
     Intent(context, ReminderReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

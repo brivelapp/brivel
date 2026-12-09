@@ -108,7 +108,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
             if (!big) CheckIn(act, screen, below = false)
         }
         screen.rateRun?.let { RateRun(app, act, it) }
-        if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act) { nav.open(Tab.ENTRENAR, "routines") }  // atrás vuelve a Hoy
+        if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act)
         if (day.items.isEmpty()) DayContent(app, day, act, nav, today = true)
         else day.items.forEach { CompactSession(app, day, it, act) { nav.open(Tab.HOY, it.slot) } }
         if (big && screen.stateTitle.isNotEmpty()) CheckIn(act, screen, below = true)
@@ -216,14 +216,14 @@ private fun RateRun(app: BrivelApp, act: Act, run: RunToRate) = Module {
 
 /** Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o un entreno libre; sin rutinas, crear la primera. */
 @Composable
-private fun NoRoutineToday(app: BrivelApp, next: String?, version: Int, act: Act, openTrain: () -> Unit) {
+private fun NoRoutineToday(app: BrivelApp, next: String?, version: Int, act: Act) {
     val routines = remember(version) { app.routines }
     fun start(id: String?) = act.run { act.openStrength(app.startWorkout(id).date) }
     Module {
         if (routines.isEmpty()) {
             Text("Empieza por tu rutina", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Secondary("Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.")
-            PrimaryButton("Crear mi rutina", Modifier.fillMaxWidth(), onClick = openTrain)  // en Entrenar, «Tus rutinas»
+            PrimaryButton("Crear mi rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }  // el editor, no Entrenar: dos toques menos (R3b C3)
             SecondaryButton("Entrenar sin rutina", Modifier.fillMaxWidth()) { start(null) }
         } else {
             Text("Hoy no te toca rutina", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
@@ -261,7 +261,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (item.isStrength && (day.isPast || today)) {
                     // Apuntar las series ya la cuenta como hecha
-                    PrimaryButton(if (done) "Ver las series" else "Empezar", Modifier.weight(1f)) { act.openStrength(day.date) }
+                    PrimaryButton(app.strengthAction(day.date), Modifier.weight(1f)) { act.openStrength(day.date) }  // «Seguir · 1 de 5 series» (R3b C7)
                     if (!done) SecondaryButton("La he hecho", Modifier.focusRequester(swap)) { act.run(next = swap) { app.markDone(day.date, item.sport) } }
                 } else if (!done && (day.isPast || today)) {
                     PrimaryButton("La he hecho", Modifier.weight(1f).focusRequester(swap)) { act.run(next = swap) { app.markDone(day.date, item.sport) } }
@@ -354,7 +354,7 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
         }
         Text(item.title, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
         Secondary(if (item.isStrength) item.exercises.joinToString(" · ") { it.substringBefore(":") } else item.doneDetail ?: item.target ?: item.hint)
-        if (item.isStrength) PrimaryButton(if (done) "Ver las series" else "Empezar", Modifier.fillMaxWidth()) { act.openStrength(day.date) }
+        if (item.isStrength) PrimaryButton(app.strengthAction(day.date), Modifier.fillMaxWidth()) { act.openStrength(day.date) }  // a medias, «Seguir · 1 de 5 series» (R3b C7)
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             if (!done) TextButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }) { LinkText("La he hecho") }
