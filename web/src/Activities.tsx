@@ -74,16 +74,40 @@ export function ActivitiesCard({ core, act }: { core: WebApp; act: Act }) {
   const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(false)
   const file = useRef<HTMLInputElement>(null)
-  const load = async (f: File | undefined) => {
-    if (!f) return
-    const bytes = new Int8Array(await f.arrayBuffer())
-    act(() => setOpen(core.importFit(bytes)), "Actividad importada")
+  const [busy, setBusy] = useState<string | null>(null)  // «Importando 2 de 3…» en el botón mientras importa (R3b C5)
+  /** Uno o varios archivos: con uno se abre la actividad; con varios, la lista y el aviso de cuántas (R2 sobre R3b C5). */
+  const load = async (list: FileList | null) => {
+    const files = [...(list ?? [])]
+    if (files.length === 0 || busy) return
+    let id: string | null = null
+    let ok = 0
+    const errors: string[] = []
+    for (const [i, f] of files.entries()) {
+      const progress = core.importingText(i + 1, files.length)
+      setBusy(progress)
+      if (files.length > 1) act(() => progress)  // el lector de pantalla oye por cuál va (R9)
+      // importFit es síncrono: antes, que se pinte el indicador (el fotograma y lo que sigue a él; crítica de R10w)
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)))
+      try {
+        id = core.importFit(new Int8Array(await f.arrayBuffer()))
+        ok++
+      } catch (e) {
+        const why = e instanceof Error && e.message ? e.message : "No se pudo importar"
+        errors.push(files.length > 1 ? `${f.name}: ${why}` : why)
+      }
+    }
+    setBusy(null)
     if (file.current) file.current.value = ""
+    act(() => {
+      if (files.length === 1 && id) setOpen(id)
+      return [ok > 0 ? core.importedText(ok) : null, ...errors].filter(Boolean).join(". ")
+    })
   }
   return (
     <section className="module">
-      <input ref={file} type="file" accept=".fit,.gpx,.tcx" hidden aria-label="Archivo de actividad" onChange={(e) => load(e.target.files?.[0])} />
-      <button className="primary" onClick={() => file.current?.click()}>Importar un archivo FIT, GPX o TCX</button>
+      {/* Por extensión y no por tipo: el sistema da los .fit como «application/octet-stream» (R12, R10a sobre R3b C5) */}
+      <input ref={file} type="file" accept=".fit,.gpx,.tcx" multiple hidden aria-label="Archivo de actividad" onChange={(e) => load(e.target.files)} />
+      <button className="primary" aria-busy={busy != null} onClick={() => busy == null && file.current?.click()}>{busy ?? "Importar archivos FIT, GPX o TCX"}</button>
       {rows.length === 0 && <p className="muted small-text">Aún no tienes ninguna. Cuentan en tu plan y en Progreso como las del reloj.</p>}
       {(all ? rows : rows.slice(0, 5)).map((r) => (
         <button key={r.id} className="metric" onClick={() => setOpen(r.id)}>

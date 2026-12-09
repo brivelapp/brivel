@@ -28,6 +28,9 @@ export interface RoutineExercise { name: string; sets: number; low: number; high
 // Entrenar (Training.kt): entreno libre de hoy, la serie que toca y el historial de un ejercicio
 export interface FreeWorkout { date: string; name: string; exercises: RoutineExercise[]; rir: number }
 export interface NextSet { exercise: number; set: number }
+/** El descanso entre series en el núcleo (Rest.kt): `endsAt` en ms desde 1970, `seconds` lo que duraba al empezar. */
+export interface RestState { date: string; exercise: string; set: number; endsAt: number; seconds: number }
+export interface MyExercise { name: string; last: string }
 // El plan entero, semana a semana (PlanOverview.kt)
 export interface PlanWeek { monday: string; title: string; phase: string | null; minutes: number; sessions: number; strengthDays: number
   key: string | null; isCurrent: boolean; race: string | null }

@@ -1,22 +1,30 @@
 // Biblioteca de ejercicios (Library.kt): buscar y filtrar, la ficha de cada uno y cambiar un ejercicio de la sesión
-import { Fold } from "./ProfileParts"
-import { useEffect, useRef, useState } from "react"
+import { Callout, Fold } from "./ProfileParts"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
-import type { ExerciseCard, ExerciseHistory } from "./types"
+import type { ExerciseCard, ExerciseHistory, MyExercise } from "./types"
+import type { Act } from "./Today"
 import { Figure } from "./Strength"
 import { fmt1, Sparkline } from "./Progress"
+import { NewExercise } from "./Routines"
 
-/** La ficha: figura, patrón, material y claves de técnica, con su fuente. */
-function Card({ core, card }: { core: WebApp; card: ExerciseCard }) {
+/** La cabecera de la ficha: figura, nombre, patrón y material. */
+function CardHead({ core, card }: { core: WebApp; card: ExerciseCard }) {
+  return (
+    <div className="row">
+      {core.figureJson(card.figure) && <span className="figure-box"><Figure core={core} pattern={card.figure} /></span>}
+      <div className="grow">
+        <h2>{card.name}</h2>
+        <p className="muted small-text">{[card.patternLabel, card.equipment.join(", "), card.timed ? "por tiempo" : "por repeticiones"].filter(Boolean).join(" · ")}</p>
+      </div>
+    </div>
+  )
+}
+
+/** Cómo se hace: zona, músculos y claves de técnica, con su fuente. */
+function Technique({ card }: { card: ExerciseCard }) {
   return (
     <>
-      <div className="row">
-        {core.figureJson(card.figure) && <span className="figure-box"><Figure core={core} pattern={card.figure} /></span>}
-        <div className="grow">
-          <h2>{card.name}</h2>
-          <p className="muted small-text">{[card.patternLabel, card.equipment.join(", "), card.timed ? "por tiempo" : "por repeticiones"].filter(Boolean).join(" · ")}</p>
-        </div>
-      </div>
       {card.muscles.length > 0 && <p className="muted small-text">Zona: {card.zone} · Músculos: {card.muscles.join(", ")}</p>}
       {card.description && <p>{card.description}</p>}
       <ul>{card.cues.map((c) => <li key={c}>{c}</li>)}</ul>
@@ -26,9 +34,8 @@ function Card({ core, card }: { core: WebApp; card: ExerciseCard }) {
 }
 
 /** Lo que has hecho en ese ejercicio: la gráfica (1RM estimado o mejor serie), tus marcas y los últimos días. */
-function History({ core, name }: { core: WebApp; name: string }) {
-  const h: ExerciseHistory = JSON.parse(core.exerciseHistoryJson(name))
-  if (h.days.length === 0) return null
+function History({ h, core }: { h: ExerciseHistory; core: WebApp }) {
+  if (h.days.length === 0) return <><h3>Tu historial</h3><p className="muted small-text">{core.historyEmpty}</p></>
   return (
     <>
       <h3>Tu historial</h3>
@@ -57,17 +64,24 @@ function History({ core, name }: { core: WebApp; name: string }) {
   )
 }
 
-/** Elegir un ejercicio de la biblioteca, buscando por nombre: para añadirlo al entreno libre. */
-export function ExercisePicker({ core, close, choose }: { core: WebApp; close: () => void; choose: (name: string) => void }) {
+/**
+ * Elegir ejercicios de la biblioteca, buscando por nombre: uno para el entreno libre (`choose`) o varios a la vez para
+ * el editor de rutina (`many`, R3b C3), con casillas y «Añadir 4». La lista se calcula una vez por búsqueda: marcar no
+ * la vuelve a pedir (crítica de R10w: abrirla costaba 696 ms con la cuenta llena).
+ */
+export function ExercisePicker({ core, close, choose, many }: { core: WebApp; close: () => void
+  choose?: (name: string) => void; many?: (names: string[]) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { dialog.current?.showModal() }, [])
   const [query, setQuery] = useState("")
   const [mine, setMine] = useState(false)
-  const owned: string[] = JSON.parse(core.myEquipmentJson())
-  const found: ExerciseCard[] = JSON.parse(core.libraryByZoneJson(query, null, null, mine))
+  const [picked, setPicked] = useState<string[]>([])
+  const owned: string[] = useMemo(() => JSON.parse(core.myEquipmentJson()), [core])
+  const found: ExerciseCard[] = useMemo(() => JSON.parse(core.libraryByZoneJson(query, null, null, mine)), [core, query, mine])
+  const title = many ? "Añadir ejercicios" : "Añadir ejercicio"
   return (
-    <dialog ref={dialog} className="sheet" onClose={close} aria-label="Añadir ejercicio">
-      <h2>Añadir ejercicio</h2>
+    <dialog ref={dialog} className="sheet" onClose={close} aria-label={title}>
+      <h2>{title}</h2>
       <label className="field">Buscar
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Sentadilla, remo, espalda…" />
       </label>
@@ -75,13 +89,30 @@ export function ExercisePicker({ core, close, choose }: { core: WebApp; close: (
         <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Solo con mi material</label>
       )}
       <p className="muted small-text">{found.length} ejercicios{found.length > PICK ? `: escribe para acotar (se ven ${PICK})` : ""}</p>
-      {found.slice(0, PICK).map((c) => (
-        <button key={c.name} className="row option" onClick={() => choose(c.name)}>
-          {core.figureJson(c.figure) && <span className="figure-box"><Figure core={core} pattern={c.figure} size={36} /></span>}
-          <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
-        </button>
-      ))}
-      <button className="secondary" onClick={close}>Cancelar</button>
+      {found.slice(0, PICK).map((c) => many
+        ? (
+          <label key={c.name} className="check pick">
+            <input type="checkbox" checked={picked.includes(c.name)}
+              onChange={() => setPicked(picked.includes(c.name) ? picked.filter((n) => n !== c.name) : [...picked, c.name])} />
+            <Figure core={core} pattern={c.figure} size={36} />
+            <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
+          </label>
+        )
+        : (
+          <button key={c.name} className="row option" onClick={() => choose?.(c.name)}>
+            {core.figureJson(c.figure) && <span className="figure-box"><Figure core={core} pattern={c.figure} size={36} /></span>}
+            <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
+          </button>
+        ))}
+      {many
+        ? (
+          <div className="row picker-bar">
+            <button className="secondary" onClick={close}>Cancelar</button>
+            <span className="sr-only" aria-live="polite">{picked.length === 1 ? "1 marcado" : `${picked.length} marcados`}</span>
+            <button className="primary grow" disabled={picked.length === 0} onClick={() => many(picked)}>{picked.length ? `Añadir ${picked.length}` : "Añadir"}</button>
+          </div>
+        )
+        : <button className="secondary" onClick={close}>Cancelar</button>}
     </dialog>
   )
 }
@@ -99,10 +130,15 @@ export function ExerciseSheet({ core, name, close, swap }: { core: WebApp; name:
   const json = core.exerciseCardJson(name)
   const card: ExerciseCard | null = json ? JSON.parse(json) : null
   const options: ExerciseCard[] = swap ? JSON.parse(core.swapOptionsJson(swap.original ?? name)) : []
+  const history: ExerciseHistory | null = swap ? null : JSON.parse(core.exerciseHistoryJson(name))
+  const done = (history?.days.length ?? 0) > 0
   return (
     <dialog ref={dialog} className="sheet" onClose={close} aria-label={swap ? "Cambiar ejercicio" : "Ficha del ejercicio"}>
-      {card && <Card core={core} card={card} />}
-      {!swap && <History core={core} name={name} />}
+      {card && <CardHead core={core} card={card} />}
+      {/* Si ya lo has hecho, tu historial va delante y la técnica se pliega (R3b C6) */}
+      {history && done && <History core={core} h={history} />}
+      {card && (done ? <Fold title="Cómo se hace" line={card.zone || null}><Technique card={card} /></Fold> : <Technique card={card} />)}
+      {history && !done && <History core={core} h={history} />}
       {swap && (
         <>
           <h3>Cambiar por</h3>
@@ -122,9 +158,10 @@ export function ExerciseSheet({ core, name, close, swap }: { core: WebApp; name:
 }
 
 const PAGE = 60
+const MY = 5  // «Tus ejercicios»: los 5 más recientes; los demás, buscando
 
-/** En Entrenar: todos los ejercicios, con búsqueda y filtros de zona y de material, y el material que tienes. */
-export function LibraryCard({ core }: { core: WebApp }) {
+/** En Entrenar: tus ejercicios, todos los demás con búsqueda y filtros de zona y de material, y el material que tienes. */
+export function LibraryCard({ core, act }: { core: WebApp; act: Act }) {
   const [query, setQuery] = useState("")
   const [zone, setZone] = useState("")
   const [equipment, setEquipment] = useState("")
@@ -132,7 +169,10 @@ export function LibraryCard({ core }: { core: WebApp }) {
   const [owned, setOwned] = useState<string[]>(() => JSON.parse(core.myEquipmentJson()))
   const [limit, setLimit] = useState(PAGE)
   const [shown, setShown] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const tags: string[] = JSON.parse(core.equipmentJson())
+  const filtered = query.trim() !== "" || zone !== "" || equipment !== "" || mine
+  const myExercises: MyExercise[] = filtered ? [] : JSON.parse(core.myExercisesJson()).slice(0, MY)
   const list: ExerciseCard[] = JSON.parse(core.libraryByZoneJson(query, zone || null, equipment || null, mine))
   const filter = <T,>(set: (v: T) => void) => (v: T) => { set(v); setLimit(PAGE) }
   const toggle = (t: string) => {
@@ -156,15 +196,7 @@ export function LibraryCard({ core }: { core: WebApp }) {
           <button key={t} className="chip" aria-pressed={equipment === t} onClick={() => filter(setEquipment)(equipment === t ? "" : t)}>{t}</button>
         ))}
       </div>
-            <p className="muted small-text">{list.length} ejercicios</p>
-            {list.slice(0, limit).map((c) => (
-              <button key={c.name} className="row option" onClick={() => setShown(c.name)}>
-                {core.figureJson(c.figure) && <span className="figure-box"><Figure core={core} pattern={c.figure} size={36} /></span>}
-                <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
-              </button>
-            ))}
-            {list.length > limit && <button className="secondary" onClick={() => setLimit(limit + PAGE)}>Ver más</button>}
-      {/* Lo que tienes: el plan solo te propone variantes que puedas hacer con ello (el peso corporal siempre cuenta) */}
+      {/* Lo que tienes, arriba: el plan solo te propone variantes que puedas hacer con ello (el peso corporal siempre cuenta) */}
       <Fold title="Tu material" line={owned.length ? owned.join(", ") : "Solo tu peso"}>
         <div className="chips">
           {tags.filter((t) => t !== "peso corporal").map((t) => (
@@ -172,7 +204,32 @@ export function LibraryCard({ core }: { core: WebApp }) {
           ))}
         </div>
       </Fold>
+      {/* Lo que ya has hecho, a un toque: su ficha abre con tu historial delante (R3b C6) */}
+      {myExercises.length > 0 && (
+        <>
+          <h2 className="settings-title">Tus ejercicios</h2>
+          {myExercises.map((m) => (
+            <button key={m.name} className="row option" onClick={() => setShown(m.name)}>
+              <span className="grow">{m.name}<span className="muted small"> · última vez: {core.dateLabel(m.last).toLowerCase()}</span></span>
+            </button>
+          ))}
+          <h2 className="settings-title">Todos</h2>
+        </>
+      )}
+      <p className="muted small-text" aria-live="polite">{list.length} ejercicios</p>
+      {list.length === 0 && query.trim() !== "" && (
+        <Callout title={`Ningún ejercicio con «${query.trim()}»`} text="Si lo haces y no está en la biblioteca, créalo: luego lo añades a tus rutinas y entrenos."
+          action={`Nuevo ejercicio «${query.trim()}»`} onAction={() => setCreating(true)} />
+      )}
+      {list.slice(0, limit).map((c) => (
+        <button key={c.name} className="row option" onClick={() => setShown(c.name)}>
+          {core.figureJson(c.figure) && <span className="figure-box"><Figure core={core} pattern={c.figure} size={36} /></span>}
+          <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
+        </button>
+      ))}
+      {list.length > limit && <button className="secondary" onClick={() => setLimit(limit + PAGE)}>Ver más</button>}
       {shown && <ExerciseSheet core={core} name={shown} close={() => setShown(null)} />}
+      {creating && <NewExercise core={core} act={act} name={query.trim()} close={() => setCreating(false)} />}
     </section>
   )
 }

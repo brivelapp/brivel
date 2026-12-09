@@ -33,7 +33,7 @@ export function Train({ core, act, openStrength }: { core: WebApp; act: Act; ope
     </SubScreen>
   )
   if (page === "actividades") return <SubScreen title="Actividades" back={back} backLabel="Volver a Entrenar"><ActivitiesCard core={core} act={act} /></SubScreen>
-  if (page === "biblioteca") return <SubScreen title="Biblioteca de ejercicios" back={back} backLabel="Volver a Entrenar"><LibraryCard core={core} /></SubScreen>
+  if (page === "biblioteca") return <SubScreen title="Biblioteca de ejercicios" back={back} backLabel="Volver a Entrenar"><LibraryCard core={core} act={act} /></SubScreen>
   return (
     <main className="wide">
       <header className="page-head"><div><p className="muted">Por tu cuenta</p><h1>Entrenar</h1></div></header>

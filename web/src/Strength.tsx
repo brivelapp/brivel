@@ -1,7 +1,7 @@
 // Sesión de fuerza a pantalla completa, como StrengthSession.kt: Serie (una cada vez) y Sesión (toda la sesión en tabla)
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
-import type { FigureLines, LoggedSet, NextSet, StrengthExercise, StrengthScreen } from "./types"
+import type { FigureLines, LoggedSet, NextSet, RestState, StrengthExercise, StrengthScreen } from "./types"
 import { Icon, localToday, type Act } from "./Today"
 import { Choice, Segmented } from "./ProfileParts"
 import { ExercisePicker, ExerciseSheet } from "./Library"
@@ -37,13 +37,21 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   const json = core.strengthJson(date)
   const screen: StrengthScreen | null = json ? JSON.parse(json) : null
   const exercises = screen?.exercises ?? []
+  // El descanso lo guarda el núcleo (Rest.kt, UX T4): sobrevive a recargar y «Deshacer» lo devuelve con la serie
+  const restJson = core.restJson(date)
+  const rest: RestState | null = restJson ? JSON.parse(restJson) : null
+  const restEnd = rest && rest.endsAt > Date.now() ? rest.endsAt : null
   const [mode, setMode] = useState("set")
-  const [current, setCurrent] = useState(() => Math.max(0, pendingIndex(exercises)))
-  const [setNo, setSetNo] = useState(() => (exercises[Math.max(0, pendingIndex(exercises))]?.done.length ?? 0) + 1)
-  const [restEnd, setRestEnd] = useState<number | null>(null)
-  const [restTotal, setRestTotal] = useState(0)
-  const [logged, setLogged] = useState<[StrengthExercise, LoggedSet] | null>(null)  // la última serie apuntada
-  const [restView, setRestView] = useState(false)  // tras "Serie hecha"; al abrir una serie de la tabla, la serie y el descanso abajo
+  // Al abrir o recargar, donde se dejó: la serie que toca tras la última apuntada (R4 P-05, UX-R10W-009)
+  const [resume] = useState(() => { const r = core.resumeSetJson(date); return r ? JSON.parse(r) as NextSet : null })
+  const [current, setCurrent] = useState(() => resume?.exercise ?? Math.max(0, pendingIndex(exercises)))
+  const [setNo, setSetNo] = useState(() => resume?.set ?? (exercises[Math.max(0, pendingIndex(exercises))]?.done.length ?? 0) + 1)
+  const [logged, setLogged] = useState<[StrengthExercise, LoggedSet] | null>(() => {  // la última serie apuntada
+    const ex = rest && exercises.find((x) => x.name === rest.exercise)
+    const set = ex && ex.done.find((d) => d.set === rest!.set)
+    return ex && set ? [ex, set] : null
+  })
+  const [restView, setRestView] = useState(restEnd != null)  // tras "Serie hecha"; al abrir una serie de la tabla, la serie y el descanso abajo
   const [picking, setPicking] = useState(false)  // entreno libre: eligiendo un ejercicio que añadir
   const [adding, setAdding] = useState(false)  // «Otra serie»: una de más en un ejercicio ya acabado
 
@@ -57,12 +65,20 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
     nav.wakeLock?.request("screen").then((l) => { lock = l }, () => {})
     return () => { lock?.release().catch(() => {}) }
   }, [])
-  // Solo el final del descanso: la cuenta atrás la pinta su propio componente (useLeft), sin repintar la sesión (UX-R10W-002)
+  // Solo el final del descanso: la cuenta atrás la pinta su propio componente (useLeft), sin repintar la sesión (UX-R10W-002).
+  // Al acabar con la sesión abierta, vibra y lo dice el aviso, también al lector de pantalla (R4 P-04 B, R9)
   useEffect(() => {
     if (restEnd == null) return
-    const t = window.setTimeout(() => { setRestEnd(null); navigator.vibrate?.(300) }, Math.max(0, restEnd - Date.now()))
+    const t = window.setTimeout(() => { navigator.vibrate?.([300, 150, 300]); act(() => core.restDone) }, Math.max(0, restEnd - Date.now()))
     return () => clearTimeout(t)
-  }, [restEnd])
+  }, [restEnd])  // solo cuando cambia el final: act es otra función en cada pintado de App, pero hace lo mismo
+  // «Deshacer» de «Serie hecha» (o borrarla) quitó la serie apuntada: se vuelve a ella, sin descanso (R4 P-02)
+  const loggedIndex = logged ? exercises.findIndex((x) => x.name === logged[0].name) : -1
+  if (logged && !exercises[loggedIndex]?.done.some((d) => d.set === logged[1].set)) {
+    setLogged(null)
+    setRestView(false)
+    if (loggedIndex >= 0) { setCurrent(loggedIndex); setSetNo(logged[1].set) }
+  }
   if (!screen) return null
   const e = exercises[current]
   const pending = pendingIndex(exercises)
@@ -81,13 +97,20 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   }
   const save = (ex: StrengthExercise, weight: string, reps: number, kind: string | null) => {
     const editing = ex.done.find((d) => d.set === setNo)
-    act(() => core.logSet(date, ex.name, setNo, weight, reps, editing?.rir ?? null, kind))
+    // Una serie nueva la apunta setDone, que empieza el descanso si toca (en una superserie, al acabar la ronda) y se deshace
+    act(() => editing ? core.logSet(date, ex.name, setNo, weight, reps, editing.rir ?? null, kind) : core.setDone(date, ex.name, setNo, weight, reps, kind))
     const w = weight.trim() === "" ? null : parseFloat(weight.replace(",", "."))
     setLogged([ex, { set: setNo, weightKg: w, reps, rir: editing?.rir ?? null, kind }])
     setAdding(false)
-    const next = goNext(current)
-    // En una superserie no se descansa hasta acabar la ronda (restSeconds 0)
-    if (!editing && next && ex.restSeconds > 0) { setRestTotal(ex.restSeconds); setRestEnd(Date.now() + ex.restSeconds * 1000); setRestView(true) }
+    goNext(current)
+    if (!editing && core.restJson(date)) setRestView(true)
+  }
+  /** «Borrar la serie»: el camino fijo, sin límite de tiempo, de «Deshacer» (decisión 1 del director); sigue por la que toca. */
+  const remove = (ex: StrengthExercise, set: number) => {
+    act(() => core.deleteSet(date, ex.name, set))
+    setLogged(null)
+    setRestView(false)
+    goNext(exercises.findIndex((x) => x.name === ex.name))
   }
   const rate = (rir: number) => {
     if (!logged) return
@@ -141,11 +164,12 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
             )}
           </SessionRows>
         ))
-        : restEnd != null && restView
-          ? <Rest end={restEnd} total={restTotal} e={e} setNo={setNo} logged={logged} rate={rate}
-              adjust={(s) => { const end = restEnd + s * 1000; setRestEnd(end <= Date.now() ? null : end) }} skip={() => setRestEnd(null)} />
+        : restEnd != null && rest && restView
+          ? <Rest end={restEnd} total={rest.seconds} e={e} setNo={setNo} logged={logged} rate={rate} remove={remove}
+              adjust={(s) => act(() => core.adjustRest(s))} skip={() => act(() => core.skipRest())} />
           : e && (adding || !(setNo > e.sets && pending < 0))
-            ? <SetView key={`${e.name}-${setNo}`} core={core} e={e} setNo={setNo} next={exercises[current + 1]} done={(w, r, k) => save(e, w, r, k)}
+            ? <SetView key={`${e.name}-${setNo}-${e.done.length}`} core={core} e={e} setNo={setNo} next={exercises[current + 1]} done={(w, r, k) => save(e, w, r, k)}
+                remove={() => remove(e, setNo)} restOver={rest && restEnd == null ? rest.endsAt : null}
                 swap={!screen.free && date >= localToday() && e.done.length === 0 ? (r) => act(() => core.swapExercise(date, e.name, r), "Ejercicio cambiado") : undefined} />
             : <Finished other={screen.other} close={close} />}
       {again >= 0 && <button className="text" onClick={() => more(again)}>Otra serie de {exercises[again].name}</button>}
@@ -158,13 +182,14 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
       )}
       {picking && <ExercisePicker core={core} close={() => setPicking(false)}
         choose={(name) => { setPicking(false); setRestView(false); edit(() => core.addWorkoutExercise(name)) }} />}
-      {restEnd != null && (mode === "session" || !restView) && <RestBar end={restEnd} total={restTotal} />}
+      {restEnd != null && rest && (mode === "session" || !restView) && <RestBar end={restEnd} total={rest.seconds} />}
     </main>
   )
 }
 
-function SetView({ core, e, setNo, next, done, swap }: { core: WebApp; e: StrengthExercise; setNo: number
-  next?: StrengthExercise; done: (weight: string, reps: number, kind: string | null) => void; swap?: (replacement: string) => void }) {
+function SetView({ core, e, setNo, next, done, swap, remove, restOver }: { core: WebApp; e: StrengthExercise; setNo: number
+  next?: StrengthExercise; done: (weight: string, reps: number, kind: string | null) => void; swap?: (replacement: string) => void
+  remove: () => void; restOver: number | null }) {
   const kinds: [string, string][] = Object.entries(JSON.parse(core.setKindsJson()))
   const [sheet, setSheet] = useState<"card" | "swap" | null>(null)
   const today = e.done.find((d) => d.set === setNo)
@@ -185,6 +210,7 @@ function SetView({ core, e, setNo, next, done, swap }: { core: WebApp; e: Streng
       <div className="set-dots" aria-hidden="true">
         {Array.from({ length: Math.max(e.sets, e.done.length) }, (_, i) => <span key={i} className={e.done.some((d) => d.set === i + 1) ? "on" : ""} />)}
       </div>
+      {!today && restOver != null && <RestOver core={core} end={restOver} />}
       <div className="row">
         {core.figureJson(e.pattern) && <span className="figure-box"><Figure core={core} pattern={e.pattern} /></span>}
         <div className="grow">
@@ -193,7 +219,8 @@ function SetView({ core, e, setNo, next, done, swap }: { core: WebApp; e: Streng
           {e.original && <p className="muted small">En lugar de {e.original}</p>}
           {e.superset && <p className="muted small">Superserie {e.superset}: alterna sus ejercicios y descansa al acabar la ronda</p>}
           <div className="row">
-            <button className="text" onClick={() => setSheet("card")}>Cómo se hace</button>
+            {/* El historial va delante en la ficha: el enlace lo dice si ya lo has hecho (R3b C6) */}
+            <button className="text" onClick={() => setSheet("card")}>Cómo se hace{e.previous.length > 0 || e.done.length > 0 ? " · Tu historial" : ""}</button>
             {swap && <button className="text" onClick={() => setSheet("swap")}>Cambiar ejercicio</button>}
           </div>
           {sheet && <ExerciseSheet core={core} name={e.name} close={() => setSheet(null)}
@@ -224,6 +251,7 @@ function SetView({ core, e, setNo, next, done, swap }: { core: WebApp; e: Streng
       {plates && <p className="muted small-text">{plates}</p>}
       <Choice label="Tipo de serie" options={[["", "Normal"], ...kinds] as [string, string][]} value={kind} onChange={setKind} />
       <button className="primary" onClick={() => done(weight, reps, kind || null)}>{today ? "Guardar cambio" : "Serie hecha"}</button>
+      {today && <button className="text" onClick={remove}>Borrar la serie</button>}
       {!today && previous && <p className="muted small-text">La última vez: {setText(previous, e.timed)}</p>}
       {next && <p className="small-text"><span className="muted">Después: </span><strong>{next.name}</strong></p>}
     </>
@@ -232,14 +260,31 @@ function SetView({ core, e, setNo, next, done, swap }: { core: WebApp; e: Streng
 
 const secondsLeft = (end: number) => Math.max(0, Math.ceil((end - Date.now()) / 1000))
 
-/** Los segundos que quedan hasta `end`: vuelve a pintar solo a quien lo usa, y una vez por segundo. */
+/**
+ * Los segundos que quedan hasta `end`: vuelve a pintar solo a quien lo usa, y una vez por segundo. En otra pestaña, su
+ * título dice cuánto queda (R4 P-04 A en la web), sin región viva que lo lea cada segundo (R9).
+ */
 function useLeft(end: number) {
   const [, setShown] = useState(() => secondsLeft(end))
   useEffect(() => {
     const t = window.setInterval(() => setShown(secondsLeft(end)), 250)
     return () => clearInterval(t)
   }, [end])
-  return secondsLeft(end)
+  const left = secondsLeft(end)
+  useEffect(() => { const title = document.title; return () => { document.title = title } }, [])
+  useEffect(() => { document.title = `${clock(left)} · Descanso` }, [left])
+  return left
+}
+
+/** «Descanso terminado hace 1:40»: al volver a la serie con el descanso ya pasado (R4 P-04); el núcleo dice hasta cuándo. */
+function RestOver({ core, end }: { core: WebApp; end: number }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const text = core.restOverText(Math.floor((now - end) / 1000))
+  return text ? <p className="muted small-text">{text}</p> : null
 }
 
 function RestBar({ end, total }: { end: number; total: number }) {
@@ -253,9 +298,9 @@ function RestBar({ end, total }: { end: number; total: number }) {
   )
 }
 
-function Rest({ end, total, e, setNo, logged, rate, adjust, skip }: {
+function Rest({ end, total, e, setNo, logged, rate, adjust, skip, remove }: {
   end: number; total: number; e?: StrengthExercise; setNo: number; logged: [StrengthExercise, LoggedSet] | null
-  rate: (rir: number) => void; adjust: (s: number) => void; skip: () => void
+  rate: (rir: number) => void; adjust: (s: number) => void; skip: () => void; remove: (ex: StrengthExercise, set: number) => void
 }) {
   const left = useLeft(end)
   const r = 52, c = 2 * Math.PI * r
@@ -280,6 +325,8 @@ function Rest({ end, total, e, setNo, logged, rate, adjust, skip }: {
         <section className="module ok-module">
           <span className="muted small">{logged[0].name} · serie {logged[1].set} apuntada</span>
           <strong>{setText(logged[1], logged[0].timed)}</strong>
+          {/* El camino fijo de «Deshacer», sin límite de tiempo (R4 P-02) */}
+          <button className="text" onClick={() => remove(logged[0], logged[1].set)}>Borrar la serie</button>
           {/* Opcional: con lo que te quedaba, Brivel no sube el peso si fuiste más cerca del fallo de lo indicado */}
           {logged[0].rir != null && (
             <fieldset className="rir">

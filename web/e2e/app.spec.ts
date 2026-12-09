@@ -66,7 +66,9 @@ test("sin plan: «Ya tengo mi rutina» pide solo el año y el aviso, y Hoy invit
   await expect(page.getByRole("region", { name: "Tu cuerpo hoy" })).toHaveCount(0)
   await expect(page.getByText(/ajustad/)).toHaveCount(0)
   await page.getByRole("button", { name: "Crear mi rutina" }).click()
-  await expect(page.getByRole("heading", { name: "Entrenar" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Nueva rutina" })).toBeVisible()  // el editor, sin pasar por Entrenar (R3b C3)
+  await page.getByRole("button", { name: "Cancelar" }).click()  // sin cambios no pregunta, y vuelve a Hoy
+  await expect(page.getByRole("heading", { name: "Empieza por tu rutina" })).toBeVisible()
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Perfil" }).click()
   await expect(page.locator("details.fold > summary", { hasText: "Deportes" })).toHaveCount(0)
   await expect(page.locator("details.fold > summary", { hasText: "Año de nacimiento" })).toBeVisible()

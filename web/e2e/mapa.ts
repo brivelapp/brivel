@@ -85,4 +85,8 @@ export const DESPUES: Pantalla[] = [
   pantalla("perfil-objetivo-cambiar", "Perfil → Objetivo → Cambiar objetivo", "Onboarding.tsx, App.tsx", "/perfil/objetivo/cambiar",
     (p) => titulo(p, "¿Cómo quieres usar Brivel?"),
     async (p) => { await p.goto("/hoy"); await seccion(p, "Perfil"); await fila(p, "Objetivo"); await p.getByRole("button", { name: "Cambiar objetivo" }).click() }),
+  // El editor de rutina, a pantalla completa con su dirección y sin las secciones (decisión 6 del director, R3b C3)
+  pantalla("entrenar-rutinas-editor", "Entrenar → Rutinas → Nueva rutina (editor)", "Routines.tsx", "/entrenar/rutinas/nueva",
+    (p) => titulo(p, "Nueva rutina"),
+    async (p) => { await p.goto("/hoy"); await seccion(p, "Entrenar"); await fila(p, "Rutinas de fuerza"); await p.getByRole("button", { name: "Nueva rutina" }).click() }),
 ]

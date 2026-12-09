@@ -225,7 +225,7 @@ function CompactSession({ core, day, item, act, openStrength, wide, selected, op
       <p className="muted">{summary(item)}</p>
       {/* En el ordenador las acciones van en el detalle de la derecha; en el móvil, aquí lo de todos los días */}
       {!wide && strengthToday && (
-        <button className="primary" data-strength={day.date} onClick={() => openStrength(day.date)}>{done ? "Ver las series" : "Empezar"}</button>
+        <button className="primary" data-strength={day.date} onClick={() => openStrength(day.date)}>{core.strengthAction(day.date)}</button>
       )}
       <div className="row wrap">
         {!wide && !done && <button className="text" onClick={() => act(() => core.markDone(day.date, item.sport))}>La he hecho</button>}
@@ -261,7 +261,7 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
             <div className="row">
               {/* Fuerza: apuntar las series ya la cuenta como hecha; "La he hecho" queda para quien no apunta */}
               {item.sport === "strength" && day.date <= localToday() && (
-                <button className="primary grow" data-strength={day.date} onClick={() => openStrength(day.date)}>{done ? "Ver las series" : "Empezar"}</button>
+                <button className="primary grow" data-strength={day.date} onClick={() => openStrength(day.date)}>{core.strengthAction(day.date)}</button>
               )}
               {!done && (
                 <button className={item.sport === "strength" && day.date <= localToday() ? "secondary" : "primary grow"}
@@ -396,15 +396,16 @@ function TestResult({ core, act, date, kind }: { core: WebApp; act: Act; date: s
 }
 
 /** Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o un entreno libre; sin rutinas, crear la primera. */
-function NoRoutineToday({ core, next, act, openStrength, openTrain }:
-  { core: WebApp; next: string | null; act: Act; openStrength: (date: string) => void; openTrain: () => void }) {
+function NoRoutineToday({ core, next, act, openStrength }:
+  { core: WebApp; next: string | null; act: Act; openStrength: (date: string) => void }) {
   const routines: { id: string; name: string }[] = JSON.parse(core.routinesJson())
   const start = (id: string | null) => act(() => openStrength(core.startWorkout(id)))
   if (routines.length === 0) return (
     <section className="module">
       <h3>Empieza por tu rutina</h3>
       <p className="muted">Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.</p>
-      <button className="primary" onClick={openTrain}>Crear mi rutina</button>
+      {/* Abre el editor, no Entrenar (R3b C3: dos toques menos) */}
+      <button className="primary" onClick={() => ir("/entrenar/rutinas/nueva")}>Crear mi rutina</button>
       <button className="secondary" onClick={() => start(null)}>Entrenar sin rutina</button>
     </section>
   )
@@ -419,8 +420,8 @@ function NoRoutineToday({ core, next, act, openStrength, openTrain }:
 }
 
 /** Hoy: el estado, la sesión y la semana. La portada, la bienvenida y el pie van en App.tsx. */
-export function Today({ core, act, synced, openStrength, openTrain }:
-  { core: WebApp; act: Act; synced: (m: string | null) => void; openStrength: (date: string) => void; openTrain: () => void }) {
+export function Today({ core, act, synced, openStrength }:
+  { core: WebApp; act: Act; synced: (m: string | null) => void; openStrength: (date: string) => void }) {
   const screen: TodayScreen = JSON.parse(core.todayJson())
   const [tone, stateIcon] = STATE[screen.tone]
   const wide = useWide()
@@ -469,7 +470,7 @@ export function Today({ core, act, synced, openStrength, openTrain }:
           <CheckIn key={screen.dateLabel} core={core} act={act} screen={screen} />
         </div>
       </section>}
-      {screen.noPlan && screen.day.items.length === 0 && <NoRoutineToday core={core} next={screen.nextRoutine} act={act} openStrength={openStrength} openTrain={openTrain} />}
+      {screen.noPlan && screen.day.items.length === 0 && <NoRoutineToday core={core} next={screen.nextRoutine} act={act} openStrength={openStrength} />}
       {screen.rateRun && <RateRun core={core} act={act} run={screen.rateRun} />}
       {items.length === 0
         ? <DayContent core={core} day={screen.day} act={act} openStrength={openStrength} synced={synced} />

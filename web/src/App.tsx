@@ -9,6 +9,7 @@ import { Calendar } from "./Calendar"
 import { Progress } from "./Progress"
 import { Strength } from "./Strength"
 import { Train } from "./Train"
+import { RoutineEditor } from "./Routines"
 import { SyncCard } from "./Sync"
 import { loadKeys } from "./sync"
 import { pullGarmin } from "./garmin"
@@ -38,6 +39,8 @@ export function App() {
   const strengthDate = existe(ruta) ? /^\/entrenar\/fuerza\/(.+)$/.exec(ruta)?.[1] ?? null : null
   const openStrength = useCallback((date: string) => ir(`/entrenar/fuerza/${date}`), [])
   const closeStrength = useCallback(() => { core.closeStrength(); volver("/entrenar") }, [core])
+  // El editor de rutina, a pantalla completa con su dirección (decisión 6 del director)
+  const routineId = existe(ruta) ? /^\/entrenar\/rutinas\/(.+)$/.exec(ruta)?.[1] ?? null : null
   // Al cerrar la sesión, el foco vuelve al botón que la abrió (para quien usa el teclado o un lector de pantalla)
   const lastStrength = useRef<string | null>(null)
   useEffect(() => {
@@ -146,6 +149,15 @@ export function App() {
     )
   }
 
+  if (routineId) {
+    return (
+      <>
+        <RoutineEditor key={routineId} core={core} act={act} id={routineId === "nueva" ? "" : routineId} />
+        {status}
+      </>
+    )
+  }
+
   if (strengthDate) {
     return (
       <>
@@ -166,7 +178,7 @@ export function App() {
         </div>
       </nav>
       {!existe(ruta) ? <NotFound home="/hoy" /> : <>
-        {tab === "hoy" && <Today core={core} act={act} synced={synced} openStrength={openStrength} openTrain={() => ir("/entrenar")} />}
+        {tab === "hoy" && <Today core={core} act={act} synced={synced} openStrength={openStrength} />}
         {tab === "calendario" && <Calendar core={core} act={act} openStrength={openStrength} />}
         {tab === "entrenar" && <Train core={core} act={act} openStrength={openStrength} />}
         {tab === "progreso" && <Progress core={core} act={act} openProfile={() => ir("/perfil/ajustes")} />}
