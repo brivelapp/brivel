@@ -16,6 +16,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import app.brivel.app.CONNECT_LINE
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
@@ -184,38 +188,64 @@ class HealthConnectPlanner(private val context: Context) {
     }
 }
 
+/** El destino de Health Connect en BrivelApp.watchDestination (los otros: «garmin» e «intervals»). */
+private const val HEALTH_CONNECT = "healthconnect"
+
 /**
- * «Enviar al reloj», un solo botón: si hay más de un destino (Garmin Connect o intervals.icu, y Health Connect), pregunta
- * adónde. Health Connect pide el permiso de escribir entrenamientos planificados la primera vez.
+ * «Enviar al reloj» (R3a P7): envía al último destino (BrivelApp.watchDestination) sin preguntar; con dos (Garmin Connect
+ * o intervals.icu, y Health Connect) y ninguno elegido, pregunta una vez y lo guarda. Mientras va dice «Enviando…» y no
+ * admite otro toque. Con [nav], en el detalle de la sesión: «Cambiar destino» y, sin destino y con «¿Tienes reloj?» ya
+ * cerrada, la línea que lleva a conectarlo (decisión 7). Health Connect pide el permiso de escribir entrenamientos
+ * planificados la primera vez.
  */
 @Composable
-fun SendToWatch(app: BrivelApp, act: Act, sport: String) {
+fun SendToWatch(app: BrivelApp, act: Act, sport: String, nav: Nav? = null) {
     val context = LocalContext.current
     val planner = remember { HealthConnectPlanner(context) }
     val healthConnect = remember { runCatching { planner.available }.getOrDefault(false) }
     val route = app.watchRoute
-    if (route == null && !healthConnect) return
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    fun toRoute() = act.suspend(app.watchSentText) { app.sendToday(sport) }
-    fun toHealthConnect() = act.suspend("Enviada a Health Connect: la verás en el reloj o la app que lea allí los entrenamientos planificados") {
+    val targets = listOfNotNull(route?.let { if (app.garminConnected) "garmin" else "intervals" }, HEALTH_CONNECT.takeIf { healthConnect })
+    if (targets.isEmpty()) {
+        if (nav != null && !app.connectInvite) TextButton(onClick = { nav.openWeb(app.connectRoute) }) { LinkText(CONNECT_LINE) }
+        return
+    }
+    var choosing by rememberSaveable { mutableStateOf<Boolean?>(null) }  // null: cerrada; true: elegir y enviar; false: solo elegir
+    var sending by remember { mutableStateOf(false) }  // no se guarda: dura lo que el envío
+    fun busy(success: String, block: suspend () -> Unit) {
+        sending = true
+        act.suspend(success) { try { block() } finally { sending = false } }
+    }
+    fun toRoute() = busy(app.watchSentText) { app.sendToday(sport) }
+    fun toHealthConnect() = busy("Enviada a Health Connect: la verás en el reloj o la app que lea allí los entrenamientos planificados") {
         planner.send(app, app.watchWorkouts(sport))
     }
     val request = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         if (planner.permission in granted) toHealthConnect()
     }
-    fun askHealthConnect() = act.suspend(null) { if (planner.granted()) toHealthConnect() else request.launch(setOf(planner.permission)) }
-    TextButton(onClick = { if (route != null && healthConnect) choosing = true else if (route != null) toRoute() else askHealthConnect() }) {
+    fun send(target: String) {
+        app.watchDestination = target
+        if (target == HEALTH_CONNECT) act.suspend(null) { if (planner.granted()) toHealthConnect() else request.launch(setOf(planner.permission)) }
+        else toRoute()
+    }
+    val saved = app.watchDestination?.takeIf { it in targets } ?: targets.singleOrNull()
+    // Con TalkBack, «Enviando…» se anuncia al cambiar (región viva); el botón sigue ahí, sin un segundo envío
+    TextButton(onClick = { if (!sending) saved?.let(::send) ?: run { choosing = true } },
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         Glyph(R.drawable.ic_watch, 18.dp, Palette.ok)
         Spacer(Modifier.width(6.dp))
-        LinkText("Enviar al reloj")
+        LinkText(if (sending) "Enviando…" else "Enviar al reloj")
     }
-    if (choosing) AlertDialog(onDismissRequest = { choosing = false }, containerColor = Palette.surface,
-        title = { Text("¿Adónde la envías?") },
-        text = {
-            Column {
-                TextButton(onClick = { choosing = false; toRoute() }) { LinkText(route ?: "") }
-                TextButton(onClick = { choosing = false; askHealthConnect() }) { LinkText("Health Connect") }
-            }
-        },
-        confirmButton = { TextButton(onClick = { choosing = false }) { Text("Cancelar") } })
+    if (nav != null && targets.size > 1) TextButton(onClick = { choosing = false }) { LinkText("Cambiar destino") }
+    choosing?.let { andSend ->
+        fun pick(target: String) { choosing = null; if (andSend) send(target) else app.watchDestination = target }
+        AlertDialog(onDismissRequest = { choosing = null }, containerColor = Palette.surface,
+            title = { Text("¿Adónde la envías?") },
+            text = {
+                Column {
+                    TextButton(onClick = { pick(targets.first()) }) { LinkText(route ?: "") }
+                    TextButton(onClick = { pick(HEALTH_CONNECT) }) { LinkText("Health Connect") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosing = null }) { Text("Cancelar") } })
+    }
 }

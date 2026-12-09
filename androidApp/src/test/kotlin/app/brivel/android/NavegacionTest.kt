@@ -271,6 +271,42 @@ class NavegacionTest {
         pestana("Hoy").assertIsSelected()
     }
 
+    /** Los destinos de los widgets de Hoy (WidgetView.target, R3a P2): cada uno en su pantalla y, atrás, a Hoy en un paso (K9). */
+    @Test fun cadaDireccionDeLaWebAbreSuPantallaYVuelveEnUnPaso() {
+        for ((ruta, tab, page) in listOf(
+            Triple("/calendario/2026-11-16", Tab.CALENDARIO, "2026-11-16"),
+            Triple("/progreso/cuerpo/hrv", Tab.PROGRESO, "body/hrv"),
+            Triple("/progreso/carga", Tab.PROGRESO, "load"),
+            Triple("/progreso/medidas", Tab.PROGRESO, "measures"),
+            Triple("/progreso/medallas", Tab.PROGRESO, "medals"),
+            Triple("/perfil/objetivo", Tab.PERFIL, "goal"),
+            Triple("/perfil/ajustes/salud", Tab.PERFIL, "settings/health"),
+            Triple("/perfil/ajustes/intervals", Tab.PERFIL, "settings/intervals"),
+        )) {
+            val nav = Nav()
+            nav.openWeb(ruta)
+            assertEquals(tab to page, nav.tab to nav.page(), ruta)
+            nav.back()
+            assertEquals(Tab.HOY to null, nav.tab to nav.page(tab), ruta)
+        }
+        // Lo abierto después dentro de esa pestaña vuelve primero a lo que se abrió desde Hoy
+        val nav = Nav()
+        nav.openWeb("/progreso/cuerpo/sleep")
+        nav.open(Tab.PROGRESO, "medals")
+        nav.back()
+        assertEquals("body/sleep", nav.page())
+        nav.back()
+        assertEquals(Tab.HOY, nav.tab)
+        // Y Ajustes › página, abierta paso a paso desde Progreso, sigue volviendo por Ajustes
+        val ajustes = Nav(Tab.PROGRESO)
+        ajustes.open(Tab.PERFIL, "settings")
+        ajustes.open(Tab.PERFIL, "settings/health")
+        ajustes.back()
+        assertEquals("settings", ajustes.page())
+        ajustes.back()
+        assertEquals(Tab.PROGRESO, ajustes.tab)
+    }
+
     @Test fun laNotificacionDeGrabarAbreGrabar() {
         abrir(cuenta(), Opening("entrenar/record"))
         pestana("Entrenar").assertIsSelected()

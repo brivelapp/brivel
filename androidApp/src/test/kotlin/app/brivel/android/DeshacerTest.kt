@@ -34,7 +34,7 @@ import app.brivel.app.BrivelApp
 import app.brivel.app.GoalKind
 import app.brivel.app.SPORT_LABEL
 import app.brivel.app.UserProfile
-import app.brivel.app.dateLabel
+import app.brivel.app.MOVE_HERE
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
@@ -139,8 +139,11 @@ class DeshacerTest {
         assertFalse(app.isMarkedDone(hoy, sport))
         rule.onAllNodesWithText("Detalles ›").onFirst().assertIsFocused()  // el mismo siguiente, que sigue ahí
 
-        // El camino fijo, sin límite de tiempo: «No la hice» en el detalle
+        // El camino fijo, sin límite de tiempo: «No la hice» en el detalle. Con las preguntas en «Tu cuerpo hoy» (T3), la
+        // primera sesión queda a la altura del aviso y el toque caería en él: se espera a que se vaya (4 s y 10 s)
+        pasan(5_000)
         tocar("La he hecho")
+        pasan(11_000)
         tocar("Detalles ›")
         tocar("No la hice")
         aviso("$nombre: pendiente")
@@ -192,10 +195,11 @@ class DeshacerTest {
         abrir(app)
         val slot = app.todayScreen().day.items.first().slot
         val nombre = app.primera()
-        val destino = app.moveTargets(hoy, slot).first()
+        val destino = app.moveSheet(hoy, slot).days.first { it.action == MOVE_HERE }
         tocar("Detalles ›")
-        tocar("Moverla a otro día")
-        tocar(dateLabel(destino))
+        tocar("Moverla a otro día")  // la hoja «Mover» (R3a P4)
+        rule.onNodeWithContentDescription("$MOVE_HERE: ${destino.day}").performScrollTo().performClick()
+        rule.waitForIdle()
         aviso(Regex("^$nombre: movida al \\p{L}+$"))
         assertTrue(app.todayScreen().day.items.none { it.slot == slot })
         tocar("Deshacer")

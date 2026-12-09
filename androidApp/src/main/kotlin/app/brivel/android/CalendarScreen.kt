@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,16 +42,31 @@ import app.brivel.app.BrivelApp
 import app.brivel.app.dateLabel
 import app.brivel.app.WEEKDAY_SHORT
 import app.brivel.app.systemToday
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 
-/** Calendario mensual: el pasado muestra lo que hiciste de verdad y el futuro, el plan; el día elegido, debajo (punto 4 de la revisión). */
+/**
+ * Calendario mensual: el pasado muestra lo que hiciste de verdad y el futuro, el plan; el día elegido, debajo (punto 4 de
+ * la revisión). La subpantalla «plan» es el plan entero (decisión 10 del director); otra es un día que llega elegido («Esta
+ * semana» de Hoy, R3a P2), y atrás vuelve a Hoy.
+ */
 @Composable
-fun CalendarTab(app: BrivelApp, version: Int, act: Act) {
+fun CalendarTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
+    val page = nav.page(Tab.CALENDARIO)
+    if (page == "plan") return PlanWeeks(app, version, nav::back)
+    val keep = rememberSaveableStateHolder()  // el mes sigue igual al volver del plan entero (UX-R10a-002)
+    keep.SaveableStateProvider("month") { key(page) { Month(app, version, act, nav, page) } }
+}
+
+@Composable
+private fun Month(app: BrivelApp, version: Int, act: Act, nav: Nav, entry: String?) {
     val now = remember { systemToday() }
-    var year by rememberSaveable { mutableIntStateOf(now.year) }
-    var month by rememberSaveable { mutableIntStateOf(now.month.number) }
+    // Una dirección de fuera (brivel://calendario/…, de una notificación) puede no ser una fecha: entonces, hoy
+    val start = remember(entry) { entry?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: now }
+    var year by rememberSaveable { mutableIntStateOf(start.year) }
+    var month by rememberSaveable { mutableIntStateOf(start.month.number) }
     val screen = remember(version, year, month) { app.month(year, month) }
-    var selected by rememberSaveable { mutableStateOf(now.toString()) }  // el día elegido se ve debajo del mes; hoy al abrir
+    var selected by rememberSaveable { mutableStateOf(start.toString()) }  // el día elegido se ve debajo del mes; hoy al abrir
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -84,50 +100,56 @@ fun CalendarTab(app: BrivelApp, version: Int, act: Act) {
                 Secondary(listOfNotNull("${a.minutes} min", a.start?.let { "a las $it" }).joinToString(" "))
             }
         }
-        key(selected) { DayContent(app, day, act, today = day.isToday) }  // sin arrastrar lo abierto de otro día
-        WholePlan(app, version)
+        key(selected) { DayContent(app, day, act, nav, today = day.isToday) }  // sin arrastrar lo abierto de otro día
+        WholePlan(app, version) { nav.open(Tab.CALENDARIO, "plan") }
         Spacer(Modifier.height(24.dp))
     }
 }
 
 private fun hours(min: Int) = if (min < 60) "$min min" else "${min / 60} h" + if (min % 60 > 0) " ${min % 60} min" else ""
 
-/** El plan entero de un vistazo: cada semana hasta la carrera (o lo que queda del bloque) con su fase y su carga. */
+/** El plan entero en una línea, que el núcleo da sin calcular el plan (R3a P8 A); semana a semana, en su subpantalla. */
 @Composable
-private fun WholePlan(app: BrivelApp, version: Int) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val plan = remember(version) { app.planOverview() } ?: return
+private fun WholePlan(app: BrivelApp, version: Int, open: () -> Unit) {
+    val subtitle = remember(version) { app.planSubtitle() } ?: return
     Module {
         SectionTitle("El plan entero")
-        Secondary(plan.subtitle)
-        if (!open) SecondaryButton("Ver semana a semana") { open = true }
-        else {
-            // Cada semana: título y horas arriba, la fase y el detalle debajo. Con todo en una línea al lado de las horas, la
-            // letra grande lo dejaba en una columna de una palabra. Si un título no cabe con sus horas, en todas las semanas
-            // las horas van debajo del título, para que no queden unas a la derecha y otras debajo
-            val width = rememberTextWidth()
-            val titleStyle = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            val hoursStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            fun title(w: PlanWeek) = if (w.isCurrent) "Esta semana" else "Semana del ${w.title}"
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val below = plan.weeks.any { width(title(it), titleStyle) + 10.dp + width(hours(it.minutes), hoursStyle) > maxWidth }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    plan.weeks.forEach { w ->
-                        Column {
-                            val hoursText = @Composable { Text(hours(w.minutes), fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, softWrap = false) }
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(title(w), Modifier.weight(1f), fontSize = 15.sp, fontWeight = if (w.isCurrent) FontWeight.Bold else FontWeight.SemiBold)
-                                if (!below) hoursText()
-                            }
-                            if (below) hoursText()
-                            w.phase?.let { Secondary(it) }
-                            Source(w.race?.let { "Carrera: $it" } ?: w.key ?: "Solo fuerza")
+        Secondary(subtitle)
+        SecondaryButton("Ver semana a semana", onClick = open)
+    }
+}
+
+/** El plan entero de un vistazo: cada semana hasta la carrera (o lo que queda del bloque) con su fase y su carga. */
+@Composable
+private fun PlanWeeks(app: BrivelApp, version: Int, back: () -> Unit) = SubScreen("El plan entero", back) {
+    val plan = remember(version) { app.planOverview() } ?: return@SubScreen  // solo aquí: cuesta semanas de plan
+    Secondary(plan.subtitle)
+    Module {
+        // Cada semana: título y horas arriba, la fase y el detalle debajo. Con todo en una línea al lado de las horas, la
+        // letra grande lo dejaba en una columna de una palabra. Si un título no cabe con sus horas, en todas las semanas
+        // las horas van debajo del título, para que no queden unas a la derecha y otras debajo
+        val width = rememberTextWidth()
+        val titleStyle = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        val hoursStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        fun title(w: PlanWeek) = if (w.isCurrent) "Esta semana" else "Semana del ${w.title}"
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val below = plan.weeks.any { width(title(it), titleStyle) + 10.dp + width(hours(it.minutes), hoursStyle) > maxWidth }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                plan.weeks.forEach { w ->
+                    Column {
+                        val hoursText = @Composable { Text(hours(w.minutes), fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, softWrap = false) }
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(title(w), Modifier.weight(1f), fontSize = 15.sp, fontWeight = if (w.isCurrent) FontWeight.Bold else FontWeight.SemiBold)
+                            if (!below) hoursText()
                         }
+                        if (below) hoursText()
+                        w.phase?.let { Secondary(it) }
+                        Source(w.race?.let { "Carrera: $it" } ?: w.key ?: "Solo fuerza")
                     }
                 }
             }
-            Source("Las semanas que vienen se ajustan a lo que vayas haciendo.")
         }
+        Source("Las semanas que vienen se ajustan a lo que vayas haciendo.")
     }
 }
 

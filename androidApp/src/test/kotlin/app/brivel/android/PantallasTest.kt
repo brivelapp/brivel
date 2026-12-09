@@ -9,6 +9,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,7 +23,9 @@ import app.brivel.app.BrivelApp
 import app.brivel.app.GoalKind
 import app.brivel.app.KeyValueStore
 import app.brivel.app.UserProfile
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
@@ -55,8 +61,14 @@ private val PANTALLAS: List<Triple<String, String, PantallasTest.() -> Unit>> = 
     Triple("progreso", "ProgressScreen.kt", { pestana("Progreso") }),
     Triple("perfil", "ProfileScreen.kt", { pestana("Perfil") }),
     Triple("ajustes", "ProfileScreen.kt", { pestana("Perfil"); rule.onNodeWithContentDescription("Ajustes").performClick() }),
+    // La hoja «Mover» de la primera sesión de hoy (R3a P4), encima de su detalle
+    Triple("mover", "TodayScreen.kt", {
+        rule.onAllNodesWithText("Detalles ›").onFirst().performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Moverla a otro día").performScrollTo().performClick()
+    }),
 )
 
+@OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -86,7 +98,9 @@ class PantallasTest {
             rule.waitForIdle()
             llegar()
             rule.waitForIdle()
-            rule.onRoot().captureRoboImage(File(carpeta, "$id.png").path)
+            // Con una hoja o un diálogo hay dos ventanas: la captura las junta, con lo de debajo
+            if (rule.onAllNodes(isRoot()).fetchSemanticsNodes().size > 1) captureScreenRoboImage(File(carpeta, "$id.png").path)
+            else rule.onRoot().captureRoboImage(File(carpeta, "$id.png").path)
             val hallazgos = revisar()
             informe.append("## $id · $archivo\n\n").append(if (hallazgos.isEmpty()) "- sin hallazgos\n\n" else hallazgos.joinToString("\n", postfix = "\n\n") { "- $it" })
             hallazgos.forEach { vistos.getOrPut(it.substringBefore(" (")) { mutableListOf() } += id }
@@ -108,8 +122,11 @@ class PantallasTest {
     private fun revisar(): List<String> {
         val fuera = mutableListOf<String>()
         val densidad = RuntimeEnvironment.getApplication().resources.displayMetrics.density
+        // Con una hoja o un diálogo abiertos, solo lo de encima: lo de debajo no se toca ni se lee mientras tanto (T3)
+        val arriba = rule.onAllNodes(isRoot()).fetchSemanticsNodes().last().id
+        fun encima(n: SemanticsNode) = generateSequence(n) { it.parent }.last().id == arriba
         val textos = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes()
+            .fetchSemanticsNodes().filter(::encima)
         for (n in textos) {
             val r = mutableListOf<TextLayoutResult>().also { n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.firstOrNull() ?: continue
             val texto = r.layoutInput.text.text
@@ -126,14 +143,16 @@ class PantallasTest {
         // Compose amplía a 48 dp la zona de toque de lo que mide menos (touchBoundsInRoot), así que un botón de 40 dp
         // se pulsa bien. Solo es pequeño de verdad si esa zona ampliada choca con la de otro control (los días del
         // calendario, pegados): ahí el dedo cae en el vecino. Un control dentro de otro (botón en una tarjeta) no cuenta.
-        val clics = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        val clics = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter(::encima)
         fun dentro(a: Rect, b: Rect) = a.intersect(b) == a
         for (n in clics) {
             val b = n.boundsInRoot
-            val (an, al) = (b.width / densidad) to (b.height / densidad)
+            if (b.width <= 0 || b.height <= 0) continue  // fuera de la pantalla
+            // Su tamaño de verdad, sin recortar: uno de 48 dp a medias bajo el borde de la pantalla no es pequeño (T3)
+            val (an, al) = (n.size.width / densidad) to (n.size.height / densidad)
             // Días del calendario: 7 columnas no caben a 48 dp en un móvil pequeño; Gabriel aceptó el mínimo de WCAG 2.5.8 (2026-11-26)
             val min = if (n.config.getOrNull(SemanticsProperties.TestTag) == DAY_CELL) 23.5f else 47.5f
-            if (an <= 0 || al <= 0 || (an >= min && al >= min)) continue
+            if (an >= min && al >= min) continue
             val choca = clics.any { o ->
                 o.id != n.id && !dentro(b, o.boundsInRoot) && !dentro(o.boundsInRoot, b) && o.touchBoundsInRoot.overlaps(n.touchBoundsInRoot)
             }

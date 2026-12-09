@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +50,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import app.brivel.app.CONNECT_ACTION
+import app.brivel.app.CONNECT_TEXT
+import app.brivel.app.CONNECT_TITLE
+import app.brivel.app.MOVE_SWAP
+import app.brivel.app.TodayScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,11 +80,14 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
                 }
                 Text(opened.title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
             }
-            DayContent(app, day, act, today = true, only = opened.slot)
+            DayContent(app, day, act, nav, today = true, only = opened.slot)
             Spacer(Modifier.height(24.dp))
         }
         return
     }
+    val big = LocalDensity.current.fontScale >= 1.5f  // letra muy grande: el check-in baja bajo la sesión (R1, cambio 2)
+    val invite = rememberConnectInvite(app, version)
+    val add = remember { FocusRequester() }  // «Cerrar» quita la invitación: el foco sigue en «Añadir a Hoy» (regla de T2)
     keep.SaveableStateProvider("root") { Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -86,21 +103,79 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
                 PrimaryButton("Elegir objetivo", onClick = openGoal)
             }
         }
-        // Tu cuerpo hoy en una frase: sale de la misma decisión que la sesión
-        if (screen.stateTitle.isNotEmpty()) StateCard(screen.tone, screen.stateTitle, screen.stateDetail, screen.garminNote)
+        // «Tu cuerpo hoy»: el porqué de la sesión y, si falta el dato de hoy, las tres preguntas aquí mismo (R3a P1, opción B)
+        if (screen.stateTitle.isNotEmpty()) StateCard(screen.tone, screen.stateTitle, screen.stateDetail, screen.garminNote) {
+            if (!big) CheckIn(act, screen, below = false)
+        }
         screen.rateRun?.let { RateRun(app, act, it) }
         if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act) { nav.open(Tab.ENTRENAR, "routines") }  // atrás vuelve a Hoy
-        if (day.items.isEmpty()) DayContent(app, day, act, today = true)
+        if (day.items.isEmpty()) DayContent(app, day, act, nav, today = true)
         else day.items.forEach { CompactSession(app, day, it, act) { nav.open(Tab.HOY, it.slot) } }
-        // shortcut: desde T3 el núcleo ya no da el widget de las preguntas (R3a P1); aquí, donde iba ese widget, hasta que
-        // R10a las meta en «Tu cuerpo hoy» con «Cambiar mis respuestas»
-        if (screen.stateTitle.isNotEmpty() && (screen.askReadiness || screen.readinessAnswers != null)) Module {
-            ReadinessWidget(act, screen.askReadiness, screen.readinessNote)
-        }
+        if (big && screen.stateTitle.isNotEmpty()) CheckIn(act, screen, below = true)
+        // La única invitación a conectar de Hoy, debajo de la sesión para no moverla; cerrada, no vuelve (decisión 7)
+        if (invite) Callout(CONNECT_TITLE, CONNECT_TEXT, CONNECT_ACTION, onAction = { nav.openWeb(app.connectRoute) },
+            close = { act.run(next = add) { app.closeConnectInvite() } })
         // Widgets (TodayWidgets.kt): la semana de serie y los que se añadan
-        TodayWidgets(app, version, act, screen)
+        TodayWidgets(app, version, act, screen, nav, add)
         Spacer(Modifier.height(24.dp))
     } }
+}
+
+/**
+ * El check-in de «Tu cuerpo hoy» (R3a P1, opción B): sin datos de cómo has dormido, para qué sirven las tres preguntas y
+ * «Responder 3 preguntas»; respondidas, lo respondido y «Cambiar mis respuestas», que parte de ahí (UX-R03A-012). El texto
+ * de cada caso sale del núcleo (readinessNote), sin «ajustado» si nada lo ajustó. [below]: con letra muy grande va bajo la
+ * sesión y, sin responder, en una sola línea, para que la sesión no baje de la pantalla (R1).
+ */
+@Composable
+private fun CheckIn(act: Act, screen: TodayScreen, below: Boolean) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var sleep by rememberSaveable { mutableIntStateOf(3) }
+    var energy by rememberSaveable { mutableIntStateOf(3) }
+    var soreness by rememberSaveable { mutableIntStateOf(3) }
+    val answered = screen.readinessAnswers
+    val link = if (below) Color.Unspecified else Palette.text  // en la tarjeta teñida, el verde no llega a 4,5:1 (R9)
+    fun start() {
+        sleep = answered?.sleep ?: 3; energy = answered?.energy ?: 3; soreness = answered?.soreness ?: 3
+        open = true
+    }
+    when {
+        open -> {
+            for ((label, value, set) in listOf(
+                Triple("Sueño", sleep) { v: Int -> sleep = v },
+                Triple("Energía", energy) { v: Int -> energy = v },
+                Triple("Agujetas o molestias", soreness) { v: Int -> soreness = v },
+            )) {
+                Text(label, fontSize = 14.sp)
+                Segmented(RATINGS, value.toString()) { set(it.toInt()) }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton("Ajustar hoy") { open = false; act.run { act.app.answerReadiness(sleep, energy, soreness) } }
+                TextButton(onClick = { open = false }) { LinkText("Cancelar", color = link) }
+            }
+        }
+        below && screen.askReadiness -> TextButton(onClick = { start() }) {
+            LinkText("Responder 3 preguntas · sin datos de cómo has dormido", color = link)
+        }
+        else -> {
+            if (screen.readinessNote.isNotEmpty()) Secondary(screen.readinessNote, Palette.text)
+            if (screen.askReadiness) SecondaryButton("Responder 3 preguntas", container = Palette.surface) { start() }
+            else if (answered != null) TextButton(onClick = { start() }) { LinkText("Cambiar mis respuestas", color = link) }
+        }
+    }
+}
+
+// Del 1 al 5, con el mismo selector que el Perfil
+private val RATINGS = (1..5).map { n -> "$n" to when (n) { 1 -> "1 mal"; 5 -> "5 bien"; else -> "$n" } }
+
+/** «¿Tienes reloj?» (decisión 7): la del núcleo y, en Android, sin ningún permiso de Health Connect concedido. */
+@Composable
+private fun rememberConnectInvite(app: BrivelApp, version: Int): Boolean {
+    val context = LocalContext.current
+    // Al entrar en Hoy (no en cada cambio: es una llamada a otra app). Si Health Connect no responde, como sin permiso: la
+    // invitación lleva a su pantalla, que lo explica
+    val granted by produceState(false) { value = runCatching { HealthConnectReader(context).granted().isNotEmpty() }.getOrDefault(false) }
+    return remember(version) { app.connectInvite } && !granted
 }
 
 /** El resultado de un test de campo (TEST_FIELDS): con él, cada sesión lleva su ritmo, sus vatios o su pulso. */
@@ -159,17 +234,18 @@ private fun NoRoutineToday(app: BrivelApp, next: String?, version: Int, act: Act
     }
 }
 
-/** Las sesiones de un día con sus acciones: hecha, cambiar de deporte, enviar al reloj, hoy no puedo. */
+/** Las sesiones de un día con sus acciones: hecha, cambiar de deporte, enviar al reloj, moverla, hoy no puedo. */
 @Composable
-fun DayContent(app: BrivelApp, day: DayView, act: Act, today: Boolean, only: String? = null) {
+fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean, only: String? = null) {
     // En Hoy la tarjeta de estado ya dice que descansas: aquí solo lo que se puede hacer
     val changeable = app.canChangeDay(day.date)
+    val after = remember { FocusRequester() }  // movida la sesión a otro día, el foco sigue en lo que queda de este (regla de T2)
     if (day.items.isEmpty() && (!today || changeable)) {
         Module {
             if (!today) SectionTitle("Descanso")
             if (!today) day.note?.let { Secondary(it) }
             if (changeable) {
-                SecondaryButton(if (today) "Prefiero entrenar hoy" else "Prefiero entrenar este día") {
+                SecondaryButton(if (today) "Prefiero entrenar hoy" else "Prefiero entrenar este día", Modifier.focusRequester(after)) {
                     act.run { app.changeDay(day.date, app.minutesToTrain(day)) }
                 }
             }
@@ -204,26 +280,60 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, today: Boolean, only: Str
                     TextButton(onClick = { act.run { app.chooseAlternative(day.date, item.slot, alt.sport) } }) { LinkText("Haré esta") }
                 }
             }
-            if (today) SendToWatch(app, act, item.sport)
+            if (today && !done) SendToWatch(app, act, item.sport, nav)
             item.testKind?.takeIf { today || day.isPast }?.let { TestResult(app, act, day.date, it) }
             if (item.chosen) TextButton(onClick = { act.run { app.clearChoice(day.date) } }) { LinkText("Volver a la planificada") }
             item.movedFrom?.let { Secondary("La has movido aquí desde el ${dateLabel(it).lowercase()}.") }
-            val targets = remember(day, item.slot) { if (done || day.isPast) emptyList() else app.moveTargets(day.date, item.slot) }
+            // La hoja dice también por qué no se puede elegir un día (UX-R01-008): sale aunque no quede ninguno
             var moving by rememberSaveable { mutableStateOf(false) }
-            if (targets.isNotEmpty()) TextButton(onClick = { moving = !moving }) { LinkText(if (moving) "No moverla" else "Moverla a otro día") }
-            if (moving) ChipRow {
-                targets.forEach { t ->
-                    TonalButton(onClick = { moving = false; act.run { app.moveSession(day.date, item.slot, t) } }) {
-                        Text(dateLabel(t) + if (t == item.movedFrom) " (su día)" else "")
-                    }
-                }
-            }
+            val move = remember { FocusRequester() }
+            if (!done && !day.isPast) TextButton(onClick = { moving = true }, Modifier.focusRequester(move)) { LinkText("Moverla a otro día") }
+            if (moving) MoveSheet(app, act, day.date, item.slot, close = { moving = false }) { swap -> if (swap) move else after }
         }
     }
     day.matches.forEach { ReasonRow(Reason(it.text, null), if (it.counts) Palette.ok else Palette.caution) }
     if (!today || day.adjustments.isNotEmpty()) day.reasons.forEach { ReasonRow(it, Palette.ok) }  // en Hoy, sin ajuste, ya van en la tarjeta de estado
     if (changeable && day.items.isNotEmpty()) {
-        TextButton(onClick = { act.run { app.changeDay(day.date, 0) } }) { LinkText(if (today) "Hoy no puedo entrenar" else "Este día no puedo entrenar", color = Palette.muted) }
+        TextButton(onClick = { act.run { app.changeDay(day.date, 0) } }, Modifier.focusRequester(after)) {
+            LinkText(if (today) "Hoy no puedo entrenar" else "Este día no puedo entrenar", color = Palette.muted)
+        }
+    }
+}
+
+/**
+ * La hoja «Mover» (R3a P4; decisión 10 del director): todos los días que quedan de la semana, también los ocupados por otra
+ * sesión del mismo hueco («Intercambiar») y, sin botón y con su motivo, los que no se pueden elegir. Lo que hace lo dice el
+ * aviso del núcleo, con «Deshacer» (T2). [next]: adónde va el foco al cerrarla (tras intercambiar, a «Moverla a otro día»
+ * de la que llega; tras mover, a lo que queda del día).
+ */
+@Composable
+private fun MoveSheet(app: BrivelApp, act: Act, date: String, slot: String, close: () -> Unit, next: (swap: Boolean) -> FocusRequester) {
+    val sheet = remember(date, slot) { app.moveSheet(date, slot) }  // solo con la hoja abierta (R3a P8)
+    Sheet(close) {
+        val title = remember { FocusRequester() }
+        LaunchedEffect(Unit) { title.requestFocus() }  // el lector y el teclado empiezan por lo que se mueve (R9)
+        Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(sheet.title, Modifier.weight(1f).focusRequester(title).focusable().semantics { heading() },
+                    fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                TextButton(onClick = close) { LinkText("Cancelar") }
+            }
+            Secondary(sheet.text)
+            // Una fila, una acción a la derecha (R6); sin acción, sin botón y con su motivo, no solo el color (R9)
+            sheet.days.forEach { d ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(d.day, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (d.action == null) Palette.muted else Palette.text)
+                        Secondary(d.note)
+                    }
+                    d.action?.let { a ->
+                        TextButton(onClick = { close(); act.run(next = next(a == MOVE_SWAP)) { app.moveSession(date, slot, d.date) } },
+                            Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$a: ${d.day}" }) { LinkText(a) }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -248,6 +358,7 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             if (!done) TextButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }) { LinkText("La he hecho") }
+            if (!done) SendToWatch(app, act, item.sport)  // a la vista, con un toque (R3a P7)
             TextButton(onClick = open, Modifier.focusRequester(details)) { LinkText("Detalles ›") }
         }
     }

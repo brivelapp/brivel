@@ -3,6 +3,9 @@ package app.brivel.android
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +63,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -161,10 +165,11 @@ fun ZoneChip(zone: String) {
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     Button(onClick, modifier.heightIn(min = 50.dp)) { Text(text, fontSize = 15.sp) }
 
+/** `container`: Palette.surface sobre una tarjeta teñida («Tu cuerpo hoy»), donde el gris no se distingue. */
 @Composable
-fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
+fun SecondaryButton(text: String, modifier: Modifier = Modifier, container: Color = Palette.chip, onClick: () -> Unit) =
     Button(onClick, modifier.heightIn(min = 50.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Palette.chip, contentColor = Palette.text)) {
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = Palette.text)) {
         Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 
@@ -188,25 +193,48 @@ fun Chip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, 
             LocalTextStyle provides LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)) { label() }
     }
 
-/** Cómo estás hoy: el color y el icono dicen bien, con cuidado o descanso; debajo, el porqué. */
+/**
+ * «Tu cuerpo hoy»: el color y el icono dicen bien, con cuidado o descanso; debajo, el porqué y, en [actions], lo que se
+ * puede hacer (las tres preguntas, R3a P1). Las acciones de texto, en Palette.text: el verde no llega a 4,5:1 sobre el
+ * fondo teñido (R9).
+ */
 @Composable
-fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? = null) {
+fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? = null, actions: @Composable ColumnScope.() -> Unit = {}) {
     val (bg, fg, icon) = when (tone) {
         Tone.OK -> Triple(Palette.okSoft, Palette.ok, R.drawable.ic_state_ok)
         Tone.CAUTION -> Triple(Palette.cautionSoft, Palette.caution, R.drawable.ic_state_caution)
         Tone.REST -> Triple(Palette.chip, Palette.muted, R.drawable.ic_state_rest)
     }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(bg).padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = if (detail.isEmpty()) Alignment.CenterVertically else Alignment.Top) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(fg), contentAlignment = Alignment.Center) {
-            Glyph(icon, tint = if (tone == Tone.OK) Palette.onOk else Palette.bg)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(bg).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = if (detail.isEmpty()) Alignment.CenterVertically else Alignment.Top) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(fg), contentAlignment = Alignment.Center) {
+                Glyph(icon, tint = if (tone == Tone.OK) Palette.onOk else Palette.bg)
+            }
+            Column(Modifier.weight(1f).padding(top = if (detail.isEmpty()) 0.dp else 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                source?.let { Source(it) }
+                detail.forEach { ReasonRow(it, fg) }
+            }
         }
-        Column(Modifier.weight(1f).padding(top = if (detail.isEmpty()) 0.dp else 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            source?.let { Source(it) }
-            detail.forEach { ReasonRow(it, fg) }
-        }
+        // A todo el ancho de la tarjeta: al lado del icono, el 1 a 5 de las preguntas no cabía en fila y se apilaba
+        actions()
+    }
+}
+
+/**
+ * Una tarjeta que invita a algo, con su acción y, si se puede, «Cerrar» (Callout de R6; decisión 7 del director: una sola
+ * invitación a conectar por pantalla, que se puede cerrar). La misma pieza servirá para los vacíos de Progreso (R3c P4).
+ */
+@Composable
+fun Callout(title: String, text: String, action: String, onAction: () -> Unit, close: (() -> Unit)? = null) = Module {
+    Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+    Secondary(text)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically) {
+        SecondaryButton(action, onClick = onAction)
+        close?.let { TextButton(onClick = it) { LinkText("Cerrar", color = Palette.muted) } }
     }
 }
 
@@ -264,17 +292,30 @@ fun SessionCard(item: PlanItem, done: Boolean, actions: @Composable ColumnScope.
             item.targetNote?.let { Text(it, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         } else Secondary(item.hint)
         if (item.steps.isNotEmpty()) {
+            // Con letra muy grande, la zona y la duración arriba y el nombre debajo, a lo ancho: entre las dos,
+            // «Calentamiento» se partía a media palabra
+            val big = LocalDensity.current.fontScale >= 1.5f
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (s in item.steps) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ZoneChip(s.intensityZone)
-                        Column(Modifier.weight(1f)) {
+                    val reps = if (s.reps > 1) "${s.reps}×" else ""
+                    val length = @Composable { Text("$reps${s.meters?.let { "$it m" } ?: minutesText(s.minutes)}", fontFamily = Mono, fontSize = 14.sp, color = Palette.muted) }
+                    val name = @Composable { modifier: Modifier ->
+                        Column(modifier) {
                             Text(s.name.replaceFirstChar { it.uppercase() }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             s.target?.let { Text(it, fontFamily = Mono, fontSize = 12.sp, color = Palette.muted) }
                             if (item.testKind != null) s.detail?.let { Secondary(it) }  // en un test, cómo se hace cada tramo
                         }
-                        val reps = if (s.reps > 1) "${s.reps}×" else ""
-                        Text("$reps${s.meters?.let { "$it m" } ?: minutesText(s.minutes)}", fontFamily = Mono, fontSize = 14.sp, color = Palette.muted)
+                    }
+                    if (big) Column {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ZoneChip(s.intensityZone)
+                            length()
+                        }
+                        name(Modifier)
+                    } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ZoneChip(s.intensityZone)
+                        name(Modifier.weight(1f))
+                        length()
                     }
                 }
             }
@@ -369,11 +410,16 @@ fun ChipRow(content: @Composable () -> Unit) =
 @Composable
 fun Source(text: String) = Text(text, fontSize = 12.sp, color = Palette.muted)
 
-/** Una parte en una línea, como «La más cerca» de Progreso: al tocarla se abre debajo (Progreso y Entrenar). */
+/**
+ * Una parte en una línea, como «La más cerca» de Progreso: al tocarla se abre debajo (Progreso y Entrenar). Con
+ * [startOpen] se llega a ella desde otra pantalla (un widget de Hoy, R3a P2): se abre y se desplaza a la vista.
+ */
 @Composable
 fun Fold(title: String, line: String?, startOpen: Boolean = false, content: @Composable () -> Unit) {
-    var open by rememberSaveable(title, startOpen) { mutableStateOf(startOpen) }
-    Module(Modifier.clickable { open = !open }) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(startOpen) { if (startOpen) { open = true; view.bringIntoView() } }
+    Module(Modifier.bringIntoViewRequester(view).clickable { open = !open }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)

@@ -30,7 +30,3 @@ se corta: «7»
 se corta: «8»
 se corta: «9»
 se corta: «Calendario»
-se corta: «⋯»
-toque pequeño: Objetivo Cardio y salud
-toque pequeño: Otros dispositivos Solo aquí
-toque pequeño: Rutinas de fuerza Ninguna todavía · sust

@@ -264,7 +264,7 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
                 } else tabs.SaveableStateProvider(nav.tab.name) {
                     when (nav.tab) {
                         Tab.HOY -> TodayTab(app, version, act, nav) { changingGoal = true }
-                        Tab.CALENDARIO -> CalendarTab(app, version, act)
+                        Tab.CALENDARIO -> CalendarTab(app, version, act, nav)
                         Tab.ENTRENAR -> TrainTab(app, version, act, nav)
                         Tab.PROGRESO -> ProgressTab(app, version, act, nav)
                         Tab.PERFIL -> ProfileTab(app, version, act, nav) { changingGoal = true }

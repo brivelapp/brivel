@@ -25,6 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,17 +91,21 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         }
         screen.badges?.let { b -> RowButton("Medallas", b.next.firstOrNull()?.let { "La más cerca: ${it.title}" } ?: b.nextLevel ?: "") { nav.open(Tab.PROGRESO, "medals") } }
         val body = screen.metrics.filter { it.key in BODY }
-        if (screen.linked && body.isNotEmpty()) Fold("Tu cuerpo", body.take(3).joinToString(", ") { it.label } + if (body.size > 3) "…" else "") {
+        // Desde un widget de Hoy (R3a P2): «body/sleep» abre «Tu cuerpo» con el sueño desplegado; «load», la carga
+        val metric = page?.takeIf { it.startsWith("body/") }?.substringAfter('/')
+        if (screen.linked && body.isNotEmpty()) Fold("Tu cuerpo", body.take(3).joinToString(", ") { it.label } + if (body.size > 3) "…" else "",
+            startOpen = metric != null) {
             Module {
                 TitleRow {
                     SectionTitle("Tu cuerpo")
                     Text("último dato · banda = tu rango", fontSize = 12.sp, color = Palette.muted)
                 }
-                body.forEachIndexed { i, m -> MetricRow(m, first = i == 0) }
+                body.forEachIndexed { i, m -> MetricRow(m, first = i == 0, start = m.key == metric) }
             }
         }
         val training = screen.metrics.filter { it.key !in BODY }
-        if (screen.linked && (screen.status != null || training.isNotEmpty())) Fold("Carga y frescura", screen.status?.label ?: training.take(3).joinToString(", ") { it.label }) {
+        if (screen.linked && (screen.status != null || training.isNotEmpty())) Fold("Carga y frescura",
+            screen.status?.label ?: training.take(3).joinToString(", ") { it.label }, startOpen = page == "load") {
             Module {
                 screen.status?.let { st ->
                     val warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
@@ -282,14 +289,16 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
     }
 }
 
-/** Un indicador: valor, barra frente a tu rango y una frase; al tocarlo, su evolución y qué significa. */
+/** Un indicador: valor, barra frente a tu rango y una frase; al tocarlo, su evolución y qué significa. [start]: llega abierto. */
 @Composable
-private fun MetricRow(m: Metric, first: Boolean) {
+private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(false) }
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(start) { if (start) { open = true; view.bringIntoView() } }
     val low = m.normalLow
     val high = m.normalHigh
     val latest = m.latest
-    Column(Modifier.fillMaxWidth().clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view).clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = if (first) 0.dp else 6.dp)) {
             Text(m.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

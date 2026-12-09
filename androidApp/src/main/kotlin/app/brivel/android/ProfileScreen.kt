@@ -178,8 +178,8 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
             "sync" -> "Otros dispositivos"; "notice" -> "Aviso de salud"; "about" -> "Sobre Brivel"; else -> "Ajustes"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Abierto desde otra pestaña (Progreso › «Ir a Ajustes»), vuelve a ella
-            val up = if (page != null) "Ajustes" else (nav.from ?: Tab.PERFIL).name.lowercase().replaceFirstChar { it.uppercase() }
+            // Abierto desde otra pestaña (Progreso › «Ir a Ajustes», un widget de Hoy › Health Connect), vuelve a ella
+            val up = if (page != null && route != nav.entry) "Ajustes" else (nav.from ?: Tab.PERFIL).name.lowercase().replaceFirstChar { it.uppercase() }
             IconButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a $up" }) {
                 Glyph(R.drawable.ic_chevron_left, 24.dp)
             }

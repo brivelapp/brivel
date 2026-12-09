@@ -68,6 +68,10 @@ cerrada no vuelve y queda una línea en el detalle de la sesión. Textos y cuán
 «Intercambiar»); lo que no se puede elegir va sin botón y con su motivo (`moveSheet`). **Widget con destino:** solo su
 título es el botón, con `chevron_right` en icono; mantener pulsado sigue abriendo el menú (`WidgetView.target`).
 **ReasonRow:** la etiqueta de evidencia es una pastilla pequeña dentro de un botón de 44 × 44.
+En Android (T3), las preguntas de «Tu cuerpo hoy» van a todo el ancho de la tarjeta, debajo del porqué: al lado del icono,
+el 1 a 5 no cabía en fila y se apilaba. Con letra de 1,5 o más, el check-in baja bajo la sesión y, sin responder, es una
+sola línea («Responder 3 preguntas · sin datos de cómo has dormido»), para que la sesión no baje de la pantalla (R1); la
+web no tiene esa señal.
 
 ## Pantallas
 
