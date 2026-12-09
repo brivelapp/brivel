@@ -122,6 +122,10 @@ jobs:
           xcrun simctl terminate "$DEVICE" app.brivel
           DATA='{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"MON":45,"WED":45,"FRI":45,"SAT":60}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
           xcrun simctl spawn "$DEVICE" defaults write app.brivel brivel.data -string "$DATA"
+          # Los mismos con hoy, pasado mañana y dentro de 4 días como días de entreno: un día de descanso no trae las tres
+          # preguntas de «Tu cuerpo hoy» (captura `cuerpo`)
+          day() { LC_ALL=C date -v+"$1"d +%a | tr a-z A-Z; }
+          DATA_HOY='{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"'$(day 0)'":60,"'$(day 2)'":45,"'$(day 4)'":45}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
           for mode in dark light; do
             xcrun simctl ui "$DEVICE" appearance $mode
             for t in 0 1 2 3 4; do
@@ -160,6 +164,12 @@ jobs:
             # (UX-R10i-004). A los 15 s ya no está: con acción dura 10 s
             shoot "$1" "$2-aviso" -tab 0 -notice "Fuerza: hecha"
             shoot "$1" "$2-aviso-hoja" -tab 2 -page sessions -sheet new -focus YES -notice "Fuerza: hecha"
+            # «Tu cuerpo hoy» con las tres preguntas abiertas (`-checkin YES`) y «¿Tienes reloj?» ya cerrada; con letra de
+            # accesibilidad, bajo la sesión (R3a P1 y P7). Y la hoja «Mover» de la próxima sesión, en el Calendario (P4)
+            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA_HOY"
+            shoot "$1" "$2-cuerpo" -tab 0 -checkin YES -brivel.connect.closed 2026-12-01
+            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
+            shoot "$1" "$2-mover" -tab 1 -move auto
             # «Listo» encima del teclado numérico en cada pantalla con cifras (`-focus YES` abre el teclado en el primer campo)
             shoot "$1" "$2-teclado-perfil-ano" -tab 4 -scrollTo ano -focus YES
             shoot "$1" "$2-teclado-semana" -tab 4 -page week -focus YES
