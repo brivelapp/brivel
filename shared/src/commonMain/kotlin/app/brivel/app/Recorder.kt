@@ -19,6 +19,10 @@ private const val MAX_SPEED = 40.0  // m/s (144 km/h): más rápido no es correr
 internal data class RecordedPoint(val t: Long, val lat: Double, val lon: Double, val alt: Double? = null,
     val d: Double = 0.0)  // metros acumulados hasta este punto: la actividad guardada mide lo mismo que se vio al grabar
 
+/** El botón que guarda la grabación: solo sale en pausa (decisión 5 del director, R4 P-06). En marcha, solo «Pausar». */
+const val FINISH_RECORDING = "Terminar y guardar"
+internal const val PAUSE_FIRST = "Pausa la grabación antes de terminarla"
+
 /** Lo que enseña la pantalla mientras se graba. */
 @Serializable
 data class RecordingView(val sport: String, val time: String, val distance: String, val pace: String, val paused: Boolean, val hasSignal: Boolean)

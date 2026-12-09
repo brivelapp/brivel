@@ -236,6 +236,10 @@ class ActivitiesTest {
         // La app se cierra y vuelve: la grabación sigue (se guarda cada 20 puntos)
         val again = BrivelApp(store, MemoryStore(), { today })
         assertEquals("0,48 km", again.recordingView(t0 + 122)!!.distance)
+        // Terminar va en dos pasos: en marcha no se guarda (decisión 5 del director, R4 P-06)
+        assertEquals(PAUSE_FIRST, assertFailsWith<IllegalArgumentException> { a.finishRecording() }.message)
+        assertNotNull(a.recordingView(t0 + 122))
+        a.pauseRecording(t0 + 122)
         val id = a.finishRecording()
         assertNull(a.recordingView(t0 + 130))
         val activity = a.data.activities.single { it.id == id }
@@ -254,6 +258,7 @@ class ActivitiesTest {
         a.recordPoint(t0, 37.42, -122.08, 0.0, 5.0)  // lo que da el emulador (o una posición guardada) antes del primer punto bueno
         for (t in 1..60) a.recordPoint(t0 + t, 38.5 + t * 4 / 111195.0, -0.1, 0.0, 5.0)
         assertEquals("0,24 km", a.recordingView(t0 + 60)!!.distance)
+        a.pauseRecording(t0 + 60)
         val id = a.finishRecording()
         val activity = a.data.activities.single { it.id == id }
         assertEquals(236.0, activity.meters!!, 1.0)  // 59 tramos de 4 m: el salto no cuenta

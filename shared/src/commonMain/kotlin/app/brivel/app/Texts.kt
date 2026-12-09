@@ -241,3 +241,7 @@ fun weekTimeText(days: Map<String, Int>): String {
         else -> "${m / 60} h ${m % 60} min"
     }
 }
+
+// Importar varios archivos a la vez (R3b C5, con los textos de R8 y R9): el aviso mientras importa y al acabar
+fun importingText(n: Int, of: Int): String = "Importando $n de $of…"
+fun importedText(count: Int): String = if (count == 1) "Actividad importada" else "$count actividades importadas"

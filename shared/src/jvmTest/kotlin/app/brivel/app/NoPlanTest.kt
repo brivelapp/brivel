@@ -89,6 +89,8 @@ class NoPlanTest {
         a.logSet(today.toString(), "Sentadilla con barra", 1, 80.0, 8, null)
         assertEquals(0, a.todayScreen().strengthDone)  // 1 de 4 series: aún no cuenta como hecha
         for (set in 2..3) a.logSet(today.toString(), "Sentadilla con barra", set, 80.0, 8, null)
+        assertEquals(0, a.todayScreen().strengthDone)  // la mayoría ya no basta: «Hecha», con todas (R3b C7)
+        a.logSet(today.toString(), "Sentadilla con barra", 4, 80.0, 8, null)
         assertEquals(1, a.todayScreen().strengthDone)
     }
 }

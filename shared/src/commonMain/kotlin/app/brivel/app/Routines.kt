@@ -27,6 +27,13 @@ internal fun List<RoutineExercise>.linkedIndexes(): Set<Int> = indices.filter { 
 data class Routine(val id: String, val name: String, val exercises: List<RoutineExercise>, val days: List<String>,
     val rir: Int = 2, val since: String)
 
+/** La rutina nueva, vacía, con la que empieza el editor sin borrador. */
+val NEW_ROUTINE = Routine("", "", emptyList(), emptyList(), 2, "")
+
+/** «El martes era de «Pierna»: al guardar, pasa a «Torso».» (R8 sobre R3b C3: dice a cuál). Sin nombre aún, «a esta». */
+internal fun routineDayNote(day: String, from: String, to: String): String =
+    "El ${WEEKDAY_LABEL.getValue(day).lowercase()} era de «$from»: al guardar, pasa a ${to.trim().ifEmpty { null }?.let { "«$it»" } ?: "esta"}."
+
 private const val WARMUP_MIN = 10  // como las sesiones de fuerza del plan de salud
 
 /** La línea del plan ("Sentadilla con barra: 3 × 8–12 repeticiones"): la lee la sesión serie a serie (prescription). */

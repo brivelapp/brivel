@@ -123,6 +123,7 @@ class GearBadgesTest {
         val t0 = 1_794_700_000L  // 2026-11-14
         a.startRecording("running", t0)
         for (t in 0..400) a.recordPoint(t0 + t, 38.5 + t * 30 / 111195.0, -0.1, null, 5.0)  // mal grabada: 12 km en 7 min
+        a.pauseRecording(t0 + 400)
         val bad = a.finishRecording()
         assertTrue("run-10" in a.data.badges)
         assertEquals(2, a.data.gearUses.size)

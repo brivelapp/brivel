@@ -46,6 +46,11 @@ import app.brivel.app.OwnSession
 import app.brivel.app.SET_KINDS
 import app.brivel.app.GEAR_LABEL
 import app.brivel.app.SYNC_POLICY_CHANGED
+import app.brivel.app.HISTORY_EMPTY
+import app.brivel.app.REST_DONE
+import app.brivel.app.restOverText as restOverTextOf
+import app.brivel.app.importingText as importingTextOf
+import app.brivel.app.importedText as importedTextOf
 import app.brivel.sync.SyncCode
 import app.brivel.sync.Syncer
 import kotlinx.browser.window
@@ -266,12 +271,20 @@ class WebApp {
     /** La sesión de fuerza de ese día serie a serie (StrengthScreen), o null si ese día no tiene fuerza. */
     fun strengthJson(date: String): String? = app.strengthScreen(date)?.let { s -> cachedJson("strength", date) { s } }
     fun lastStrengthDate(): String? = app.lastStrengthDate()
-    fun figureJson(pattern: String): String? = figureLinesJson(pattern)
+    // Las figuras no cambian: cada lista de ejercicios las pide fila a fila en cada pintado (crítica de R10w a R3b C3)
+    private val figures = HashMap<String, String?>()
+    fun figureJson(pattern: String): String? = if (pattern in figures) figures[pattern] else figureLinesJson(pattern).also { figures[pattern] = it }
 
     // Rutinas propias (Routines.kt): la web las manda y las recibe en JSON
     fun routinesJson(): String = json.encodeToString(app.routines)
     fun saveRoutineJson(text: String): String = json.encodeToString(app.saveRoutine(read.decodeFromString<Routine>(text)))
     fun deleteRoutine(id: String) = app.deleteRoutine(id)
+    // El editor de rutina (decisión 6 del director): su ruta en la web y lo escrito guardado en el núcleo a cada cambio
+    fun routineToEditJson(id: String): String = json.encodeToString(app.routineToEdit(id))
+    fun routineDraftsJson(): String = json.encodeToString(app.routineDraftList)
+    fun saveRoutineDraftJson(text: String) = app.saveRoutineDraft(read.decodeFromString<Routine>(text))
+    fun discardRoutineDraft(id: String) = app.discardRoutineDraft(id)
+    fun routineDayNotesJson(text: String): String = json.encodeToString(app.routineDayNotes(read.decodeFromString<Routine>(text)))
     fun customExercisesJson(): String = json.encodeToString(app.customExercises)
     fun saveCustomExerciseJson(text: String): String = json.encodeToString(app.saveCustomExercise(read.decodeFromString<CustomExercise>(text)))
     fun deleteCustomExercise(name: String) = app.deleteCustomExercise(name)
@@ -296,6 +309,24 @@ class WebApp {
     fun setKindsJson(): String = json.encodeToString(SET_KINDS)
     fun nextSetJson(date: String, current: Int): String? = app.nextSet(date, current)?.let { json.encodeToString(it) }
     fun exerciseHistoryJson(name: String): String = json.encodeToString(app.exerciseHistory(name))
+    val historyEmpty: String get() = HISTORY_EMPTY
+    /** «Tus ejercicios» (MyExercise): los que has apuntado, del más reciente al más antiguo. */
+    fun myExercisesJson(): String = cachedJson("myExercises") { app.myExercises() }
+
+    // «Serie hecha», el descanso y dónde seguir (Rest.kt, UX T4): lo mismo que en las apps, guardado en este navegador
+    /** Una serie nueva; `weight` vacío: con tu peso corporal. Empieza el descanso si toca y se deshace con «Deshacer». */
+    fun setDone(date: String, exercise: String, set: Int, weight: String, reps: Int, kind: String?) =
+        app.setDone(date, exercise, set, weight.replace(',', '.').toDoubleOrNull(), reps, kind)
+    fun deleteSet(date: String, exercise: String, set: Int) = app.deleteSet(date, exercise, set)
+    /** El descanso de esa sesión (RestState), en marcha o acabado hace poco; null sin él. */
+    fun restJson(date: String): String? = app.rest(date)?.let { json.encodeToString(it) }
+    fun adjustRest(seconds: Int) = app.adjustRest(seconds)
+    fun skipRest() = app.skipRest()
+    val restDone: String get() = REST_DONE
+    fun restOverText(secondsAgo: Int): String? = restOverTextOf(secondsAgo)
+    fun resumeSetJson(date: String): String? = app.resumeSet(date)?.let { json.encodeToString(it) }
+    /** El botón de la fuerza en Hoy y en el Calendario: «Empezar», «Seguir · 1 de 4 series» o «Ver las series». */
+    fun strengthAction(date: String): String = app.strengthAction(date)
     fun plates(weight: String): String? = weight.replace(',', '.').toDoubleOrNull()?.let { app.plates(it) }
 
     // Entreno libre (BrivelApp): la fuerza de hoy la monta el usuario
@@ -321,6 +352,8 @@ class WebApp {
     fun activitiesJson(): String = cachedJson("activities") { app.activities() }
     fun activityJson(id: String): String? = app.activity(id)?.let { json.encodeToString(it) }
     fun importFit(bytes: ByteArray): String = app.importFit(bytes)
+    fun importingText(n: Int, of: Int): String = importingTextOf(n, of)
+    fun importedText(count: Int): String = importedTextOf(count)
     fun deleteActivity(id: String) = app.deleteActivity(id)
 
     // Material (Gear.kt): zapatillas y bicis con sus kilómetros

@@ -54,6 +54,10 @@ private const val WATCH_SENT_KEY = "garmin.sent"  // lo mandado hoy a Garmin des
 private const val GARMIN_CONSENT_KEY = "brivel.garminConsent"  // fecha y versión de la política aceptadas (CUMPLIMIENTO #6)
 private const val CONNECT_CLOSED_KEY = "brivel.connect.closed"  // «¿Tienes reloj?» cerrada en este dispositivo (decisión 7)
 private const val WATCH_DESTINATION_KEY = "brivel.watch.destination"  // el último destino de «Enviar al reloj» en las apps (R3a P7)
+private const val REST_KEY = "brivel.rest"  // el descanso entre series en marcha en este dispositivo (Rest.kt)
+private const val ROUTINE_DRAFTS_KEY = "brivel.routine.drafts"  // los borradores del editor de rutina en este dispositivo
+// Lo de este dispositivo que una acción reversible puede cambiar, y que «Deshacer» devuelve: los widgets y el descanso
+private val UNDO_KEYS = listOf(WIDGETS_KEY, REST_KEY)
 
 /**
  * store: datos de la app; secrets: almacén seguro del sistema (solo la clave de intervals.icu).
@@ -117,8 +121,8 @@ class BrivelApp(
 
     // ------------------------------------------------------------ deshacer (UX T2; decisión 1 del director, R4 P-02)
 
-    /** La última acción que se puede deshacer: su aviso, los datos de antes y de después, y los widgets de antes y de después. */
-    private class Undo(val text: String, val before: AppData, val after: AppData, val widgetsBefore: String?, val widgetsAfter: String?)
+    /** La última acción que se puede deshacer: su aviso, los datos de antes y de después, y lo de UNDO_KEYS antes y después. */
+    private class Undo(val text: String, val before: AppData, val after: AppData, val deviceBefore: List<String?>, val deviceAfter: List<String?>)
     private var lastUndo: Undo? = null
 
     /** El aviso de la última acción que se puede deshacer («Fuerza: hecha»), o null si no hay ninguna. */
@@ -144,15 +148,16 @@ class BrivelApp(
             // Ninguna acción reversible toca la copia de intervals.icu; una medalla que ganó la acción se va con ella
             save(back.copy(cache = data.cache, badges = back.badges.filterKeys { it in u.before.badges || it !in u.after.badges }))
         }
-        if (store.read(WIDGETS_KEY) == u.widgetsAfter) store.write(WIDGETS_KEY, u.widgetsBefore)
+        // Lo de este dispositivo vuelve si nada lo ha cambiado después (otro descanso, otro orden de widgets)
+        UNDO_KEYS.forEachIndexed { i, key -> if (store.read(key) == u.deviceAfter[i]) store.write(key, u.deviceBefore[i]) }
         return UNDONE_TEXT
     }
 
     /** Hace `action` y la deja lista para deshacer, con el aviso que da `text` ya hecha (puede contar lo que cambió). */
     private inline fun <T> undoable(text: () -> String, action: () -> T): T {
         val before = data
-        val widgets = store.read(WIDGETS_KEY)
-        return action().also { lastUndo = Undo(text(), before, data, widgets, store.read(WIDGETS_KEY)) }
+        val device = UNDO_KEYS.map(store::read)
+        return action().also { lastUndo = Undo(text(), before, data, device, UNDO_KEYS.map(store::read)) }
     }
 
     /** Los datos combinados con los de otro dispositivo (sync/Syncer.kt). */
@@ -354,10 +359,48 @@ class BrivelApp(
             since = today().toString())
         val others = data.routines.filter { it.id != r.id }.map { it.copy(days = it.days - r.days.toSet()) }
         save(data.copy(routines = others + r))
+        discardRoutineDraft(routine.id)
         return r
     }
 
-    fun deleteRoutine(id: String) = save(data.copy(routines = data.routines.filter { it.id != id }))
+    fun deleteRoutine(id: String) {
+        save(data.copy(routines = data.routines.filter { it.id != id }))
+        discardRoutineDraft(id)
+    }
+
+    /**
+     * Lo que pasará al guardar con esos días (UX-R03b-006): «El martes era de «Pierna»: al guardar, pasa a «Torso».», una
+     * frase por día que hoy es de otra rutina, en el orden de la semana.
+     */
+    fun routineDayNotes(draft: Routine): List<String> = WEEKDAY_LABEL.keys.filter { it in draft.days }.mapNotNull { d ->
+        data.routines.firstOrNull { it.id != draft.id && d in it.days }?.let { routineDayNote(d, it.name, draft.name) }
+    }
+
+    // ------------------------------------------------------------ borradores del editor de rutina (decisión 6 del director)
+
+    // Lo escrito en el editor se guarda a cada cambio, por id de rutina ("" la nueva): cerrar, recargar o cerrar la app no
+    // lo pierde (UX-R02-008, UX-R10a-005, UX-R10i-001). Es de este dispositivo, como los widgets: no se sincroniza
+    private fun routineDrafts(): Map<String, Routine> =
+        store.read(ROUTINE_DRAFTS_KEY)?.let { runCatching { json.decodeFromString<Map<String, Routine>>(it) }.getOrNull() } ?: emptyMap()
+
+    private fun saveRoutineDrafts(all: Map<String, Routine>) = store.write(ROUTINE_DRAFTS_KEY, all.takeIf { it.isNotEmpty() }?.let { json.encodeToString(it) })
+
+    /** Con lo que empieza el editor de esa rutina ("" la nueva): su borrador si lo hay; si no, la rutina guardada o una vacía. */
+    @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
+    fun routineToEdit(id: String): Routine = routineDrafts()[id] ?: if (id.isEmpty()) NEW_ROUTINE
+        else data.routines.firstOrNull { it.id == id } ?: throw IllegalArgumentException("Esa rutina ya no existe")
+
+    /** Las rutinas con cambios sin guardar en este dispositivo: Rutinas enseña una fila «Borrador sin guardar» por cada una. */
+    val routineDraftList: List<Routine> get() = routineDrafts().values.toList()
+
+    /** Guarda lo escrito en el editor; si queda igual que lo guardado (o que una rutina nueva vacía), ya no es borrador. */
+    fun saveRoutineDraft(draft: Routine) {
+        val saved = if (draft.id.isEmpty()) NEW_ROUTINE else data.routines.firstOrNull { it.id == draft.id }
+        saveRoutineDrafts(if (draft == saved) routineDrafts() - draft.id else routineDrafts() + (draft.id to draft))
+    }
+
+    /** «Cancelar» → «¿Descartar los cambios?» → «Descartar». */
+    fun discardRoutineDraft(id: String) = saveRoutineDrafts(routineDrafts() - id)
 
     // ------------------------------------------------------------ entreno libre (Planner.applyWorkouts)
 
@@ -442,6 +485,7 @@ class BrivelApp(
         val names = w.exercises.map { it.name }.toSet()
         save(data.copy(workouts = data.workouts.filter { it.date != w.date },
             sets = data.sets.filterNot { it.date == w.date && it.exercise in names }))
+        if (storedRest()?.date == w.date) saveRest(null)
     }
 
     // ------------------------------------------------------------ sesiones propias de resistencia (OwnSessions.kt)
@@ -901,8 +945,75 @@ class BrivelApp(
     /** Qué serie toca en la sesión de ese día después de apuntar una en el ejercicio `current`; null: sesión completa. */
     fun nextSet(date: String, current: Int): NextSet? = strengthScreen(date)?.let { nextSet(it.exercises, current) }
 
+    /**
+     * Dónde seguir al abrir la sesión de ese día (R4 P-05): la serie que toca tras la última apuntada, alternando las
+     * superseries como `nextSet`; sin ninguna, la primera. null: sesión completa o sin fuerza.
+     */
+    fun resumeSet(date: String): NextSet? {
+        val exercises = strengthScreen(date)?.exercises ?: return null
+        val last = data.sets.lastOrNull { it.date == date }  // logSet pone la nueva al final
+        return nextSet(exercises, exercises.indexOfFirst { it.name == last?.exercise }.coerceAtLeast(0))
+    }
+
+    /**
+     * El botón que abre la fuerza de ese día en Hoy y en el Calendario (R3b C7): «Empezar»; con series apuntadas y sin
+     * acabar, «Seguir · 1 de 4 series»; hecha (todas las series, o «La he hecho»), «Ver las series».
+     */
+    fun strengthAction(date: String): String = cached("strengthAction", date) {
+        when {
+            "strength" in day(date).doneSports -> STRENGTH_SEE
+            data.sets.none { it.date == date } -> STRENGTH_START  // sin calcular la sesión: Hoy y el Calendario lo piden siempre
+            else -> strengthScreen(date)?.exercises?.let { e -> strengthGoOn(e.sumOf { it.done.size }, e.sumOf { it.sets }) } ?: STRENGTH_START
+        }
+    }
+
+    // ------------------------------------------------------------ el descanso entre series (Rest.kt)
+
+    /** La hora en milisegundos desde 1970; los tests la fijan, como `today`. */
+    var nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() }
+
+    private fun storedRest(): RestState? = store.read(REST_KEY)?.let { runCatching { json.decodeFromString<RestState>(it) }.getOrNull() }
+    private fun saveRest(r: RestState?) = store.write(REST_KEY, r?.let { json.encodeToString(it) })
+
+    /** El descanso de la sesión de ese día en este dispositivo: en marcha, o acabado hace menos de REST_KEEP_SECONDS. */
+    fun rest(date: String): RestState? = storedRest()?.takeIf { it.date == date && nowMillis() - it.endsAt < REST_KEEP_SECONDS * 1000L }
+
+    /**
+     * «Serie hecha» de una serie nueva: la apunta y empieza el descanso de su ejercicio; en una superserie, solo al acabar
+     * la ronda, y ninguno si la sesión ya está completa. «Deshacer» quita la serie y el descanso, y devuelve el de antes.
+     * Corregir una serie ya apuntada es `logSet`, que no toca el descanso.
+     */
+    @Throws(Exception::class)
+    fun setDone(date: String, exercise: String, set: Int, weightKg: Double?, reps: Int, kind: String?) = undoable({ setDoneText(exercise, set) }) {
+        logSet(date, exercise, set, weightKg, reps, null, kind)
+        val exercises = strengthScreen(date)?.exercises ?: emptyList()
+        val i = exercises.indexOfFirst { it.name == exercise }
+        val seconds = exercises.getOrNull(i)?.restSeconds ?: 0
+        saveRest(RestState(date, exercise, set, nowMillis() + seconds * 1000L, seconds).takeIf { seconds > 0 && nextSet(exercises, i) != null })
+    }
+
+    /** −15 s o +15 s al descanso en marcha. Si con eso ya habría acabado, acaba ahora. */
+    fun adjustRest(seconds: Int) {
+        val r = storedRest() ?: return
+        val now = nowMillis()
+        if (r.endsAt > now) saveRest(r.copy(endsAt = maxOf(now, r.endsAt + seconds * 1000L)))
+    }
+
+    /** «Saltar»: el descanso acaba ya y se olvida. «Deshacer» lo devuelve con lo que le quede. */
+    fun skipRest() = undoable({ REST_SKIPPED }) { saveRest(null) }
+
     /** El historial de un ejercicio: últimos días, gráfica y mejores marcas (Training.kt). */
     fun exerciseHistory(name: String): ExerciseHistory = exerciseHistory(name, data.sets, data.customExercises)
+
+    /**
+     * «Tus ejercicios» arriba de la Biblioteca (R3b C6): los que has apuntado y siguen en la biblioteca, del más reciente
+     * al más antiguo, con su último día. Guardado hasta que cambian los datos (crítica de R10w: no recorrer las series en
+     * cada pintado).
+     */
+    fun myExercises(): List<MyExercise> = cached("myExercises") {
+        data.sets.groupBy { it.exercise }.filterKeys { exerciseInfo(it, data.customExercises) != null }
+            .map { (name, sets) -> MyExercise(name, sets.maxOf { it.date }) }.sortedWith(compareByDescending<MyExercise> { it.last }.thenBy { it.name })
+    }
 
     /** Los discos por lado para ese peso con la barra de 20 kg; null si no se puede montar. */
     fun plates(weightKg: Double): String? = platesText(weightKg)
@@ -949,8 +1060,11 @@ class BrivelApp(
     fun deleteMeasure(date: String, kind: String) =
         save(data.copy(measurements = data.measurements.filterNot { it.date == date && it.kind == kind }))
 
-    /** Borra una serie; las siguientes de ese ejercicio y día bajan un número para que no queden huecos. */
-    fun deleteSet(date: String, exercise: String, set: Int) {
+    /**
+     * «Borrar la serie»: las siguientes de ese ejercicio y día bajan un número para que no queden huecos. El descanso que
+     * empezó con ella se va; se deshace con «Deshacer» (R4 P-02: el camino fijo de «Serie hecha»).
+     */
+    fun deleteSet(date: String, exercise: String, set: Int) = undoable({ setDeletedText(exercise, set) }) {
         save(data.copy(sets = data.sets.mapNotNull {
             when {
                 it.date != date || it.exercise != exercise || it.set < set -> it
@@ -958,6 +1072,8 @@ class BrivelApp(
                 else -> it.copy(set = it.set - 1)
             }
         }))
+        val r = storedRest()
+        if (r != null && r.date == date && r.exercise == exercise && r.set >= set) saveRest(r.copy(set = r.set - 1).takeIf { r.set > set })
     }
 
     // ------------------------------------------------------------ datos de salud del móvil
@@ -1275,12 +1391,17 @@ class BrivelApp(
     fun resumeRecording(time: Long) { recording?.let { it.resume(time); keep(it) } }
     fun discardRecording() = keep(null)
 
-    /** Termina y guarda la actividad; devuelve su id. Sin recorrido no se guarda nada y la grabación sigue ahí. */
+    /**
+     * Termina y guarda la actividad; devuelve su id. Solo en pausa: terminar va en dos pasos, «Pausar» y después
+     * FINISH_RECORDING, nunca con «Deshacer» (decisión 5 del director, R4 P-06). Sin recorrido no se guarda nada y la
+     * grabación sigue ahí.
+     */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun finishRecording(): String {
         val r = recording
         require(r != null) { "No hay ninguna actividad grabándose" }
         require(r.points.size >= 2) { "El GPS no ha dado ningún recorrido: no hay nada que guardar" }
+        require(r.pausedAt != null) { PAUSE_FIRST }
         val id = addActivity(r.file(), "gps")
         keep(null)
         return id
@@ -1326,6 +1447,8 @@ class BrivelApp(
         store.write(TILES_KEY, null)
         store.write(CONNECT_CLOSED_KEY, null)
         store.write(WATCH_DESTINATION_KEY, null)
+        store.write(REST_KEY, null)
+        store.write(ROUTINE_DRAFTS_KEY, null)
         forgetSync()
         data = AppData()
         lastUndo = null  // «Deshacer» nunca devuelve lo borrado

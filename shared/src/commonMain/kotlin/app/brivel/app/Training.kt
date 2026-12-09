@@ -55,6 +55,13 @@ fun nextSet(exercises: List<StrengthExercise>, current: Int): NextSet? {
 
 // ---------------------------------------------------------------- 1RM estimado e historial de un ejercicio
 
+/** Un ejercicio de «Tus ejercicios» (BrivelApp.myExercises): el último día que lo apuntaste. */
+@Serializable
+data class MyExercise(val name: String, val last: String)
+
+/** La ficha de un ejercicio que aún no has hecho: «Tu historial» dice qué saldrá ahí (UX-R03b-013). */
+const val HISTORY_EMPTY = "Aún no lo has hecho. Cuando apuntes una serie, aquí verás tus marcas y cómo progresas."
+
 /** Por encima de estas repeticiones no se estima el 1RM. */
 const val E1RM_MAX_REPS = 10
 
