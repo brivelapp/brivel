@@ -66,6 +66,17 @@ private val PANTALLAS: List<Triple<String, String, PantallasTest.() -> Unit>> = 
         rule.onAllNodesWithText("Detalles ›").onFirst().performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Moverla a otro día").performScrollTo().performClick()
     }),
+    // UX T4: el editor de rutina, modal y sin pestañas (decisión 6), y el descanso tras «Serie hecha». El descanso, el
+    // último: queda en el núcleo y, con él en marcha, la app abre la sesión al empezar (R4 P-05)
+    Triple("rutina-editor", "Routines.kt", {
+        pestana("Entrenar"); rule.onNodeWithText("Rutinas de fuerza").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Nueva rutina").performScrollTo().performClick()
+    }),
+    Triple("fuerza-descanso", "StrengthSession.kt", {
+        rule.onNodeWithText("Empezar").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Serie hecha").performScrollTo().performClick(); rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(11_000)  // sin el aviso de «Deshacer», que tapa la fila de la reserva
+    }),
 )
 
 @OptIn(ExperimentalRoborazziApi::class)

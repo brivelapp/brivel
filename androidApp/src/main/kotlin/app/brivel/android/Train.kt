@@ -47,7 +47,7 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
             RoutinesCard(app, act, version)
         }
         "activities" -> return SubScreen("Actividades", nav::back) { ActivitiesCard(app, act, version) }
-        "library" -> return SubScreen("Biblioteca de ejercicios", nav::back) { LibraryCard(app) }
+        "library" -> return SubScreen("Biblioteca de ejercicios", nav::back) { LibraryCard(app, act) }
     }
     keep.SaveableStateProvider("root") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {

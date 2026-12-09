@@ -1,10 +1,18 @@
 package app.brivel.android
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -19,6 +27,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +35,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,35 +74,78 @@ internal fun NumberField(label: String, value: Int, modifier: Modifier, onChange
         label = { Text(label) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier)
 
+/**
+ * El editor de rutina, a pantalla completa sobre Root y sin pestañas (decisión 6 del director; R3b C3 con lo que pidieron
+ * las críticas): «Cancelar» y «Guardar» arriba y siempre a la vista; lo escrito se guarda en el núcleo a cada cambio, así
+ * que girar o que el sistema cierre la app no lo pierden (Rutinas enseña el borrador); «Cancelar» y el atrás con cambios
+ * preguntan antes de descartarlos; «Añadir ejercicios» elige varios a la vez; y los días avisan antes de quitárselos a otra
+ * rutina (UX-R03b-006).
+ */
 @Composable
-private fun RoutineEditor(app: BrivelApp, act: Act, start: Routine, close: () -> Unit) {
-    var r by rememberSaveable(stateSaver = jsonSaver<Routine>()) { mutableStateOf(start) }
+internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
+    val loaded = remember { runCatching { app.routineToEdit(id) } }
+    // Una rutina que ya no existe (borrada en otro dispositivo): vuelve a Rutinas y el aviso dice por qué
+    loaded.exceptionOrNull()?.let { e -> LaunchedEffect(Unit) { act.show(e.message); close() }; return }
+    var r by remember { mutableStateOf(loaded.getOrThrow()) }  // no se guarda: el borrador vive en el núcleo (saveRoutineDraft)
     var picking by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }  // «¿Descartar los cambios?»
     val all = remember { app.library("", null, null) }
+    val scroll = rememberScrollState()
+    val title = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { title.requestFocus() } }  // al abrir, el foco en el título (R9)
+    LaunchedEffect(error) { if (error != null) scroll.animateScrollTo(0) }  // el error está arriba: a la vista
+    fun change(next: Routine) { r = next; app.saveRoutineDraft(next) }
     fun timed(name: String) = all.firstOrNull { it.name == name }?.timed == true
-    fun setEx(i: Int, e: RoutineExercise) { r = r.copy(exercises = r.exercises.mapIndexed { j, x -> if (j == i) e else x }) }
-    Sheet(close, changed = r != start) {
-        Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+    fun setEx(i: Int, e: RoutineExercise) = change(r.copy(exercises = r.exercises.mapIndexed { j, x -> if (j == i) e else x }))
+    fun cancel() { if (app.routineDraftList.any { it.id == r.id }) asking = true else close() }
+    BackHandler(onBack = ::cancel)  // el atrás del sistema, igual que «Cancelar»
+    Column(Modifier.fillMaxSize().background(Palette.bg).imePadding()) {
+        // Fija arriba: no se va al desplazar. Con letra grande, «Guardar» baja a su propia fila
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = ::cancel) { LinkText("Cancelar") }
+            PrimaryButton("Guardar", Modifier.padding(end = 10.dp)) {
+                attempt({ error = it }) { app.saveRoutine(r); act.run("Rutina guardada") { close() } }
+            }
+        }
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (start.id.isEmpty()) "Nueva rutina" else "Editar rutina", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            OutlinedTextField(r.name, { r = r.copy(name = it) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(if (id.isEmpty()) "Nueva rutina" else "Editar rutina", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }.focusRequester(title).focusable())
+            error?.let { Text(it, color = Palette.caution, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+            OutlinedTextField(r.name, { change(r.copy(name = it)) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             SectionTitle("Qué días la haces")
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                DAY_LETTERS.forEach { (k, l) ->
-                    val on = k in r.days
-                    Chip(selected = on, label = { Text(l) }, modifier = Modifier.weight(1f), onClick = { r = r.copy(days = if (on) r.days - k else r.days + k) })
+            // De 48 dp: en un móvil de 360 dp no caben los siete en una fila, y van en dos (L M X J / V S D), como en la web
+            BoxWithConstraints {
+                val rows = if (maxWidth < 48.dp * 7 + 8.dp * 6) DAY_LETTERS.chunked(4) else listOf(DAY_LETTERS)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rows.forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (k, l) ->
+                                val on = k in r.days
+                                Chip(selected = on, label = { Text(l) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                    onClick = { change(r.copy(days = if (on) r.days - k else r.days + k)) })
+                            }
+                            repeat(rows.first().size - row.size) { Spacer(Modifier.weight(1f)) }  // la última fila, con el mismo ancho
+                        }
+                    }
                 }
+            }
+            // Qué rutina pierde ese día al guardar; se anuncia al elegirlo (R9)
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                app.routineDayNotes(r).forEach { Secondary(it, Palette.caution) }
             }
             Secondary("Esos días sustituye a la fuerza de tu plan. Un día solo puede tener una rutina.")
             SectionTitle("Ejercicios")
+            if (r.exercises.isEmpty()) Secondary("Añade los ejercicios: puedes elegir varios a la vez.")
             r.exercises.forEachIndexed { i, e ->
-                Module(background = Palette.bg) {
+                Module(background = Palette.surface) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(e.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { r = r.copy(exercises = r.exercises.filterIndexed { j, _ -> j != i }) }) { LinkText("Quitar") }
+                        TextButton(onClick = { change(r.copy(exercises = r.exercises.filterIndexed { j, _ -> j != i })) },
+                            modifier = Modifier.semantics { contentDescription = "Quitar ${e.name}" }) { LinkText("Quitar") }
                     }
                     val unit = if (timed(e.name)) "s" else "reps"
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,54 +159,40 @@ private fun RoutineEditor(app: BrivelApp, act: Act, start: Routine, close: () ->
                     }
                 }
             }
-            TonalButton(onClick = { picking = true }) { Text("Añadir ejercicio") }
+            TonalButton(onClick = { picking = true }) { Text("Añadir ejercicios") }
             SectionTitle("Reserva al acabar cada serie")
             ChipRow {
                 for (n in 0..5) {
-                    Chip(selected = r.rir == n, label = { Text(if (n == 0) "Hasta no poder más" else "$n") }, onClick = { r = r.copy(rir = n) })
+                    Chip(selected = r.rir == n, label = { Text(if (n == 0) "Hasta no poder más" else "$n") }, onClick = { change(r.copy(rir = n)) },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp))
                 }
             }
             Secondary("Brivel te propone el peso con lo que apuntes, sin subir nunca más de un 10 % de una vez.")
-            error?.let { Text(it, color = Palette.danger) }
-            Button(onClick = { attempt({ error = it }) { app.saveRoutine(r); act.run("Rutina guardada") { close() } } }, modifier = Modifier.fillMaxWidth()) { Text("Guardar") }
-            if (start.id.isNotEmpty()) TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar rutina") }
+            if (id.isNotEmpty()) TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar rutina") }
         }
     }
-    if (picking) AlertDialog(onDismissRequest = { picking = false }, containerColor = Palette.surface,
-        title = { Text("Añadir ejercicio") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(query, { query = it }, label = { Text("Buscar") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                app.library(query, null, null).groupBy { it.patternLabel }.forEach { (group, cards) ->
-                    SectionTitle(group)
-                    cards.forEach { c ->
-                        // Fila con › (Pulso: lo que se pulsa se distingue), no un texto suelto que no parece pulsable
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                            r = r.copy(exercises = r.exercises + if (c.timed) RoutineExercise(c.name, 3, 20, 40) else RoutineExercise(c.name, 3, 8, 12))
-                            picking = false
-                            query = ""
-                        }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.name, Modifier.weight(1f))
-                            RowChevron()
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { picking = false }) { Text("Cerrar") } })
+    if (picking) ExercisePicker(app, { picking = false }, added = r.exercises.map { it.name }.toSet(), many = { names ->
+        picking = false
+        change(r.copy(exercises = r.exercises + names.map { if (timed(it)) RoutineExercise(it, 3, 20, 40) else RoutineExercise(it, 3, 8, 12) }))
+    })
+    if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = Palette.surface,
+        title = { Text("¿Descartar los cambios?") },
+        confirmButton = { TextButton(onClick = { asking = false; app.discardRoutineDraft(r.id); close() }) { Text("Descartar") } },
+        dismissButton = { TextButton(onClick = { asking = false }) { Text("Seguir editando") } })
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, containerColor = Palette.surface,
-        title = { Text("¿Borrar la rutina «${start.name}»?") },
-        confirmButton = { TextButton(onClick = { act.run("Rutina borrada") { app.deleteRoutine(start.id); close() } }) { Text("Borrar") } },
+        title = { Text("¿Borrar la rutina «${r.name}»?") },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; act.run("Rutina borrada") { app.deleteRoutine(id); close() } }) { Text("Borrar") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
 }
 
+/** Un ejercicio propio; desde la Biblioteca sin resultados, con lo buscado como nombre (R3b C6). */
 @Composable
-private fun NewExercise(app: BrivelApp, act: Act, close: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
+internal fun NewExercise(app: BrivelApp, act: Act, start: String = "", close: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(start) }
     var pattern by rememberSaveable { mutableStateOf(PATTERN_LABEL.keys.first()) }
     var timed by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    Sheet(close, changed = name.isNotBlank() || pattern != PATTERN_LABEL.keys.first() || timed) {
+    Sheet(close, changed = name != start || pattern != PATTERN_LABEL.keys.first() || timed) {
         Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Nuevo ejercicio", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -162,22 +210,28 @@ private fun NewExercise(app: BrivelApp, act: Act, close: () -> Unit) {
     }
 }
 
-/** En Entrenar: las rutinas propias y el botón para crear otra. */
+/** En Entrenar: las rutinas propias, sus borradores y el botón para crear otra (el editor se abre encima, en Root). */
 @Composable
-fun RoutinesCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int) {
-    var editing by rememberSaveable(stateSaver = jsonSaver<Routine?>()) { mutableStateOf<Routine?>(null) }
+fun RoutinesCard(app: BrivelApp, act: Act, version: Int) {
     var adding by rememberSaveable { mutableStateOf(false) }
+    val drafts = remember(version) { app.routineDraftList }
+    val draftNew = drafts.firstOrNull { it.id.isEmpty() }
+    @Composable fun row(name: String, detail: String, id: String) =
+        Row(Modifier.fillMaxWidth().clickable { act.openRoutine(id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(name) }
+                withStyle(SpanStyle(color = Palette.muted, fontSize = 14.sp)) { append(" · $detail") }
+            }, Modifier.weight(1f))
+            RowChevron()
+        }
     Module {
-        PrimaryButton("Nueva rutina", Modifier.fillMaxWidth()) { editing = Routine("", "", emptyList(), emptyList(), since = "") }
-        if (app.routines.isEmpty()) Secondary("Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.")
+        PrimaryButton("Nueva rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }
+        // Lo escrito y sin guardar se ve y se retoma (R2 sobre R3b C3)
+        draftNew?.let { row(it.name.trim().ifEmpty { "Rutina nueva" }, "borrador sin guardar", "") }
+        if (app.routines.isEmpty() && draftNew == null) Secondary("Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.")
         app.routines.forEach { r ->
-            Row(Modifier.fillMaxWidth().clickable { editing = r }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(r.name, fontWeight = FontWeight.Bold)
-                    Secondary("${r.exercises.size} ejercicios · ${daysText(r.days)}")
-                }
-                RowChevron()
-            }
+            val count = if (r.exercises.size == 1) "1 ejercicio" else "${r.exercises.size} ejercicios"
+            row(r.name, "$count · ${daysText(r.days)}" + if (drafts.any { it.id == r.id }) " · cambios sin guardar" else "", r.id)
         }
         SectionTitle("Ejercicios propios")
         if (app.customExercises.isEmpty()) Secondary("Si falta alguno en la biblioteca, créalo aquí.")
@@ -190,5 +244,4 @@ fun RoutinesCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version
         TonalButton(onClick = { adding = true }, Modifier.fillMaxWidth()) { Text("Nuevo ejercicio") }
     }
     if (adding) NewExercise(app, act) { adding = false }
-    editing?.let { RoutineEditor(app, act, it) { editing = null } }
 }

@@ -19,8 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
 import app.brivel.app.BrivelApp
 import app.brivel.app.GoalKind
 import app.brivel.app.Routine
@@ -179,18 +177,14 @@ class NavegacionTest {
         val nombre = rule.onNode(hasSetTextAction() and hasText("Nombre"))
         nombre.performTextInput("Pierna")
         tester.girar()
-        nombre.performTouchInput { swipeDown() }
-        rule.waitForIdle()
+        // El editor es modal (decisión 6): el atrás pregunta y «Seguir editando» lo deja como estaba
+        atras()
         tocar("Seguir editando")
         existe("Pierna")
-        androidx.test.espresso.Espresso.pressBack()  // el atrás, en la ventana de la hoja
-        rule.waitForIdle()
-        tocar("Seguir editando")
-        existe("Pierna")
-        nombre.performTouchInput { swipeDown() }
-        rule.waitForIdle()
+        tocar("Cancelar")
         tocar("Descartar")
         assertEquals(0, rule.onAllNodesWithText("Pierna").fetchSemanticsNodes().size)
+        existe("Nueva rutina")  // de vuelta en Rutinas
     }
 
     // ---------------------------------------------------------------- atrás (UX-R10a-006 a 010)
@@ -262,13 +256,15 @@ class NavegacionTest {
         existe("Añadir a Hoy")
     }
 
-    @Test fun crearMiRutinaDesdeHoyAbreRutinasYAtrasVuelveAHoy() {
+    @Test fun crearMiRutinaDesdeHoyAbreElEditorYAtrasVuelveAHoy() {
         val app = cuenta(conPlan = false).apply { startWithoutPlan(1990) }
         abrir(app)
-        tocar("Crear mi rutina")
+        tocar("Crear mi rutina")  // el editor, no Entrenar: dos toques menos (R3b C3)
         existe("Nueva rutina")
-        atras()
+        existe("Qué días la haces")
+        atras()  // sin cambios, cierra sin preguntar
         pestana("Hoy").assertIsSelected()
+        existe("Crear mi rutina")
     }
 
     /** Los destinos de los widgets de Hoy (WidgetView.target, R3a P2): cada uno en su pantalla y, atrás, a Hoy en un paso (K9). */
