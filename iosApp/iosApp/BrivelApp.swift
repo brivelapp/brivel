@@ -1,5 +1,6 @@
 import SwiftUI
 import Accessibility  // AccessibilityNotification (iOS 17)
+import UserNotifications
 import Shared
 
 /// Envuelve el núcleo compartido: cada acción sube `version` y las pantallas se recalculan.
@@ -21,9 +22,18 @@ final class AppModel: ObservableObject {
             KotlinInt(int: Int32(TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(epoch.int64Value)))))
         }
         WatchPairing.shared.start()
+        // Con un descanso en marcha (la app se cerró desde Recientes), la sesión abierta desde el primer pintado (R4 P-05,
+        // crítica de R10i: decidirlo en onAppear la enseñaba un instante cerrada)
+        if let rest = core.rest(date: BrivelAppKt.systemToday().description), Double(rest.endsAt) / 1000 > Date().timeIntervalSince1970 {
+            strengthDate = rest.date
+        }
+        RestOpener.shared.open = { [weak self] date in self?.strengthDate = date }  // tocar «Descanso terminado» abre la sesión
     }
 
     func open(_ target: String) { opening = target }
+
+    /// Lo dice VoiceOver sin aviso a la vista: recuentos y textos que ya se ven en la pantalla (UX T4).
+    func announce(_ text: String) { AccessibilityNotification.Announcement(text).post() }
 
     func refresh() {
         version += 1
@@ -51,18 +61,22 @@ final class AppModel: ObservableObject {
 
     /// Ejecuta una acción del núcleo y la dice en el aviso, o su error. Si el núcleo la puede deshacer, el aviso es el suyo
     /// y lleva «Deshacer» (UX T2, como `run` en App.tsx); si no, `success`. `focus` lleva el foco de VoiceOver al control
-    /// siguiente cuando el pulsado desaparece («La he hecho», «Quitar de Hoy»), y otra vez tras «Deshacer».
-    func run(_ success: String? = nil, focus: (() -> Void)? = nil, _ block: () throws -> Void) {
+    /// siguiente cuando el pulsado desaparece («La he hecho», «Quitar de Hoy»), y otra vez tras «Deshacer». Devuelve si salió
+    /// bien: con un error, la pantalla se queda donde estaba («Revisa el peso…» no pasa a la serie siguiente).
+    @discardableResult
+    func run(_ success: String? = nil, focus: (() -> Void)? = nil, _ block: () throws -> Void) -> Bool {
         begin()
+        defer { refresh() }
         do {
             try block()
             if let text = core.undoText { show(text, undo: true); refocus = focus } else if let success { show(success) }
             if let focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: focus) }  // tras pintar: puede ser nuevo
             syncSoon()
+            return true
         } catch {
             show(error.localizedDescription)
+            return false
         }
-        refresh()
     }
 
     /// «Deshacer» del aviso. No pasa por `begin`: `forgetUndo` borraría lo que va a deshacer.
@@ -159,7 +173,11 @@ final class AppModel: ObservableObject {
 struct BrivelMain: App {
     @StateObject private var model = AppModel()
 
-    init() { registerFonts() }
+    init() {
+        registerFonts()
+        // Antes de acabar de arrancar, como pide Apple: si se abre tocando «Descanso terminado», no se pierde
+        UNUserNotificationCenter.current().delegate = RestOpener.shared
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -260,7 +278,7 @@ struct RootView: View {
                 // Cambiar de pestaña a mano deja lo abierto desde Hoy: su «‹ Hoy» ya no vuelve en un paso
                 let back: (() -> Void)? = fromToday ? backToToday : nil
                 TabView(selection: Binding(get: { tab }, set: { if $0 == tab { toRoot($0) }; fromToday = false; tab = $0 })) {
-                    TodayView(openGoal: { changingGoal = true }, openTrain: { tab = 2 }, detail: $detail).readableWidth()
+                    TodayView(openGoal: { changingGoal = true }, detail: $detail).readableWidth()
                         .tabItem { Label { Text("Hoy") } icon: { Image("tab_today").renderingMode(.template) } }.tag(0)
                     CalendarTabView(request: $calendarDay, back: back).readableWidth()
                         .tabItem { Label { Text("Calendario") } icon: { Image("tab_calendar").renderingMode(.template) } }.tag(1)
@@ -301,6 +319,7 @@ struct RootView: View {
                 progressPage = page
                 profilePage = page
                 strength = nil
+                model.strengthDate = nil  // ni la sesión que abre un descanso en marcha (AppModel.init)
                 changingGoal = false
                 fromToday = false
             } else if let strength {
@@ -309,6 +328,18 @@ struct RootView: View {
             // `-strength auto` al lanzar: la última sesión de fuerza de esta semana abierta, para las capturas del CI
             if launch.string(forKey: "strength") == "auto" {
                 model.strengthDate = model.core.lastStrengthDate()
+            }
+            // `-rest YES` al lanzar: «Serie hecha» en la serie que toca de esa sesión, con su descanso y su aviso, para las
+            // capturas del CI (UX T4). Apunta la serie de verdad: el CI vuelve a escribir los datos después
+            if launch.bool(forKey: "rest"), let date = model.strengthDate, let next = model.core.resumeSet(date: date),
+               let e = model.core.strengthScreen(date: date)?.exercises[Int(next.exercise)] {
+                model.run { try model.core.setDone(date: date, exercise: e.name, set: next.set, weightKg: e.weightKg, reps: e.repsLow, kind: nil) }
+            }
+            // `-record paused` al lanzar: una grabación en pausa, con «Seguir» y «Terminar y guardar» (decisión 5), para el CI
+            if launch.string(forKey: "record") == "paused" {
+                let now = Int64(Date().timeIntervalSince1970)
+                if model.core.recordingView(time: now) == nil { try? model.core.startRecording(sport: "running", time: now) }
+                model.core.pauseRecording(time: now)
             }
             // `-notice "Fuerza: hecha"` al lanzar: el aviso con «Deshacer», para ver en las capturas del CI que queda encima
             if let text = launch.string(forKey: "notice") { model.show(text, undo: true) }

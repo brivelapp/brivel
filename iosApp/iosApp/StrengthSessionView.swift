@@ -61,8 +61,6 @@ struct StrengthSessionView: View {
     @State private var mode = "set"
     @State private var current = -1  // -1: aún sin colocar en la primera serie que falta
     @State private var setNo = 1
-    @State private var restEnd: Date? = nil
-    @State private var restTotal = 0
     @State private var logged: (StrengthExercise, LoggedSet)? = nil  // la serie recién apuntada, en el descanso
     @State private var restDone = 0  // sube al terminar cada descanso: vibración
     // Tras "Serie hecha", el descanso a pantalla; al abrir una serie de la tabla, la serie y el descanso abajo
@@ -78,6 +76,8 @@ struct StrengthSessionView: View {
         let _ = model.version
         if let screen = model.core.strengthScreen(date: date) {
             let exercises = screen.exercises
+            // El descanso lo guarda el núcleo (Rest.kt, UX T4): vuelve al abrir la app y «Deshacer» lo devuelve con la serie
+            let rest = model.core.rest(date: date)
             VStack(spacing: 0) {
                 VStack(spacing: 12) {
                     HStack {
@@ -99,34 +99,71 @@ struct StrengthSessionView: View {
                     Segmented(options: [("set", "Serie"), ("session", "Sesión")], selected: mode) { mode = $0 }
                 }.padding(.horizontal, 18).padding(.top, 12)
                 TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
-                    let left = restEnd.map { max(0, Int(ceil($0.timeIntervalSince(timeline.date)))) } ?? 0
+                    let left = rest.map { max(0, Int(ceil(Double($0.endsAt) / 1000 - timeline.date.timeIntervalSince1970))) } ?? 0
                     VStack(spacing: 0) {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 14) {
-                                content(exercises, other: screen.other, notes: screen.notes, left: left, free: screen.free)
+                                content(exercises, other: screen.other, notes: screen.notes, rest: rest, left: left, free: screen.free)
                             }.padding(.horizontal, 18).padding(.vertical, 14)
                         }
                         .keyboardDone()
-                        if restEnd != nil && (mode == "session" || !restView) { RestBar(left: left, total: restTotal) }
+                        if let rest, left > 0, mode == "session" || !restView { RestBar(left: left, total: Int(rest.seconds)) }
                     }
-                    .onChange(of: left) { _, l in if l == 0 && restEnd != nil { restEnd = nil; restDone += 1 } }
                 }
             }
             .background(Palette.bg.ignoresSafeArea())
             .accessibilityAction(.escape, close)  // el gesto de escape de VoiceOver cierra, como «‹» (UX-R10i-017)
             .sensoryFeedback(.success, trigger: restDone)
+            // Al acabar el descanso con la sesión delante: vibra y lo dice el aviso, también a VoiceOver (R4 P-04 B, R9)
+            .task(id: rest?.endsAt) {
+                guard let end = rest?.endsAt else { return }
+                let wait = Double(end) / 1000 - Date().timeIntervalSince1970
+                guard wait > 0 else { return }
+                try? await Task.sleep(for: .seconds(wait))
+                // Saltado, deshecho o cambiado entretanto, o de vuelta mucho después (ya avisó la notificación): nada
+                guard !Task.isCancelled, model.core.rest(date: date)?.endsAt == end,
+                      Date().timeIntervalSince1970 - Double(end) / 1000 < 2 else { return }
+                restDone += 1
+                model.show(RestKt.REST_DONE)
+            }
             // La pantalla no se apaga entre series
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
                 if current < 0 {
-                    current = max(0, exercises.firstIndex { $0.done.count < Int($0.sets) } ?? 0)
-                    setNo = (exercises.indices.contains(current) ? exercises[current].done.count : 0) + 1
+                    // Donde se dejó: la serie que toca tras la última apuntada y, si sigue, su descanso (R4 P-05)
+                    if let next = model.core.resumeSet(date: date) {
+                        current = Int(next.exercise)
+                        setNo = Int(next.set)
+                    } else {
+                        current = max(0, exercises.firstIndex { $0.done.count < Int($0.sets) } ?? 0)
+                        setNo = (exercises.indices.contains(current) ? exercises[current].done.count : 0) + 1
+                    }
+                    if let rest, let ex = exercises.first(where: { $0.name == rest.exercise }), let s = ex.done.first(where: { $0.set == rest.set }) {
+                        logged = (ex, s)  // su valoración sigue a mano tras cerrar la app
+                    }
+                    restView = rest.map { Double($0.endsAt) / 1000 > Date().timeIntervalSince1970 } ?? false
                 }
             }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; RestAlert.cancel() }
-            // Con la app cerrada, el iPhone avisa al acabar el descanso; al volver, el aviso pendiente se quita
+            // Con la app tapada o cerrada, el iPhone avisa al acabar el descanso; al volver, el aviso pendiente se quita. También
+            // en `.inactive`: una llamada en banner no pasa la app a segundo plano
             .onChange(of: phase) { _, p in
-                if p == .background, let end = restEnd { RestAlert.schedule(at: end) } else if p == .active { RestAlert.cancel() }
+                if p == .active {
+                    RestAlert.cancel()
+                } else if let r = model.core.rest(date: date), Double(r.endsAt) / 1000 > Date().timeIntervalSince1970 {
+                    RestAlert.schedule(at: Date(timeIntervalSince1970: Double(r.endsAt) / 1000), date: date)
+                }
+            }
+            // «Deshacer» de «Serie hecha» (o una sincronización) quitó la serie apuntada: se vuelve a ella, sin descanso (R4 P-02)
+            .onChange(of: model.version) { _, _ in
+                guard case let (ex, s)? = logged else { return }
+                let fresh = model.core.strengthScreen(date: date)?.exercises ?? []
+                guard let i = fresh.firstIndex(where: { $0.name == ex.name }), !fresh[i].done.contains(where: { $0.set == s.set }) else { return }
+                current = i
+                setNo = Int(s.set)
+                logged = nil
+                restView = false
+                adding = false
             }
             .task { notifyOk = await RestAlert.allowed() }
             .sheet(isPresented: $picking) {
@@ -155,7 +192,7 @@ struct StrengthSessionView: View {
     }
 
     @ViewBuilder
-    private func content(_ exercises: [StrengthExercise], other: [String], notes: String?, left: Int, free: Bool) -> some View {
+    private func content(_ exercises: [StrengthExercise], other: [String], notes: String?, rest: RestState?, left: Int, free: Bool) -> some View {
         let e = exercises.indices.contains(current) ? exercises[current] : nil
         let pending = exercises.firstIndex { $0.done.count < Int($0.sets) }
         if free && exercises.isEmpty {
@@ -176,15 +213,17 @@ struct StrengthSessionView: View {
                     more: free ? nil : { more(ex, i, free: false) }
                 ) { set in current = i; setNo = set; mode = "set"; restView = false }
             }
-        } else if restEnd != nil && restView {
+        } else if let rest, left > 0, restView {
             if !notifyOk {
                 Button("Avisarme al acabar el descanso si salgo de la app") {
                     Task { notifyOk = (try? await Reminders.requestAccess()) == true }
                 }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
             }
-            RestView(left: left, total: restTotal, e: e, setNo: setNo, logged: logged,
-                     adjust: { s in restEnd = restEnd.map { $0.addingTimeInterval(TimeInterval(s)) }; if let r = restEnd, r <= .now { restEnd = nil } },
-                     skip: { restEnd = nil },
+            // ±15 s es otra acción: quita el «Deshacer» de la serie, que sigue teniendo «Borrar la serie» (T4 §1.2)
+            RestView(left: left, total: Int(rest.seconds), e: e, setNo: setNo, logged: logged,
+                     adjust: { s in model.run { model.core.adjustRest(seconds: Int32(s)) } },
+                     skip: { model.run { model.core.skipRest() } },
+                     remove: remove,
                      rate: { rir in
                          guard case let (ex, s)? = logged else { return }
                          model.run { try model.core.logSet(date: date, exercise: ex.name, set: s.set, weightKg: s.weightKg, reps: s.reps, rir: KotlinInt(int: Int32(rir)), kind: s.kind) }
@@ -194,9 +233,10 @@ struct StrengthSessionView: View {
             SetView(e: e, setNo: setNo, next: exercises.indices.contains(current + 1) ? exercises[current + 1] : nil,
                     swap: !free && model.core.canSwapExercises(date: date) && e.done.isEmpty ? { (r: String) in
                         model.run("Ejercicio cambiado") { try model.core.swapExercise(date: date, current: e.name, replacement: r) }
-                    } : nil) { weight, reps, kind in
+                    } : nil,
+                    restOver: left == 0 ? rest?.endsAt : nil, remove: { remove(e, setNo) }) { weight, reps, kind in
                 save(e, weight: weight, reps: reps, kind: kind)
-            }.id("\(e.name)-\(setNo)")
+            }.id("\(e.name)-\(setNo)-\(e.done.count)")  // tras «Deshacer», la serie vuelve con lo que se apuntó
         } else {
             Finished(other: other, close: close)
         }
@@ -244,18 +284,31 @@ struct StrengthSessionView: View {
     private func save(_ e: StrengthExercise, weight: Double?, reps: Int, kind: String?) {
         let previousRir = e.done.first { Int($0.set) == setNo }?.rir
         let editing = e.done.contains { Int($0.set) == setNo }
-        model.run {
-            try model.core.logSet(date: date, exercise: e.name, set: Int32(setNo), weightKg: weight.map { KotlinDouble(double: $0) }, reps: Int32(reps), rir: previousRir, kind: kind)
+        let kg = weight.map { KotlinDouble(double: $0) }
+        // Una serie nueva la apunta setDone, que empieza el descanso si toca (en una superserie, al acabar la ronda) y se
+        // deshace; corregir una ya apuntada es logSet, que no toca el descanso
+        let ok = model.run {
+            if editing {
+                try model.core.logSet(date: date, exercise: e.name, set: Int32(setNo), weightKg: kg, reps: Int32(reps), rir: previousRir, kind: kind)
+            } else {
+                try model.core.setDone(date: date, exercise: e.name, set: Int32(setNo), weightKg: kg, reps: Int32(reps), kind: kind)
+            }
         }
-        logged = (e, LoggedSet(set: Int32(setNo), weightKg: weight.map { KotlinDouble(double: $0) }, reps: Int32(reps), rir: previousRir, kind: kind))
+        guard ok else { return }  // «Revisa el peso…»: el aviso lo dice y la serie sigue en pantalla
+        logged = (e, LoggedSet(set: Int32(setNo), weightKg: kg, reps: Int32(reps), rir: previousRir, kind: kind))
         adding = false
-        let more = goNext(current)
-        // En una superserie no se descansa hasta acabar la ronda (restSeconds 0)
-        if !editing && more && e.restSeconds > 0 {
-            restTotal = Int(e.restSeconds)
-            restEnd = Date().addingTimeInterval(TimeInterval(e.restSeconds))
-            restView = true
-        }
+        goNext(current)
+        if !editing { restView = model.core.rest(date: date) != nil }
+    }
+
+    /// «Borrar la serie»: el camino fijo, sin límite de tiempo, de «Deshacer» (decisión 1 del director); sigue por la que toca.
+    private func remove(_ ex: StrengthExercise, _ set: Int) {
+        let i = model.core.strengthScreen(date: date)?.exercises.firstIndex { $0.name == ex.name } ?? current
+        model.run { model.core.deleteSet(date: date, exercise: ex.name, set: Int32(set)) }
+        logged = nil
+        restView = false
+        adding = false
+        goNext(i)
     }
 }
 
@@ -275,6 +328,8 @@ private struct SetView: View {
     let setNo: Int
     let next: StrengthExercise?
     let swap: ((String) -> Void)?
+    let restOver: Int64?  // cuándo acabó el descanso, si acabó hace poco: «Descanso terminado hace 1:40»
+    let remove: () -> Void  // «Borrar la serie» al corregir una ya apuntada
     let done: (Double?, Int, String?) -> Void
     @State private var sheet: String?  // "card" o "swap"
     @State private var weight: Double?
@@ -283,8 +338,9 @@ private struct SetView: View {
     @State private var typing = false
     @State private var typed = ""
 
-    init(e: StrengthExercise, setNo: Int, next: StrengthExercise?, swap: ((String) -> Void)?, done: @escaping (Double?, Int, String?) -> Void) {
-        self.e = e; self.setNo = setNo; self.next = next; self.swap = swap; self.done = done
+    init(e: StrengthExercise, setNo: Int, next: StrengthExercise?, swap: ((String) -> Void)?, restOver: Int64?, remove: @escaping () -> Void,
+         done: @escaping (Double?, Int, String?) -> Void) {
+        self.e = e; self.setNo = setNo; self.next = next; self.swap = swap; self.restOver = restOver; self.remove = remove; self.done = done
         let today = e.done.first { Int($0.set) == setNo }
         let previous = e.previous.first { Int($0.set) == setNo }
         // El peso de partida: al corregir, el de esa serie; si no, el de la última serie de trabajo de hoy, el propuesto
@@ -306,6 +362,14 @@ private struct SetView: View {
                 Capsule().fill(e.done.contains { Int($0.set) == n } ? Palette.ok : Palette.chip).frame(height: 5)
             }
         }
+        // Al volver con el descanso ya pasado, hace cuánto acabó (R4 P-04); el núcleo dice hasta cuándo se enseña
+        if today == nil, let end = restOver {
+            TimelineView(.periodic(from: .now, by: 1)) { t in
+                if let text = RestKt.restOverText(secondsAgo: Int32((t.date.timeIntervalSince1970 - Double(end) / 1000).rounded(.down))) {
+                    Secondary(text)
+                }
+            }
+        }
         HStack(alignment: .top, spacing: 12) {
             ExerciseFigure(pattern: e.pattern).frame(width: 64, height: 64)
                 .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -318,7 +382,9 @@ private struct SetView: View {
             }
         }
         FitRow(spacing: 16) {
-            Button("Cómo se hace") { sheet = "card" }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+            // El historial va delante en la ficha: el enlace lo dice si ya lo has hecho (R3b C6)
+            Button(e.previous.isEmpty && e.done.isEmpty ? "Cómo se hace" : "Cómo se hace · Tu historial") { sheet = "card" }
+                .font(.ui(14, .bold)).buttonStyle(TextActionStyle())
             if swap != nil { Button("Cambiar ejercicio") { sheet = "swap" }.font(.ui(14, .bold)).buttonStyle(TextActionStyle()) }
         }
         .sheet(isPresented: Binding(get: { sheet != nil }, set: { if !$0 { sheet = nil } })) {
@@ -349,6 +415,7 @@ private struct SetView: View {
         ChipChoice(title: "Tipo de serie", options: [(String?.none, "Normal")] + DataKt.SET_KIND_KEYS.map { (String?.some($0), DataKt.SET_KINDS[$0] ?? $0) }, selection: $kind)
         Button { done(weight, reps, kind) } label: { Text(today != nil ? "Guardar cambio" : "Serie hecha").frame(maxWidth: .infinity) }
             .buttonStyle(PrimaryStyle())
+        if today != nil { Button("Borrar la serie", action: remove).font(.ui(14, .bold)).buttonStyle(TextActionStyle()) }
         if today == nil, let previous { Secondary("La última vez: \(setText(previous, timed: e.timed))") }
         if let next {
             (Text("Después: ").foregroundColor(Palette.muted) + Text(next.name).bold()).font(.small).padding(.top, 6)
@@ -401,6 +468,7 @@ private struct RestView: View {
     let logged: (StrengthExercise, LoggedSet)?
     let adjust: (Int) -> Void
     let skip: () -> Void
+    let remove: (StrengthExercise, Int) -> Void
     let rate: (Int) -> Void
 
     var body: some View {
@@ -425,6 +493,8 @@ private struct RestView: View {
             Module(background: Palette.okSoft) {
                 Secondary("\(ex.name) · serie \(s.set) apuntada")
                 Text(setText(s, timed: ex.timed)).font(.ui(16, .bold))
+                // El camino fijo de «Deshacer», sin límite de tiempo (R4 P-02)
+                Button("Borrar la serie") { remove(ex, Int(s.set)) }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
                 // Opcional: con lo que te quedaba, Brivel no sube el peso si fuiste más cerca del fallo de lo indicado
                 if ex.rir != nil {
                     Secondary("¿Cuántas más podías hacer?")

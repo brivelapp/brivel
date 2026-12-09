@@ -34,133 +34,185 @@ private struct NumberField: View {
     }
 }
 
-private struct RoutineEditor: View {
+/// El editor de rutina, modal a pantalla completa (decisión 6 del director; R3b C3 con lo que pidieron las críticas):
+/// «Cancelar» y «Guardar» arriba y siempre a la vista; lo escrito se guarda en el núcleo a cada cambio, así que cerrar la
+/// app no lo pierde (Rutinas enseña el borrador); con cambios, «Cancelar», deslizar y el escape de VoiceOver preguntan;
+/// «Añadir ejercicios» elige varios a la vez; y los días avisan antes de quitárselos a otra rutina. `id`: "" la nueva.
+struct RoutineEditor: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    let start: Routine?
+    let id: String
+    @State private var start: Routine?  // con lo que empezó (routineToEdit: su borrador o la guardada); nil hasta abrir
     @State private var name = ""
     @State private var selected: [String] = []
     @State private var exercises: [DraftExercise] = []
     @State private var rir = 2
-    @State private var picking = false
     @State private var saveError: String?
-    @State private var query = ""
     @State private var confirmDelete = false
-    @State private var original: [AnyHashable]?  // lo que había al abrir: si cambia, la hoja no se cierra sin preguntar
     @State private var asking = false
 
     private var draft: [AnyHashable] { [name, selected, exercises, rir] }
-    private var changed: Bool { original.map { $0 != draft } ?? false }
-    private var all: [ExerciseCard] { model.core.library(query: "", pattern: nil, equipment: nil) }
-    private func timed(_ name: String) -> Bool { all.first { $0.name == name }?.timed ?? false }
+    private var routine: Routine {
+        Routine(id: id, name: name,
+                exercises: exercises.map { RoutineExercise(name: $0.name, sets: Int32($0.sets), low: Int32($0.low), high: Int32($0.high), linked: $0.linked) },
+                days: selected, rir: Int32(rir), since: start?.since ?? "")
+    }
+    /// Distinto de lo guardado: es un borrador, y cerrar sin guardar pregunta (lo mismo que mira el núcleo en saveRoutineDraft).
+    private var changed: Bool {
+        start != nil && routine != (id.isEmpty ? RoutinesKt.NEW_ROUTINE : model.core.routines.first { $0.id == id })
+    }
+    private func timed(_ name: String) -> Bool { model.core.exerciseCard(name: name)?.timed ?? false }
 
     var body: some View {
+        let notes = start == nil ? [] : model.core.routineDayNotes(draft: routine)
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
-                    Text("Qué días la haces").font(.section)
-                    HStack(spacing: 6) {
-                        ForEach(days, id: \.0) { key, label in
-                            Chip(label: label, selected: selected.contains(key)) {
-                                if selected.contains(key) { selected.removeAll { $0 == key } } else { selected.append(key) }
-                            }.accessibilityLabel(TextsKt.WEEKDAY_LABEL[key] ?? key)
-                        }
-                    }
-                    Secondary("Esos días sustituye a la fuerza de tu plan. Un día solo puede tener una rutina.")
-                    Text("Ejercicios").font(.section)
-                    ForEach($exercises) { $e in
-                        Module {
-                            HStack {
-                                Text(e.name).font(.ui(16, .bold))
-                                Spacer()
-                                Button("Quitar") { exercises.removeAll { $0.id == e.id } }.buttonStyle(TextActionStyle())
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        // El error, arriba y a la vista: «Guardar» también está arriba
+                        if let saveError { Secondary(saveError, color: Palette.caution).id("error") }
+                        TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
+                        Text("Qué días la haces").font(.section).accessibilityAddTraits(.isHeader)
+                        HStack(spacing: 6) {
+                            ForEach(days, id: \.0) { key, label in
+                                Chip(label: label, selected: selected.contains(key)) {
+                                    // En el orden de la semana: quitar y volver a poner un día no deja un borrador sin cambios
+                                    selected = days.map(\.0).filter { $0 == key ? !selected.contains(key) : selected.contains($0) }
+                                }.accessibilityLabel(TextsKt.WEEKDAY_LABEL[key] ?? key)
                             }
-                            let unit = timed(e.name) ? "s" : "reps"
-                            HStack(spacing: 8) {
-                                NumberField(label: "Series", value: $e.sets)
-                                NumberField(label: "Desde (\(unit))", value: $e.low)
-                                NumberField(label: "Hasta (\(unit))", value: $e.high)
-                            }
-                            if exercises.first?.id != e.id { Toggle("En superserie con el anterior", isOn: $e.linked).font(.small) }
                         }
-                    }
-                    Button("Añadir ejercicio") { picking = true }.buttonStyle(SecondaryStyle())
-                    ChipChoice(title: "Reserva al acabar cada serie", options: (0...5).map { ($0, $0 == 0 ? "Hasta no poder más" : "\($0)") }, selection: $rir)
-                    Secondary("Brivel te propone el peso con lo que apuntes, sin subir nunca más de un 10 % de una vez.")
-                    if let saveError { Text(saveError).foregroundStyle(Palette.danger) }
-                    Button("Guardar") { save() }.buttonStyle(PrimaryStyle())
-                    if start != nil { Button("Borrar rutina", role: .destructive) { confirmDelete = true }.buttonStyle(TextActionStyle()) }
-                }.padding(18)
+                        // Antes de guardar, qué rutina pierde ese día (UX-R03b-006)
+                        ForEach(notes, id: \.self) { Secondary($0, color: Palette.caution) }
+                        Secondary("Esos días sustituye a la fuerza de tu plan. Un día solo puede tener una rutina.")
+                        Text("Ejercicios").font(.section).accessibilityAddTraits(.isHeader)
+                        if exercises.isEmpty { Secondary("Añade los ejercicios: puedes elegir varios a la vez.") }
+                        ForEach($exercises) { $e in
+                            Module {
+                                HStack {
+                                    Text(e.name).font(.ui(16, .bold))
+                                    Spacer()
+                                    Button("Quitar") { exercises.removeAll { $0.id == e.id } }.buttonStyle(TextActionStyle())
+                                        .accessibilityLabel("Quitar \(e.name)")
+                                }
+                                let unit = timed(e.name) ? "s" : "reps"
+                                HStack(spacing: 8) {
+                                    NumberField(label: "Series", value: $e.sets)
+                                    NumberField(label: "Desde (\(unit))", value: $e.low)
+                                    NumberField(label: "Hasta (\(unit))", value: $e.high)
+                                }
+                                if exercises.first?.id != e.id { Toggle("En superserie con el anterior", isOn: $e.linked).font(.small) }
+                            }
+                        }
+                        // Una página apilada en el modal, con su buscador: elegir varios y «Añadir N»
+                        NavigationLink { ExercisePick(have: exercises.map(\.name)) { add($0) } } label: { Text("Añadir ejercicios") }
+                            .buttonStyle(SecondaryStyle())
+                        ChipChoice(title: "Reserva al acabar cada serie", options: (0...5).map { ($0, $0 == 0 ? "Hasta no poder más" : "\($0)") }, selection: $rir)
+                        Secondary("Brivel te propone el peso con lo que apuntes, sin subir nunca más de un 10 % de una vez.")
+                        if !id.isEmpty { Button("Borrar rutina", role: .destructive) { confirmDelete = true }.buttonStyle(TextActionStyle()) }
+                    }.padding(18)
+                }
+                .onChange(of: saveError) { _, error in if error != nil { withAnimation { scroll.scrollTo("error", anchor: .top) } } }
             }
             .keyboardDone()
             .background(Palette.bg)
-            .navigationTitle(start == nil ? "Nueva rutina" : "Editar rutina").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { if changed { asking = true } else { dismiss() } } } }
-            .onAppear {
-                guard original == nil else { return }
-                if let start {
-                    name = start.name
-                    selected = start.days
-                    exercises = start.exercises.map { DraftExercise(name: $0.name, sets: Int($0.sets), low: Int($0.low), high: Int($0.high), linked: $0.linked) }
-                    rir = Int(start.rir)
-                }
-                original = draft
+            .navigationTitle(id.isEmpty ? "Nueva rutina" : "Editar rutina").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { if changed { asking = true } else { dismiss() } } }
+                ToolbarItem(placement: .confirmationAction) { Button("Guardar") { save() } }
             }
-            .sheet(isPresented: $picking) { picker }
-            .confirmationDialog("¿Borrar la rutina «\(start?.name ?? "")»?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            .onAppear {
+                guard start == nil else { return }
+                do {
+                    let r = try model.core.routineToEdit(id: id)
+                    name = r.name
+                    selected = r.days
+                    exercises = r.exercises.map { DraftExercise(name: $0.name, sets: Int($0.sets), low: Int($0.low), high: Int($0.high), linked: $0.linked) }
+                    rir = Int(r.rir)
+                    start = r
+                } catch {
+                    model.show(error.localizedDescription)  // «Esa rutina ya no existe» (borrada en otro dispositivo)
+                    DispatchQueue.main.async { dismiss() }  // tras subir la hoja: cerrarla mientras sube no siempre la cierra
+                }
+            }
+            // Lo escrito, al núcleo a cada cambio: cerrar la app no lo pierde (decisión 6)
+            .onChange(of: draft) { _, _ in if start != nil { model.core.saveRoutineDraft(draft: routine) } }
+            .onChange(of: notes) { _, now in if !now.isEmpty { model.announce(now.joined(separator: " ")) } }
+            .confirmationDialog("¿Borrar la rutina «\(name)»?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Borrar", role: .destructive) {
-                    model.run("Rutina borrada") { model.core.deleteRoutine(id: start?.id ?? "") }
+                    model.run("Rutina borrada") { model.core.deleteRoutine(id: id) }
                     dismiss()
                 }
             }
         }
-        .keepsDraft(changed, asking: $asking) { dismiss() }
-    }
-
-    private var picker: some View {
-        NavigationStack {
-            List {
-                ForEach(Dictionary(grouping: model.core.library(query: query, pattern: nil, equipment: nil), by: \.patternLabel).sorted { $0.key < $1.key }, id: \.key) { group in
-                    Section(group.key) {
-                        ForEach(group.value, id: \.name) { c in
-                            Button(c.name) {
-                                exercises.append(c.timed ? DraftExercise(name: c.name, sets: 3, low: 20, high: 40)
-                                                         : DraftExercise(name: c.name, sets: 3, low: 8, high: 12))
-                                picking = false
-                                query = ""
-                            }
-                        }
-                    }
-                }
-            }
-            .keyboardDone()
-            .searchable(text: $query, prompt: "Buscar")
-            .navigationTitle("Añadir ejercicio").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { picking = false } } }
+        .presentationDetents([.large])
+        .keepsDraft(changed, asking: $asking) {
+            model.core.discardRoutineDraft(id: id)
+            model.refresh()
+            dismiss()
         }
     }
 
+    private func add(_ names: [String]) {
+        exercises += names.filter { n in !exercises.contains { $0.name == n } }
+            .map { timed($0) ? DraftExercise(name: $0, sets: 3, low: 20, high: 40) : DraftExercise(name: $0, sets: 3, low: 8, high: 12) }
+    }
+
     private func save() {
-        let routine = Routine(id: start?.id ?? "", name: name,
-                              exercises: exercises.map { RoutineExercise(name: $0.name, sets: Int32($0.sets), low: Int32($0.low), high: Int32($0.high), linked: $0.linked) },
-                              days: selected, rir: Int32(rir), since: "")
-        // El aviso general no se ve con la hoja abierta: el error se enseña dentro de ella
-        do { _ = try model.core.saveRoutine(routine: routine) } catch { saveError = error.localizedDescription; return }
+        // El aviso general no se ve bien con la hoja abierta: el error se enseña arriba, dentro de ella, y se anuncia
+        do { _ = try model.core.saveRoutine(routine: routine) } catch {
+            saveError = error.localizedDescription
+            model.announce(error.localizedDescription)
+            return
+        }
         model.run("Rutina guardada") {}
         dismiss()
     }
 }
 
-private struct NewExercise: View {
+/// «Añadir ejercicios» del editor: buscar, marcar varios y «Añadir N» (R3b C3). Los que ya tiene la rutina no salen.
+private struct ExercisePick: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
+    let have: [String]
+    let add: ([String]) -> Void
+    @State private var query = ""
+    @State private var picked: [String] = []
+
+    var body: some View {
+        let found = model.core.libraryByZone(query: query, zone: nil, equipment: nil, mine: false).filter { !have.contains($0.name) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Secondary("\(found.count) ejercicios" + (found.count > 40 ? ": escribe para acotar (se ven 40)" : ""))
+                CheckList(options: found.prefix(40).map { ($0.name, $0.name, Optional($0.patternLabel)) }, selected: picked) { name in
+                    if picked.contains(name) { picked.removeAll { $0 == name } } else { picked.append(name) }
+                    model.announce(picked.count == 1 ? "1 marcado" : "\(picked.count) marcados")
+                }
+            }.padding(18)
+        }
+        .keyboardDone()
+        .background(Palette.bg)
+        .searchable(text: $query, prompt: "Buscar")
+        .navigationTitle("Añadir ejercicios").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(picked.isEmpty ? "Añadir" : "Añadir \(picked.count)") { add(picked); dismiss() }.disabled(picked.isEmpty)
+            }
+        }
+    }
+}
+
+/// Un ejercicio propio; desde la Biblioteca sin resultados, con lo buscado como nombre (R3b C6).
+struct NewExercise: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
     @State private var pattern = "sentadilla"
     @State private var timed = false
     @State private var saveError: String?
     @State private var original: [AnyHashable]?  // lo que había al abrir: si cambia, la hoja no se cierra sin preguntar
     @State private var asking = false
+
+    init(name: String = "") { _name = State(initialValue: name) }
 
     private var draft: [AnyHashable] { [name, pattern, timed] }
     private var changed: Bool { original.map { $0 != draft } ?? false }
@@ -192,28 +244,42 @@ private struct NewExercise: View {
     }
 }
 
-/// En Entrenar: las rutinas propias y el botón para crear otra.
+/// En Entrenar: las rutinas propias, sus borradores y el botón para crear otra.
 struct RoutinesSection: View {
     @EnvironmentObject var model: AppModel
-    @State private var editing: Routine?
-    @State private var creating = UserDefaults.standard.string(forKey: "sheet") == "new"  // `-sheet new`: el CI abre el formulario
+    @State private var editing: String? = UserDefaults.standard.string(forKey: "sheet") == "new" ? "" : nil  // `-sheet new`: el CI abre el editor
     @State private var adding = false
 
+    private func count(_ n: Int) -> String { n == 1 ? "1 ejercicio" : "\(n) ejercicios" }
+
+    private func row(_ title: String, _ detail: String, _ open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.ui(16, .bold))
+                    Secondary(detail)
+                }
+                Spacer()
+                RowChevron()
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
     var body: some View {
+        let routines = model.core.routines
+        let drafts = model.core.routineDraftList
+        let draftNew = drafts.first { $0.id.isEmpty }
         Module {
-            Button { creating = true } label: { Text("Nueva rutina").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-            if model.core.routines.isEmpty { Secondary("Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.") }
-            ForEach(model.core.routines, id: \.id) { r in
-                Button { editing = r } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(r.name).font(.ui(16, .bold))
-                            Secondary("\(r.exercises.count) ejercicios · \(daysText(r.days))")
-                        }
-                        Spacer()
-                        RowChevron()
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
+            Button { editing = "" } label: { Text("Nueva rutina").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
+            // Lo escrito y sin guardar se ve y se retoma (R2 sobre R3b C3)
+            if let draftNew {
+                row(draftNew.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Rutina nueva" : draftNew.name, "Borrador sin guardar") { editing = "" }
+            }
+            if routines.isEmpty && draftNew == nil { Secondary("Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.") }
+            ForEach(routines, id: \.id) { r in
+                row(r.name, "\(count(r.exercises.count)) · \(daysText(r.days))" + (drafts.contains { $0.id == r.id } ? " · cambios sin guardar" : "")) {
+                    editing = r.id
+                }
             }
             Text("Ejercicios propios").font(.section)
             if model.core.customExercises.isEmpty { Secondary("Si falta alguno en la biblioteca, créalo aquí.") }
@@ -227,7 +293,8 @@ struct RoutinesSection: View {
             Button { adding = true } label: { Text("Nuevo ejercicio").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
         }
         .sheet(isPresented: $adding) { NewExercise() }
-        .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) { RoutineEditor(start: editing) }
-        .sheet(isPresented: $creating) { RoutineEditor(start: nil) }
+        .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            if let editing { RoutineEditor(id: editing) }
+        }
     }
 }

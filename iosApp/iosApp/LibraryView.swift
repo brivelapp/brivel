@@ -24,8 +24,9 @@ private struct ExerciseRow: View {
     }
 }
 
-/// La ficha: patrón, material y claves de técnica. Con `onSwap`, también por cuáles se puede cambiar (mismo patrón) y,
-/// si ya es un cambio (`original`), volver al del plan.
+/// La ficha: patrón, material y claves de técnica. Si ya lo has hecho, tu historial va delante y la técnica se pliega
+/// (R3b C6). Con `onSwap`, en lugar del historial, por cuáles se puede cambiar (mismo patrón) y, si ya es un cambio
+/// (`original`), volver al del plan.
 struct ExerciseSheet: View {
     @EnvironmentObject var model: AppModel
     let name: String
@@ -37,19 +38,23 @@ struct ExerciseSheet: View {
         NavigationStack {
             ScrollView {
                 if let card = model.core.exerciseCard(name: name) {
+                    let history = onSwap == nil ? model.core.exerciseHistory(name: name) : nil
+                    let done = history.map { !$0.days.isEmpty } ?? false
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 12) {
                             ExerciseFigure(pattern: card.figure).frame(width: 64, height: 64)
                                 .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                             Secondary([card.patternLabel, card.equipment.joined(separator: ", "), card.timed ? "por tiempo" : "por repeticiones"].filter { !$0.isEmpty }.joined(separator: " · "))
                         }
-                        if !card.muscles.isEmpty { Secondary("Zona: \(card.zone()) · Músculos: \(card.muscles.joined(separator: ", "))") }
-                        if !card.description.isEmpty { Text(card.description).font(.small) }
-                        ForEach(card.cues, id: \.self) { Text("• \($0)").font(.small) }
-                        Source(text: card.cueSource)
-                        if onSwap == nil {
-                            let history = model.core.exerciseHistory(name: name)
-                            if !history.days.isEmpty { ExerciseHistoryRows(history: history) }
+                        if let history, done { ExerciseHistoryRows(history: history) }
+                        if done {
+                            Fold(title: "Cómo se hace", line: card.muscles.isEmpty ? nil : card.zone()) { technique(card) }
+                        } else {
+                            technique(card)
+                        }
+                        if history != nil && !done {
+                            Text("Tu historial").font(.section).accessibilityAddTraits(.isHeader)
+                            Secondary(TrainingKt.HISTORY_EMPTY)
                         }
                         if let onSwap {
                             Text("Cambiar por").font(.section)
@@ -69,6 +74,14 @@ struct ExerciseSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() } } }
         }
     }
+
+    /// Cómo se hace: zona, músculos, descripción y claves de técnica, con su fuente.
+    @ViewBuilder private func technique(_ card: ExerciseCard) -> some View {
+        if !card.muscles.isEmpty { Secondary("Zona: \(card.zone()) · Músculos: \(card.muscles.joined(separator: ", "))") }
+        if !card.description.isEmpty { Text(card.description).font(.small) }
+        ForEach(card.cues, id: \.self) { Text("• \($0)").font(.small) }
+        Source(text: card.cueSource)
+    }
 }
 
 /// Lo que has hecho en ese ejercicio: la gráfica (1RM estimado o mejor serie), tus marcas y los últimos días.
@@ -87,7 +100,7 @@ private struct ExerciseHistoryRows: View {
     }
 
     var body: some View {
-        Text("Tu historial").font(.section)
+        Text("Tu historial").font(.section).accessibilityAddTraits(.isHeader)
         if let chart = history.chart {
             line(chart.label, nil, oneDecimal(chart.latest?.doubleValue) + (chart.unit.isEmpty ? "" : " \(chart.unit)"))
             if chart.points.count > 1 {
@@ -140,6 +153,8 @@ struct LibrarySection: View {
     @State private var mine = false
     @State private var limit = 60
     @State private var shown: String?
+    @State private var creating: String?  // «Nuevo ejercicio «…»» desde una búsqueda sin resultados, con ese nombre
+    private static var autoShown = false  // `-sheet exercise`: la ficha del último ejercicio hecho, una vez, para el CI
 
     /// Cápsulas en una fila que se desliza (zona y material): sin los dos menús desplegables de antes.
     private func strip(_ options: [(String?, String)], _ selected: String?, _ pick: @escaping (String?) -> Void) -> some View {
@@ -153,31 +168,55 @@ struct LibrarySection: View {
     var body: some View {
         let _ = model.version
         let owned = model.core.equipment
-        Module {
-            TextField("Buscar", text: $query).textFieldStyle(.roundedBorder)
-            strip([(nil, "Todas")] + LibraryKt.ZONES.map { ($0, $0) }, zone) { zone = $0 }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    if !owned.isEmpty { Chip(label: "Mi material", selected: mine) { mine.toggle() } }
-                    ForEach(LibraryKt.EQUIPMENT, id: \.self) { t in Chip(label: t, selected: equipment == t) { equipment = equipment == t ? nil : t } }
+        let q = query.trimmingCharacters(in: .whitespaces)
+        // Sin buscar ni filtrar, lo que ya has hecho arriba, a un toque: su ficha abre con tu historial delante (R3b C6)
+        let mineFirst = q.isEmpty && zone == nil && equipment == nil && !mine ? Array(model.core.myExercises().prefix(5)) : []
+        let list = model.core.libraryByZone(query: query, zone: zone, equipment: equipment, mine: mine)
+        VStack(alignment: .leading, spacing: 14) {
+            Module {
+                TextField("Buscar", text: $query).textFieldStyle(.roundedBorder)
+                strip([(nil, "Todas")] + LibraryKt.ZONES.map { ($0, $0) }, zone) { zone = $0 }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        if !owned.isEmpty { Chip(label: "Mi material", selected: mine) { mine.toggle() } }
+                        ForEach(LibraryKt.EQUIPMENT, id: \.self) { t in Chip(label: t, selected: equipment == t) { equipment = equipment == t ? nil : t } }
+                    }
                 }
             }
-            let list = model.core.libraryByZone(query: query, zone: zone, equipment: equipment, mine: mine)
-            Secondary("\(list.count) ejercicios")
-            ForEach(Array(list.prefix(limit)), id: \.name) { c in ExerciseRow(card: c, detail: c.patternLabel) { shown = c.name } }
-            if list.count > limit { Button("Ver más") { limit += 60 }.buttonStyle(SecondaryStyle()) }
-        }
-        // Lo que tienes: el plan solo te propone variantes que puedas hacer con ello (el peso corporal siempre cuenta)
-        Fold(title: "Tu material", line: owned.isEmpty ? "Solo tu peso" : owned.joined(separator: ", ")) {
-            Module {
-                Flow(spacing: 8) {
-                    ForEach(LibraryKt.EQUIPMENT.filter { $0 != "peso corporal" }, id: \.self) { tag in
-                        Chip(label: tag, selected: owned.contains(tag)) {
-                            model.run { try model.core.setEquipment(tags: owned.contains(tag) ? owned.filter { $0 != tag } : owned + [tag]) }
+            // Lo que tienes, arriba: el plan solo te propone variantes que puedas hacer con ello (el peso corporal siempre cuenta)
+            Fold(title: "Tu material", line: owned.isEmpty ? "Solo tu peso" : owned.joined(separator: ", ")) {
+                Module {
+                    Flow(spacing: 8) {
+                        ForEach(LibraryKt.EQUIPMENT.filter { $0 != "peso corporal" }, id: \.self) { tag in
+                            Chip(label: tag, selected: owned.contains(tag)) {
+                                model.run { try model.core.setEquipment(tags: owned.contains(tag) ? owned.filter { $0 != tag } : owned + [tag]) }
+                            }
                         }
                     }
                 }
             }
+            if !mineFirst.isEmpty {
+                Text("Tus ejercicios").font(.section).accessibilityAddTraits(.isHeader)
+                ForEach(mineFirst, id: \.name) { m in
+                    RowButton(title: m.name, value: "última vez: \(ScreensKt.dateLabel(date: m.last).lowercased())") { shown = m.name }
+                }
+                Text("Todos").font(.section).accessibilityAddTraits(.isHeader)
+            }
+            if list.isEmpty && !q.isEmpty {
+                Callout(title: "Ningún ejercicio con «\(q)»", text: "Si lo haces y no está en la biblioteca, créalo: luego lo añades a tus rutinas y entrenos.",
+                        action: "Nuevo ejercicio «\(q)»") { creating = q }
+            }
+            Module {
+                Secondary("\(list.count) ejercicios")
+                    .onChange(of: list.count) { _, n in model.announce("\(n) ejercicios") }  // al buscar o filtrar (R9)
+                ForEach(Array(list.prefix(limit)), id: \.name) { c in ExerciseRow(card: c, detail: c.patternLabel) { shown = c.name } }
+                if list.count > limit { Button("Ver más") { limit += 60 }.buttonStyle(SecondaryStyle()) }
+            }
+        }
+        .onAppear {
+            guard UserDefaults.standard.string(forKey: "sheet") == "exercise", !Self.autoShown else { return }
+            Self.autoShown = true
+            shown = model.core.myExercises().first?.name
         }
         .onChange(of: query) { _, _ in limit = 60 }
         .onChange(of: zone) { _, _ in limit = 60 }
@@ -185,6 +224,9 @@ struct LibrarySection: View {
         .onChange(of: mine) { _, _ in limit = 60 }
         .sheet(isPresented: Binding(get: { shown != nil }, set: { if !$0 { shown = nil } })) {
             if let shown { ExerciseSheet(name: shown, original: nil, onSwap: nil) }
+        }
+        .sheet(isPresented: Binding(get: { creating != nil }, set: { if !$0 { creating = nil } })) {
+            if let creating { NewExercise(name: creating) }
         }
     }
 }

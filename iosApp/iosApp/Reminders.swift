@@ -38,19 +38,22 @@ enum Reminders {
     }
 }
 
-/// Aviso de fin de descanso con la app cerrada: se programa al salir de la app con un descanso en marcha y se quita al
-/// volver (con la app delante ya vibra ella). Como RestAlert.kt de Android.
+/// Aviso de fin de descanso con la app cerrada o tapada: se programa al salir de la app (también en `.inactive`: una
+/// llamada en banner no la pasa a segundo plano) con un descanso en marcha y se quita al volver (con la app delante ya
+/// vibra ella). Como RestAlert.kt de Android. Sin `timeSensitive`: pide un derecho que la firma de SideStore no tiene.
 enum RestAlert {
     private static let id = "rest"
 
-    static func schedule(at end: Date) {
+    /// `date`: la sesión que abre al tocarlo (RestOpener).
+    static func schedule(at end: Date, date: String) {
         cancel()
         let left = end.timeIntervalSinceNow
         guard left > 1 else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Se acabó el descanso"
-        content.body = "Toca la siguiente serie."
+        content.title = RestKt.REST_DONE
+        content.body = "Pulsa para seguir con la siguiente serie."
         content.sound = .default
+        content.userInfo = ["date": date]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: left, repeats: false)))
     }
@@ -63,5 +66,24 @@ enum RestAlert {
 
     static func allowed() async -> Bool {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized
+    }
+}
+
+/// Tocar «Descanso terminado» abre la sesión de ese día (UX T4, R4 P-04). Es el delegado de las notificaciones desde el
+/// arranque (BrivelMain.init); con la app cerrada, la fecha espera a que AppModel ponga `open`.
+final class RestOpener: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = RestOpener()
+    private var pending: String?
+    var open: ((String) -> Void)? {
+        didSet { if let date = pending, let open { pending = nil; open(date) } }
+    }
+
+    // iOS lo llama en el hilo principal
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let date = response.notification.request.content.userInfo["date"] as? String {
+            if let open { open(date) } else { pending = date }
+        }
+        completionHandler()
     }
 }
