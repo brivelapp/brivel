@@ -201,6 +201,17 @@ const REGLAS = [
     mal: `"Si sube varios días seguidos, suele indicar cansancio o enfermedad."`, bien: `"Tus pulsaciones en reposo, según tu reloj, frente a lo normal en ti."`,
   },
   {
+    id: "nombre-entreno-libre",
+    origen: "«Entreno libre» no se entiende solo (2026-11-23) y quedaba en Hoy, en el título de la sesión y en el Calendario; Gabriel decidió el nombre el 2026-12-09 (decisión 3, R8 P3)",
+    archivos: INTERFAZ,
+    // En un texto (tras comillas o `>` de JSX, no la flecha `->` ni un comentario al final); «nombre antiguo» en la línea: lo que migra lo viejo
+    patron: /^(?!.*nombre antiguo).*?(?:["'`]|(?<![-=])>)[^"'`<>/\n]*\b(?:entreno libre|entrenamiento libre|entrenar fuerza|empieza en blanco)/i,
+    soloTexto: true,
+    mensaje: "Nombre retirado de la fuerza sin rutina. El botón es «Entrenar sin rutina» (NO_ROUTINE_ACTION) y la sesión, «Fuerza sin rutina» (NO_ROUTINE_NAME), de Texts.kt.",
+    mal: `<button className="secondary" onClick={() => start(null)}>Entreno libre</button>`,
+    bien: `<button className="secondary" onClick={() => start(null)}>{core.noRoutineAction}</button>`,
+  },
+  {
     id: "accion-sin-fijar",
     origen: "Auditoría del 2026-12-02: una etiqueta (@v7) la puede mover quien controla la acción y el CI firma el apk",
     archivos: /^\.github\/workflows\/.*\.ya?ml$/,

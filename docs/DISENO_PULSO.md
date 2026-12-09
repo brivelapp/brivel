@@ -75,6 +75,17 @@ el 1 a 5 no cabía en fila y se apilaba. Con letra de 1,5 o más, el check-in ba
 sola línea («Responder 3 preguntas · sin datos de cómo has dormido»), para que la sesión no baje de la pantalla (R1); la
 web no tiene esa señal.
 
+## Nombres y verbos
+
+Un nombre por cosa y un verbo por acción, iguales en la web, Android e iOS. Los textos que comparten las tres salen del
+núcleo (`shared/.../app/Texts.kt`), no se repiten en cada app. Lo retirado lo vigila `scripts/reglas.mjs`.
+
+| Qué | Se dice | Retirado | Desde |
+|---|---|---|---|
+| Empezar la fuerza sin rutina (botón, en Hoy y en Entrenar) | **Entrenar sin rutina** (`NO_ROUTINE_ACTION`) | «Entreno libre», «Entrenar fuerza», «empieza en blanco» | 2026-12-09, decisión 3 de Gabriel (R8 P3); regla `nombre-entreno-libre` |
+| Esa sesión (título, Hoy, Calendario, «Hoy: …» de Entrenar) | **Fuerza sin rutina** (`NO_ROUTINE_NAME`); lo guardado con el nombre antiguo lo cambia `migrate` | «Entreno libre» | 2026-12-09, decisión 3 |
+| La píldora de fuerza de Entrenar (`trainStrengthAction`) | Con la fuerza de hoy (del plan o de una rutina) sin empezar, **Empezar la fuerza de hoy**, y «Entrenar sin rutina» debajo con «Sustituye a la fuerza de hoy hasta que la descartes.»; empezada, **Seguir con la fuerza**, sin el enlace; sin fuerza hoy o ya hecha, **Entrenar sin rutina** | «Entrenar fuerza», que sustituía la del plan sin decirlo (UX-R03b-001) | 2026-12-09, R3b C1 con los nombres de la decisión 3 |
+
 ## Pantallas
 
 - **Hoy:** título y fecha → objetivo → «Tu cuerpo hoy» (cómo estás o por qué toca la sesión, sin repetirla, y las tres

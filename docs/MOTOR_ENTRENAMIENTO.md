@@ -390,7 +390,8 @@ Los motores siguen proponiendo los ejercicios de §5.2. Sobre eso, la app (`Exer
 Bloque A de la visión (`docs/VISION.md` §9): lo que el usuario decide él mismo. Código en `Training.kt`, `BrivelApp.kt` y
 `Planner.applyWorkouts`.
 
-- **Entreno libre.** Uno por día (`AppData.workouts`, esquema 10). Ese día sustituye a la fuerza del plan o de la rutina,
+- **Entreno libre** (en la app, «Fuerza sin rutina» desde el 2026-12-09: `docs/DISENO_PULSO.md`, «Nombres y verbos»). Uno
+  por día (`AppData.workouts`, esquema 10). Ese día sustituye a la fuerza del plan o de la rutina,
   o se añade si no había; se monta sobre la marcha (cada ejercicio entra con 3 × 8–12 repeticiones, o 3 × 20–40 s si va
   por tiempo) o parte de una rutina. Descartarlo borra sus series de ese día y devuelve el plan. [Inferencia: la dosis de
   partida]
