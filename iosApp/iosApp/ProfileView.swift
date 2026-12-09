@@ -102,6 +102,8 @@ struct ProfileView: View {
     @Binding var settings: Bool  // la rueda del Perfil abre Ajustes
     var openGoal: () -> Void = {}
     @Binding var screen: String?  // Tu semana, Objetivo y el material tienen su pantalla (2026-11-23); la guarda RootView
+    @Binding var settingsPage: String?  // Ajustes › Apple Salud o intervals.icu, abierta desde Hoy (R3a P2 y P7)
+    var back: (() -> Void)? = nil  // abierto desde Hoy: «‹ Hoy» vuelve en un paso (regla K9 de R2)
 
     /// «3 días · 2 h 30 min»: los días con minutos y el total de la semana.
     private func weekLine(_ days: [String: Int]) -> String {
@@ -201,7 +203,7 @@ struct ProfileView: View {
         .background(Palette.bg)
         .keyboardDone()
         .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(isPresented: $settings) { SettingsView() }
+        .navigationDestination(isPresented: $settings) { SettingsView(page: $settingsPage, back: back) }
         }
         .onAppear {
             if !loaded { draft = ProfileDraft(model.core.data.profile); loaded = true }

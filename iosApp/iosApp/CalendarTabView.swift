@@ -4,6 +4,8 @@ import Shared
 /// Calendario mensual: el pasado muestra lo que hiciste de verdad y el futuro, el plan; el día elegido, debajo (punto 4 de la revisión).
 struct CalendarTabView: View {
     @EnvironmentObject var model: AppModel
+    @Binding var request: String?  // un día pedido desde Hoy («Esta semana», R3a P2): se elige y se enseña su mes
+    var back: (() -> Void)? = nil  // abierto desde un widget de Hoy: «‹ Hoy» vuelve en un paso (regla K9 de R2)
     @State private var year = Calendar.current.component(.year, from: Date())
     @State private var month = Calendar.current.component(.month, from: Date())
     // El día elegido se ve debajo del mes; hoy al abrir
@@ -21,6 +23,7 @@ struct CalendarTabView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 10) {
+                if let back { BackToToday(action: back).frame(maxWidth: .infinity, alignment: .leading) }
                 HStack {
                     Button { if month == 1 { month = 12; year -= 1 } else { month -= 1 } } label: { Glyph(name: "chevron_left") }
                         .frame(width: 44, height: 44).accessibilityLabel("Mes anterior")
@@ -57,6 +60,12 @@ struct CalendarTabView: View {
         .onAppear { if UserDefaults.standard.bool(forKey: "plan") { proxy.scrollTo("plan", anchor: .top) } }
         }
         .background(Palette.bg)
+        .onChange(of: request, initial: true) { _, day in
+            guard let day else { return }
+            let parts = day.split(separator: "-").compactMap { Int($0) }
+            if parts.count == 3 { year = parts[0]; month = parts[1]; selected = day }
+            request = nil
+        }
     }
 }
 
@@ -72,20 +81,21 @@ private func weekDetail(_ w: PlanWeek) -> String {
     return w.key ?? "Solo fuerza"
 }
 
-/// El plan entero de un vistazo: cada semana hasta la carrera (o lo que queda del bloque) con su fase y su carga.
+/// El plan entero de un vistazo: cada semana hasta la carrera (o lo que queda del bloque) con su fase y su carga. Cerrado,
+/// solo su línea, que el núcleo da sin calcular el plan: el mes ya no lo paga en cada visita y cada cambio (R3a P8 A).
 private struct WholePlanSection: View {
     @EnvironmentObject var model: AppModel
     @State private var open = UserDefaults.standard.bool(forKey: "plan")
 
     var body: some View {
         let _ = model.version
-        if let plan = model.core.planOverview() {
+        if let subtitle = model.core.planSubtitle() {
             Module {
                 Text("El plan entero").font(.section)
-                Secondary(plan.subtitle)
+                Secondary(subtitle)
                 if !open {
                     Button("Ver semana a semana") { open = true }.buttonStyle(SecondaryStyle())
-                } else {
+                } else if let plan = model.core.planOverview() {
                     // Con todo en una línea al lado de las horas, el texto grande lo dejaba en una columna de una palabra.
                     // Si un título no cabe con sus horas, en todas las semanas van debajo (no unas a la derecha y otras no)
                     ViewThatFits(in: .horizontal) {
@@ -158,7 +168,7 @@ private struct DayDetail: View {
                     Secondary("\(a.minutes) min" + (a.start.map { " a las \($0)" } ?? ""))
                 }
             }
-            if let day { DayContent(day: day, linked: model.core.watchRoute != nil, today: day.isToday) }
+            if let day { DayContent(day: day, today: day.isToday) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)

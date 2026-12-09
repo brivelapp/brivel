@@ -8,6 +8,8 @@ import Shared
 /// cristal de iOS 26, como la barra inferior.
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    @Binding var page: String?  // "health" o "intervals": abierta desde un widget de Hoy o «¿Tienes reloj?» (R3a P2 y P7)
+    var back: (() -> Void)? = nil  // entonces, «‹ Hoy» vuelve a Hoy en un paso, no a Ajustes
     @State private var confirmDelete = false
     @State private var exportFile: JSONFile?  // «Exportar mis datos» como archivo, no como texto (UX-R03c-005)
 
@@ -52,6 +54,12 @@ struct SettingsView: View {
         .background(Palette.bg)
         .navigationTitle("Ajustes")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: Binding(get: { page == "health" }, set: { if !$0 { page = nil } })) {
+            HealthPage().todayBack(back)
+        }
+        .navigationDestination(isPresented: Binding(get: { page == "intervals" }, set: { if !$0 { page = nil } })) {
+            IntervalsPage().todayBack(back)
+        }
         .fileExporter(isPresented: Binding(get: { exportFile != nil }, set: { if !$0 { exportFile = nil } }),
                       document: exportFile, contentType: .json, defaultFilename: core.exportFileName()) { result in
             if case .failure(let error) = result { model.show(error.localizedDescription) } else { model.show("Datos exportados") }

@@ -66,7 +66,9 @@ secundaria y, si se puede, «Cerrar». En Hoy, «¿Tienes reloj?» es la única 
 cerrada no vuelve y queda una línea en el detalle de la sesión. Textos y cuándo sale, del núcleo (`connectInvite`,
 `CONNECT_*`). **Hoja «Mover»** (decisión 10): un día por fila con una sola acción a la derecha («Mover aquí» o
 «Intercambiar»); lo que no se puede elegir va sin botón y con su motivo (`moveSheet`). **Widget con destino:** solo su
-título es el botón, con `chevron_right` en icono; mantener pulsado sigue abriendo el menú (`WidgetView.target`).
+título es el botón, con `chevron_right` en icono; mantener pulsado sigue abriendo el menú (`WidgetView.target`). En iOS,
+el destino lleva «‹ Hoy» (`BackToToday`), que vuelve en un paso hasta que haya pila; con letra de accesibilidad, el
+check-in de «Tu cuerpo hoy» baja bajo la sesión en una línea, y en la hoja «Mover» la acción va debajo del día.
 **ReasonRow:** la etiqueta de evidencia es una pastilla pequeña dentro de un botón de 44 × 44.
 
 ## Pantallas

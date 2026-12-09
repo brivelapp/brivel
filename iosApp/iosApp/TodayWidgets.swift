@@ -4,7 +4,7 @@ import Shared
 // Hoy a gusto de cada uno (decidido el 2026-11-23), como Widgets.tsx y TodayWidgets.kt: debajo de la sesión, widgets
 // medios (dos por fila) o anchos. Mantener pulsado (menú contextual del sistema) o «⋯» abren el menú: Medio, Ancho,
 // Ordenar los widgets y Quitar de Hoy (opción B). «Añadir a Hoy» enseña los dos tamaños antes de ponerlo (opción C).
-// El orden es de este iPhone.
+// Tocar su título abre su sitio (R3a P2, R4 P-11: el gesto es un atajo, nunca el único camino). El orden es de este iPhone.
 
 struct TodayWidgets: View {
     @EnvironmentObject var model: AppModel
@@ -12,7 +12,8 @@ struct TodayWidgets: View {
     let screen: TodayScreen
     @State private var reordering = false
     @State private var adding = false
-    @AccessibilityFocusState private var focus: String?  // tras «Quitar de Hoy», el widget siguiente o «Añadir a Hoy» (R4 P-08)
+    // Tras «Quitar de Hoy», el widget siguiente o «Añadir a Hoy» (R4 P-08); TodayView lo usa al cerrar «¿Tienes reloj?»
+    let focus: AccessibilityFocusState<String?>.Binding
 
     /// Filas: un ancho solo; dos medios seguidos, juntos. Con texto de accesibilidad, cada uno a lo ancho.
     private func rows(_ widgets: [WidgetView]) -> [[WidgetView]] {
@@ -36,7 +37,7 @@ struct TodayWidgets: View {
             HStack {
                 Spacer()
                 if reordering { Button("Listo") { reordering = false }.buttonStyle(TextActionStyle()) }
-                else { Button("Añadir a Hoy") { adding = true }.buttonStyle(TextActionStyle()).accessibilityFocused($focus, equals: "") }
+                else { Button("Añadir a Hoy") { adding = true }.buttonStyle(TextActionStyle()).accessibilityFocused(focus, equals: "") }
             }
             if widgets.isEmpty { Secondary("Sin widgets. Con «Añadir a Hoy» pones los que quieras.") }
             ForEach(Array(rows(widgets).enumerated()), id: \.offset) { _, row in
@@ -44,7 +45,7 @@ struct TodayWidgets: View {
                     ForEach(row, id: \.key) { w in
                         let index = widgets.firstIndex { $0.key == w.key } ?? 0
                         WidgetCard(widget: w, index: index, count: widgets.count, screen: screen, reordering: $reordering,
-                                   focus: $focus, next: index + 1 < widgets.count ? widgets[index + 1].key : "")
+                                   focus: focus, next: index + 1 < widgets.count ? widgets[index + 1].key : "")
                     }
                     // Un medio solo ocupa media fila, como en Android y la web
                     if row.count == 1, !row[0].wide, !typeSize.isAccessibilitySize { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
@@ -81,7 +82,17 @@ private struct WidgetCard: View {
     var body: some View {
         Module {
             HStack {
-                Text(widget.title).font(.section).frame(maxWidth: .infinity, alignment: .leading)
+                // Solo el título es el botón, con su chevron: la tarjeta no puede serlo, porque un Button dentro de otro se
+                // traga los toques («⋯» va dentro; crítica de R10i). Mantener pulsado abre el menú y no navega al soltar
+                if let target = widget.target, !reordering {
+                    Button { model.open(target) } label: {
+                        HStack(spacing: 4) { Text(widget.title).font(.section).multilineTextAlignment(.leading); RowChevron() }
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(widget.title).font(.section).frame(maxWidth: .infinity, alignment: .leading)
+                }
                 if reordering {
                     Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index - 1)) } } label: { Text("↑").font(.ui(18, .bold)) }
                         .disabled(index == 0).accessibilityLabel("Subir \(widget.title)")
@@ -94,7 +105,6 @@ private struct WidgetCard: View {
                 }
             }
             switch widget.key {
-            case "readiness": ReadinessWidget(ask: screen.askReadiness, note: screen.readinessNote)
             case "week": WeekWidget(screen: screen, wide: widget.wide)
             default: ValueWidget(widget: widget)
             }
@@ -139,35 +149,6 @@ private struct WeekWidget: View {
             ForEach(screen.info, id: \.self) { Secondary($0) }
         } else if !screen.warnings.isEmpty {
             Secondary(screen.warnings.count == 1 ? "1 aviso: ábrelo en ancho" : "\(screen.warnings.count) avisos: ábrelo en ancho", color: Palette.caution)
-        }
-    }
-}
-
-/// Sueño, energía y agujetas de 1 a 5: sin reloj, ajustan la sesión de hoy. Se abren al tocar «Responder».
-struct ReadinessWidget: View {
-    @EnvironmentObject var model: AppModel
-    let ask: Bool
-    let note: String  // sin preguntas, por qué no hacen falta hoy
-    @State private var open = false
-    @State private var sleep = 3
-    @State private var energy = 3
-    @State private var soreness = 3
-    private let ratings = (1...5).map { n in ("\(n)", n == 1 ? "1 mal" : n == 5 ? "5 bien" : "\(n)") }
-
-    var body: some View {
-        if !ask {
-            Secondary(note)
-        } else if !open {
-            Button { open = true } label: { Text("Responder 3 preguntas").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
-        } else {
-            Secondary("Si dormiste mal o estás cargado, la sesión de hoy será más suave.")
-            ForEach([("Sueño", $sleep), ("Energía", $energy), ("Agujetas o molestias", $soreness)], id: \.0) { label, value in
-                Text(label).font(.small)
-                Segmented(options: ratings, selected: "\(value.wrappedValue)") { value.wrappedValue = Int($0) ?? 3 }
-            }
-            Button("Ajustar hoy") {
-                model.run { try model.core.answerReadiness(sleep: Int32(sleep), energy: Int32(energy), soreness: Int32(soreness)) }
-            }.buttonStyle(PrimaryStyle())
         }
     }
 }

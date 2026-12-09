@@ -287,35 +287,42 @@ struct RowChevron: View {
     }
 }
 
+/// `fill`: `surface` sobre una tarjeta teñida, donde `chip` apenas se distingue («Tu cuerpo hoy», UX T3).
 struct SecondaryStyle: ButtonStyle {
+    var fill: Color = Palette.chip
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.ui(15, .semibold)).padding(.horizontal, 18).frame(minHeight: 50)
-            .foregroundStyle(Palette.text).glass(Palette.chip, in: Capsule())
+            .foregroundStyle(Palette.text).glass(fill, in: Capsule())
             .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
 }
 
-/// Cómo estás hoy: el color y el icono dicen bien, con cuidado o descanso; debajo, el porqué.
-struct StateCard: View {
+/// Cómo estás hoy: el color y el icono dicen bien, con cuidado o descanso; debajo, el porqué. `actions` va al final de la
+/// tarjeta, a todo su ancho: el check-in de «Tu cuerpo hoy» (UX T3, R3a P1; la ranura que pide R6, no otro componente).
+struct StateCard<Actions: View>: View {
     let tone: Tone
     let title: String
     let detail: [Reason]
     var source: String? = nil
+    @ViewBuilder var actions: Actions
 
     var body: some View {
         let (bg, fg, icon): (Color, Color, String) =
             tone == .caution ? (Palette.cautionSoft, Palette.caution, "state_caution")
             : tone == .rest ? (Palette.chip, Palette.muted, "state_rest")
             : (Palette.okSoft, Palette.ok, "state_ok")
-        HStack(alignment: detail.isEmpty ? .center : .top, spacing: 12) {
-            Glyph(name: icon, color: tone == .ok ? Palette.onOk : Palette.bg)
-                .frame(width: 44, height: 44).background(fg).clipShape(Circle())
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.ui(16, .bold, relativeTo: .headline))
-                if let source { Source(text: source) }
-                ForEach(Array(detail.enumerated()), id: \.offset) { _, r in ReasonRow(reason: r, color: fg) }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: detail.isEmpty ? .center : .top, spacing: 12) {
+                Glyph(name: icon, color: tone == .ok ? Palette.onOk : Palette.bg)
+                    .frame(width: 44, height: 44).background(fg).clipShape(Circle()).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(.ui(16, .bold, relativeTo: .headline))
+                    if let source { Source(text: source) }
+                    ForEach(Array(detail.enumerated()), id: \.offset) { _, r in ReasonRow(reason: r, color: fg) }
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            actions
         }
         .padding(14)
         .background(bg)
@@ -584,6 +591,61 @@ struct SubScreen<Content: View>: View {
         }.background(Palette.bg)
         .keyboardDone()  // Tu semana y Tus medidas tienen cifras: sin esto, el teclado numérico no se cerraba
         .accessibilityAction(.escape, back)  // el gesto de escape de VoiceOver (Z con dos dedos) vuelve, como «‹» (UX-R10i-017)
+    }
+}
+
+/// «‹ Hoy» (UX T3, R3a P2): lo abierto desde un widget de Hoy vuelve a Hoy en un paso (regla K9 de R2), hasta que haya
+/// pila de navegación (UX-R10i-017).
+struct BackToToday: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 2) {
+                Glyph(name: "chevron_left", size: 24).accessibilityHidden(true)
+                Text("Hoy").font(.ui(15, .semibold))
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityLabel("Volver a Hoy")
+    }
+}
+
+extension View {
+    /// Abierta desde un widget de Hoy dentro de una pila (Ajustes › Apple Salud): «‹ Hoy» en lugar del atrás del sistema,
+    /// que volvería a Ajustes (R3a P2). Sin `back`, la pantalla queda como siempre.
+    @ViewBuilder func todayBack(_ back: (() -> Void)?) -> some View {
+        if let back {
+            navigationBarBackButtonHidden(true)
+                .toolbar { ToolbarItem(placement: .topBarLeading) { BackToToday(action: back) } }
+                .accessibilityAction(.escape, back)
+        } else {
+            self
+        }
+    }
+}
+
+/// Una tarjeta que invita a algo, con su acción y, si se puede, «Cerrar» (Callout de R6, como en ProfileParts.tsx;
+/// decisión 7 del director: una sola invitación a conectar por pantalla, que se puede cerrar). Servirá también para los
+/// vacíos de Progreso (R3c P4).
+struct Callout: View {
+    let title: String
+    let text: String
+    let action: String
+    let onAction: () -> Void
+    var onClose: (() -> Void)? = nil
+
+    var body: some View {
+        Module {
+            Text(title).font(.section).accessibilityAddTraits(.isHeader)
+            Secondary(text)
+            FitRow(spacing: 14) {
+                Button(action, action: onAction).buttonStyle(SecondaryStyle())
+                if let onClose {
+                    Button("Cerrar", action: onClose).buttonStyle(TextActionStyle(color: Palette.muted)).frame(minHeight: 44)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel(title)
     }
 }
 

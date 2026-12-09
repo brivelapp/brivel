@@ -8,6 +8,8 @@ struct ProgressTabView: View {
     @EnvironmentObject var model: AppModel
     let openProfile: () -> Void
     @Binding var page: String?  // Medallas y Tus medidas tienen su pantalla (2026-11-23); la guarda RootView para restaurarla
+    // Desde un widget de Hoy (R3a P2), además: "body/<métrica>" abre «Tu cuerpo» con esa métrica y "load", «Carga y frescura»
+    var back: (() -> Void)? = nil  // abierto desde un widget de Hoy: «‹ Hoy» vuelve en un paso (regla K9 de R2)
 
     var body: some View {
         let _ = model.version
@@ -25,8 +27,11 @@ struct ProgressTabView: View {
         let bodyMetrics = screen.metrics.filter { bodyKeys.contains($0.key) }
         let training = screen.metrics.filter { !bodyKeys.contains($0.key) }
         let last = screen.weeklyMinutes.last?.value ?? 0
+        let metric = page?.hasPrefix("body/") == true ? page.map { String($0.dropFirst(5)) } : nil
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if let back { BackToToday(action: back) }
                 ScreenTitle(text: "Progreso", subtitle: "Últimos 90 días")
                 // Arriba, los cuatro que elige cada uno (decidido el 2026-11-23); debajo, cada parte plegada en una línea
                 ProgressTiles()
@@ -40,19 +45,24 @@ struct ProgressTabView: View {
                     RowButton(title: "Medallas", value: badges.next.first.map { "La más cerca: \($0.title)" } ?? badges.nextLevel ?? "") { page = "medals" }
                 }
                 if screen.linked && !bodyMetrics.isEmpty {
-                    Fold(title: "Tu cuerpo", line: bodyMetrics.prefix(3).map { $0.label }.joined(separator: ", ") + (bodyMetrics.count > 3 ? "…" : "")) {
+                    Fold(title: "Tu cuerpo", line: bodyMetrics.prefix(3).map { $0.label }.joined(separator: ", ") + (bodyMetrics.count > 3 ? "…" : ""),
+                         startOpen: metric != nil) {
                         Module {
                             TitleRow {
                                 Text("Tu cuerpo").font(.section)
                             } trailing: {
                                 Text("último dato · banda = tu rango").font(.caption12).foregroundStyle(Palette.muted)
                             }
-                            ForEach(Array(bodyMetrics.enumerated()), id: \.offset) { i, m in MetricRow(metric: m, first: i == 0) }
+                            ForEach(Array(bodyMetrics.enumerated()), id: \.offset) { i, m in
+                                MetricRow(metric: m, first: i == 0, open: m.key == metric).id("metric-\(m.key)")
+                            }
                         }
                     }
+                    .id("cuerpo|\(page ?? "")")  // otro destino desde Hoy: el pliegue vuelve a empezar, abierto o no
                 }
                 if screen.linked && (screen.status != nil || !training.isEmpty) {
-                    Fold(title: "Carga y frescura", line: screen.status?.label ?? training.prefix(3).map { $0.label }.joined(separator: ", ")) {
+                    Fold(title: "Carga y frescura", line: screen.status?.label ?? training.prefix(3).map { $0.label }.joined(separator: ", "),
+                         startOpen: page == "load") {
                         Module {
                             if let st = screen.status {
                                 let warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
@@ -68,7 +78,9 @@ struct ProgressTabView: View {
                                 MetricRow(metric: m, first: i == 0 && screen.status == nil)
                             }
                         }
+                        .id("carga")
                     }
+                    .id("carga|\(page ?? "")")
                 }
                 if screen.linked {
                     Fold(title: "Minutos por semana", line: "Esta semana, \(Int(last.rounded())) de \(screen.weeklyTarget)") {
@@ -122,7 +134,15 @@ struct ProgressTabView: View {
                     Fold(title: "Récords y marcas", line: screen.strengthRecords.first?.title ?? screen.milestones.first?.title) { MilestonesSection(screen: screen) }
                 }
             }.padding(.horizontal, 18).padding(.vertical, 16)
-        }.background(Palette.bg)
+        }
+        // Desde Hoy, baja hasta la métrica o «Carga y frescura» una vez abierto el pliegue (R3a P2)
+        .task(id: page) {
+            guard let page, page == "load" || page.hasPrefix("body/") else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation { proxy.scrollTo(page == "load" ? "carga" : "metric-\(page.dropFirst(5))", anchor: .top) }
+        }
+        }
+        .background(Palette.bg)
         .keyboardDone()
     }
 }
@@ -309,7 +329,14 @@ private struct RecentRow: View {
 struct MetricRow: View {
     let metric: Metric
     let first: Bool
-    @State private var open = false
+    @State private var open: Bool
+
+    /// `open`: desplegada al aparecer (la métrica de un widget de Hoy, R3a P2).
+    init(metric: Metric, first: Bool, open: Bool = false) {
+        self.metric = metric
+        self.first = first
+        _open = State(initialValue: open)
+    }
 
     var body: some View {
         let latest = metric.latest?.doubleValue
