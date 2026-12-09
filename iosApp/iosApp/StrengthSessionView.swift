@@ -236,7 +236,7 @@ struct StrengthSessionView: View {
                     } : nil,
                     restOver: left == 0 ? rest?.endsAt : nil, remove: { remove(e, setNo) }) { weight, reps, kind in
                 save(e, weight: weight, reps: reps, kind: kind)
-            }.id("\(e.name)-\(setNo)-\(e.done.count)")  // tras «Deshacer», la serie vuelve con lo que se apuntó
+            }.id("\(e.name)-\(setNo)-\(e.done.count)")  // apuntada, deshecha o borrada, la serie se vuelve a pintar desde cero
         } else {
             Finished(other: other, close: close)
         }

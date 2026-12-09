@@ -177,9 +177,9 @@ private struct ExercisePick: View {
     let add: ([String]) -> Void
     @State private var query = ""
     @State private var picked: [String] = []
+    @State private var found: [ExerciseCard] = []  // una vez por búsqueda: marcar no la recalcula (crítica de R10w en la web)
 
     var body: some View {
-        let found = model.core.libraryByZone(query: query, zone: nil, equipment: nil, mine: false).filter { !have.contains($0.name) }
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Secondary("\(found.count) ejercicios" + (found.count > 40 ? ": escribe para acotar (se ven 40)" : ""))
@@ -192,6 +192,9 @@ private struct ExercisePick: View {
         .keyboardDone()
         .background(Palette.bg)
         .searchable(text: $query, prompt: "Buscar")
+        .onChange(of: query, initial: true) { _, q in
+            found = model.core.libraryByZone(query: q, zone: nil, equipment: nil, mine: false).filter { !have.contains($0.name) }
+        }
         .navigationTitle("Añadir ejercicios").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
