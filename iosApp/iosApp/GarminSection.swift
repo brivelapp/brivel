@@ -18,9 +18,9 @@ struct GarminSection: View {
         let core = model.core
         Module {
             // Nombre completo de la app y su icono, como piden las normas de marca de Garmin al conectar
-            HStack(spacing: 10) {
+            HStack(spacing: Space.inCard) {
                 Image("garmin_connect").resizable().frame(width: 28, height: 28)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous)).accessibilityHidden(true)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous)).accessibilityHidden(true)  // fuera de la escala: el logotipo de Garmin lo pide así
                 Text(TextsKt.GARMIN_TITLE).font(.section)
             }
             if core.garminConnected {

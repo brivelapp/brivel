@@ -33,7 +33,7 @@ struct TodayWidgets: View {
     var body: some View {
         let _ = model.version
         let widgets = model.core.todayWidgets()
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.group) {
             HStack {
                 Spacer()
                 if reordering { Button("Listo") { reordering = false }.buttonStyle(TextActionStyle()) }
@@ -41,7 +41,7 @@ struct TodayWidgets: View {
             }
             if widgets.isEmpty { Secondary("Sin widgets. Con «Añadir a Hoy» pones los que quieras.") }
             ForEach(Array(rows(widgets).enumerated()), id: \.offset) { _, row in
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: Space.group) {
                     ForEach(row, id: \.key) { w in
                         let index = widgets.firstIndex { $0.key == w.key } ?? 0
                         WidgetCard(widget: w, index: index, count: widgets.count, screen: screen, reordering: $reordering,
@@ -86,7 +86,7 @@ private struct WidgetCard: View {
                 // traga los toques («⋯» va dentro; crítica de R10i). Mantener pulsado abre el menú y no navega al soltar
                 if let target = widget.target, !reordering {
                     Button { model.open(target) } label: {
-                        HStack(spacing: 4) { Text(widget.title).font(.section).multilineTextAlignment(.leading); RowChevron() }
+                        HStack(spacing: Space.tight) { Text(widget.title).font(.section).multilineTextAlignment(.leading); RowChevron() }
                             .frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
@@ -94,13 +94,13 @@ private struct WidgetCard: View {
                     Text(widget.title).font(.section).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if reordering {
-                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index - 1)) } } label: { Text("↑").font(.ui(18, .bold)) }
+                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index - 1)) } } label: { Text("↑").font(.ui(.title, .bold)) }
                         .disabled(index == 0).accessibilityLabel("Subir \(widget.title)")
-                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index + 1)) } } label: { Text("↓").font(.ui(18, .bold)) }
+                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index + 1)) } } label: { Text("↓").font(.ui(.title, .bold)) }
                         .disabled(index == count - 1).accessibilityLabel("Bajar \(widget.title)")
                 } else {
                     Menu { menuItems } label: {
-                        Text("⋯").font(.ui(18, .bold)).foregroundStyle(Palette.muted).frame(minWidth: 40, minHeight: 40)
+                        Text("⋯").font(.ui(.title, .bold)).foregroundStyle(Palette.muted).frame(minWidth: 40, minHeight: 40)
                     }.accessibilityLabel("Opciones de \(widget.title)").accessibilityFocused(focus, equals: widget.key)
                 }
             }
@@ -109,8 +109,8 @@ private struct WidgetCard: View {
             default: ValueWidget(widget: widget)
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(reordering ? Palette.muted : .clear, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(reordering ? Palette.muted : .clear, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .contextMenu { if !reordering { menuItems } }
         .frame(maxWidth: .infinity)
     }
@@ -120,8 +120,8 @@ private struct ValueWidget: View {
     let widget: WidgetView
     var body: some View {
         if let value = widget.value {
-            (Text(value).font(.mono(24, .semibold, relativeTo: .title2))
-                + Text(widget.unit.isEmpty ? "" : " \(widget.unit)").font(.mono(13, relativeTo: .footnote)).foregroundColor(Palette.muted))
+            (Text(value).font(.num(.m, .semibold, relativeTo: .title2))
+                + Text(widget.unit.isEmpty ? "" : " \(widget.unit)").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
             if let detail = widget.detail { Secondary(detail) }
         } else {
             Secondary(widget.empty ?? "")
@@ -138,7 +138,7 @@ private struct WeekWidget: View {
         if screen.noPlan {
             Secondary("\(screen.strengthDone) de 2 días de fuerza")
             if screen.strengthDone >= 2 {
-                Text("Cumples los 2 días de fuerza").font(.ui(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Palette.ok)
+                Text("Cumples los 2 días de fuerza").font(.ui(.secondary, .semibold, relativeTo: .subheadline)).foregroundStyle(Palette.ok)
             }
         } else {
             Secondary("Cardio \(screen.weekDone) de \(screen.weekTarget) min")
@@ -163,22 +163,22 @@ private struct AddWidgetSheet: View {
         let choices = model.core.widgetChoices().filter { !$0.inUse }
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.group) {
                     if let p = picked {
                         Secondary("\(p.description_). Elige el tamaño:")
-                        HStack(alignment: .top, spacing: 10) {
+                        HStack(alignment: .top, spacing: Space.inCard) {
                             ForEach([(false, "Medio · dos por fila"), (true, "Ancho · toda la fila")], id: \.0) { wide, label in
                                 Button {
                                     dismiss()
                                     model.run("\(p.title): añadido a Hoy") { try model.core.addWidget(key: p.key, wide: wide) }
                                 } label: {
                                     VStack(alignment: .leading) {
-                                        Text(p.title).font(.ui(15, .bold))
+                                        Text(p.title).font(.ui(.body, .bold))
                                         Spacer(minLength: 16)
                                         Secondary(label)
                                     }
-                                    .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading).padding(12)
-                                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.chip, lineWidth: 1))
+                                    .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading).padding(Space.group)
+                                    .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).stroke(Palette.chip, lineWidth: 1))
                                 }
                                 .buttonStyle(.plain)
                                 .frame(maxWidth: wide ? .infinity : 140)
@@ -191,16 +191,16 @@ private struct AddWidgetSheet: View {
                         ForEach(choices, id: \.key) { c in
                             Button { picked = c } label: {
                                 HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(c.title).font(.ui(16, .semibold))
+                                    VStack(alignment: .leading, spacing: Space.hair) {
+                                        Text(c.title).font(.ui(.body, .semibold))
                                         Secondary(c.description_)
                                     }.frame(maxWidth: .infinity, alignment: .leading)
                                     RowChevron()
-                                }.padding(.vertical, 6).contentShape(Rectangle())
+                                }.padding(.vertical, Space.text).contentShape(Rectangle())
                             }.buttonStyle(.plain)
                         }
                     }
-                }.padding(20)
+                }.padding(Space.screenX)
             }
             .background(Palette.surface)
             .navigationTitle(picked?.title ?? "Añadir a Hoy").navigationBarTitleDisplayMode(.inline)

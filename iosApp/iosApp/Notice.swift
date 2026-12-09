@@ -54,22 +54,22 @@ private struct NoticeView: View {
             if let notice = model.notice {
                 // Con letra de accesibilidad, «Deshacer» baja debajo del texto: en fila se partía en «Desha / cer» (iPhone SE,
                 // captura aviso del CI 48122919487). AnyLayout conserva el foco de VoiceOver al cambiar de una a otra
-                let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+                let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Space.row))
                 layout {
                     Text(notice.text).font(.small).foregroundStyle(Palette.bg)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Space.inCard)
                         .accessibilityFocused($spoken, equals: .text)
                     if notice.undo {
                         Button { model.undo() } label: {
-                            Text("Deshacer").font(.ui(14, .bold, relativeTo: .subheadline)).fixedSize()
-                                .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                            Text("Deshacer").font(.ui(.secondary, .bold, relativeTo: .subheadline)).fixedSize()
+                                .padding(.horizontal, Space.inCard).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(TextActionStyle(color: Palette.inverseOk))
                         .accessibilityFocused($spoken, equals: .undo).focused($typed)
                     }
                 }
-                .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 2).frame(minHeight: 48)
-                .background(Palette.text, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.leading, Space.screenY).padding(.trailing, Space.text).padding(.vertical, Space.hair).frame(minHeight: 48)
+                .background(Palette.text, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { window?.area = $0 }
                 .onDisappear { window?.area = .zero }
                 .frame(maxWidth: 528)
@@ -83,6 +83,6 @@ private struct NoticeView: View {
             }
         }
         // Encima de la barra de pestañas (49 puntos; la de iOS 26 flota algo más arriba) y de la del descanso (unos 70)
-        .padding(.horizontal, 16).padding(.bottom, 72)
+        .padding(.horizontal, Space.screenY).padding(.bottom, 72)  // fuera de la escala: la altura de esas barras
     }
 }

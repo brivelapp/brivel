@@ -43,7 +43,7 @@ private struct NumberBox: View {
     @Binding var text: String
     let decimalPad: Bool
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.hair) {
             Secondary(label)
             TextField(label, text: $text).keyboardType(decimalPad ? .decimalPad : .numberPad).textFieldStyle(.roundedBorder)
         }
@@ -71,14 +71,14 @@ private struct SessionEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.cards) {
                     TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
                     ChipChoice(title: "Deporte", options: OwnSessionsKt.OWN_SPORTS.map { ($0, sportLabel($0)) }, selection: $sport)
                     Text("Pasos").font(.section)
                     ForEach($steps) { $step in
                         Module {
                             HStack {
-                                Text("Paso \(number(of: step))").font(.ui(16, .bold))
+                                Text("Paso \(number(of: step))").font(.ui(.body, .bold))
                                 Spacer()
                                 if steps.count > 1 {
                                     Button("Quitar") { steps.removeAll { $0.id == step.id } }.buttonStyle(TextActionStyle())
@@ -87,7 +87,7 @@ private struct SessionEditor: View {
                             }
                             TextField("Nombre del paso (opcional)", text: $step.name).textFieldStyle(.roundedBorder)
                             ChipChoice(title: "Intensidad", options: OwnSessionsKt.OWN_ZONE_KEYS.map { ($0, zoneLabel($0)) }, selection: $step.zone)
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.row) {
                                 NumberBox(label: "Minutos", text: $step.minutes, decimalPad: true)
                                 NumberBox(label: "Veces", text: $step.reps, decimalPad: false)
                                 if step.repeats > 1 { NumberBox(label: "Descanso (min)", text: $step.rest, decimalPad: true) }
@@ -97,7 +97,7 @@ private struct SessionEditor: View {
                     Button("Añadir paso") { steps.append(DraftStep(minutes: "10")) }.buttonStyle(SecondaryStyle())
                     Secondary("Total: \(total) min. El pulso o el ritmo de cada paso salen de tus zonas, como en las sesiones del plan.")
                     Text("Qué días la haces").font(.section)
-                    Flow(spacing: 6) {  // con letra de accesibilidad, los 7 días no caben y se cortaban
+                    Flow(spacing: Space.text) {  // con letra de accesibilidad, los 7 días no caben y se cortaban
                         ForEach(weekDays, id: \.0) { key, label in
                             Chip(label: label, selected: selected.contains(key)) {
                                 if selected.contains(key) { selected.removeAll { $0 == key } } else { selected.append(key) }
@@ -108,7 +108,7 @@ private struct SessionEditor: View {
                     if let saveError { Text(saveError).foregroundStyle(Palette.danger) }
                     Button("Guardar") { save() }.buttonStyle(PrimaryStyle())
                     if start != nil { Button("Borrar sesión", role: .destructive) { confirmDelete = true }.buttonStyle(TextActionStyle()) }
-                }.padding(18)
+                }.padding(Space.screenX)
             }
             .background(Palette.bg)
             .navigationTitle(start == nil ? "Nueva sesión" : "Editar sesión").navigationBarTitleDisplayMode(.inline)
@@ -160,13 +160,13 @@ struct SessionsSection: View {
             ForEach(model.core.ownSessions, id: \.id) { s in
                 HStack {
                     Button { editing = s } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(s.name).font(.ui(16, .bold))
+                        VStack(alignment: .leading, spacing: Space.hair) {
+                            Text(s.name).font(.ui(.body, .bold))
                             Secondary(summary(s))
                         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                     Button("Hoy") { model.run("Puesta hoy: la tienes en Hoy") { try model.core.doOwnSessionToday(id: s.id) } }
-                        .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).accessibilityLabel("Hacer \(s.name) hoy")
+                        .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).accessibilityLabel("Hacer \(s.name) hoy")
                 }
             }
         }

@@ -31,9 +31,9 @@ private struct TableRow: View {
     let cells: [String]
     var header = false
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Space.tight) {
             ForEach(Array(cells.enumerated()), id: \.offset) { _, c in
-                Text(c).font(header ? .caption12 : .mono(14)).foregroundStyle(header ? Palette.muted : Palette.text)
+                Text(c).font(header ? .caption12 : .mono(.secondary)).foregroundStyle(header ? Palette.muted : Palette.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -71,7 +71,7 @@ struct ActivitySheet: View {
             if let a = model.core.activity(id: id) {
                 content(a)
             } else {
-                Secondary("Esta actividad ya no está.").padding(20)
+                Secondary("Esta actividad ya no está.").padding(Space.screenX)
             }
         }
         .background(Palette.surface)
@@ -86,14 +86,14 @@ struct ActivitySheet: View {
     @ViewBuilder
     private func content(_ a: ActivityScreen) -> some View {
         let zones = a.zoneMinutes.map { $0.intValue }
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.group) {
             Text(a.title).font(.screenTitle)
             Secondary("\(a.dateLabel) · \(a.source)")
-            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: Space.inCard) {
                 ForEach(a.stats, id: \.label) { s in
                     VStack(alignment: .leading) {
                         Text(s.label).font(.caption12).foregroundStyle(Palette.muted)
-                        Text(s.value).font(.mono(17, .semibold))
+                        Text(s.value).font(.num(.s, .semibold))
                     }
                 }
             }
@@ -105,7 +105,7 @@ struct ActivitySheet: View {
                 HStack {
                     Text(c.label).font(.body15)
                     Spacer()
-                    Text("\(c.low) – \(c.high)").font(.mono(12)).foregroundStyle(Palette.muted)
+                    Text("\(c.low) – \(c.high)").font(.mono(.caption)).foregroundStyle(Palette.muted)
                 }
                 LineChart(points: c.line, label: "\(c.label): de \(c.low) a \(c.high)").frame(height: 56)
             }
@@ -123,13 +123,13 @@ struct ActivitySheet: View {
             if !a.bests.isEmpty {
                 Secondary("Tu mejor media en cada duración")
                 ForEach(a.bests, id: \.label) { b in
-                    HStack { Text(b.label).font(.body15); Spacer(); Text(b.value).font(.mono(15)) }
+                    HStack { Text(b.label).font(.body15); Spacer(); Text(b.value).font(.mono(.body)) }
                 }
             }
             if let gear = a.gear { Secondary("Material: \(gear)") }
             Button { dismiss() } label: { Text("Cerrar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-            Button("Borrar la actividad") { confirmDelete = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
-        }.padding(20)
+            Button("Borrar la actividad") { confirmDelete = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+        }.padding(Space.screenX)
     }
 }
 
@@ -176,7 +176,7 @@ struct ActivitiesSection: View {
         Module {
             // Ocupado y no desactivado mientras importa: desactivarlo le quitaría el foco (R9)
             Button { if busy == nil { importing = true } } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.row) {
                     if busy != nil { ProgressView().controlSize(.small) }
                     Text(busy ?? "Importar archivos FIT, GPX o TCX")
                 }.frame(maxWidth: .infinity)
@@ -184,10 +184,10 @@ struct ActivitiesSection: View {
             if rows.isEmpty { Secondary("Aún no tienes ninguna. Cuentan en tu plan y en Progreso como las del reloj.") }
             ForEach(all ? rows : Array(rows.prefix(5)), id: \.id) { r in
                 Button { open = r.id } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.inCard) {
                         SportBadge(sport: r.sport, size: 32)
                         VStack(alignment: .leading) {
-                            Text(r.title).font(.ui(15, .semibold, relativeTo: .subheadline))
+                            Text(r.title).font(.ui(.body, .semibold, relativeTo: .subheadline))
                             Text([ScreensKt.dateLabel(date: r.date), r.detail].compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption12).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                         }
@@ -196,7 +196,7 @@ struct ActivitiesSection: View {
                     }
                 }.buttonStyle(.plain)
             }
-            if !all && rows.count > 5 { Button("Ver las \(rows.count)") { all = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle()) }
+            if !all && rows.count > 5 { Button("Ver las \(rows.count)") { all = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
         }
         // Sin tipos propios: el sistema da los .fit como datos sin más y filtrar los escondería; se valida el contenido (R12)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
@@ -252,8 +252,8 @@ struct RecordSection: View {
 
     @ViewBuilder
     private func live(_ view: RecordingView) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(sportLabel(view.sport) + (view.paused ? " · en pausa" : "")).font(.ui(16, .bold))
+        VStack(alignment: .leading, spacing: Space.inCard) {
+            Text(sportLabel(view.sport) + (view.paused ? " · en pausa" : "")).font(.ui(.headline, .bold))
             // En fila si caben enteras; si no (letra de accesibilidad), una debajo de otra: en fila se partían «Tiem / po» y
             // «0:0 / 0» (lámina grabar-pausa, CI 48318429318)
             ViewThatFits(in: .horizontal) {
@@ -264,7 +264,7 @@ struct RecordSection: View {
                     Spacer()
                     figure(view.sport == "cycling" ? "Velocidad" : "Ritmo", view.pace)
                 }
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.row) {
                     figure("Tiempo", view.time)
                     figure("Distancia", view.distance)
                     figure(view.sport == "cycling" ? "Velocidad" : "Ritmo", view.pace)
@@ -278,7 +278,7 @@ struct RecordSection: View {
             // Terminar va en dos pasos, «Pausar» y después «Terminar y guardar»: un toque sudado ya no acaba la carrera, y nunca
             // con «Deshacer» (decisión 5 del director, R4 P-06). El núcleo no deja terminar en marcha
             if view.paused {
-                FitRow(spacing: 10) {
+                FitRow(spacing: Space.inCard) {
                     Button { model.run { model.core.resumeRecording(time: now()) } } label: {
                         Text("Seguir").frame(maxWidth: .infinity)
                     }.buttonStyle(SecondaryStyle())
@@ -294,14 +294,14 @@ struct RecordSection: View {
                     Text("Pausar").frame(maxWidth: .infinity)
                 }.buttonStyle(PrimaryStyle())
             }
-            Button("Descartar la grabación") { confirmDiscard = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+            Button("Descartar la grabación") { confirmDiscard = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
         }
     }
 
     private func figure(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading) {
             Text(label).font(.caption12).foregroundStyle(Palette.muted).fixedSize()
-            Text(value).font(.mono(20, .semibold)).fixedSize()
+            Text(value).font(.mono(.title, .semibold)).fixedSize()
         }
     }
 }
@@ -336,14 +336,14 @@ struct GearSection: View {
 
     @ViewBuilder
     private func row(_ g: GearRow, others: [GearRow]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.tight) {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(g.name).font(.ui(15, .semibold, relativeTo: .subheadline))
+                    Text(g.name).font(.ui(.body, .semibold, relativeTo: .subheadline))
                     Text(state(g)).font(.caption12).foregroundStyle(Palette.muted)
                 }
                 Spacer()
-                Text(g.km).font(.mono(15, .semibold))
+                Text(g.km).font(.mono(.body, .semibold))
             }
             Text(g.detail).font(.caption12).foregroundStyle(Palette.muted)
             if let warning = g.warning { Secondary(warning, color: Palette.caution) }
@@ -351,22 +351,22 @@ struct GearSection: View {
             if !others.isEmpty {
                 ForEach(g.uses, id: \.activity) { u in
                     HStack {
-                        Text(u.text).font(.ui(13))
+                        Text(u.text).font(.ui(.label))
                         Spacer()
                         Menu("Pasar a…") {
                             ForEach(others, id: \.id) { o in
                                 Button(o.name) { model.run("Actividad cambiada de material") { try model.core.moveGearUse(activity: u.activity, gearId: o.id) } }
                             }
-                        }.font(.ui(13, .bold))
+                        }.font(.ui(.label, .bold))
                     }
                 }
             }
-            HStack(spacing: 14) {
+            HStack(spacing: Space.cards) {
                 if !g.inUse { Button("Poner en uso") { model.run("\(g.name) está en uso") { model.core.useGear(id: g.id) } } }
                 if !g.retired { Button("Retirar") { model.run("\(g.name) está retirado: conserva sus kilómetros") { model.core.retireGear(id: g.id) } } }
                 Button("Cambiar") { editing = g }
                 Button("Borrar") { deleting = g }
-            }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+            }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
         }
     }
 }
@@ -410,7 +410,7 @@ private struct GearEditor: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 Text(old == nil ? "Añadir material" : "Cambiar material").font(.screenTitle)
                 TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
                 if old == nil {
@@ -421,8 +421,8 @@ private struct GearEditor: View {
                 TextField("Avisar al pasar de (km, opcional)", text: $limitKm).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
                 if let error { Secondary(error, color: Palette.caution) }
                 Button { save() } label: { Text("Guardar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-                Button("Cancelar") { if changed { asking = true } else { dismiss() } }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
-            }.padding(20)
+                Button("Cancelar") { if changed { asking = true } else { dismiss() } }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+            }.padding(Space.screenX)
         }
         .keyboardDone()
         .background(Palette.surface)
@@ -445,18 +445,18 @@ private struct BadgeRow: View {
     let badge: BadgeView
     var body: some View {
         let earned = badge.earned != nil
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(badge.points)").font(.ui(15, .bold)).foregroundStyle(earned ? Palette.surface : Palette.muted)
+        HStack(alignment: .top, spacing: Space.inCard) {
+            Text("\(badge.points)").font(.ui(.body, .bold)).foregroundStyle(earned ? Palette.surface : Palette.muted)
                 .frame(width: 40, height: 40)
                 .background(Circle().fill(earned ? Palette.ok : Color.clear))
                 .overlay(Circle().stroke(earned ? Palette.ok : Palette.muted, lineWidth: 2))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(badge.title).font(.ui(15, .semibold, relativeTo: .subheadline))
+            VStack(alignment: .leading, spacing: Space.tight) {
+                Text(badge.title).font(.ui(.body, .semibold, relativeTo: .subheadline))
                 Text(earned ? "\(badge.text) Ganada el \(badge.earned ?? "")." : badge.text).font(.caption12).foregroundStyle(Palette.muted)
                 if !earned, let progress = badge.progress {
                     ProgressLine(fraction: badge.fraction)
-                    Text(progress).font(.mono(12)).foregroundStyle(Palette.muted)
+                    Text(progress).font(.mono(.caption)).foregroundStyle(Palette.muted)
                 }
             }
         }
@@ -471,11 +471,11 @@ struct BadgesSection: View {
     var body: some View {
         let all = badges.earned + badges.next
         Module {
-            HStack(spacing: 12) {
-                Text("\(badges.level)").font(.ui(16, .bold)).foregroundStyle(Palette.surface).frame(width: 40, height: 40)
+            HStack(spacing: Space.group) {
+                Text("\(badges.level)").font(.ui(.headline, .bold)).foregroundStyle(Palette.surface).frame(width: 40, height: 40)
                     .background(Palette.ok).clipShape(Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Nivel \(badges.level) · \(badges.points) \(badges.points == 1 ? "punto" : "puntos")").font(.ui(16, .bold))
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    Text("Nivel \(badges.level) · \(badges.points) \(badges.points == 1 ? "punto" : "puntos")").font(.ui(.headline, .bold))
                     if let next = badges.nextLevel { Secondary(next) }
                 }
             }
@@ -485,18 +485,18 @@ struct BadgesSection: View {
                 BadgeRow(badge: next)
             }
             Text(badges.earned.isEmpty ? "Todas" : "Tienes \(badges.earned.count) de \(all.count)").font(.section)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.row, alignment: .top), count: 3), spacing: Space.row) {
                 ForEach(all, id: \.id) { b in
                     Button { shown = shown == b.id ? nil : b.id } label: {
-                        VStack(spacing: 6) {
-                            Text("\(b.points)").font(.ui(13, .bold)).foregroundStyle(b.earned != nil ? Palette.surface : Palette.muted)
+                        VStack(spacing: Space.text) {
+                            Text("\(b.points)").font(.ui(.label, .bold)).foregroundStyle(b.earned != nil ? Palette.surface : Palette.muted)
                                 .frame(width: 34, height: 34).background(b.earned != nil ? Palette.ok : .clear).clipShape(Circle())
                                 .overlay(Circle().stroke(b.earned != nil ? Palette.ok : Palette.muted, style: StrokeStyle(lineWidth: 2, dash: b.earned != nil ? [] : [4, 3])))
-                            Text(b.title).font(.ui(12, .semibold)).multilineTextAlignment(.center).foregroundStyle(Palette.text)
+                            Text(b.title).font(.ui(.caption, .semibold)).multilineTextAlignment(.center).foregroundStyle(Palette.text)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 84).padding(6).background(Palette.bg)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(shown == b.id ? Palette.ok : .clear, lineWidth: 2))
+                        .frame(maxWidth: .infinity, minHeight: 84).padding(Space.text).background(Palette.bg)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).stroke(shown == b.id ? Palette.ok : .clear, lineWidth: 2))
                     }.buttonStyle(.plain)
                 }
             }

@@ -30,7 +30,7 @@ struct ProgressTabView: View {
         let metric = page?.hasPrefix("body/") == true ? page.map { String($0.dropFirst(5)) } : nil
         ScrollViewReader { proxy in
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 if let back { BackToToday(action: back) }
                 ScreenTitle(text: "Progreso", subtitle: "Últimos 90 días")
                 // Arriba, los cuatro que elige cada uno (decidido el 2026-11-23); debajo, cada parte plegada en una línea
@@ -88,7 +88,7 @@ struct ProgressTabView: View {
                             TitleRow {
                                 Text("Actividad semanal").font(.section)
                             } trailing: {
-                                Text("\(Int(last.rounded())) / \(screen.weeklyTarget) min").font(.mono(15, .semibold))
+                                Text("\(Int(last.rounded())) / \(screen.weeklyTarget) min").font(.mono(.body, .semibold))
                             }
                             ProgressLine(fraction: last / Double(screen.weeklyTarget))
                             Secondary(screen.weeklyTargetNote)
@@ -105,7 +105,7 @@ struct ProgressTabView: View {
                                 HStack {
                                     Text(p.distance).font(.body15)
                                     Spacer()
-                                    Text(p.time).font(.mono(15, .semibold))
+                                    Text(p.time).font(.mono(.body, .semibold))
                                 }
                             }
                             if let source = screen.predictionSource { Secondary("Calculado con \(source) (fórmula de Daniels).") }
@@ -133,7 +133,7 @@ struct ProgressTabView: View {
                 } else {
                     Fold(title: "Récords y marcas", line: screen.strengthRecords.first?.title ?? screen.milestones.first?.title) { MilestonesSection(screen: screen) }
                 }
-            }.padding(.horizontal, 18).padding(.vertical, 16)
+            }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }
         // Desde Hoy, baja hasta la métrica o «Carga y frescura» una vez abierto el pliegue (R3a P2)
         .task(id: page) {
@@ -156,16 +156,16 @@ private struct ProgressTiles: View {
     var body: some View {
         let _ = model.version
         let tiles = model.core.progressTiles()
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.group) {
             HStack { Spacer(); Button("Editar") { editing = tiles.map { $0.key } }.buttonStyle(TextActionStyle()) }
             let columns = typeSize.isAccessibilitySize ? 1 : 2
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns), spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.group, alignment: .top), count: columns), spacing: Space.group) {
                 ForEach(tiles, id: \.key) { t in
                     Module {
                         Text(t.title).font(.section)
                         if let value = t.value {
-                            (Text(value).font(.mono(24, .semibold, relativeTo: .title2))
-                                + Text(t.unit.isEmpty ? "" : " \(t.unit)").font(.mono(13, relativeTo: .footnote)).foregroundColor(Palette.muted))
+                            (Text(value).font(.num(.m, .semibold, relativeTo: .title2))
+                                + Text(t.unit.isEmpty ? "" : " \(t.unit)").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
                             if let detail = t.detail { Secondary(detail) }
                         } else {
                             Secondary(t.empty ?? "")
@@ -177,9 +177,9 @@ private struct ProgressTiles: View {
         .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             NavigationStack {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: Space.group) {
                         Secondary("Los cuatro de arriba en Progreso. Lo que no elijas sigue debajo. \(editing?.count ?? 0) de 4.")
-                        Flow(spacing: 8) {
+                        Flow(spacing: Space.row) {
                             ForEach(model.core.tileChoices(), id: \.key) { c in
                                 Chip(label: c.title, selected: editing?.contains(c.key) == true) {
                                     guard var e = editing else { return }
@@ -188,7 +188,7 @@ private struct ProgressTiles: View {
                                 }
                             }
                         }
-                    }.padding(20)
+                    }.padding(Space.screenX)
                 }
                 .background(Palette.surface)
                 .navigationTitle("Elige 4").navigationBarTitleDisplayMode(.inline)
@@ -229,7 +229,7 @@ private struct MeasuresSection: View {
         Module {
             ChipChoice(title: "Medida", options: TrainingKt.MEASURE_KINDS.map { ($0, TrainingKt.MEASURES[$0]?.label ?? $0) }, selection: $kind)
             TextField("Valor (\(TrainingKt.MEASURES[kind]?.unit ?? ""))", text: $value).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                .font(.mono(22, .semibold))
+                .font(.num(.m, .semibold))
             Button {
                 guard let v = Double(value.replacingOccurrences(of: ",", with: ".")) else { model.show("Escribe un número"); return }
                 model.run("Medida apuntada") {
@@ -248,13 +248,13 @@ private struct MilestonesSection: View {
     let screen: ProgressScreen
 
     private func line(_ title: String, _ detail: String?, _ value: String) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: Space.inCard) {
+            VStack(alignment: .leading, spacing: Space.hair) {
                 Text(title).font(.body15)
                 if let detail { Text(detail).font(.caption12).foregroundStyle(Palette.muted) }
             }
             Spacer()
-            Text(value).font(.mono(15, .semibold)).fixedSize()
+            Text(value).font(.mono(.body, .semibold)).fixedSize()
         }
     }
 
@@ -291,20 +291,20 @@ private struct RecentRow: View {
 
     var body: some View {
         let zones = activity.zoneMinutes.map { $0.intValue }
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            HStack(spacing: Space.inCard) {
                 SportBadge(sport: activity.sport, size: 32)
                 VStack(alignment: .leading) {
-                    Text(activity.title).font(.ui(15, .semibold, relativeTo: .subheadline))
+                    Text(activity.title).font(.ui(.body, .semibold, relativeTo: .subheadline))
                     if let source = activity.source { Source(text: source) }
                     Text(ScreensKt.dateLabel(date: activity.date)).font(.caption12).foregroundStyle(Palette.muted)
                 }
                 Spacer()
                 RowChevron(open: open)
-                Text("\(activity.minutes)′").font(.mono(15))
+                Text("\(activity.minutes)′").font(.mono(.body))
             }
             if open {
-                if activity.own != nil { Button("Ver la actividad") { detail = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle()) }
+                if activity.own != nil { Button("Ver la actividad") { detail = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
                 if let text = activity.detail { Secondary(text) }
                 if zones.reduce(0, +) > 0 {
                     GeometryReader { geo in
@@ -342,12 +342,12 @@ struct MetricRow: View {
         let latest = metric.latest?.doubleValue
         let low = metric.normalLow?.doubleValue
         let high = metric.normalHigh?.doubleValue
-        VStack(alignment: .leading, spacing: 6) {
-            if !first { Rectangle().fill(Palette.chip).frame(height: 1).padding(.bottom, 6) }
+        VStack(alignment: .leading, spacing: Space.text) {
+            if !first { Rectangle().fill(Palette.chip).frame(height: 1).padding(.bottom, Space.text) }
             HStack(alignment: .bottom) {
-                Text(metric.label).font(.ui(15, .semibold, relativeTo: .subheadline))
+                Text(metric.label).font(.ui(.body, .semibold, relativeTo: .subheadline))
                 Spacer()
-                Text((metric.key.hasPrefix("measure-") ? oneDecimal(latest) : format(latest)) + (metric.unit.isEmpty ? "" : " \(metric.unit)")).font(.mono(15, .semibold))
+                Text((metric.key.hasPrefix("measure-") ? oneDecimal(latest) : format(latest)) + (metric.unit.isEmpty ? "" : " \(metric.unit)")).font(.mono(.body, .semibold))
                 RowChevron(open: open)
             }
             if let source = metric.source { Source(text: source) }
@@ -367,7 +367,7 @@ struct MetricRow: View {
             }
             if let change = metric.change {
                 let good = metric.changeGood?.boolValue
-                Text(change).font(.ui(13, good == nil ? .regular : .semibold, relativeTo: .caption))
+                Text(change).font(.ui(.label, good == nil ? .regular : .semibold, relativeTo: .caption))
                     .foregroundStyle(good == true ? Palette.ok : good == false ? Palette.caution : Palette.muted)
             }
             if open {
@@ -395,7 +395,7 @@ private struct TrendChart: View {
         let values = points + trend.map { $0.1 }
         let min0 = min(values.min() ?? 0, low ?? .infinity), max0 = max(values.max() ?? 1, high ?? -.infinity)
         let pad = max((max0 - min0) * 0.08, 0.001)
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.text) {
             FitRow {
                 ForEach([7, 30, 90], id: \.self) { n in Chip(label: "\(n) días", selected: days == n) { days = n } }
             }
@@ -405,7 +405,7 @@ private struct TrendChart: View {
                 let x = { (i: Int) in inset + (size.width - 2 * inset) * Double(i) / Double(max(points.count - 1, 1)) }
                 let y = { (v: Double) in size.height * (1 - (v - (min0 - pad)) / (max0 - min0 + 2 * pad)) }
                 if let low, let high {
-                    context.fill(Path(roundedRect: CGRect(x: 0, y: y(high), width: size.width, height: y(low) - y(high)), cornerRadius: 4), with: .color(Palette.band))
+                    context.fill(Path(roundedRect: CGRect(x: 0, y: y(high), width: size.width, height: y(low) - y(high)), cornerRadius: Radius.mark), with: .color(Palette.band))
                 }
                 let r = points.count <= 10 ? 3.5 : 2.0  // con 7 días, puntos más grandes
                 for (i, v) in points.enumerated() {
@@ -430,8 +430,8 @@ private struct TrendChart: View {
                 Text(shown.first.map { ScreensKt.chartDate(date: $0.date) } ?? "")
                 Spacer()
                 Text(shown.last.map { ScreensKt.chartDate(date: $0.date) } ?? "")
-            }.font(.mono(12, relativeTo: .caption)).foregroundStyle(Palette.muted)
-            FitRow(spacing: 14) {
+            }.font(.mono(.caption, relativeTo: .caption)).foregroundStyle(Palette.muted)
+            FitRow(spacing: Space.cards) {
                 if trend.count > 1 { LegendKey(color: Palette.ok, width: 14, height: 3, label: "Tu tendencia") }
                 LegendKey(color: Palette.muted.opacity(0.6), width: 6, height: 6, label: "Cada día")
                 if low != nil && high != nil { LegendKey(color: Palette.band, width: 14, height: 10, label: "Tu rango") }
@@ -448,8 +448,8 @@ private struct LegendKey: View {
     let label: String
 
     var body: some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3).fill(color).frame(width: width, height: height)
+        HStack(spacing: Space.text) {
+            RoundedRectangle(cornerRadius: Radius.mark).fill(color).frame(width: width, height: height)
             Text(label).font(.caption12).foregroundStyle(Palette.muted)
         }
     }
@@ -490,9 +490,9 @@ private struct Bars: View {
     var body: some View {
         let top = max(points.map { $0.value }.max() ?? 0, target * 1.2)
         GeometryReader { geo in
-            HStack(alignment: .bottom, spacing: 4) {
+            HStack(alignment: .bottom, spacing: Space.tight) {
                 ForEach(Array(points.enumerated()), id: \.offset) { _, p in
-                    RoundedRectangle(cornerRadius: 4).fill(p.value >= target ? Palette.ok : Palette.chip)
+                    RoundedRectangle(cornerRadius: Radius.mark).fill(p.value >= target ? Palette.ok : Palette.chip)
                         .frame(height: geo.size.height * p.value / top)
                 }
             }

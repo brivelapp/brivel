@@ -38,7 +38,7 @@ struct SyncSection: View {
                 Text("Sincronización activada").font(.section)
                 Secondary(TextsKt.SYNC_ACTIVE)
                 if showCode {
-                    Text(grouped(code)).font(.mono(20, .semibold)).textSelection(.enabled)
+                    Text(grouped(code)).font(.num(.m, .semibold)).textSelection(.enabled)
                     Secondary("Escríbelo en el otro dispositivo, en «Usar en otros dispositivos» → «Tengo un código».")
                 }
                 FitRow {
@@ -60,7 +60,7 @@ struct SyncSection: View {
                 let joining = step == .join
                 Text(joining ? "Unirse con un código" : "Activar la sincronización").font(.section)
                 if joining {
-                    TextField("Código del otro dispositivo", text: $typed).textFieldStyle(.roundedBorder).font(.mono(18))
+                    TextField("Código del otro dispositivo", text: $typed).textFieldStyle(.roundedBorder).font(.num(.m))
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     Secondary(TextsKt.SYNC_JOIN_NOTE)
                 }

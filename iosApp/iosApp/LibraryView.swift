@@ -10,11 +10,11 @@ private struct ExerciseRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            HStack(spacing: Space.group) {
                 ExerciseFigure(pattern: card.figure, size: 36).frame(width: 44, height: 44)
-                    .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(card.name).font(.ui(16, .bold)).multilineTextAlignment(.leading)
+                    .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    Text(card.name).font(.ui(.body, .bold)).multilineTextAlignment(.leading)
                     Secondary(detail)
                 }
                 Spacer()
@@ -40,10 +40,10 @@ struct ExerciseSheet: View {
                 if let card = model.core.exerciseCard(name: name) {
                     let history = onSwap == nil ? model.core.exerciseHistory(name: name) : nil
                     let done = history.map { !$0.days.isEmpty } ?? false
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: Space.group) {
+                        HStack(spacing: Space.group) {
                             ExerciseFigure(pattern: card.figure).frame(width: 64, height: 64)
-                                .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
                             Secondary([card.patternLabel, card.equipment.joined(separator: ", "), card.timed ? "por tiempo" : "por repeticiones"].filter { !$0.isEmpty }.joined(separator: " · "))
                         }
                         if let history, done { ExerciseHistoryRows(history: history) }
@@ -66,7 +66,7 @@ struct ExerciseSheet: View {
                             }
                             Secondary("El cambio vale desde esta sesión; las anteriores siguen con el que hiciste.")
                         }
-                    }.padding(18)
+                    }.padding(Space.screenX)
                 }
             }
             .background(Palette.bg)
@@ -89,13 +89,13 @@ private struct ExerciseHistoryRows: View {
     let history: ExerciseHistory
 
     private func line(_ title: String, _ detail: String?, _ value: String) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: Space.inCard) {
+            VStack(alignment: .leading, spacing: Space.hair) {
                 Text(title).font(.body15)
                 if let detail { Source(text: detail) }
             }
             Spacer()
-            Text(value).font(.mono(15, .semibold)).fixedSize()
+            Text(value).font(.mono(.body, .semibold)).fixedSize()
         }
     }
 
@@ -127,7 +127,7 @@ struct ExercisePicker: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.inCard) {
                     TextField("Buscar", text: $query).textFieldStyle(.roundedBorder)
                     if !model.core.equipment.isEmpty { Toggle("Solo con mi material", isOn: $mine).font(.small) }
                     let found = model.core.libraryByZone(query: query, zone: nil, equipment: nil, mine: mine)
@@ -135,7 +135,7 @@ struct ExercisePicker: View {
                     ForEach(Array(found.prefix(40)), id: \.name) { c in
                         ExerciseRow(card: c, detail: c.patternLabel) { choose(c.name); dismiss() }
                     }
-                }.padding(18)
+                }.padding(Space.screenX)
             }
             .background(Palette.bg)
             .navigationTitle("Añadir ejercicio").navigationBarTitleDisplayMode(.inline)
@@ -159,7 +159,7 @@ struct LibrarySection: View {
     /// Cápsulas en una fila que se desliza (zona y material): sin los dos menús desplegables de antes.
     private func strip(_ options: [(String?, String)], _ selected: String?, _ pick: @escaping (String?) -> Void) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, o in Chip(label: o.1, selected: selected == o.0) { pick(o.0) } }
             }
         }
@@ -172,12 +172,12 @@ struct LibrarySection: View {
         // Sin buscar ni filtrar, lo que ya has hecho arriba, a un toque: su ficha abre con tu historial delante (R3b C6)
         let mineFirst = q.isEmpty && zone == nil && equipment == nil && !mine ? Array(model.core.myExercises().prefix(5)) : []
         let list = model.core.libraryByZone(query: query, zone: zone, equipment: equipment, mine: mine)
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             Module {
                 TextField("Buscar", text: $query).textFieldStyle(.roundedBorder)
                 strip([(nil, "Todas")] + LibraryKt.ZONES.map { ($0, $0) }, zone) { zone = $0 }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         if !owned.isEmpty { Chip(label: "Mi material", selected: mine) { mine.toggle() } }
                         ForEach(LibraryKt.EQUIPMENT, id: \.self) { t in Chip(label: t, selected: equipment == t) { equipment = equipment == t ? nil : t } }
                     }
@@ -186,7 +186,7 @@ struct LibrarySection: View {
             // Lo que tienes, arriba: el plan solo te propone variantes que puedas hacer con ello (el peso corporal siempre cuenta)
             Fold(title: "Tu material", line: owned.isEmpty ? "Solo tu peso" : owned.joined(separator: ", ")) {
                 Module {
-                    Flow(spacing: 8) {
+                    Flow(spacing: Space.row) {
                         ForEach(LibraryKt.EQUIPMENT.filter { $0 != "peso corporal" }, id: \.self) { tag in
                             Chip(label: tag, selected: owned.contains(tag)) {
                                 model.run { try model.core.setEquipment(tags: owned.contains(tag) ? owned.filter { $0 != tag } : owned + [tag]) }

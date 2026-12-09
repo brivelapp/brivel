@@ -35,6 +35,55 @@ extension Color {
     }
 }
 
+// Escala única de Pulso (R6 §3 reconciliada; decisión 4 de Gabriel, 2026-12-09): los mismos valores y nombres en
+// web/src/styles.css (:root) y Theme.kt. Ni un tamaño suelto en las pantallas (scripts/reglas.mjs). La letra crece con
+// el tamaño de texto del sistema (`relativeTo`); el espacio y el radio, no.
+
+/// Espacio: 11 valores.
+enum Space {
+    static let hair: CGFloat = 2        // subtítulo pegado al título
+    static let tight: CGFloat = 4       // segmentos, pasos, cifra y unidad
+    static let text: CGFloat = 6        // título → motivos, etiqueta → valor
+    static let row: CGFloat = 8         // chips y botones en fila
+    static let inCard: CGFloat = 10     // entre piezas de una tarjeta
+    static let group: CGFloat = 12      // widgets en rejilla, bloques de una sección
+    static let cards: CGFloat = 14      // entre tarjetas; relleno de StateCard
+    static let screenY: CGFloat = 16    // arriba y abajo
+    static let screenX: CGFloat = 18    // margen lateral de todas las pantallas y hojas; relleno de Module
+    static let section: CGFloat = 24    // antes de un título de grupo; final de una subpantalla
+    static let screenXWide: CGFloat = 32  // margen en el iPad ancho
+}
+
+/// Radio: 7 valores (la cápsula es `Capsule()`); la hoja, la del sistema.
+enum Radius {
+    static let card: CGFloat = 24
+    static let group: CGFloat = 20
+    static let inset: CGFloat = 16
+    static let badge: CGFloat = 12
+    static let cell: CGFloat = 8
+    static let mark: CGFloat = 4
+}
+
+/// Letra de la interfaz (Figtree): 10 tamaños. Cualquiera puede ir en Mono para cifras en columna.
+enum TextSize: CGFloat {
+    case caption = 12, label = 13, secondary = 14, body = 15, headline = 17, title = 20
+    case cardTitle = 22  // revisa la decisión del 2026-10-29 (24): decisión 4 de Gabriel, 2026-12-09
+    case screenTitle = 26, question = 30, display = 36
+}
+
+/// Cifras grandes (IBM Plex Mono 600); `far` solo en la pantalla completa (sesión de fuerza, grabar): se lee a un metro.
+enum NumSize: CGFloat {
+    case s = 17, m = 22, l = 28, xl = 48, far = 64
+}
+
+/// Objetivos de toque.
+enum Target {
+    static let min: CGFloat = 44
+    static let button: CGFloat = 50
+    static let row: CGFloat = 56
+    static let large: CGFloat = 56  // barra de acción de la pantalla completa (− / +: 64 × 56)
+}
+
 /// Figtree para la interfaz e IBM Plex Mono para los números, empaquetadas (OFL); crecen con el tamaño de texto del sistema.
 extension Font {
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
@@ -43,12 +92,22 @@ extension Font {
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
         .custom("IBM Plex Mono", size: size, relativeTo: style).weight(weight)
     }
-    static let screenTitle = ui(26, .heavy, relativeTo: .largeTitle)
-    static let cardTitle = ui(24, .heavy, relativeTo: .title)
-    static let section = ui(15, .bold, relativeTo: .headline)
-    static let body15 = ui(15, relativeTo: .subheadline)
-    static let small = ui(14, relativeTo: .subheadline)
-    static let caption12 = ui(12, relativeTo: .caption)
+    static func ui(_ size: TextSize, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+        ui(size.rawValue, weight, relativeTo: style)
+    }
+    static func mono(_ size: TextSize, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+        mono(size.rawValue, weight, relativeTo: style)
+    }
+    /// Cifra grande en Plex Mono (`num.*` de la escala).
+    static func num(_ size: NumSize, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+        mono(size.rawValue, weight, relativeTo: style)
+    }
+    static let screenTitle = ui(TextSize.screenTitle, .heavy, relativeTo: .largeTitle)
+    static let cardTitle = ui(TextSize.cardTitle, .heavy, relativeTo: .title)
+    static let section = ui(TextSize.body, .bold, relativeTo: .headline)
+    static let body15 = ui(TextSize.body, relativeTo: .subheadline)
+    static let small = ui(TextSize.secondary, relativeTo: .subheadline)
+    static let caption12 = ui(TextSize.caption, relativeTo: .caption)
 }
 
 /// Registra las fuentes del paquete de la app al arrancar.
@@ -77,12 +136,12 @@ struct Module<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content }
+        VStack(alignment: .leading, spacing: Space.inCard) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
+            .padding(Space.screenX)
             .background(background)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(accent ?? .clear, lineWidth: 1.5))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(accent ?? .clear, lineWidth: 1.5))
     }
 }
 
@@ -91,10 +150,10 @@ struct ScreenTitle: View {
     let text: String
     var subtitle: String? = nil
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let subtitle { Text(subtitle).font(.ui(14, .medium, relativeTo: .subheadline)).foregroundStyle(Palette.muted) }
+        VStack(alignment: .leading, spacing: Space.hair) {
+            if let subtitle { Text(subtitle).font(.ui(.secondary, .medium, relativeTo: .subheadline)).foregroundStyle(Palette.muted) }
             Text(text).font(.screenTitle)
-        }.padding(.top, 8)
+        }.padding(.top, Space.row)
     }
 }
 
@@ -120,7 +179,7 @@ struct SportBadge: View {
         Glyph(name: sportIcon(sport), size: size * 0.56)
             .frame(width: size, height: size)
             .background(Palette.chip)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
             .accessibilityLabel(sportLabel(sport))
     }
 }
@@ -129,8 +188,8 @@ struct ZoneChip: View {
     let zone: String
     var body: some View {
         // Mínimos y no medidas fijas: con el texto grande del sistema, «Z2» no cabía en 24 puntos de alto
-        Text(zone).font(.mono(12, .semibold, relativeTo: .caption)).foregroundStyle(zone == "Z6" ? .white : Palette.onZone)  // el oscuro daba 3,1:1 en Z6
-            .padding(.horizontal, 6)
+        Text(zone).font(.mono(.caption, .semibold, relativeTo: .caption)).foregroundStyle(zone == "Z6" ? .white : Palette.onZone)  // el oscuro daba 3,1:1 en Z6
+            .padding(.horizontal, Space.text)
             .frame(minWidth: 40, minHeight: 24).background(Palette.zones[zone] ?? Palette.chip).clipShape(Capsule())
     }
 }
@@ -194,7 +253,7 @@ struct TitleRow<Title: View, Trailing: View>: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .lastTextBaseline) { title; Spacer(minLength: 10); trailing }
-            VStack(alignment: .leading, spacing: 4) { title; trailing }
+            VStack(alignment: .leading, spacing: Space.tight) { title; trailing }
         }
     }
 }
@@ -225,7 +284,7 @@ extension View {
                 Spacer()
                 Button("Listo") {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                }.font(.ui(16, .bold))
+                }.font(.ui(.headline, .bold))
             }
         }
         // `-focus YES` al lanzar: las capturas del CI abren el teclado en el primer campo para ver dónde queda «Listo»
@@ -261,7 +320,7 @@ struct PrimaryStyle: ButtonStyle {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isEnabled) private var enabled
         var body: some View {
-            configuration.label.font(.ui(15, .bold)).padding(.horizontal, 20).frame(minHeight: 50)
+            configuration.label.font(.ui(.body, .bold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
                 .foregroundStyle(enabled ? Palette.onOk : Palette.muted).glass(enabled ? Palette.ok : Palette.chip, tint: enabled ? Palette.ok : nil, in: Capsule())
                 .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
         }
@@ -291,7 +350,7 @@ struct RowChevron: View {
 struct SecondaryStyle: ButtonStyle {
     var fill: Color = Palette.chip
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.ui(15, .semibold)).padding(.horizontal, 18).frame(minHeight: 50)
+        configuration.label.font(.ui(.body, .semibold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
             .foregroundStyle(Palette.text).glass(fill, in: Capsule())
             .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
@@ -311,14 +370,14 @@ struct StateCard<Actions: View>: View {
             tone == .caution ? (Palette.cautionSoft, Palette.caution, "state_caution")
             : tone == .rest ? (Palette.chip, Palette.muted, "state_rest")
             : (Palette.okSoft, Palette.ok, "state_ok")
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: detail.isEmpty ? .center : .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.group) {
+            HStack(alignment: detail.isEmpty ? .center : .top, spacing: Space.group) {
                 Glyph(name: icon, color: tone == .ok ? Palette.onOk : Palette.bg)
                     .frame(width: 44, height: 44).background(fg).clipShape(Circle()).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.text) {
                     // fixedSize: dentro de la fila con el icono, SwiftUI dejaba el texto largo en 2 líneas con «…» (lámina cuerpo,
                     // iPhone 17, CI 48264196437)
-                    Text(title).font(.ui(16, .bold, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+                    Text(title).font(.ui(.headline, .bold, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
                     if let source { Source(text: source) }
                     ForEach(Array(detail.enumerated()), id: \.offset) { _, r in ReasonRow(reason: r, color: fg) }
                 }
@@ -326,9 +385,9 @@ struct StateCard<Actions: View>: View {
             }
             actions
         }
-        .padding(14)
+        .padding(Space.cards)
         .background(bg)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
     }
 }
 
@@ -339,15 +398,16 @@ struct ReasonRow: View {
     @State private var open = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 3, height: 16).padding(.top, 3)
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .top, spacing: Space.inCard) {
+            // fuera de la escala: 3 puntos bajan la marca a la altura de la primera línea
+            RoundedRectangle(cornerRadius: Radius.mark).fill(color).frame(width: 3, height: 16).padding(.top, 3)  // fuera de la escala
+            VStack(alignment: .leading, spacing: Space.tight) {
                 Text(reason.text).font(.small).fixedSize(horizontal: false, vertical: true)
                 if let tag = reason.evidence {
                     Button(tag) { open.toggle() }
-                        .font(.ui(11, .semibold, relativeTo: .caption2)).foregroundStyle(Palette.muted)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(Palette.chip).clipShape(RoundedRectangle(cornerRadius: 8))
+                        .font(.ui(.caption, .semibold, relativeTo: .caption2)).foregroundStyle(Palette.muted)
+                        .padding(.horizontal, Space.row).padding(.vertical, Space.hair)
+                        .background(Palette.chip).clipShape(RoundedRectangle(cornerRadius: Radius.cell))
                     if open {
                         Secondary("\(TextsKt.EVIDENCE_MEANING[tag] ?? "") Fuentes en la documentación del motor.")
                     }
@@ -372,54 +432,54 @@ struct SessionCard<Actions: View>: View {
 
     var body: some View {
         Module(accent: done ? Palette.ok : nil) {
-            HStack(spacing: 10) {
+            HStack(spacing: Space.inCard) {
                 SportBadge(sport: item.sport)
                 Text(item.chosen ? "\(sportLabel(item.sport)) · elegida por ti" : sportLabel(item.sport))
-                    .font(.ui(13, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+                    .font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
                 Spacer()
                 if done {
                     Glyph(name: "check", size: 18, color: Palette.ok)
-                    Text("Hecha").font(.ui(13, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok)
+                    Text("Hecha").font(.ui(.label, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok)
                 }
-                (Text("\(item.doneMin?.int32Value ?? item.durationMin)").font(.mono(22, .semibold, relativeTo: .title2))
-                    + Text(" min").font(.mono(13, relativeTo: .footnote)).foregroundColor(Palette.muted))
+                (Text("\(item.doneMin?.int32Value ?? item.durationMin)").font(.num(.m, .semibold, relativeTo: .title2))
+                    + Text(" min").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
             }
             Text(item.title).font(.cardTitle)
             // La cifra manda (2026-11-18): ritmo, vatios o pulso en grande; sin datos aún, cómo saber si vas bien
             if let actual = item.doneDetail {
                 // Hecha con una actividad: sus datos mandan; lo planificado queda debajo, en pequeño
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(actual).font(.mono(20, .semibold, relativeTo: .title3))
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    Text(actual).font(.mono(.title, .semibold, relativeTo: .title3))
                     Secondary("Planificado: \(item.durationMin) min" + (item.target.map { " a \($0)" } ?? ""))
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 12)
-                .background(Palette.bg).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.screenY).padding(.vertical, Space.group)
+                .background(Palette.bg).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
             } else if let target = item.target {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(target).font(.mono(28, .semibold, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
-                    if let note = item.targetNote { Text(note).font(.ui(15, .bold, relativeTo: .subheadline)) }
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    Text(target).font(.num(.l, .semibold, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.6)
+                    if let note = item.targetNote { Text(note).font(.ui(.body, .bold, relativeTo: .subheadline)) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 12)
-                .background(Palette.bg).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.screenY).padding(.vertical, Space.group)
+                .background(Palette.bg).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
             } else {
                 Secondary(item.hint)
             }
             ForEach(Array(item.steps.enumerated()), id: \.offset) { _, s in
-                HStack(spacing: 10) {
+                HStack(spacing: Space.inCard) {
                     ZoneChip(zone: s.intensityZone)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(s.name.prefix(1).uppercased() + s.name.dropFirst()).font(.ui(15, .semibold, relativeTo: .subheadline))
-                        if let target = s.target { Text(target).font(.mono(12, relativeTo: .caption)).foregroundStyle(Palette.muted) }
+                        Text(s.name.prefix(1).uppercased() + s.name.dropFirst()).font(.ui(.body, .semibold, relativeTo: .subheadline))
+                        if let target = s.target { Text(target).font(.mono(.caption, relativeTo: .caption)).foregroundStyle(Palette.muted) }
                         if item.testKind != nil, let detail = s.detail { Secondary(detail) }  // en un test, cómo se hace cada tramo
                     }
                     Spacer()
                     Text("\(s.reps > 1 ? "\(s.reps)×" : "")\(s.meters.map { "\($0.intValue) m" } ?? minutesText(s.minutes))")
-                        .font(.mono(14, relativeTo: .subheadline)).foregroundStyle(Palette.muted)
+                        .font(.mono(.secondary, relativeTo: .subheadline)).foregroundStyle(Palette.muted)
                 }
             }
             ForEach(item.exercises, id: \.self) { Text($0).font(.body15) }
             actions
-            Button(details ? "Menos detalles" : "Más detalles") { details.toggle() }.font(.ui(13, .bold, relativeTo: .footnote))
+            Button(details ? "Menos detalles" : "Más detalles") { details.toggle() }.font(.ui(.label, .bold, relativeTo: .footnote))
                 .buttonStyle(TextActionStyle())  // verde y subrayado, como en Android y la web: lo que se pulsa se distingue
             if details {
                 Secondary("Nombre técnico: \(item.technicalName)")
@@ -436,13 +496,13 @@ struct WeekDots: View {
         HStack {
             ForEach(Array(days.enumerated()), id: \.offset) { i, d in
                 if i > 0 { Spacer(minLength: 0) }
-                VStack(spacing: 6) {
+                VStack(spacing: Space.text) {
                     ZStack {
                         Circle().fill(d.done ? Palette.ok : Color.clear)
                         Circle().stroke(d.isToday ? Palette.ok : Palette.chip, lineWidth: 2)
                         if d.planned && !d.done { Circle().fill(Palette.muted).frame(width: 6, height: 6) }
                     }.frame(width: 34, height: 34)
-                    Text(d.letter).font(.ui(12, .semibold, relativeTo: .caption)).foregroundStyle(Palette.muted)
+                    Text(d.letter).font(.ui(.caption, .semibold, relativeTo: .caption)).foregroundStyle(Palette.muted)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(d.letter): \(d.done ? "hecho" : d.planned ? "planificado" : "libre")")
@@ -461,7 +521,7 @@ struct RangeBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.chip).frame(height: 8)
                 Capsule().fill(Palette.band).frame(width: f(high) - f(low), height: 8).offset(x: f(low))
-                RoundedRectangle(cornerRadius: 2).fill(good ? Palette.ok : Palette.caution).frame(width: 4, height: 16).offset(x: f(value) - 2)
+                RoundedRectangle(cornerRadius: Radius.mark).fill(good ? Palette.ok : Palette.caution).frame(width: 4, height: 16).offset(x: f(value) - 2)
             }.frame(height: 16)
         }.frame(height: 16)
     }
@@ -487,9 +547,9 @@ struct ChipChoice<T: Hashable>: View {
     @Binding var selection: T
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.ui(13, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
-            Flow(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.text) {
+            Text(title).font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+            Flow(spacing: Space.row) {
                 ForEach(options.indices, id: \.self) { i in
                     Chip(label: options[i].1, selected: selection == options[i].0) { selection = options[i].0 }
                 }
@@ -504,7 +564,7 @@ struct Chip: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(label).font(.ui(14, .semibold, relativeTo: .subheadline)).padding(.horizontal, 14).padding(.vertical, 8)
+            Text(label).font(.ui(.secondary, .semibold, relativeTo: .subheadline)).padding(.horizontal, Space.cards).padding(.vertical, Space.row)
                 .foregroundStyle(Palette.text)  // verde sobre verde suave daba 4,4:1: el borde verde marca la elección
                 .glass(selected ? Palette.okSoft : Palette.chip, tint: selected ? Palette.okSoft : nil, in: Capsule())
                 .overlay(Capsule().stroke(selected ? Palette.ok : .clear, lineWidth: 1.5))
@@ -536,7 +596,7 @@ struct Fold<Content: View>: View {
         Button { open.toggle() } label: {
             Module {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.hair) {
                         Text(title).font(.section).foregroundStyle(Palette.text)
                         if let line { Secondary(line) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -561,16 +621,16 @@ struct CheckList: View {
                 let on = selected.contains(o.0)
                 Button { onToggle(o.0) } label: {
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(o.1).font(.ui(15, on ? .bold : .regular)).foregroundStyle(Palette.text)
+                        VStack(alignment: .leading, spacing: Space.hair) {
+                            Text(o.1).font(.ui(.body, on ? .bold : .regular)).foregroundStyle(Palette.text)
                             if let hint = o.2 { Secondary(hint) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
-                        if on { Text("✓").font(.ui(18, .heavy)).foregroundStyle(Palette.ok) }
-                    }.padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
+                        if on { Text("✓").font(.ui(.title, .heavy)).foregroundStyle(Palette.ok) }
+                    }.padding(.horizontal, Space.screenY).frame(minHeight: 52).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
     }
 }
 
@@ -582,14 +642,14 @@ struct SubScreen<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: Space.cards) {
+                HStack(spacing: Space.tight) {
                     Button(action: back) { Glyph(name: "chevron_left", size: 24) }
                         .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Volver")
                     Text(title).font(.screenTitle)
                 }
                 content
-            }.padding(.horizontal, 18).padding(.vertical, 16)
+            }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }.background(Palette.bg)
         .keyboardDone()  // Tu semana y Tus medidas tienen cifras: sin esto, el teclado numérico no se cerraba
         .accessibilityAction(.escape, back)  // el gesto de escape de VoiceOver (Z con dos dedos) vuelve, como «‹» (UX-R10i-017)
@@ -602,9 +662,9 @@ struct BackToToday: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 2) {
+            HStack(spacing: Space.hair) {
                 Glyph(name: "chevron_left", size: 24).accessibilityHidden(true)
-                Text("Hoy").font(.ui(15, .semibold))
+                Text("Hoy").font(.ui(.body, .semibold))
             }
             .frame(minHeight: 44).contentShape(Rectangle())
         }
@@ -640,7 +700,7 @@ struct Callout: View {
         Module {
             Text(title).font(.section).accessibilityAddTraits(.isHeader)
             Secondary(text)
-            FitRow(spacing: 14) {
+            FitRow(spacing: Space.cards) {
                 Button(action, action: onAction).buttonStyle(SecondaryStyle())
                 if let onClose {
                     Button("Cerrar", action: onClose).buttonStyle(TextActionStyle(color: Palette.muted)).frame(minHeight: 44)
@@ -661,7 +721,7 @@ struct RowButton: View {
         Button(action: action) {
             Module {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.hair) {
                         Text(title).font(.section).foregroundStyle(Palette.text)
                         Secondary(value)
                     }.frame(maxWidth: .infinity, alignment: .leading)
