@@ -37,8 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
 import app.brivel.app.FINISH_RECORDING
 import app.brivel.app.RECORD_SPORTS
@@ -146,8 +144,8 @@ fun RecordCard(app: BrivelApp, act: Act, version: Int) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf("Tiempo" to view.time, "Distancia" to view.distance, (if (view.sport == "cycling") "Velocidad" else "Ritmo") to view.pace).forEach { (label, value) ->
                     Column {
-                        Text(label, fontSize = 12.sp, color = Palette.muted)
-                        Text(value, fontFamily = Mono, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                        Text(label, fontSize = Type.caption, color = Palette.muted)
+                        Text(value, fontFamily = Mono, fontSize = Type.title, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -156,7 +154,7 @@ fun RecordCard(app: BrivelApp, act: Act, version: Int) {
             // Terminar va en dos pasos (decisión 5 del director, R4 P-06): en marcha solo «Pausar», y en pausa «Terminar y
             // guardar», sin «Deshacer». Un toque sudado ya no termina la carrera (UX-R04-007)
             if (!view.paused) TonalButton(onClick = { act.run { app.pauseRecording(now()) } }, modifier = Modifier.fillMaxWidth()) { Text("Pausar") }
-            else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            else Row(horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
                 TonalButton(onClick = { act.run { app.resumeRecording(now()) } }, modifier = Modifier.weight(1f)) { Text("Seguir") }
                 PrimaryButton(FINISH_RECORDING, Modifier.weight(1f)) {
                     act.run("Actividad guardada") {

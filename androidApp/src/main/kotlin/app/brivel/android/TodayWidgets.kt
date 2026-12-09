@@ -52,7 +52,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
 import app.brivel.app.Reason
 import app.brivel.app.TodayScreen
@@ -82,14 +81,14 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen, na
         val next = widgets.getOrNull(i + 1)
         if (!w.wide && pairs && next != null && !next.wide) {
             val first = i
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, nav, w, first, widgets.size, reordering, focus) { reordering = true } }
                 Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, nav, next, first + 1, widgets.size, reordering, focus) { reordering = true } }
             }
             i += 2
         } else {
             val at = i
-            if (!w.wide && pairs) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!w.wide && pairs) Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                 Box(Modifier.weight(1f)) { WidgetCard(app, act, screen, nav, w, at, widgets.size, reordering, focus) { reordering = true } }
                 Spacer(Modifier.weight(1f))
             } else WidgetCard(app, act, screen, nav, w, at, widgets.size, reordering, focus) { reordering = true }
@@ -108,27 +107,27 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, 
         // La tarjeta no es un botón (un toque que no hace nada, UX-R09-002): mantenerla pulsada abre el menú, y su texto se
         // lee junto (valor y detalle). El botón es el título, con su chevron; «⋯» va aparte, sin anidar controles (R9, R10i)
         Module(Modifier.fillMaxHeight()
-            .then(if (reordering) Modifier.border(2.dp, Palette.muted, RoundedCornerShape(24.dp)) else Modifier)
+            .then(if (reordering) Modifier.border(2.dp, Palette.muted, RoundedCornerShape(Radius.card)) else Modifier)
             .pointerInput(Unit) { detectTapGestures(onLongPress = { menu = true }) }
             .semantics(mergeDescendants = true) {}) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val target = w.target?.takeIf { !reordering }
                 Box(Modifier.weight(1f)) {
-                    if (target == null) Text(w.title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    if (target == null) Text(w.title, fontSize = Type.body, fontWeight = FontWeight.Bold)
                     // Mantenerlo pulsado abre el menú y, al soltar, no abre además su sitio (combinedClickable)
-                    else Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    else Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(Radius.badge))
                         .combinedClickable(role = Role.Button, onClick = { nav.openWeb(target) }, onLongClick = { menu = true },
                             onLongClickLabel = "Opciones de ${w.title}"), verticalAlignment = Alignment.CenterVertically) {
-                        Text(w.title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(w.title, fontSize = Type.body, fontWeight = FontWeight.Bold)
                         RowChevron()
                     }
                 }
                 if (reordering) {
-                    TextButton(onClick = { act.run { app.moveWidget(w.key, index - 1) } }, enabled = index > 0) { Text("↑", fontSize = 18.sp) }
-                    TextButton(onClick = { act.run { app.moveWidget(w.key, index + 1) } }, enabled = index < count - 1) { Text("↓", fontSize = 18.sp) }
-                } else Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).focusRequester(focus(index)).clickable { menu = true }
+                    TextButton(onClick = { act.run { app.moveWidget(w.key, index - 1) } }, enabled = index > 0) { Text("↑", fontSize = Type.title) }
+                    TextButton(onClick = { act.run { app.moveWidget(w.key, index + 1) } }, enabled = index < count - 1) { Text("↓", fontSize = Type.title) }
+                } else Box(Modifier.size(48.dp).clip(RoundedCornerShape(Radius.card)).focusRequester(focus(index)).clickable { menu = true }
                     .semantics { contentDescription = "Opciones de ${w.title}" }, contentAlignment = Alignment.Center) {
-                    Text("⋯", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.muted)
+                    Text("⋯", fontSize = Type.title, fontWeight = FontWeight.Bold, color = Palette.muted)
                 }
             }
             when (w.key) {
@@ -155,14 +154,14 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, 
 /** Los dos tamaños dibujados: un cuadrado (medio) o un rectángulo largo (ancho). */
 @Composable
 private fun SizeShape(wide: Boolean, color: androidx.compose.ui.graphics.Color) =
-    Box(Modifier.width(if (wide) 30.dp else 14.dp).height(12.dp).border(2.dp, color, RoundedCornerShape(4.dp)))
+    Box(Modifier.width(if (wide) 30.dp else 14.dp).height(12.dp).border(2.dp, color, RoundedCornerShape(Radius.mark)))
 
 @Composable
 private fun ColumnScope.ValueWidget(w: WidgetView) {
     if (w.value == null) { Secondary(w.empty ?: ""); return }
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(w.value!!, fontFamily = Mono, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-        if (w.unit.isNotEmpty()) Text(" ${w.unit}", fontFamily = Mono, fontSize = 13.sp, color = Palette.muted)
+        Text(w.value!!, fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
+        if (w.unit.isNotEmpty()) Text(" ${w.unit}", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
     }
     w.detail?.let { Secondary(it) }
 }
@@ -173,7 +172,7 @@ private fun ColumnScope.WeekWidget(screen: TodayScreen, wide: Boolean) {
     // Sin plan, la fuerza hecha frente a los 2 días; con plan, los minutos de cardio y la fuerza hecha
     if (screen.noPlan) {
         Secondary("${screen.strengthDone} de 2 días de fuerza")
-        if (screen.strengthDone >= 2) Text("Cumples los 2 días de fuerza", color = Palette.ok, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        if (screen.strengthDone >= 2) Text("Cumples los 2 días de fuerza", color = Palette.ok, fontSize = Type.secondary, fontWeight = FontWeight.SemiBold)
     } else {
         Secondary("Cardio ${screen.weekDone} de ${screen.weekTarget} min")
         Secondary(screen.strengthLine)
@@ -192,19 +191,19 @@ private fun AddWidgetSheet(app: BrivelApp, act: Act, close: () -> Unit) {
     val choices = remember { app.widgetChoices().filterNot { it.inUse } }
     val picked = choices.firstOrNull { it.key == pickedKey }
     Sheet(close, full = false) {
-        Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = Space.screenX, end = Space.screenX, bottom = Space.section),
+            verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
             val p = picked
-            Text(p?.title ?: "Añadir a Hoy", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(p?.title ?: "Añadir a Hoy", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
             when {
                 p != null -> {
                     Secondary("${p.description}. Elige el tamaño:")
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
                         for ((wide, label, weight) in listOf(Triple(false, "Medio · dos por fila", 1f), Triple(true, "Ancho · toda la fila", 2f))) {
-                            Column(Modifier.weight(weight).heightIn(min = 96.dp).clip(RoundedCornerShape(18.dp))
-                                .border(1.dp, Palette.chip, RoundedCornerShape(18.dp))
+                            Column(Modifier.weight(weight).heightIn(min = 96.dp).clip(RoundedCornerShape(Radius.inset))
+                                .border(1.dp, Palette.chip, RoundedCornerShape(Radius.inset))
                                 .clickable { close(); act.run("${p.title}: añadido a Hoy") { app.addWidget(p.key, wide) } }
-                                .padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                .padding(Space.group), verticalArrangement = Arrangement.SpaceBetween) {
                                 Text(p.title, fontWeight = FontWeight.Bold)
                                 Secondary(label)
                             }
@@ -214,7 +213,7 @@ private fun AddWidgetSheet(app: BrivelApp, act: Act, close: () -> Unit) {
                 }
                 choices.isEmpty() -> Secondary("Ya tienes todos en Hoy.")
                 else -> choices.forEach { c ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { pickedKey = c.key }.padding(vertical = 8.dp),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.badge)).clickable { pickedKey = c.key }.padding(vertical = Space.row),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(c.title, fontWeight = FontWeight.SemiBold)

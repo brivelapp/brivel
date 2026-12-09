@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.CalendarDay
 import app.brivel.app.BrivelApp
 import app.brivel.app.dateLabel
@@ -68,31 +67,31 @@ private fun Month(app: BrivelApp, version: Int, act: Act, nav: Nav, entry: Strin
     val screen = remember(version, year, month) { app.month(year, month) }
     var selected by rememberSaveable { mutableStateOf(start.toString()) }  // el día elegido se ve debajo del mes; hoy al abrir
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY), verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (month == 1) { month = 12; year -= 1 } else month -= 1 }) { Glyph(R.drawable.ic_chevron_left, label = "Mes anterior") }
-            Text(screen.title, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Text(screen.title, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             IconButton(onClick = { if (month == 12) { month = 1; year += 1 } else month += 1 }) { Glyph(R.drawable.ic_chevron_right, label = "Mes siguiente") }
         }
         Row {
             listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN").forEach {
-                Text(WEEKDAY_SHORT[it]!!, color = Palette.muted, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+                Text(WEEKDAY_SHORT[it]!!, color = Palette.muted, fontSize = Type.caption, modifier = Modifier.weight(1f).padding(start = Space.text))
             }
         }
         for (week in screen.weeks) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
                 week.forEach { d -> DayCell(d, d.date == selected, Modifier.weight(1f)) { selected = d.date } }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.text)) {
             Glyph(R.drawable.ic_sport_running, 16.dp, Palette.muted)
-            Text("planificada", fontSize = 13.sp, color = Palette.muted)
+            Text("planificada", fontSize = Type.label, color = Palette.muted)
             Spacer(Modifier.width(8.dp))
             Glyph(R.drawable.ic_check, 16.dp, Palette.ok)
-            Text("hecha", fontSize = 13.sp, color = Palette.muted)
+            Text("hecha", fontSize = Type.label, color = Palette.muted)
         }
         val day = remember(version, selected) { app.day(selected) }
-        Text(dateLabel(selected), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+        Text(dateLabel(selected), fontSize = Type.title, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = Space.row))
         screen.weeks.flatten().firstOrNull { it.date == selected }?.done?.forEach { a ->
             Module(background = Palette.okSoft) {
                 SectionTitle(a.title)
@@ -129,17 +128,17 @@ private fun PlanWeeks(app: BrivelApp, version: Int, back: () -> Unit) = SubScree
         // letra grande lo dejaba en una columna de una palabra. Si un título no cabe con sus horas, en todas las semanas
         // las horas van debajo del título, para que no queden unas a la derecha y otras debajo
         val width = rememberTextWidth()
-        val titleStyle = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        val hoursStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        val titleStyle = LocalTextStyle.current.copy(fontSize = Type.body, fontWeight = FontWeight.Bold)
+        val hoursStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
         fun title(w: PlanWeek) = if (w.isCurrent) "Esta semana" else "Semana del ${w.title}"
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val below = plan.weeks.any { width(title(it), titleStyle) + 10.dp + width(hours(it.minutes), hoursStyle) > maxWidth }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
                 plan.weeks.forEach { w ->
                     Column {
-                        val hoursText = @Composable { Text(hours(w.minutes), fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, softWrap = false) }
+                        val hoursText = @Composable { Text(hours(w.minutes), fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold, softWrap = false) }
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(title(w), Modifier.weight(1f), fontSize = 15.sp, fontWeight = if (w.isCurrent) FontWeight.Bold else FontWeight.SemiBold)
+                            Text(title(w), Modifier.weight(1f), fontSize = Type.body, fontWeight = if (w.isCurrent) FontWeight.Bold else FontWeight.SemiBold)
                             if (!below) hoursText()
                         }
                         if (below) hoursText()
@@ -158,22 +157,22 @@ const val DAY_CELL = "dia-del-calendario"
 
 @Composable
 private fun DayCell(d: CalendarDay, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Radius.badge)
     Column(
         modifier.aspectRatio(0.8f).clip(shape)
             .background(if (selected) Palette.okSoft else if (d.inMonth) Palette.surface else Palette.bg)
             .then(if (d.isToday) Modifier.border(2.dp, Palette.ok, shape) else Modifier)
-            .clickable(onClick = onClick).testTag(DAY_CELL).padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+            .clickable(onClick = onClick).testTag(DAY_CELL).padding(Space.tight),
+        verticalArrangement = Arrangement.spacedBy(Space.hair),
     ) {
-        Text("${d.dayOfMonth}", fontFamily = Mono, fontSize = 12.sp, color = if (d.inMonth) Palette.text else Palette.muted)
-        Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text("${d.dayOfMonth}", fontFamily = Mono, fontSize = Type.caption, color = if (d.inMonth) Palette.text else Palette.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {  // fuera de la escala: dos iconos en la celda del día a 320 dp
             d.planned.take(2).forEach { Glyph(sportIcon(it.sport), 14.dp, Palette.muted) }
         }
         val done = d.done.map { it.sport } + d.manual
         if (done.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
             Glyph(R.drawable.ic_check, 14.dp, Palette.ok, label = "Hecha")
-            if (done.size > 1) Text("${done.size}", color = Palette.ok, fontSize = 11.sp, fontFamily = Mono)
+            if (done.size > 1) Text("${done.size}", color = Palette.ok, fontSize = Type.caption, fontFamily = Mono)
         }
     }
 }

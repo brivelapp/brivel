@@ -82,15 +82,15 @@ import app.brivel.app.WeekDot
 @Composable
 fun Module(modifier: Modifier = Modifier, accent: Color? = null, background: Color = Palette.surface,
            content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(Radius.card)
     Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
             .background(background)
             .then(if (accent != null) Modifier.border(1.5.dp, accent, shape) else Modifier)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(Space.screenX),
+        verticalArrangement = Arrangement.spacedBy(Space.inCard),
         content = content,
     )
 }
@@ -98,25 +98,25 @@ fun Module(modifier: Modifier = Modifier, accent: Color? = null, background: Col
 /** Título de pantalla, con algo a la derecha si hace falta (selector, botón). */
 @Composable
 fun ScreenTitle(text: String, subtitle: String? = null, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            subtitle?.let { Text(it, color = Palette.muted, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-            Text(text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = Space.row)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.hair)) {
+            subtitle?.let { Text(it, color = Palette.muted, fontSize = Type.secondary, fontWeight = FontWeight.Medium) }
+            Text(text, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold)
         }
         trailing()
     }
 }
 
 @Composable
-fun SectionTitle(text: String) = Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+fun SectionTitle(text: String) = Text(text, fontSize = Type.body, fontWeight = FontWeight.Bold)
 
 @Composable
-fun Secondary(text: String, color: Color = Palette.muted) = Text(text, color = color, fontSize = 14.sp, lineHeight = 20.sp)
+fun Secondary(text: String, color: Color = Palette.muted) = Text(text, color = color, fontSize = Type.secondary, lineHeight = 20.sp)
 
 @Composable
 fun Pill(text: String, color: Color = Palette.chip) {
-    Text(text, fontFamily = Mono, fontSize = 12.sp, color = Palette.text,
-        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(color).padding(horizontal = 10.dp, vertical = 4.dp))
+    Text(text, fontFamily = Mono, fontSize = Type.caption, color = Palette.text,
+        modifier = Modifier.clip(RoundedCornerShape(Radius.pill)).background(color).padding(horizontal = Space.inCard, vertical = Space.tight))
 }
 
 @DrawableRes
@@ -146,7 +146,7 @@ fun RowChevron(open: Boolean? = null) =
 /** Icono de deporte en su pastilla, como en la cabecera de la sesión. */
 @Composable
 fun SportBadge(sport: String, size: Dp = 36.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(Palette.chip), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(Radius.badge)).background(Palette.chip), contentAlignment = Alignment.Center) {
         Glyph(sportIcon(sport), size * 0.56f, label = SPORT_LABEL[sport])
     }
 }
@@ -154,23 +154,23 @@ fun SportBadge(sport: String, size: Dp = 36.dp) {
 @Composable
 fun ZoneChip(zone: String) {
     // Mínimos y no medidas fijas: con la letra grande del sistema, «Z2» no cabía en 24 dp de alto
-    Box(Modifier.widthIn(min = 40.dp).heightIn(min = 24.dp).clip(RoundedCornerShape(999.dp)).background(Palette.zones[zone] ?: Palette.chip)
-        .padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-        Text(zone, fontFamily = Mono, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+    Box(Modifier.widthIn(min = 40.dp).heightIn(min = 24.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.zones[zone] ?: Palette.chip)
+        .padding(horizontal = Space.text), contentAlignment = Alignment.Center) {
+        Text(zone, fontFamily = Mono, fontSize = Type.caption, fontWeight = FontWeight.SemiBold,
             color = if (zone == "Z6") Color.White else Palette.onZone)  // sobre el rojo de Z6, el oscuro daba 3,1:1
     }
 }
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Button(onClick, modifier.heightIn(min = 50.dp)) { Text(text, fontSize = 15.sp) }
+    Button(onClick, modifier.heightIn(min = 50.dp)) { Text(text, fontSize = Type.body) }
 
 /** `container`: Palette.surface sobre una tarjeta teñida («Tu cuerpo hoy»), donde el gris no se distingue. */
 @Composable
 fun SecondaryButton(text: String, modifier: Modifier = Modifier, container: Color = Palette.chip, onClick: () -> Unit) =
     Button(onClick, modifier.heightIn(min = 50.dp),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = Palette.text)) {
-        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
     }
 
 /** Botón secundario con contenido propio: la cápsula gris de iOS, en lugar del botón con borde de Material. */
@@ -187,10 +187,10 @@ fun TonalButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Co
 fun Chip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier) =
     Box(modifier.heightIn(min = 40.dp).clip(CircleShape).background(if (selected) Palette.okSoft else Palette.chip)
         .border(1.5.dp, if (selected) Palette.ok else Color.Transparent, CircleShape)
-        .selectable(selected, role = Role.Checkbox, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        .selectable(selected, role = Role.Checkbox, onClick = onClick).padding(horizontal = Space.cards, vertical = Space.row),
         contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalContentColor provides Palette.text,  // texto oscuro también elegida: contraste WCAG (2026-11-19)
-            LocalTextStyle provides LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)) { label() }
+            LocalTextStyle provides LocalTextStyle.current.copy(fontSize = Type.secondary, fontWeight = FontWeight.SemiBold)) { label() }
     }
 
 /**
@@ -205,15 +205,15 @@ fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? =
         Tone.CAUTION -> Triple(Palette.cautionSoft, Palette.caution, R.drawable.ic_state_caution)
         Tone.REST -> Triple(Palette.chip, Palette.muted, R.drawable.ic_state_rest)
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(bg).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(bg).padding(Space.cards),
+        verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.group),
             verticalAlignment = if (detail.isEmpty()) Alignment.CenterVertically else Alignment.Top) {
             Box(Modifier.size(44.dp).clip(CircleShape).background(fg), contentAlignment = Alignment.Center) {
                 Glyph(icon, tint = if (tone == Tone.OK) Palette.onOk else Palette.bg)
             }
-            Column(Modifier.weight(1f).padding(top = if (detail.isEmpty()) 0.dp else 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+            Column(Modifier.weight(1f).padding(top = if (detail.isEmpty()) 0.dp else Space.hair), verticalArrangement = Arrangement.spacedBy(Space.text)) {
+                Text(title, fontSize = Type.headline, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                 source?.let { Source(it) }
                 detail.forEach { ReasonRow(it, fg) }
             }
@@ -229,9 +229,9 @@ fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? =
  */
 @Composable
 fun Callout(title: String, text: String, action: String, onAction: () -> Unit, close: (() -> Unit)? = null) = Module {
-    Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+    Text(title, fontSize = Type.body, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
     Secondary(text)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.inCard), verticalArrangement = Arrangement.spacedBy(Space.text),
         itemVerticalAlignment = Alignment.CenterVertically) {
         SecondaryButton(action, onClick = onAction)
         close?.let { TextButton(onClick = it) { LinkText("Cerrar", color = Palette.muted) } }
@@ -243,16 +243,17 @@ fun Callout(title: String, text: String, action: String, onAction: () -> Unit, c
 fun ReasonRow(reason: Reason, color: Color = Palette.caution) {
     var open by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth()) {
-        Box(Modifier.padding(top = 3.dp).size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(color))
+        // fuera de la escala: 3 dp bajan la marca a la altura de la primera línea
+        Box(Modifier.padding(top = 3.dp).size(3.dp, 16.dp).clip(RoundedCornerShape(Radius.mark)).background(color))  // fuera de la escala
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(reason.text, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(reason.text, fontSize = Type.secondary, lineHeight = 20.sp)
             reason.evidence?.let { tag ->
-                Text(tag, fontSize = 11.sp, color = Palette.muted, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(Palette.chip)
-                        .clickable { open = !open }.padding(horizontal = 8.dp, vertical = 2.dp))
-                if (open) Text("${EVIDENCE_MEANING[tag]} Fuentes en la documentación del motor.", fontSize = 12.sp,
-                    color = Palette.muted, modifier = Modifier.padding(top = 4.dp))
+                Text(tag, fontSize = Type.caption, color = Palette.muted, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = Space.tight).clip(RoundedCornerShape(Radius.cell)).background(Palette.chip)
+                        .clickable { open = !open }.padding(horizontal = Space.row, vertical = Space.hair))
+                if (open) Text("${EVIDENCE_MEANING[tag]} Fuentes en la documentación del motor.", fontSize = Type.caption,
+                    color = Palette.muted, modifier = Modifier.padding(top = Space.tight))
             }
         }
     }
@@ -267,52 +268,52 @@ fun SessionCard(item: PlanItem, done: Boolean, actions: @Composable ColumnScope.
             SportBadge(item.sport)
             Spacer(Modifier.width(10.dp))
             Text(if (item.chosen) "${SPORT_LABEL[item.sport]} · elegida por ti" else SPORT_LABEL[item.sport] ?: "",
-                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
+                fontSize = Type.label, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
             if (done) {
                 Glyph(R.drawable.ic_check, 18.dp, Palette.ok)
                 Spacer(Modifier.width(4.dp))
-                Text("Hecha", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.ok)
+                Text("Hecha", fontSize = Type.label, fontWeight = FontWeight.Bold, color = Palette.ok)
                 Spacer(Modifier.width(10.dp))
             }
-            Text("${item.doneMin ?: item.durationMin}", fontFamily = Mono, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text(" min", fontFamily = Mono, fontSize = 13.sp, color = Palette.muted)
+            Text("${item.doneMin ?: item.durationMin}", fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
+            Text(" min", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
         }
-        Text(item.title, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
+        Text(item.title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
         // La cifra manda (2026-11-18): ritmo, vatios o pulso en grande; sin datos aún, cómo saber si vas bien
         val target = item.target
         val actual = item.doneDetail
-        if (actual != null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.bg)
-            .padding(horizontal = 16.dp, vertical = 12.dp)) {
+        if (actual != null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(Palette.bg)
+            .padding(horizontal = Space.screenY, vertical = Space.group)) {
             // Hecha con una actividad: sus datos mandan; lo planificado queda debajo, en pequeño
-            Text(actual, fontFamily = Mono, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(actual, fontFamily = Mono, fontSize = Type.title, fontWeight = FontWeight.SemiBold)
             Secondary("Planificado: ${item.durationMin} min" + (target?.let { " a $it" } ?: ""))
-        } else if (target != null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.bg)
-            .padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(target, fontFamily = Mono, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-            item.targetNote?.let { Text(it, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+        } else if (target != null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(Palette.bg)
+            .padding(horizontal = Space.screenY, vertical = Space.group)) {
+            Text(target, fontFamily = Mono, fontSize = Num.L, fontWeight = FontWeight.SemiBold)
+            item.targetNote?.let { Text(it, fontSize = Type.body, fontWeight = FontWeight.Bold) }
         } else Secondary(item.hint)
         if (item.steps.isNotEmpty()) {
             // Con letra muy grande, la zona y la duración arriba y el nombre debajo, a lo ancho: entre las dos,
             // «Calentamiento» se partía a media palabra
             val big = LocalDensity.current.fontScale >= 1.5f
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
                 for (s in item.steps) {
                     val reps = if (s.reps > 1) "${s.reps}×" else ""
-                    val length = @Composable { Text("$reps${s.meters?.let { "$it m" } ?: minutesText(s.minutes)}", fontFamily = Mono, fontSize = 14.sp, color = Palette.muted) }
+                    val length = @Composable { Text("$reps${s.meters?.let { "$it m" } ?: minutesText(s.minutes)}", fontFamily = Mono, fontSize = Type.secondary, color = Palette.muted) }
                     val name = @Composable { modifier: Modifier ->
                         Column(modifier) {
-                            Text(s.name.replaceFirstChar { it.uppercase() }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            s.target?.let { Text(it, fontFamily = Mono, fontSize = 12.sp, color = Palette.muted) }
+                            Text(s.name.replaceFirstChar { it.uppercase() }, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+                            s.target?.let { Text(it, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted) }
                             if (item.testKind != null) s.detail?.let { Secondary(it) }  // en un test, cómo se hace cada tramo
                         }
                     }
                     if (big) Column {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
                             ZoneChip(s.intensityZone)
                             length()
                         }
                         name(Modifier)
-                    } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
                         ZoneChip(s.intensityZone)
                         name(Modifier.weight(1f))
                         length()
@@ -321,12 +322,12 @@ fun SessionCard(item: PlanItem, done: Boolean, actions: @Composable ColumnScope.
             }
         }
         if (item.exercises.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item.exercises.forEach { Text(it, fontSize = 15.sp) }
+            Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+                item.exercises.forEach { Text(it, fontSize = Type.body) }
             }
         }
         actions()
-        TextButton(onClick = { details = !details }) { LinkText(if (details) "Menos detalles" else "Más detalles", fontSize = 13.sp) }
+        TextButton(onClick = { details = !details }) { LinkText(if (details) "Menos detalles" else "Más detalles", fontSize = Type.label) }
         if (details) {
             Secondary("Nombre técnico: ${item.technicalName}")
             item.notes?.let { Secondary(it) }
@@ -341,13 +342,13 @@ fun WeekDots(days: List<WeekDot>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         days.forEach { d ->
             val state = when { d.done -> "hecho"; d.planned -> "planificado"; else -> "libre" }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.text),
                 modifier = Modifier.semantics { contentDescription = "${d.letter}: $state" }) {
                 Box(Modifier.size(34.dp).clip(CircleShape).background(if (d.done) Palette.ok else Color.Transparent)
                     .border(2.dp, if (d.isToday) Palette.ok else Palette.chip, CircleShape), contentAlignment = Alignment.Center) {
                     if (d.planned && !d.done) Box(Modifier.size(6.dp).clip(CircleShape).background(Palette.muted))
                 }
-                Text(d.letter, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.muted)
+                Text(d.letter, fontSize = Type.caption, fontWeight = FontWeight.SemiBold, color = Palette.muted)
             }
         }
     }
@@ -360,18 +361,18 @@ fun RangeBar(value: Double, low: Double, high: Double, domainMin: Double, domain
     fun f(v: Double) = ((v - domainMin) / span).coerceIn(0.0, 1.0).toFloat()
     val mark = if (good) Palette.ok else Palette.caution
     BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.CenterStart) {
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(99.dp)).background(Palette.chip))
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.chip))
         Box(Modifier.offset(x = maxWidth * f(low)).width(maxWidth * (f(high) - f(low))).height(8.dp)
-            .clip(RoundedCornerShape(99.dp)).background(Palette.band))
-        Box(Modifier.offset(x = maxWidth * f(value) - 2.dp).size(4.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(mark))
+            .clip(RoundedCornerShape(Radius.pill)).background(Palette.band))
+        Box(Modifier.offset(x = maxWidth * f(value) - 2.dp).size(4.dp, 16.dp).clip(RoundedCornerShape(Radius.mark)).background(mark))
     }
 }
 
 /** Barra de progreso fina hacia un objetivo (minutos OMS, días de fuerza). */
 @Composable
 fun ProgressLine(fraction: Float) {
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)).background(Palette.chip)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(99.dp)).background(Palette.ok))
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.chip)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.ok))
     }
 }
 
@@ -394,8 +395,8 @@ fun rememberTextWidth(): (String, TextStyle) -> Dp {
 
 /** El título pequeño de un grupo (Ajustes, la bienvenida): en mayúsculas y gris. */
 @Composable
-fun GroupTitle(title: String) = Text(title.uppercase(), color = Palette.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-    letterSpacing = 0.6.sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+fun GroupTitle(title: String) = Text(title.uppercase(), color = Palette.muted, fontSize = Type.caption, fontWeight = FontWeight.Bold,
+    letterSpacing = 0.6.sp, modifier = Modifier.padding(start = Space.tight, top = Space.tight))
 
 /** Un título con su dato a la derecha; si con letra grande no caben juntos, el dato baja a la línea siguiente. */
 @Composable
@@ -404,11 +405,11 @@ fun TitleRow(content: @Composable () -> Unit) =
 
 @Composable
 fun ChipRow(content: @Composable () -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.row), verticalArrangement = Arrangement.spacedBy(Space.row)) { content() }
 
 /** De dónde sale un dato («Garmin Forerunner 965»): las normas de marca de Garmin lo piden bajo el título, siempre a la vista. */
 @Composable
-fun Source(text: String) = Text(text, fontSize = 12.sp, color = Palette.muted)
+fun Source(text: String) = Text(text, fontSize = Type.caption, color = Palette.muted)
 
 /**
  * Una parte en una línea, como «La más cerca» de Progreso: al tocarla se abre debajo (Progreso y Entrenar). Con
@@ -422,7 +423,7 @@ fun Fold(title: String, line: String?, startOpen: Boolean = false, content: @Com
     Module(Modifier.bringIntoViewRequester(view).clickable { open = !open }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(title, fontSize = Type.body, fontWeight = FontWeight.Bold)
                 line?.let { Secondary(it) }
             }
             RowChevron(open)

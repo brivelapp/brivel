@@ -58,7 +58,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.HEALTH_NOTICE
 import app.brivel.app.INTERVALS_ACCESS
 import app.brivel.app.PRIVACY_NOTE
@@ -125,7 +124,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
             }
             "goal" -> SubScreen("Objetivo", nav::back) {
                 Module {
-                    Text(app.data.goal?.let { goalLabel(it) } ?: "Sin objetivo", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(app.data.goal?.let { goalLabel(it) } ?: "Sin objetivo", fontSize = Type.title, fontWeight = FontWeight.ExtraBold)
                     Secondary("El plan se rehace al momento si lo cambias.")
                 }
                 TonalButton(onClick = openGoal, Modifier.fillMaxWidth()) { Text("Cambiar objetivo") }
@@ -135,10 +134,10 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
         }
         return
     }
-    keep.SaveableStateProvider(route.orEmpty()) { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    keep.SaveableStateProvider(route.orEmpty()) { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY), verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         if (!settings) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Perfil", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Perfil", fontSize = Type.screenTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 IconButton(onClick = { go("settings") }, modifier = Modifier.size(48.dp).clip(CircleShape).background(Palette.chip)
                     .semantics { contentDescription = "Ajustes" }) { Glyph(R.drawable.ic_settings, 22.dp) }
             }
@@ -183,7 +182,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
             IconButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a $up" }) {
                 Glyph(R.drawable.ic_chevron_left, 24.dp)
             }
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(title, fontSize = Type.screenTitle, fontWeight = FontWeight.Bold)
         }
         when (page) {
             "health" -> HealthCard(app, act, version)
@@ -203,7 +202,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
             "sync" -> SyncCard(app, act, version)
             "notice" -> Module { Secondary(HEALTH_NOTICE) }
             "about" -> Module {
-                Text("Gratis y de código abierto (AGPL-3.0). Sin pagos, sin anuncios.", fontSize = 15.sp)
+                Text("Gratis y de código abierto (AGPL-3.0). Sin pagos, sin anuncios.", fontSize = Type.body)
                 Secondary(PRIVACY_NOTE)
                 val links = LocalUriHandler.current
                 TextButton(onClick = { links.openUri(PRIVACY_URL) }) { LinkText("Política de privacidad") }
@@ -282,8 +281,8 @@ private fun ReminderCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER")
         if (granted) set(8) else act.run("Sin permiso para avisarte: actívalo en Ajustes → Notificaciones") {}
     }
     val hour = app.data.reminderHour
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {  // fila dentro del grupo «Avisos»
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.screenY, vertical = Space.text)) {  // fila dentro del grupo «Avisos»
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
             Box(Modifier.weight(1f)) { SectionTitle("Recordatorio diario") }
             Switch(checked = hour != null, onCheckedChange = { on ->
                 when {
@@ -294,7 +293,7 @@ private fun ReminderCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER")
             })
         }
         if (hour != null) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("A las", fontSize = 14.sp)
+            Text("A las", fontSize = Type.secondary)
             TextButton(onClick = { set((hour + 23) % 24) }) { Text("−") }
             Text("${hour.toString().padStart(2, '0')}:00", fontFamily = Mono)
             TextButton(onClick = { set((hour + 1) % 24) }) { Text("+") }
@@ -330,7 +329,7 @@ private fun HealthCard(app: BrivelApp, act: Act, version: Int) {  // version: re
                 TonalButton(onClick = { request.launch(missing) }) { Text("Dar permiso a los datos nuevos") }
             }
         } else if (reader.available) {
-            Text(healthReadNote("Health Connect", "móvil"), fontSize = 15.sp)
+            Text(healthReadNote("Health Connect", "móvil"), fontSize = Type.body)
             MoreInfo("¿Qué lee exactamente?", HEALTH_READS)
             Button(onClick = { request.launch(reader.permissions) }) { Text("Conectar Health Connect") }
         } else {
@@ -354,7 +353,7 @@ private fun IntervalsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER"
                 TonalButton(onClick = { act.suspend("intervals.icu desvinculado") { app.disconnectIntervals() } }) { Text("Desconectar") }
             }
         } else {
-            Text("Gratis; recoge los datos de cualquier reloj.", fontSize = 15.sp)
+            Text("Gratis; recoge los datos de cualquier reloj.", fontSize = Type.body)
             MoreInfo("¿Qué relojes?", "intervals.icu recoge los datos de Garmin, Polar, Coros, Suunto, Wahoo y otros. Inicia sesión allí y da permiso a Brivel.")
             Secondary(INTERVALS_ACCESS)
             Button(onClick = {
@@ -374,20 +373,20 @@ private const val HEALTH_READS = "Tu sueño y sus fases, tu VFC, tu pulso en rep
 @Composable
 private fun SettingsGroup(title: String, rows: @Composable ColumnScope.() -> Unit) {
     GroupTitle(title)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.surface), content = rows)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(Palette.surface), content = rows)
 }
 
 /** Una fila de Ajustes: punto de estado, nombre y estado en una palabra; se toca entera. */
 @Composable
 private fun SettingsRow(name: String, state: String? = null, on: Boolean = false, color: Color = Palette.text, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = Space.screenY),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
         if (state != null) Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) Palette.ok else Palette.chip))
         // En flujo: con letra grande, «Conectado» aplastaba el nombre («Health / Con- / nect»); ahora baja debajo
-        FlowRow(Modifier.weight(1f).padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
+        FlowRow(Modifier.weight(1f).padding(vertical = Space.row), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(name, color = color, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(end = 10.dp))
-            if (state != null) Text(state, color = if (on) Palette.ok else Palette.muted, fontSize = 13.sp,
+            Text(name, color = color, fontWeight = FontWeight.SemiBold, fontSize = Type.body, modifier = Modifier.padding(end = Space.inCard))
+            if (state != null) Text(state, color = if (on) Palette.ok else Palette.muted, fontSize = Type.label,
                 fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
         }
         Glyph(R.drawable.ic_chevron_right, 18.dp, Palette.muted)
@@ -398,8 +397,8 @@ private fun SettingsRow(name: String, state: String? = null, on: Boolean = false
 @Composable
 private fun StateLine(label: String, value: String, ok: Boolean = false) {
     TitleRow {
-        Text(label, color = Palette.muted, fontSize = 14.sp, modifier = Modifier.padding(end = 10.dp))
-        Text(value, color = if (ok) Palette.ok else Palette.text, fontSize = 14.sp,
+        Text(label, color = Palette.muted, fontSize = Type.secondary, modifier = Modifier.padding(end = Space.inCard))
+        Text(value, color = if (ok) Palette.ok else Palette.text, fontSize = Type.secondary,
             fontWeight = if (ok) FontWeight.Bold else FontWeight.Normal, fontFamily = if (ok) null else Mono)
     }
 }

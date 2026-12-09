@@ -28,8 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
 import app.brivel.app.OWN_SPORTS
 import app.brivel.app.OWN_ZONES
@@ -59,9 +57,9 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     fun setStep(i: Int, step: OwnStep) { s = s.copy(steps = s.steps.mapIndexed { j, x -> if (j == i) step else x }) }
     Sheet(close, changed = s != start) {
-        Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (start.id.isEmpty()) "Nueva sesión" else "Editar sesión", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = Space.screenX, end = Space.screenX, bottom = Space.section),
+            verticalArrangement = Arrangement.spacedBy(Space.group)) {
+            Text(if (start.id.isEmpty()) "Nueva sesión" else "Editar sesión", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
             OutlinedTextField(s.name, { s = s.copy(name = it) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             SectionTitle("Deporte")
             ChipRow {
@@ -85,7 +83,7 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
                                 Chip(selected = step.intensityZone == k, label = { Text("$label ($k)") }, onClick = { setStep(i, step.copy(intensityZone = k)) })
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                             MinutesField("Minutos", step.minutes, Modifier.weight(1f)) { setStep(i, s.steps[i].copy(minutes = it)) }
                             NumberField("Veces", step.reps, Modifier.weight(1f)) { setStep(i, s.steps[i].copy(reps = it)) }
                             if (step.reps > 1) MinutesField("Descanso (min)", step.restMinutes, Modifier.weight(1f)) { setStep(i, s.steps[i].copy(restMinutes = it)) }
@@ -96,7 +94,7 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
             TonalButton(onClick = { s = s.copy(steps = s.steps + OwnStep("", 10.0, "Z2")) }) { Text("Añadir paso") }
             Secondary("Total: ${s.minutes().roundToInt()} min. El pulso o el ritmo de cada paso salen de tus zonas, como en las sesiones del plan.")
             SectionTitle("Qué días la haces")
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
                 DAY_LETTERS.forEach { (k, l) ->
                     val on = k in s.days
                     Chip(selected = on, label = { Text(l) }, modifier = Modifier.weight(1f), onClick = { s = s.copy(days = if (on) s.days - k else s.days + k) })
@@ -123,7 +121,7 @@ fun SessionsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version
         if (app.ownSessions.isEmpty()) Secondary("Aún no tienes ninguna. Móntala paso a paso y va al calendario y al reloj como las del plan.")
         app.ownSessions.forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).clickable { editing = s }.padding(vertical = 6.dp)) {
+                Column(Modifier.weight(1f).clickable { editing = s }.padding(vertical = Space.text)) {
                     Text(s.name, fontWeight = FontWeight.Bold)
                     Secondary("${SPORT_LABEL[s.sport] ?: s.sport} · ${s.minutes().roundToInt()} min · ${if (s.days.isEmpty()) "sin días fijos" else daysText(s.days)}")
                 }
