@@ -73,7 +73,7 @@ struct RoutineEditor: View {
                         if let saveError { Secondary(saveError, color: Palette.caution).id("error") }
                         TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
                         Text("Qué días la haces").font(.section).accessibilityAddTraits(.isHeader)
-                        HStack(spacing: 6) {
+                        Flow(spacing: 6) {  // con letra de accesibilidad, los 7 días no caben y se cortaban («N», «[»)
                             ForEach(days, id: \.0) { key, label in
                                 Chip(label: label, selected: selected.contains(key)) {
                                     // En el orden de la semana: quitar y volver a poner un día no deja un borrador sin cambios

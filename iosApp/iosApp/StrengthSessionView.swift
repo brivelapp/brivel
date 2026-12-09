@@ -485,9 +485,11 @@ private struct RestView: View {
         .frame(width: 220, height: 220).frame(maxWidth: .infinity).padding(.top, 8)
         .accessibilityElement(children: .combine)
         FitRow(spacing: 10) {
-            Button("−15 s") { adjust(-15) }.buttonStyle(SecondaryStyle())
-            Button("+15 s") { adjust(15) }.buttonStyle(SecondaryStyle())
-            Button("Saltar", action: skip).buttonStyle(SecondaryStyle())
+            // fixedSize: en el Pro Max la fila los apretaba y «Saltar» se partía en «Salta / r»; si no caben enteros, FitRow
+            // los pone en columna (lámina descanso, CI 48318429318)
+            Button("−15 s") { adjust(-15) }.buttonStyle(SecondaryStyle()).fixedSize()
+            Button("+15 s") { adjust(15) }.buttonStyle(SecondaryStyle()).fixedSize()
+            Button("Saltar", action: skip).buttonStyle(SecondaryStyle()).fixedSize()
         }.frame(maxWidth: .infinity)
         if case let (ex, s)? = logged {
             Module(background: Palette.okSoft) {

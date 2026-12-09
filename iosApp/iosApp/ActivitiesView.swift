@@ -254,12 +254,21 @@ struct RecordSection: View {
     private func live(_ view: RecordingView) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(sportLabel(view.sport) + (view.paused ? " · en pausa" : "")).font(.ui(16, .bold))
-            HStack {
-                figure("Tiempo", view.time)
-                Spacer()
-                figure("Distancia", view.distance)
-                Spacer()
-                figure(view.sport == "cycling" ? "Velocidad" : "Ritmo", view.pace)
+            // En fila si caben enteras; si no (letra de accesibilidad), una debajo de otra: en fila se partían «Tiem / po» y
+            // «0:0 / 0» (lámina grabar-pausa, CI 48318429318)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    figure("Tiempo", view.time)
+                    Spacer()
+                    figure("Distancia", view.distance)
+                    Spacer()
+                    figure(view.sport == "cycling" ? "Velocidad" : "Ritmo", view.pace)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    figure("Tiempo", view.time)
+                    figure("Distancia", view.distance)
+                    figure(view.sport == "cycling" ? "Velocidad" : "Ritmo", view.pace)
+                }
             }
             if Recorder.shared.denied {
                 Secondary("Brivel no tiene permiso de ubicación: actívalo en Ajustes → Privacidad → Localización para grabar el recorrido.", color: Palette.caution)
@@ -291,8 +300,8 @@ struct RecordSection: View {
 
     private func figure(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading) {
-            Text(label).font(.caption12).foregroundStyle(Palette.muted)
-            Text(value).font(.mono(20, .semibold))
+            Text(label).font(.caption12).foregroundStyle(Palette.muted).fixedSize()
+            Text(value).font(.mono(20, .semibold)).fixedSize()
         }
     }
 }

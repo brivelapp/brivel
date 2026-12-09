@@ -97,7 +97,7 @@ private struct SessionEditor: View {
                     Button("Añadir paso") { steps.append(DraftStep(minutes: "10")) }.buttonStyle(SecondaryStyle())
                     Secondary("Total: \(total) min. El pulso o el ritmo de cada paso salen de tus zonas, como en las sesiones del plan.")
                     Text("Qué días la haces").font(.section)
-                    HStack(spacing: 6) {
+                    Flow(spacing: 6) {  // con letra de accesibilidad, los 7 días no caben y se cortaban
                         ForEach(weekDays, id: \.0) { key, label in
                             Chip(label: label, selected: selected.contains(key)) {
                                 if selected.contains(key) { selected.removeAll { $0 == key } } else { selected.append(key) }
