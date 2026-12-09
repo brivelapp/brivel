@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs"
 
 /** Una cadena de texto en el código (entre comillas o entre etiquetas JSX), no un comentario. */
 const enTexto = (frase) => new RegExp(`["'\`>][^"'\`<\\n]*${frase}`, "i")
+const ESCALA = "Escala única de Pulso (auditoría UX del 2026-12-03, R6 §3 y UX-R06-020; decisión 4 de Gabriel, 2026-12-09): 896 estilos a mano, 13 radios en Android, 11 en iOS y 21 en CSS"
+const FUERA_DE_ESCALA = /fuera de la escala/
 const INTERFAZ = /^(web\/src|androidApp\/src\/main|iosApp\/iosApp|shared\/src\/commonMain)\/.*\.(tsx?|kt|swift)$/
 
 const REGLAS = [
@@ -51,6 +53,69 @@ const REGLAS = [
     patron: /font(-size)?:[^;]*\b\d+(\.\d+)?px/,
     mensaje: "Tamaño de letra en px: no crece con la letra del navegador. Ponlo en rem (16 px = 1rem).",
     mal: `.x { font-size: 14px; }`, bien: `.x { font-size: 0.875rem; }`,
+  },
+  // Escala única (R6 §3; decisión 4 de Gabriel, 2026-12-09): letra, espacio y radio solo con los tokens de Theme.kt,
+  // Components.swift y :root de styles.css. Un valor fuera de la escala con motivo lleva «fuera de la escala: …» en la
+  // línea. Lo que aún no se ha pasado a tokens (la sesión de fuerza, decisión 1) está en `tope`: trinquete por archivo.
+  {
+    id: "letra-suelta-android",
+    origen: ESCALA,
+    archivos: /^androidApp\/src\/main\/.*\.kt$/, excepto: /\/Theme\.kt$/, salvo: FUERA_DE_ESCALA,
+    patron: /(?<!lineHeight = |letterSpacing = |[\d.])\b\d+(\.\d+)?\.sp\b/,
+    mensaje: "Tamaño de letra suelto. Usa la escala de Theme.kt: Type.caption 12, label 13, secondary 14, body 15, headline 17, title 20, cardTitle 22, screenTitle 26, question 30, display 36; cifras Num.S 17, M 22, L 28, XL 48, far 64.",
+    mal: `Text(item.title, fontSize = 24.sp)`, bien: `Text(item.title, fontSize = Type.cardTitle, lineHeight = 26.sp)`,
+    tope: { "androidApp/src/main/kotlin/app/brivel/android/StrengthSession.kt": 20, "androidApp/src/main/kotlin/app/brivel/android/Figure.kt": 2 },
+  },
+  {
+    id: "letra-suelta-ios",
+    origen: ESCALA,
+    archivos: /^iosApp\/iosApp\/.*\.swift$/, salvo: FUERA_DE_ESCALA,
+    patron: /\.(ui|mono)\(\s*\d|\.system\(size:/,
+    mensaje: "Tamaño de letra suelto. Usa la escala de Components.swift: .ui(.body), .mono(.caption), .num(.m) (TextSize y NumSize), o .screenTitle, .cardTitle, .section…; crece con el texto del sistema por relativeTo.",
+    mal: `Text(title).font(.ui(16, .bold))`, bien: `Text(title).font(.ui(.headline, .bold))`,
+    otros: [["iosApp/iosApp/X.swift", `Image(systemName: "gearshape").font(.system(size: 20))`, `Text(code).font(.num(.m, .semibold))`]],
+    tope: { "iosApp/iosApp/StrengthSessionView.swift": 27 },
+  },
+  {
+    id: "letra-suelta-css",
+    origen: ESCALA,
+    archivos: /^web\/src\/.*\.css$/, salvo: FUERA_DE_ESCALA,
+    patron: /^(?!\s*--).*\bfont(-size)?:[^;]*\d(\.\d+)?rem/,
+    mensaje: "Tamaño de letra suelto. Usa var(--type-…) o var(--num-…) de :root (caption, label, secondary, body, headline, title, card-title, screen-title, question, display; num-s, num-m, num-l, num-xl, num-far).",
+    mal: `h2 { font-size: 1.5rem; }`, bien: `h2 { font-size: var(--type-card-title); }`,
+    tope: { "web/src/styles.css": 10 },
+  },
+  {
+    id: "radio-suelto",
+    origen: ESCALA,
+    archivos: /^(androidApp\/src\/main\/.*\.kt|iosApp\/iosApp\/.*\.swift|web\/src\/.*\.css)$/, excepto: /\/Theme\.kt$/, salvo: FUERA_DE_ESCALA,
+    patron: /RoundedCornerShape\([^)]*\d+(\.\d+)?\.dp|cornerRadius:\s*\d|^(?!\s*--).*border-radius:[^;]*\b[1-9]\d*px/,
+    mensaje: "Radio suelto. Usa la escala: Radius.card 24, group 20, inset 16, badge 12, cell 8, mark 4, pill (cápsula) y sheet 28 (Theme.kt, Components.swift; en la web var(--radius-…)).",
+    mal: `.clip(RoundedCornerShape(18.dp))`, bien: `.clip(RoundedCornerShape(Radius.inset))`,
+    otros: [["iosApp/iosApp/X.swift", `.clipShape(RoundedRectangle(cornerRadius: 18))`, `.clipShape(RoundedRectangle(cornerRadius: Radius.inset))`],
+      ["web/src/x.css", `.x { border-radius: 18px; }`, `.x { border-radius: var(--radius-inset); }`],
+      ["web/src/x.css", `.x { border-radius: 7px; }`, `.garmin img { border-radius: 7px; }  /* fuera de la escala: el logotipo de Garmin lo pide así */`]],
+    tope: { "androidApp/src/main/kotlin/app/brivel/android/StrengthSession.kt": 8, "iosApp/iosApp/StrengthSessionView.swift": 6, "web/src/styles.css": 10 },
+  },
+  {
+    id: "espacio-suelto",
+    origen: ESCALA,
+    archivos: /^(androidApp\/src\/main\/.*\.kt|iosApp\/iosApp\/.*\.swift|web\/src\/.*\.css)$/, excepto: /\/Theme\.kt$/, salvo: FUERA_DE_ESCALA,
+    patron: /\b(padding|spacedBy|PaddingValues)\([^)]*\b[1-9]\d*(\.\d+)?\.dp|\.padding\((\.[a-zA-Z]+,\s*)?[1-9]|\bspacing:\s*[1-9]|^(?!\s*--).*\b(padding|gap|row-gap|column-gap)(-[a-z-]+)?:[^;]*\b[1-9]\d*px/,
+    mensaje: "Espacio suelto. Usa la escala: Space.hair 2, tight 4, text 6, row 8, inCard 10, group 12, cards 14, screenY 16, screenX 18, section 24, screenXWide 32 (Theme.kt, Components.swift; en la web var(--space-…)).",
+    mal: `Column(Modifier.padding(horizontal = 20.dp))`, bien: `Column(Modifier.padding(horizontal = Space.screenX))`,
+    otros: [["androidApp/src/main/X.kt", `Row(horizontalArrangement = Arrangement.spacedBy(10.dp))`, `Row(Modifier.padding(top = 0.dp), horizontalArrangement = Arrangement.spacedBy(Space.inCard))`],
+      ["iosApp/iosApp/X.swift", `VStack(spacing: 14) { }.padding(.horizontal, 16)`, `VStack(spacing: 0) { }.padding(.horizontal, Space.screenX)`],
+      ["web/src/x.css", `main { padding: 16px 18px; gap: 14px; }`, `main { width: calc(100% - 32px); padding: var(--space-screen-y) var(--space-screen-x); }`]],
+    tope: { "androidApp/src/main/kotlin/app/brivel/android/StrengthSession.kt": 27, "androidApp/src/main/kotlin/app/brivel/android/Figure.kt": 1, "iosApp/iosApp/StrengthSessionView.swift": 28, "web/src/styles.css": 10 },
+  },
+  {
+    id: "alto-de-linea-en-px",
+    origen: "Auditoría UX del 2026-12-03 (UX-R06-022): con la letra del navegador al 200 %, un alto de línea en px se queda fijo y las líneas se pisan",
+    archivos: /^web\/src\/.*\.css$/,
+    patron: /line-height:\s*\d+(\.\d+)?px/,
+    mensaje: "Alto de línea en px: no crece con la letra. Ponlo sin unidad (1.2 en títulos, 1.4 en texto).",
+    mal: `h2 { line-height: 28px; }`, bien: `h2 { line-height: 1.2; }`,
   },
   {
     id: "clic-sin-boton",
@@ -225,16 +290,34 @@ const revisarRepo = (rutas) => REGLAS_REPO.filter((r) => r.falla(rutas)).map((r)
 function revisar(regla, ruta, texto) {
   if (!regla.archivos.test(ruta) || regla.excepto?.test(ruta)) return []
   const comentario = (linea) => regla.soloTexto && /^\s*(\/\/|\/?\*)/.test(linea)  // los textos vetados, solo en lo que ve el usuario
-  return texto.split("\n").flatMap((linea, i) => regla.patron.test(linea) && !comentario(linea) ? [`${ruta}:${i + 1}: [${regla.id}] ${regla.mensaje}\n    ${linea.trim().slice(0, 140)}\n    Origen: ${regla.origen}`] : [])
+  return texto.split("\n").flatMap((linea, i) => regla.patron.test(linea) && !comentario(linea) && !regla.salvo?.test(linea) ? [`${ruta}:${i + 1}: [${regla.id}] ${regla.mensaje}\n    ${linea.trim().slice(0, 140)}\n    Origen: ${regla.origen}`] : [])
+}
+
+/** Con `tope` (trinquete): un archivo puede tener hasta su tope de líneas que incumplen, ni una más; si tiene menos, hay
+ *  que bajar el tope, para que lo arreglado no vuelva. Sin tope, cero. */
+function revisarConTope(regla, ruta, texto) {
+  const hallados = revisar(regla, ruta, texto)
+  const tope = regla.tope?.[ruta] ?? 0
+  if (hallados.length > tope) return tope ? [`${ruta}: [${regla.id}] ${hallados.length} líneas incumplen y su tope es ${tope}: lo nuevo, con la escala.`, ...hallados] : hallados
+  if (hallados.length < tope) return [`${ruta}: [${regla.id}] trinquete: quedan ${hallados.length} y su tope es ${tope}. Baja el tope en scripts/reglas.mjs a ${hallados.length}.`]
+  return []
 }
 
 if (process.argv.includes("--probar")) {
   let mal = 0
+  const prueba = { patron: /x/, archivos: /^a$/, tope: { a: 1 }, id: "trinquete" }
+  if (revisarConTope(prueba, "a", "x").length !== 0 || revisarConTope(prueba, "a", "x\nx").length !== 3 || revisarConTope(prueba, "a", "").length !== 1) {
+    console.error("✗ el trinquete (tope) no cuenta bien"); mal++
+  }
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "ios-exito-en-alerta": "iosApp/iosApp/X.swift" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }
+    for (const [otra, m, b] of r.otros ?? []) {
+      if (revisar(r, otra, m).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${m}`); mal++ }
+      if (revisar(r, otra, b).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${b}`); mal++ }
+    }
   }
   for (const r of REGLAS_REPO) {
     if (!r.falla(r.mal)) { console.error(`✗ ${r.id} no caza su ejemplo malo`); mal++ }
@@ -247,7 +330,7 @@ if (process.argv.includes("--probar")) {
 const archivos = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n").filter(Boolean)
 const fallos = archivos.flatMap((ruta) => {
   const reglas = REGLAS.filter((r) => r.archivos.test(ruta) && !r.excepto?.test(ruta))
-  return reglas.length ? reglas.flatMap((r) => revisar(r, ruta, readFileSync(ruta, "utf8"))) : []
+  return reglas.length ? reglas.flatMap((r) => revisarConTope(r, ruta, readFileSync(ruta, "utf8"))) : []
 }).concat(revisarRepo(archivos))
 console.log(fallos.length ? fallos.join("\n\n") + `\n\n${fallos.length} incumplimientos de las reglas de Brivel` : `Reglas de Brivel: ${REGLAS.length + REGLAS_REPO.length} reglas, todo en orden`)
 process.exit(fallos.length ? 1 : 0)
