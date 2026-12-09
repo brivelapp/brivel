@@ -9,6 +9,9 @@ final class AppModel: ObservableObject {
     @Published var version = 0
     @Published var notice: Notice?  // lo que se dice tras una acción: el aviso común (Notice.swift)
     @Published var strengthDate: String?  // sesión de fuerza abierta, a pantalla completa
+    // Un destino como dirección de la web («/progreso/carga»): el de un widget de Hoy o el de «¿Tienes reloj?». RootView lo
+    // abre en su pestaña (R3a P2 y P7)
+    @Published var opening: String?
 
     init() {
         core = Shared.BrivelApp(store: DefaultsStore(), secrets: KeychainStore(),
@@ -17,7 +20,10 @@ final class AppModel: ObservableObject {
         core.utcOffsetSeconds = { epoch in
             KotlinInt(int: Int32(TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(epoch.int64Value)))))
         }
+        WatchPairing.shared.start()
     }
+
+    func open(_ target: String) { opening = target }
 
     func refresh() {
         version += 1
@@ -178,6 +184,9 @@ struct RootView: View {
     @SceneStorage("profile") private var profilePage: String?
     @SceneStorage("strength") private var strength: String?  // la sesión de fuerza abierta
     @SceneStorage("goal") private var changingGoal = false  // «Cambiar objetivo» abierto (R3c P1)
+    @SceneStorage("fromToday") private var fromToday = false  // abierto desde un widget de Hoy: «‹ Hoy» vuelve en un paso
+    @State private var settingsPage: String?  // Ajustes › Apple Salud o intervals.icu, abierta desde Hoy (R3a P2 y P7)
+    @State private var calendarDay: String?  // el día que pide «Esta semana» al Calendario
     @State private var launched = false  // `onAppear` vuelve a llegar al cerrar la fuerza: restaurar, solo al abrir
     @Environment(\.scenePhase) private var phase
 
@@ -187,9 +196,54 @@ struct RootView: View {
         case 0: detail = nil
         case 2: trainPage = nil
         case 3: progressPage = nil
-        case 4: profilePage = nil; settings = false
+        case 4: profilePage = nil; settings = false; settingsPage = nil
         default: break
         }
+    }
+
+    /// El destino de un widget o de «¿Tienes reloj?» (una dirección de la web, `WidgetView.target` o `connectRoute`) en su
+    /// pestaña y su subpantalla, con la tabla de §2.2 de la especificación de T3 (R3a P2, R4 P-11).
+    private func open(_ target: String) {
+        let parts = target.split(separator: "/").map(String.init)  // "/progreso/cuerpo/sleep": progreso, cuerpo, sleep
+        let page = parts.count > 1 ? parts[1] : nil
+        let sub = parts.count > 2 ? parts[2] : nil
+        switch parts.first {
+        case "calendario":
+            calendarDay = page
+            tab = 1
+        case "progreso":
+            switch page {
+            case "cuerpo": progressPage = sub.map { "body/\($0)" }  // el pliegue «Tu cuerpo» con esa métrica abierta
+            case "carga": progressPage = "load"
+            case "medidas": progressPage = "measures"
+            case "medallas": progressPage = "medals"
+            default: progressPage = nil
+            }
+            tab = 3
+        case "perfil":
+            profilePage = page == "objetivo" ? "goal" : nil
+            settings = page == "ajustes"
+            settingsPage = sub == "salud" ? "health" : sub
+            tab = 4
+        default:
+            return
+        }
+        fromToday = true
+    }
+
+    /// «‹ Hoy»: deja el destino en su raíz y vuelve a Hoy en un paso (regla K9 de R2).
+    private func backToToday() {
+        fromToday = false
+        toRoot(tab)
+        tab = 0
+    }
+
+    /// La subpantalla de una pestaña: abierta desde Hoy, su «‹» vuelve a Hoy en un paso; cualquier otro cambio la deja en
+    /// su pestaña, como siempre.
+    private func subpage(_ value: Binding<String?>) -> Binding<String?> {
+        Binding(get: { value.wrappedValue }, set: { new in
+            if new == nil && fromToday { backToToday() } else { fromToday = false; value.wrappedValue = new }
+        })
     }
 
     var body: some View {
@@ -203,17 +257,21 @@ struct RootView: View {
                 OnboardingView(leave: { changingGoal = false }).readableWidth()
             } else {
                 // El `set` llega también al tocar la pestaña ya elegida: así se sabe que se ha vuelto a tocar
-                TabView(selection: Binding(get: { tab }, set: { if $0 == tab { toRoot($0) }; tab = $0 })) {
+                // Cambiar de pestaña a mano deja lo abierto desde Hoy: su «‹ Hoy» ya no vuelve en un paso
+                let back: (() -> Void)? = fromToday ? backToToday : nil
+                TabView(selection: Binding(get: { tab }, set: { if $0 == tab { toRoot($0) }; fromToday = false; tab = $0 })) {
                     TodayView(openGoal: { changingGoal = true }, openTrain: { tab = 2 }, detail: $detail).readableWidth()
                         .tabItem { Label { Text("Hoy") } icon: { Image("tab_today").renderingMode(.template) } }.tag(0)
-                    CalendarTabView().readableWidth()
+                    CalendarTabView(request: $calendarDay, back: back).readableWidth()
                         .tabItem { Label { Text("Calendario") } icon: { Image("tab_calendar").renderingMode(.template) } }.tag(1)
                     TrainView(page: $trainPage).readableWidth()
                         .tabItem { Label { Text("Entrenar") } icon: { Image("sport_strength").renderingMode(.template) } }.tag(2)
                     // «Ir a Ajustes» desde Tu semana u otra parte de Perfil abría esa parte: primero, su raíz (UX-R10i-019)
-                    ProgressTabView(openProfile: { tab = 4; profilePage = nil; settings = true }, page: $progressPage).readableWidth()
+                    ProgressTabView(openProfile: { fromToday = false; tab = 4; profilePage = nil; settings = true },
+                                    page: subpage($progressPage), back: back).readableWidth()
                         .tabItem { Label { Text("Progreso") } icon: { Image("tab_progress").renderingMode(.template) } }.tag(3)
-                    ProfileView(settings: $settings, openGoal: { changingGoal = true }, screen: $profilePage).readableWidth()
+                    ProfileView(settings: $settings, openGoal: { changingGoal = true }, screen: subpage($profilePage),
+                                settingsPage: $settingsPage, back: back).readableWidth()
                         .tabItem { Label { Text("Perfil") } icon: { Image("tab_profile").renderingMode(.template) } }.tag(4)
                 }
             }
@@ -244,6 +302,7 @@ struct RootView: View {
                 profilePage = page
                 strength = nil
                 changingGoal = false
+                fromToday = false
             } else if let strength {
                 model.strengthDate = strength  // con una fecha sin sesión, StrengthSessionView se cierra sola
             }
@@ -253,7 +312,25 @@ struct RootView: View {
             }
             // `-notice "Fuerza: hecha"` al lanzar: el aviso con «Deshacer», para ver en las capturas del CI que queda encima
             if let text = launch.string(forKey: "notice") { model.show(text, undo: true) }
+            // `-move auto` al lanzar: el Calendario en el próximo día con sesión, con su hoja «Mover» abierta (SessionItem),
+            // para las capturas del CI (R3a P4)
+            if launch.string(forKey: "move") == "auto" {
+                let f = DateFormatter()
+                f.calendar = Calendar(identifier: .gregorian)
+                f.locale = Locale(identifier: "en_US_POSIX")
+                f.dateFormat = "yyyy-MM-dd"
+                let week = (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Date()) }.map { f.string(from: $0) }
+                if let next = week.first(where: { (try? model.core.day(date: $0))?.items.isEmpty == false }) {
+                    calendarDay = next
+                    tab = 1
+                }
+            }
         }
         .onChange(of: model.strengthDate) { _, date in strength = date }
+        .onChange(of: model.opening) { _, target in
+            guard let target else { return }
+            model.opening = nil
+            open(target)
+        }
     }
 }

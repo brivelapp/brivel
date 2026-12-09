@@ -1,7 +1,33 @@
 import Foundation
 import HealthKit
 import WorkoutKit
+import WatchConnectivity
 import Shared
+
+/// Si hay un Apple Watch emparejado (R3a P7): solo entonces es un destino de «Enviar al reloj» y Hoy no invita a conectar un
+/// reloj. WatchConnectivity lo sabe al activar la sesión, poco después de abrir la app; no hace falta una app en el reloj.
+final class WatchPairing: NSObject, ObservableObject, WCSessionDelegate, @unchecked Sendable {  // `paired`, solo en el hilo principal
+    static let shared = WatchPairing()
+    @Published private(set) var paired = false
+
+    func start() {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    private func update(_ session: WCSession) {
+        let now = session.activationState == .activated && session.isPaired
+        DispatchQueue.main.async { self.paired = now && AppleWatchSender.supported }
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        update(session)
+    }
+    func sessionWatchStateDidChange(_ session: WCSession) { update(session) }
+    func sessionDidBecomeInactive(_ session: WCSession) {}
+    func sessionDidDeactivate(_ session: WCSession) { session.activate() }  // otro reloj emparejado: se vuelve a activar
+}
 
 /// Las sesiones de hoy, a la app Entreno del Apple Watch con WorkoutKit (iOS 17): sin servidor ni cuenta, de iPhone a reloj.
 /// Parte del formato del reloj del núcleo (Watch.kt), el mismo que va a Garmin.

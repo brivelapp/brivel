@@ -3,14 +3,19 @@ import Shared
 
 struct TodayView: View {
     @EnvironmentObject var model: AppModel
+    @ObservedObject private var watch = WatchPairing.shared  // con un Apple Watch emparejado no se invita a conectar (R3a P7)
+    @Environment(\.dynamicTypeSize) private var typeSize
     let openGoal: () -> Void
     var openTrain: () -> Void = {}
     @Binding var detail: String?  // la sesión abierta con «Detalles ›»; la guarda RootView para restaurarla
+    @AccessibilityFocusState private var widgetFocus: String?  // «Cerrar» quita la invitación: el foco, a «Añadir a Hoy» (T2)
 
     var body: some View {
         let _ = model.version
         let screen = model.core.todayScreen()
         let day = screen.day
+        // Con letra de accesibilidad, el check-in sale de la tarjeta y va bajo la sesión: si no, la bajaba de la pantalla (R1)
+        let big = typeSize.isAccessibilitySize
         if let opened = day.items.first(where: { $0.slot == detail }) {
             // La sesión entera en su pantalla; el botón de volver deja Hoy como estaba
             ScrollView {
@@ -20,7 +25,7 @@ struct TodayView: View {
                             .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Volver a Hoy")
                         Text(opened.title).font(.screenTitle)
                     }
-                    DayContent(day: day, linked: model.core.watchRoute != nil, today: true, only: opened.slot)
+                    DayContent(day: day, today: true, only: opened.slot)
                 }.padding(.horizontal, 18).padding(.vertical, 16)
             }.background(Palette.bg)
             .accessibilityAction(.escape) { detail = nil }  // el gesto de escape de VoiceOver vuelve, como «‹» (UX-R10i-017)
@@ -38,28 +43,94 @@ struct TodayView: View {
                         Button("Elegir objetivo", action: openGoal).buttonStyle(PrimaryStyle())
                     }
                 }
-                // Tu cuerpo hoy en una frase: sale de la misma decisión que la sesión
+                // «Tu cuerpo hoy» (R3a P1, opción B): cómo estás o por qué toca la sesión, sin repetirla, y, si falta el
+                // dato de hoy, las tres preguntas aquí mismo (antes, el widget «¿Cómo estás hoy?»)
                 if !screen.stateTitle.isEmpty {
-                    StateCard(tone: screen.tone, title: screen.stateTitle, detail: screen.stateDetail, source: screen.garminNote)
+                    StateCard(tone: screen.tone, title: screen.stateTitle, detail: screen.stateDetail, source: screen.garminNote) {
+                        if !big { CheckIn(screen: screen) }
+                    }
+                    .accessibilityElement(children: .contain).accessibilityLabel("Tu cuerpo hoy")
                 }
                 if let run = screen.rateRun { RateRunCard(run: run) }
                 if screen.noPlan && day.items.isEmpty { NoRoutineToday(next: screen.nextRoutine, openTrain: openTrain) }
                 if day.items.isEmpty {
-                    DayContent(day: day, linked: model.core.watchRoute != nil, today: true)
+                    DayContent(day: day, today: true)
                 } else {
                     ForEach(Array(day.items.enumerated()), id: \.offset) { _, item in
                         CompactSession(day: day, item: item) { detail = item.slot }
                     }
                 }
-                // shortcut: desde T3 el núcleo ya no da el widget de las preguntas (R3a P1); aquí, donde iba ese widget, hasta
-                // que R10i las meta en «Tu cuerpo hoy» con «Cambiar mis respuestas»
-                if !screen.stateTitle.isEmpty && (screen.askReadiness || screen.readinessAnswers != nil) {
-                    Module { ReadinessWidget(ask: screen.askReadiness, note: screen.readinessNote) }
+                if big && !screen.stateTitle.isEmpty { CheckIn(screen: screen, compact: true) }
+                // La única invitación a conectar de Hoy, debajo de la sesión para no moverla; cerrada, no vuelve y queda la
+                // línea del detalle (decisión 7). Con un Apple Watch emparejado ya hay adónde enviar la sesión
+                if model.core.connectInvite && !watch.paired {
+                    Callout(title: TextsKt.CONNECT_TITLE, text: TextsKt.CONNECT_TEXT, action: TextsKt.CONNECT_ACTION,
+                            onAction: { model.open(model.core.connectRoute) },
+                            onClose: { model.run(focus: { widgetFocus = "" }) { model.core.closeConnectInvite() } })
                 }
                 // Widgets (TodayWidgets.swift): la semana de serie y los que se añadan
-                TodayWidgets(screen: screen)
+                TodayWidgets(screen: screen, focus: $widgetFocus)
             }.padding(.horizontal, 18).padding(.vertical, 16)
         }.background(Palette.bg)
+        }
+    }
+}
+
+/// El check-in de «Tu cuerpo hoy» (R3a P1, opción B), como CheckIn en Today.tsx: sin datos de cómo has dormido, para qué
+/// sirven las tres preguntas y «Responder 3 preguntas»; respondidas, lo respondido y «Cambiar mis respuestas», que parte
+/// de ellas (UX-R03A-012). El texto de cada caso es `readinessNote` del núcleo: nunca «ajustado» si nada lo ajustó
+/// (UX-R01-002). `compact`: con letra de accesibilidad, bajo la sesión y en una línea (crítica de R1).
+private struct CheckIn: View {
+    @EnvironmentObject var model: AppModel
+    let screen: TodayScreen
+    var compact = false
+    @State private var open = false
+    @State private var sleep = 3
+    @State private var energy = 3
+    @State private var soreness = 3
+    private let ratings = (1...5).map { n in ("\(n)", n == 1 ? "1 mal" : n == 5 ? "5 bien" : "\(n)") }
+
+    /// Abre las preguntas con lo respondido hoy o, si no, en 3.
+    private func start() {
+        let answered = screen.readinessAnswers
+        sleep = Int(answered?.sleep ?? 3)
+        energy = Int(answered?.energy ?? 3)
+        soreness = Int(answered?.soreness ?? 3)
+        open = true
+    }
+
+    var body: some View {
+        // En la tarjeta teñida, las acciones de texto van en el color del texto: el verde daba 4,29–4,38:1 (crítica de R9)
+        let color = compact ? Palette.ok : Palette.text
+        if open {
+            ForEach([("Sueño", $sleep), ("Energía", $energy), ("Agujetas o molestias", $soreness)], id: \.0) { label, value in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(label).font(.small)
+                    Segmented(options: ratings, selected: "\(value.wrappedValue)") { value.wrappedValue = Int($0) ?? 3 }
+                }
+                .accessibilityElement(children: .contain).accessibilityLabel(label)  // un grupo por pregunta, con su nombre
+            }
+            FitRow(spacing: 14) {
+                Button("Ajustar hoy") {
+                    let (s, e, a) = (sleep, energy, soreness)
+                    open = false
+                    model.run { try model.core.answerReadiness(sleep: Int32(s), energy: Int32(e), soreness: Int32(a)) }
+                }.buttonStyle(PrimaryStyle())
+                Button("Cancelar") { open = false }.buttonStyle(TextActionStyle(color: color)).frame(minHeight: 44)
+            }
+        } else if compact && screen.askReadiness {
+            Button("Responder 3 preguntas · sin datos de cómo has dormido") { start() }
+                .buttonStyle(TextActionStyle(color: color)).frame(minHeight: 44)
+                .onAppear { if UserDefaults.standard.bool(forKey: "checkin") { start() } }  // `-checkin YES`: capturas del CI
+        } else {
+            if !screen.readinessNote.isEmpty { Text(screen.readinessNote).font(.small) }
+            if screen.askReadiness {
+                Button { start() } label: { Text("Responder 3 preguntas").frame(maxWidth: .infinity) }
+                    .buttonStyle(SecondaryStyle(fill: Palette.surface))
+                    .onAppear { if UserDefaults.standard.bool(forKey: "checkin") { start() } }  // `-checkin YES`: capturas del CI
+            } else if screen.readinessAnswers != nil {
+                Button("Cambiar mis respuestas") { start() }.buttonStyle(TextActionStyle(color: color)).frame(minHeight: 44)
+            }
         }
     }
 }
@@ -92,24 +163,89 @@ private struct CompactSession: View {
                 Button { model.strengthDate = day.date } label: { Text(done ? "Ver las series" : "Empezar").frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryStyle())
             }
-            HStack {
-                if !done {
-                    Button("La he hecho") {
-                        model.run(focus: { toDetails = true }) { try model.core.markDone(date: day.date, sport: item.sport) }
-                    }.buttonStyle(TextActionStyle())
+            TitleRow {
+                FitRow(spacing: 14) {
+                    if !done {
+                        Button("La he hecho") {
+                            model.run(focus: { toDetails = true }) { try model.core.markDone(date: day.date, sport: item.sport) }
+                        }.buttonStyle(TextActionStyle())
+                        // A la vista, con un toque: hoy, sin hacer y con adónde enviarla (R3a P7)
+                        if day.isToday && SendToWatch.available(model.core) { SendToWatch(sport: item.sport) }
+                    }
                 }
-                Spacer()
+            } trailing: {
                 Button("Detalles ›", action: open).buttonStyle(TextActionStyle()).accessibilityFocused($toDetails)
             }
         }
     }
 }
 
-/// Las sesiones de un día con sus acciones: hecha, cambiar de deporte, enviar al reloj, hoy no puedo.
+/// «Enviar al reloj» con su espera a la vista (R3a P7, crítica de R10w), en la tarjeta de Hoy y en el detalle: va al último
+/// destino (`watchDestination`) sin preguntar; con dos y ninguno guardado, pregunta una vez y lo guarda. Mientras envía
+/// dice «Enviando…», que VoiceOver lee, y no admite otro toque. `change`: con dos destinos, «Cambiar destino» al lado.
+struct SendToWatch: View {
+    @EnvironmentObject var model: AppModel
+    let sport: String
+    var change = false
+    @State private var sending = false
+    @State private var choosing = false
+    @State private var thenSend = true  // la elección viene de «Enviar al reloj» (y envía) o de «Cambiar destino» (solo guarda)
+
+    /// Hay adónde enviar: Garmin Connect o intervals.icu (`watchRoute`) o un Apple Watch emparejado.
+    static func available(_ core: Shared.BrivelApp) -> Bool { core.watchRoute != nil || WatchPairing.shared.paired }
+
+    var body: some View {
+        let core = model.core
+        let both = core.watchRoute != nil && WatchPairing.shared.paired
+        FitRow(spacing: 14) {
+            Button {
+                guard !sending else { return }
+                if both && core.watchDestination == nil { thenSend = true; choosing = true }
+                else { send(toWatch: core.watchRoute == nil || (both && core.watchDestination == "applewatch")) }
+            } label: {
+                HStack(spacing: 6) {
+                    Glyph(name: "watch", size: 18, color: Palette.ok).accessibilityHidden(true)  // UX-R09-001
+                    Text(sending ? "Enviando…" : "Enviar al reloj")
+                }
+            }
+            .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+            if change && both {
+                Button("Cambiar destino") { thenSend = false; choosing = true }
+                    .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+            }
+        }
+        .confirmationDialog("¿Adónde la envías?", isPresented: $choosing, titleVisibility: .visible) {
+            Button("Apple Watch") { pick("applewatch") }
+            Button(core.watchRoute ?? "Reloj") { pick(core.garminConnected ? "garmin" : "intervals") }
+            Button("Cancelar", role: .cancel) {}
+        }
+    }
+
+    private func pick(_ destination: String) {
+        model.core.watchDestination = destination
+        if thenSend { send(toWatch: destination == "applewatch") }
+    }
+
+    private func send(toWatch: Bool) {
+        sending = true
+        if toWatch {
+            model.runAsync("Enviada al Apple Watch: la tienes en la app Entreno del reloj") {
+                defer { sending = false }
+                _ = try await AppleWatchSender.send(try model.core.watchWorkouts(sport: sport))
+            }
+        } else {
+            model.runAsync(model.core.watchSentText) {
+                defer { sending = false }
+                _ = try await model.core.sendToday(sport: sport)
+            }
+        }
+    }
+}
+
+/// Las sesiones de un día con sus acciones: hecha, cambiar de deporte, enviar al reloj, moverla, hoy no puedo.
 struct DayContent: View {
     @EnvironmentObject var model: AppModel
     let day: DayView
-    let linked: Bool
     let today: Bool
     var only: String? = nil  // una sola sesión: la pantalla de «Detalles ›»
 
@@ -130,7 +266,7 @@ struct DayContent: View {
                 }
             }
             ForEach(Array(day.items.filter { only == nil || $0.slot == only }.enumerated()), id: \.offset) { _, item in
-                SessionItem(day: day, item: item, linked: linked, today: today)
+                SessionItem(day: day, item: item, today: today)
             }
             ForEach(Array(day.matches.enumerated()), id: \.offset) { _, m in
                 ReasonRow(reason: Reason(text: m.text, evidence: nil), color: m.counts ? Palette.ok : Palette.caution)
@@ -151,23 +287,14 @@ private struct SessionItem: View {
     @EnvironmentObject var model: AppModel
     let day: DayView
     let item: PlanItem
-    let linked: Bool
     let today: Bool
     @State private var open = false
-    @State private var moving = false
-    @State private var choosingWatch = false
+    @State private var moving = false  // la hoja «Mover» abierta
+    @State private var moveTo: String?  // el día elegido en la hoja: se mueve al cerrarse, como pide la especificación
     // «La he hecho» y «No la hice» se sustituyen en el mismo sitio: el foco pasa al que queda, también tras «Deshacer»
     @AccessibilityFocusState private var toMark: Bool
-
-    private func sendToRoute() {
-        model.runAsync(model.core.watchSentText) { _ = try await model.core.sendToday(sport: item.sport) }
-    }
-
-    private func sendToAppleWatch() {
-        model.runAsync("Enviada al Apple Watch: la tienes en la app Entreno del reloj") {
-            _ = try await AppleWatchSender.send(try model.core.watchWorkouts(sport: item.sport))
-        }
-    }
+    @AccessibilityFocusState private var toMove: Bool  // al cerrar la hoja, el foco vuelve a «Moverla a otro día»
+    private static var autoMoved = false  // `-move auto`: la hoja se abre una vez, en la primera sesión
 
     var body: some View {
         let core = model.core
@@ -209,34 +336,95 @@ private struct SessionItem: View {
                     }
                 }
             }
-            // Un solo botón: si hay más de un destino (Apple Watch y Garmin Connect o intervals.icu), pregunta adónde
-            if today && (linked || AppleWatchSender.supported) {
-                Button {
-                    if linked && AppleWatchSender.supported { choosingWatch = true } else if linked { sendToRoute() } else { sendToAppleWatch() }
-                } label: {
-                    HStack(spacing: 6) { Glyph(name: "watch", size: 18, color: Palette.ok); Text("Enviar al reloj") }
-                }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
-                .confirmationDialog("¿Adónde la envías?", isPresented: $choosingWatch, titleVisibility: .visible) {
-                    Button("Apple Watch") { sendToAppleWatch() }
-                    Button(core.watchRoute ?? "Reloj") { sendToRoute() }
-                    Button("Cancelar", role: .cancel) {}
+            // Con adónde enviarla, «Enviar al reloj» (y «Cambiar destino» con dos); sin ninguno y con «¿Tienes reloj?» ya
+            // cerrada, la línea a la conexión: nunca dos invitaciones en la misma pantalla (decisión 7)
+            if today && !done {
+                if SendToWatch.available(core) {
+                    SendToWatch(sport: item.sport, change: true)
+                } else if !core.connectInvite {
+                    Button(TextsKt.CONNECT_LINE) { model.open(core.connectRoute) }
+                        .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
                 }
             }
             if let kind = item.testKind, today || day.isPast { TestResultButton(date: day.date, kind: kind) }
             if item.chosen { Button("Volver a la planificada") { model.run { core.clearChoice(date: day.date) } }.font(.ui(14, .bold)).buttonStyle(TextActionStyle()) }
             if let from = item.movedFrom { Secondary("La has movido aquí desde el \(ScreensKt.dateLabel(date: from).lowercased()).") }
-            let targets = done || day.isPast ? [] : core.moveTargets(date: day.date, slot: item.slot)
-            if !targets.isEmpty {
-                Button(moving ? "No moverla" : "Moverla a otro día") { moving.toggle() }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+            // La hoja dice también por qué no se puede elegir un día (UX-R01-008): sale aunque no quede ninguno
+            if !done && !day.isPast {
+                Button("Moverla a otro día") { moving = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+                    .frame(minHeight: 44).accessibilityFocused($toMove)
             }
-            if moving {
-                ForEach(targets, id: \.self) { t in
-                    Button(ScreensKt.dateLabel(date: t) + (t == item.movedFrom ? " (su día)" : "")) {
-                        moving = false
-                        model.run { try core.moveSession(date: day.date, slot: item.slot, to: t) }
-                    }.buttonStyle(SecondaryStyle())
-                }
+        }
+        .sheet(isPresented: $moving, onDismiss: {
+            // Primero se cierra la hoja y después se mueve: el aviso, con «Deshacer», sale ya sin la hoja (T2)
+            guard let to = moveTo else { return }
+            moveTo = nil
+            model.run(focus: { toMove = true }) { try core.moveSession(date: day.date, slot: item.slot, to: to) }
+        }) {
+            MoveSheetView(date: day.date, slot: item.slot) { moveTo = $0 }
+        }
+        .onAppear {
+            // `-move auto` al lanzar: la hoja abierta para las capturas del CI (RootView elige el día)
+            if UserDefaults.standard.string(forKey: "move") == "auto" && !Self.autoMoved && !done && !day.isPast {
+                Self.autoMoved = true
+                moving = true
             }
+        }
+    }
+}
+
+/// La hoja «Mover» (R3a P4; decisión 10 del director), como MoveDialog en Today.tsx: todos los días que quedan de la
+/// semana, también los ocupados por una sesión del mismo hueco («Intercambiar») y, sin botón y con su motivo, los que no
+/// se pueden elegir. Sin formulario: «Cancelar», deslizar hacia abajo o el escape de VoiceOver la cierran sin preguntar.
+private struct MoveSheetView: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let date: String
+    let slot: String
+    let pick: (String) -> Void  // el día elegido; se mueve al cerrarse la hoja
+    @AccessibilityFocusState private var onTitle: Bool
+
+    var body: some View {
+        let _ = model.version
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let sheet = try? model.core.moveSheet(date: date, slot: slot) {
+                        Text(sheet.title).font(.ui(22, .heavy, relativeTo: .title2))
+                            .accessibilityAddTraits(.isHeader).accessibilityFocused($onTitle)
+                        Secondary(sheet.text)
+                        ForEach(sheet.days, id: \.date) { d in
+                            // Una fila, una acción, a la derecha; con letra de accesibilidad, debajo del día: en fila se partía a
+                            // media palabra, como «Deshacer» en T2
+                            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                                : AnyLayout(HStackLayout(spacing: 10))
+                            layout {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    // Sin acción, el día en gris: lo dicen también la falta de botón y el motivo (R9)
+                                    Text(d.day).font(.ui(15, .bold)).foregroundStyle(d.action == nil ? Palette.muted : Palette.text)
+                                    Secondary(d.note)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                if let action = d.action {
+                                    Button(action) { pick(d.date); dismiss() }
+                                        .font(.ui(15, .bold)).buttonStyle(TextActionStyle()).fixedSize()
+                                        .frame(minWidth: 44, minHeight: 44).accessibilityLabel("\(action): \(d.day)")
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }.padding(20)
+            }
+            .background(Palette.surface)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }  // sin formulario: solo elige un día
+        }
+        .presentationDetents([.medium, .large])
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))  // tras subir la hoja: VoiceOver empieza por lo que se mueve (R9)
+            onTitle = true
         }
     }
 }
