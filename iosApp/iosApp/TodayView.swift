@@ -6,7 +6,6 @@ struct TodayView: View {
     @ObservedObject private var watch = WatchPairing.shared  // con un Apple Watch emparejado no se invita a conectar (R3a P7)
     @Environment(\.dynamicTypeSize) private var typeSize
     let openGoal: () -> Void
-    var openTrain: () -> Void = {}
     @Binding var detail: String?  // la sesión abierta con «Detalles ›»; la guarda RootView para restaurarla
     @AccessibilityFocusState private var widgetFocus: String?  // «Cerrar» quita la invitación: el foco, a «Añadir a Hoy» (T2)
 
@@ -52,7 +51,7 @@ struct TodayView: View {
                     .accessibilityElement(children: .contain).accessibilityLabel("Tu cuerpo hoy")
                 }
                 if let run = screen.rateRun { RateRunCard(run: run) }
-                if screen.noPlan && day.items.isEmpty { NoRoutineToday(next: screen.nextRoutine, openTrain: openTrain) }
+                if screen.noPlan && day.items.isEmpty { NoRoutineToday(next: screen.nextRoutine) }
                 if day.items.isEmpty {
                     DayContent(day: day, today: true)
                 } else {
@@ -160,7 +159,8 @@ private struct CompactSession: View {
                 ? item.exercises.map { String($0.split(separator: ":").first ?? "") }.joined(separator: " · ")
                 : item.doneDetail ?? item.target ?? item.hint)
             if item.isStrength {
-                Button { model.strengthDate = day.date } label: { Text(done ? "Ver las series" : "Empezar").frame(maxWidth: .infinity) }
+                // «Seguir · 1 de 5 series» con la fuerza a medias, que ya no sale «Hecha» (R3b C7)
+                Button { model.strengthDate = day.date } label: { Text(model.core.strengthAction(date: day.date)).frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryStyle())
             }
             TitleRow {
@@ -304,7 +304,7 @@ private struct SessionItem: View {
                 if item.isStrength && (day.isPast || today) {
                     // Apuntar las series ya la cuenta como hecha
                     Button { model.strengthDate = day.date } label: {
-                        Text(done ? "Ver las series" : "Empezar").frame(maxWidth: .infinity)
+                        Text(core.strengthAction(date: day.date)).frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryStyle())
                     if !done {
                         Button("La he hecho") { model.run(focus: { toMark = true }) { try core.markDone(date: day.date, sport: item.sport) } }
@@ -433,7 +433,7 @@ private struct MoveSheetView: View {
 private struct NoRoutineToday: View {
     @EnvironmentObject var model: AppModel
     let next: String?
-    let openTrain: () -> Void
+    @State private var creating = false  // el editor de rutina, aquí mismo (R3b C3: dos toques menos que pasar por Entrenar)
 
     private func start(_ routineId: String?) {
         model.run { model.strengthDate = try model.core.startWorkout(routineId: routineId).date }
@@ -445,7 +445,7 @@ private struct NoRoutineToday: View {
             if routines.isEmpty {
                 Text("Empieza por tu rutina").font(.cardTitle)
                 Secondary("Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.")
-                Button(action: openTrain) { Text("Crear mi rutina").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
+                Button { creating = true } label: { Text("Crear mi rutina").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
                 Button { start(nil) } label: { Text("Entrenar sin rutina").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             } else {
                 Text("Hoy no te toca rutina").font(.cardTitle)
@@ -456,6 +456,7 @@ private struct NoRoutineToday: View {
                 Button { start(nil) } label: { Text("Entreno libre").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             }
         }
+        .sheet(isPresented: $creating) { RoutineEditor(id: "") }
     }
 }
 

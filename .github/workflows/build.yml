@@ -139,6 +139,11 @@ jobs:
             sleep 6
             xcrun simctl io "$DEVICE" screenshot screenshots/fuerza-$mode.png
             xcrun simctl terminate "$DEVICE" app.brivel
+            # El editor de rutina, modal (UX T4, decisión 6)
+            xcrun simctl launch "$DEVICE" app.brivel -tab 2 -page routines -sheet new
+            sleep 6
+            xcrun simctl io "$DEVICE" screenshot screenshots/rutina-$mode.png
+            xcrun simctl terminate "$DEVICE" app.brivel
           done
           # Tamaños: todos los anchos de iPhone e iPad con iOS 26 (375, 402 y 440 puntos; iPad mini y Pro 13) y, en el más
           # estrecho, el texto del sistema de normal a accesibilidad máxima. Cada pantalla dos veces (a los 7 y a los 15 s):
@@ -170,6 +175,20 @@ jobs:
             shoot "$1" "$2-cuerpo" -tab 0 -checkin YES -brivel.connect.closed 2026-12-01
             xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
             shoot "$1" "$2-mover" -tab 1 -move auto
+            # UX T4: el editor de rutina modal (`-sheet new`, decisión 6) y grabar en pausa con «Seguir» y «Terminar y guardar»
+            # (`-record paused`, decisión 5; la ubicación concedida antes para que no la tape la pregunta). Después, «Serie hecha»
+            # de verdad (`-rest YES`): el descanso con su aviso y, relanzada, el mismo descanso con el aviso de «Saltar» encima;
+            # con esa serie, «Tus ejercicios» en la Biblioteca y la ficha con el historial delante (`-sheet exercise`). Al
+            # acabar, los datos de antes y sin descanso (una cadena vacía: el núcleo la lee como ninguno)
+            shoot "$1" "$2-rutina" -tab 2 -page routines -sheet new
+            xcrun simctl privacy "$1" grant location app.brivel || true
+            shoot "$1" "$2-grabar-pausa" -tab 2 -page record -record paused
+            shoot "$1" "$2-descanso" -tab 0 -strength auto -rest YES
+            shoot "$1" "$2-descanso-aviso" -tab 0 -strength auto -notice "Descanso: saltado"
+            xcrun simctl spawn "$1" defaults write app.brivel brivel.rest -string ""
+            shoot "$1" "$2-biblioteca" -tab 2 -page library
+            shoot "$1" "$2-ficha" -tab 2 -page library -sheet exercise
+            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
             # «Listo» encima del teclado numérico en cada pantalla con cifras (`-focus YES` abre el teclado en el primer campo)
             shoot "$1" "$2-teclado-perfil-ano" -tab 4 -scrollTo ano -focus YES
             shoot "$1" "$2-teclado-semana" -tab 4 -page week -focus YES

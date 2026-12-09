@@ -139,21 +139,48 @@ struct ActivitiesSection: View {
     @State private var open: String?
     @State private var all = false
     @State private var importing = false
+    @State private var files: [URL] = []  // los elegidos, que importa `.task(id: files)`
+    @State private var busy: String?  // «Importando 2 de 3…» en el botón mientras importa (R3b C5)
 
-    private func load(_ url: URL) {
-        model.run("Actividad importada") {
+    /// Uno o varios archivos, uno a uno: con uno se abre la actividad; con varios, la lista y el aviso de cuántas, con un
+    /// error por archivo. En el hilo principal, como todo el núcleo (su caché no es para dos hilos, BrivelApp.kt `memo`):
+    /// antes de cada uno se cede un momento para que se pinte el indicador.
+    private func load(_ urls: [URL]) async {
+        guard !urls.isEmpty else { return }
+        var id: String?
+        var ok = 0
+        var errors: [String] = []
+        for (i, url) in urls.enumerated() {
+            let progress = TextsKt.importingText(n: Int32(i + 1), of: Int32(urls.count))
+            busy = progress
+            if urls.count > 1 { model.announce(progress) }  // VoiceOver oye por cuál va (R9)
+            try? await Task.sleep(for: .milliseconds(50))
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            let data = try Data(contentsOf: url)
-            open = try model.core.importFitBase64(text: data.base64EncodedString())
+            do {
+                id = try model.core.importFitBase64(text: try Data(contentsOf: url).base64EncodedString())
+                ok += 1
+            } catch {
+                errors.append(urls.count > 1 ? "\(url.lastPathComponent): \(error.localizedDescription)" : error.localizedDescription)
+            }
         }
+        busy = nil
+        files = []
+        if urls.count == 1, let id { open = id }
+        model.run(((ok > 0 ? [TextsKt.importedText(count: Int32(ok))] : []) + errors).joined(separator: ". ")) {}
     }
 
     var body: some View {
         let _ = model.version
         let rows = model.core.activities()
         Module {
-            Button { importing = true } label: { Text("Importar un archivo FIT, GPX o TCX").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
+            // Ocupado y no desactivado mientras importa: desactivarlo le quitaría el foco (R9)
+            Button { if busy == nil { importing = true } } label: {
+                HStack(spacing: 8) {
+                    if busy != nil { ProgressView().controlSize(.small) }
+                    Text(busy ?? "Importar archivos FIT, GPX o TCX")
+                }.frame(maxWidth: .infinity)
+            }.buttonStyle(SecondaryStyle())
             if rows.isEmpty { Secondary("Aún no tienes ninguna. Cuentan en tu plan y en Progreso como las del reloj.") }
             ForEach(all ? rows : Array(rows.prefix(5)), id: \.id) { r in
                 Button { open = r.id } label: {
@@ -171,9 +198,11 @@ struct ActivitiesSection: View {
             }
             if !all && rows.count > 5 { Button("Ver las \(rows.count)") { all = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle()) }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
-            if case .success(let url) = result { load(url) }
+        // Sin tipos propios: el sistema da los .fit como datos sin más y filtrar los escondería; se valida el contenido (R12)
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result, busy == nil { files = urls }
         }
+        .task(id: files) { await load(files) }
         .sheet(isPresented: Binding(get: { open != nil }, set: { if !$0 { open = nil } })) {
             if let id = open { ActivitySheet(id: id) }
         }
@@ -237,16 +266,24 @@ struct RecordSection: View {
             } else if !view.hasSignal {
                 Secondary("Buscando la señal del GPS: sal a cielo abierto. La distancia empieza a contar con el primer punto.")
             }
-            HStack(spacing: 10) {
-                Button {
-                    model.run { if view.paused { model.core.resumeRecording(time: now()) } else { model.core.pauseRecording(time: now()) } }
-                } label: { Text(view.paused ? "Seguir" : "Pausar").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
-                Button {
-                    model.run("Actividad guardada") {
-                        opened = try model.core.finishRecording()
-                        Recorder.shared.stop()
-                    }
-                } label: { Text("Terminar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
+            // Terminar va en dos pasos, «Pausar» y después «Terminar y guardar»: un toque sudado ya no acaba la carrera, y nunca
+            // con «Deshacer» (decisión 5 del director, R4 P-06). El núcleo no deja terminar en marcha
+            if view.paused {
+                FitRow(spacing: 10) {
+                    Button { model.run { model.core.resumeRecording(time: now()) } } label: {
+                        Text("Seguir").frame(maxWidth: .infinity)
+                    }.buttonStyle(SecondaryStyle())
+                    Button {
+                        model.run("Actividad guardada") {
+                            opened = try model.core.finishRecording()
+                            Recorder.shared.stop()
+                        }
+                    } label: { Text(RecorderKt.FINISH_RECORDING).frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
+                }
+            } else {
+                Button { model.run { model.core.pauseRecording(time: now()) } } label: {
+                    Text("Pausar").frame(maxWidth: .infinity)
+                }.buttonStyle(PrimaryStyle())
             }
             Button("Descartar la grabación") { confirmDiscard = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
         }
