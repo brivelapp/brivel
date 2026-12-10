@@ -43,8 +43,8 @@ Android e iOS, la de R6 §3 reconciliada con R5, con el **título de la tarjeta 
 `scripts/reglas.mjs` no deja un tamaño suelto en las pantallas (`letra-suelta-android`, `letra-suelta-ios`,
 `letra-suelta-css`, `radio-suelto`, `espacio-suelto`, `alto-de-linea-en-px`). Un valor fuera de la escala con motivo lleva
 «fuera de la escala: …» en su línea (el logotipo de Garmin, 7; la etiqueta de las pestañas de Android, que encoge desde 11;
-el aire de la portada web; los caracteres que hacen de icono hasta que sean SVG). La sesión de fuerza aún no está pasada
-(espera a su rediseño, decisión 1): su `tope` en `reglas.mjs` es un trinquete que solo puede bajar.
+el aire de la portada web; los caracteres que hacen de icono hasta que sean SVG). La sesión de fuerza ya está pasada en
+la web; en Android e iOS espera a su rediseño (decisión 1): su `tope` en `reglas.mjs` es un trinquete que solo puede bajar.
 
 **La letra crece; el espacio y el radio, no.** La letra va en `sp` (Android), con `relativeTo` (iOS) y en `rem` (web), y
 crece con la del sistema o el navegador (letra 2,0, accesibilidad máxima, 200 %). El espacio y el radio van en `dp`, `pt`
@@ -74,10 +74,19 @@ columna (ejes, `ZoneChip`, duración de los pasos).
 
 **Cifras (IBM Plex Mono 600):** `num.S` 17 (minutos de Tu semana) · `num.M` 22 (minutos de la sesión, valor de un widget,
 código de sincronización) · `num.L` 28 (cifra objetivo de la sesión) · `num.XL` 48 (distancia y ritmo grabando) ·
-`num.far` 64 (solo en la pantalla completa de la fuerza y de grabar: se lee a un metro; decisión 1, aún sin aplicar).
+`num.far` 64 (solo en la pantalla completa de la fuerza y de grabar: se lee a un metro; decisión 1, en la web desde el
+2026-12-10, especificación para las apps en la auditoría, `d1-especificacion.md`).
 
 **Objetivos de toque:** `target.min` 48 dp / 44 pt / 44 px · `target.button` 50 · `target.row` 56 · `target.large` 56
-(barra de acción de la pantalla completa; − / +, 64 × 56). Declarados; la sesión de fuerza los usará en su rediseño.
+(barra de acción de la pantalla completa; − / +, 56 × 56 como mínimo).
+
+**Sesión de fuerza a un metro** (decisión 1 de Gabriel, 2026-12-09; revisa la regla del 2026-11-18 de «las cifras grandes
+encogen hasta caber»): peso y repeticiones, una cifra por fila, de `num.far` 64 **sin encoger**, con − y + de
+`target.large` a los lados; si «102,5» no cabe entre ellos, − y + bajan debajo de la cifra. Mantener − o + repite (tras
+400 ms, un paso cada 100 ms). «Serie hecha» va fija abajo en la barra de acción (`ActionBar`, R3b C2), con la barra del
+descanso encima si está en marcha; en el descanso, la barra lleva −15 s, +15 s y «Saltar». El reloj del descanso, también
+de 64, y el anillo crece con él. «Tipo de serie», en una fila que se abre. «Cerrar», con su nombre a la vista. Las
+casillas de la tabla de «Sesión» siguen encogiendo.
 
 ## Tipografía
 
