@@ -88,7 +88,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .code { font-size: var(--num-m); font-weight: 600; letter-spacing: 0.06em; word-spacing: 0.3em; user-select: all; }
 
 .legal { display: flex; flex-wrap: wrap; gap: 0 var(--space-screen-x); padding-top: var(--space-row); font-size: var(--type-label); color: var(--muted); }
-.legal a, .legal button.link { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }  /* zona de toque de 44 px */
+.legal-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.legal a, .legal-links a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }  /* zona de toque de 44 px */
 label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: var(--space-row); min-height: 44px; }  /* la casilla y su texto, 44 px */
 
 .week { list-style: none; padding: 0; display: flex; justify-content: space-between; }
@@ -182,6 +183,8 @@ body:has(.rest-bar) .notice { bottom: 84px; }
 /* Ordenador y tableta: más ancho, la semana en una columna al lado y las sesiones en rejilla */
 .layout, .col, .sessions { display: flex; flex-direction: column; gap: var(--space-cards); }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-tight) var(--space-section); }
+/* La línea del objetivo lleva a Perfil → Objetivo (decisión 7): se ve como antes, con › y 44 px de toque */
+button.goal-link { min-height: 44px; padding: 0; background: none; color: var(--muted); text-align: left; }
 @media (min-width: 600px) and (max-width: 899px) { main.wide { max-width: 760px; padding: var(--space-section) var(--space-screen-x); } }
 @media (min-width: 900px) {
   main.wide { max-width: 1180px; padding: var(--space-screen-x-wide) var(--space-screen-x-wide) var(--space-section); gap: var(--space-section); }
@@ -288,10 +291,9 @@ button.option:hover .grow { text-decoration: underline; }
 }
 /* La barra de arriba y el pie van fuera de <main>: el mismo ancho que lo que acompañan */
 .landing ~ .legal { max-width: 1280px; margin: 0 auto; padding: var(--space-row) var(--space-screen-x) var(--space-screen-x-wide); }
-.topbar, main.wide ~ .legal { max-width: 560px; margin: 0 auto; padding-inline: var(--space-screen-x); }
-main.wide ~ .legal { padding-block: var(--space-row) var(--space-screen-x-wide); }
-@media (min-width: 600px) and (max-width: 899px) { .topbar, main.wide ~ .legal { max-width: 760px; padding-inline: var(--space-screen-x); } }
-@media (min-width: 900px) { .topbar, main.wide ~ .legal { max-width: 1180px; padding-inline: var(--space-screen-x-wide); } }
+.topbar { max-width: 560px; margin: 0 auto; padding-inline: var(--space-screen-x); }
+@media (min-width: 600px) and (max-width: 899px) { .topbar { max-width: 760px; padding-inline: var(--space-screen-x); } }
+@media (min-width: 900px) { .topbar { max-width: 1180px; padding-inline: var(--space-screen-x-wide); } }
 .features .module h3 { flex: none; }
 
 /* Calendario (Calendar.tsx) */
@@ -392,6 +394,7 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 .settings-state.on { color: var(--ok); font-weight: 700; }
 .settings-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chip); flex: none; }
 .settings-row .dot.on { background: var(--ok); }
+.settings-row.danger { color: var(--danger); }
 .settings-row .chev { color: var(--muted); font-size: var(--type-title); line-height: 1; }
 
 /* La cifra de la sesión (2026-11-18): ritmo, vatios o pulso en grande */

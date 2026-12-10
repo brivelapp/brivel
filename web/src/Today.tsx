@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { WebApp } from "brivel-shared"
 import type { DayView, MoveSheet, PlanItem, Readiness, Reason, TodayScreen, Tone } from "./types"
-import { clearKeys } from "./sync"
-import { disconnectGarmin, sendToWatch } from "./garmin"
+import { sendToWatch } from "./garmin"
 import { Callout, Segmented } from "./ProfileParts"
 import { TodayWidgets } from "./Widgets"
 import { cambiar, ir, useRuta, volver } from "./ruta"
@@ -302,23 +301,13 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
   )
 }
 
-/** Privacidad, términos y código fuente (AGPL), y borrar lo guardado en este navegador, como en Perfil de las apps. */
-export function Footer({ core, act }: { core: WebApp; act: Act }) {
-  const erase = async () => {
-    if (!confirm(`¿Borrar todos tus datos? ${core.deleteAllText()}`)) return
-    // Antes, Garmin: si no, su servidor seguiría mandando tus datos al relevo (UX-R03c-006); sin red no se borra nada
-    if (core.garminConnected) {
-      try { await disconnectGarmin(core) } catch { return act(() => { throw new Error(core.deleteGarminFailed) }) }
-    }
-    act(() => core.deleteAll(), "Datos borrados")
-    clearKeys()
-  }
+/** Privacidad, términos y código fuente (AGPL): el pie, solo en la portada (R3c P6, opción A). */
+export function Footer() {
   return (
     <footer className="legal">
       <a href="/privacidad">Privacidad</a>
       <a href="/terminos">Términos</a>
       <a href="https://github.com/brivelapp/brivel">Código fuente</a>
-      <button className="link" onClick={erase}>Borrar mis datos</button>
     </footer>
   )
 }
@@ -443,8 +432,9 @@ export function Today({ core, act, synced, openStrength }:
           <h1>Hoy</h1>
           <p className="muted">{screen.dateLabel}</p>
         </div>
-        {/* Cambiar el objetivo vive en Perfil desde el 2026-11-23 (secciones): aquí, solo cuál es */}
-        {screen.goalLine && <p className="muted goal">{screen.goalLine}</p>}
+        {/* El objetivo vive en un solo sitio, Perfil → Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí */}
+        {screen.goalLine && <button className="goal-link" onClick={() => ir("/perfil/objetivo")}>
+          {screen.goalLine}<span aria-hidden="true"> ›</span></button>}
         {screen.noPlan && <p className="goal"><button className="link" onClick={changeGoal}>Quiero un plan de Brivel</button></p>}
       </header>
       {/* Las carreras preparatorias, con el objetivo, en Perfil → Objetivo (2026-11-23) */}

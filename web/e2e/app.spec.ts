@@ -107,6 +107,9 @@ test("borrar mis datos desconecta antes Garmin y, sin red, no borra nada", async
   await page.reload()
   const messages: string[] = []
   page.on("dialog", (d) => { messages.push(d.message()); d.accept() })
+  // En Ajustes › Tus datos, como en las apps; ya no en el pie de cada pantalla (decisión 8, R3c P6)
+  await expect(page.getByRole("contentinfo")).toHaveCount(0)
+  await page.goto("/perfil/ajustes")
   await page.getByRole("button", { name: "Borrar mis datos" }).click()
   await expect(page.getByRole("status")).toHaveText("No se ha podido desconectar Garmin, así que no se ha borrado nada. Prueba con conexión.")
   expect(messages[0]).toContain("Garmin se desconecta")

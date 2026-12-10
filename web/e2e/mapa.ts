@@ -66,16 +66,16 @@ export const DESPUES: Pantalla[] = [
     .map(([id, ruta, nombre]) => pantalla(`progreso-${id}`, `Progreso → ${nombre}`, "Progress.tsx", ruta, (p) => titulo(p, "Progreso"),
       (p) => p.goto(ruta))),
   pantalla("perfil", "Perfil", "Profile.tsx", "/perfil", (p) => titulo(p, "Perfil"), (p) => seccion(p, "Perfil")),
-  // El objetivo sigue en Perfil (decisión 7 de Gabriel, pendiente: ¿Hoy o Perfil?)
+  // El objetivo vive en Perfil; la línea del objetivo en Hoy lleva allí (decisión 7 de Gabriel, 2026-12-09)
   ...([["semana", "Tu semana"], ["objetivo", "Objetivo"], ["material", "Zapatillas y bicis"]] as const)
     .map(([id, nombre]) => pantalla(`perfil-${id}`, `Perfil → ${nombre}`, "Profile.tsx", `/perfil/${id}`, (p) => titulo(p, nombre),
       async (p) => { await seccion(p, "Perfil"); await fila(p, nombre) })),
   pantalla("ajustes", "Ajustes (la rueda de Perfil)", "Profile.tsx", "/perfil/ajustes", (p) => titulo(p, "Ajustes"), ajustes),
   ...([["garmin", "garmin", "Garmin Connect™"], ["intervals", "intervals", "intervals.icu"], ["dispositivos", "dispositivos", "Otros dispositivos"],
-    ["aviso", "aviso-de-salud", "Aviso de salud"]] as const)
-    .map(([id, ruta, nombre]) => pantalla(`ajustes-${id}`, `Ajustes → ${nombre}`, "Profile.tsx, Garmin.tsx, Intervals.tsx, Sync.tsx",
+    ["aviso", "aviso-de-salud", "Aviso de salud"], ["sobre-brivel", "sobre-brivel", "Sobre Brivel", "Privacidad, términos y código"]] as const)
+    .map(([id, ruta, nombre, fila = nombre]) => pantalla(`ajustes-${id}`, `Ajustes → ${nombre}`, "Profile.tsx, Garmin.tsx, Intervals.tsx, Sync.tsx",
       `/perfil/ajustes/${ruta}`, (p) => titulo(p, nombre),
-      async (p) => { await ajustes(p); await p.locator("button.settings-row", { hasText: nombre }).click() })),
+      async (p) => { await ajustes(p); await p.locator("button.settings-row", { hasText: fila }).click() })),
   pantalla("no-encontrado", "No encontrado (dirección que no existe)", "App.tsx", "/no-existe", (p) => titulo(p, "No encontrado"),
     (p) => p.goto("/no-existe")),
   // Al final: empezar un entreno cambia Entrenar («Seguir con la fuerza») para lo que venga detrás

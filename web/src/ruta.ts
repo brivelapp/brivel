@@ -15,8 +15,8 @@ const RUTAS = new RegExp(`^/(${[
   "entrenar/rutinas/[a-z0-9]+",
   // «Tu cuerpo» con una métrica abierta y «Carga y frescura»: adonde llevan los widgets de Hoy (R3a P2, R2 §4)
   "progreso", "progreso/(medallas|medidas|carga|cuerpo)", "progreso/cuerpo/[A-Za-z]+",
-  // El objetivo sigue en Perfil (decisión 7 de Gabriel, pendiente: ¿Hoy o Perfil?); cambiarlo, su pregunta encima (R3c P1)
-  "perfil", "perfil/(semana|objetivo|material|ajustes)", "perfil/objetivo/cambiar", "perfil/ajustes/(garmin|intervals|dispositivos|aviso-de-salud)",
+  // El objetivo vive en Perfil, con enlace desde Hoy (decisión 7 de Gabriel, 2026-12-09); cambiarlo, su pregunta encima (R3c P1)
+  "perfil", "perfil/(semana|objetivo|material|ajustes)", "perfil/objetivo/cambiar", "perfil/ajustes/(garmin|intervals|dispositivos|aviso-de-salud|sobre-brivel)",
 ].join("|")})$`)
 // Una fecha que no existe (2026-02-30) rompería el núcleo al pintar: también es «No encontrado»
 const fechaValida = (f: string) => { const d = new Date(`${f}T00:00:00Z`); return !isNaN(d.getTime()) && d.toISOString().startsWith(f) }

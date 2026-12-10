@@ -9,6 +9,8 @@ import { GearCard } from "./Activities"
 import { CheckList, Fold, LEVEL_CHOICES, RowButton, SPORT_NAME, STRENGTH_CHOICES, SubScreen, WeekBars, type Profile as ProfileData } from "./ProfileParts"
 import { changeGoal, OtherRaces } from "./Today"
 import { ir, useRuta, volver } from "./ruta"
+import { clearKeys } from "./sync"
+import { disconnectGarmin } from "./garmin"
 
 /** «3 días · 2 h 30 min»: los días con minutos y el total de la semana. */
 const weekLine = (core: WebApp, days: Record<string, number>) => {
@@ -29,7 +31,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
   const [year, setYear] = useState<number | null>(profile.birthYear)
   const [, , sub, subpage] = useRuta().split("/")  // /perfil/<sub>: semana, objetivo, material o ajustes[/<subpage>]
   const settings = sub === "ajustes"
-  const page = settings ? subpage : undefined  // dentro de Ajustes: garmin, intervals, dispositivos o aviso-de-salud
+  const page = settings ? subpage : undefined  // dentro de Ajustes: garmin, intervals, dispositivos, aviso-de-salud o sobre-brivel
   const screen = settings ? undefined : sub  // pantalla propia de Perfil: semana, objetivo o material
   const setPage = (p: string) => ir(`/perfil/ajustes/${p}`)
   const setScreen = (p: string) => ir(`/perfil/${p}`)
@@ -42,8 +44,19 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
     URL.revokeObjectURL(a.href)
   }
 
+  // En Ajustes › Tus datos, como en las apps (decisión 8 de Gabriel, R3c P6): antes estaba en el pie de cada pantalla
+  const erase = async () => {
+    if (!confirm(`¿Borrar todos tus datos? ${core.deleteAllText()}`)) return
+    // Antes, Garmin: si no, su servidor seguiría mandando tus datos al relevo (UX-R03c-006); sin red no se borra nada
+    if (core.garminConnected) {
+      try { await disconnectGarmin(core) } catch { return act(() => { throw new Error(core.deleteGarminFailed) }) }
+    }
+    act(() => core.deleteAll(), "Datos borrados")
+    clearKeys()
+  }
+
   if (settings) {
-    const titles: Record<string, string> = { garmin: "Garmin Connect™", intervals: "intervals.icu", dispositivos: "Otros dispositivos", "aviso-de-salud": "Aviso de salud" }
+    const titles: Record<string, string> = { garmin: "Garmin Connect™", intervals: "intervals.icu", dispositivos: "Otros dispositivos", "aviso-de-salud": "Aviso de salud", "sobre-brivel": "Sobre Brivel" }
     const back = () => volver(page ? "/perfil/ajustes" : "/perfil")
     // Abierto desde Progreso («Ir a Ajustes»), «‹» vuelve allí (volver) y lo dice, como ProfileScreen.kt
     const up = page ? "Ajustes" : history.state?.desde?.startsWith("/progreso") ? "Progreso" : "Perfil"
@@ -64,6 +77,13 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
         </>}
         {page === "dispositivos" && <SyncCard core={core} onDone={synced} />}
         {page === "aviso-de-salud" && <section className="module"><p className="muted small-text">{core.healthNotice}</p></section>}
+        {/* Lo legal, como «Sobre Brivel» de las apps: el pie ya solo está en la portada (R3c P6, opción A) */}
+        {page === "sobre-brivel" && <section className="module legal-links">
+          <p>Gratis y de código abierto (AGPL-3.0). Sin pagos, sin anuncios.</p>
+          <a href="/privacidad">Política de privacidad</a>
+          <a href="/terminos">Términos</a>
+          <a href="https://github.com/brivelapp/brivel">Código fuente</a>
+        </section>}
         {!page && <div className="settings">
           <SettingsGroup title="Conexiones">
             <SettingsRow name="Garmin Connect™" state={core.garminConnected ? "Conectado" : "Sin conectar"} on={core.garminConnected} onClick={() => setPage("garmin")} />
@@ -73,9 +93,11 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
             <SettingsRow name="Otros dispositivos" state={core.syncNeedsConsent ? "En pausa" : core.syncActive ? "Sincronizado" : "Solo aquí"}
               on={core.syncActive && !core.syncNeedsConsent} onClick={() => setPage("dispositivos")} />
             <SettingsRow name="Exportar mis datos" onClick={exportData} />
+            <SettingsRow name="Borrar mis datos" danger onClick={erase} />
           </SettingsGroup>
           <SettingsGroup title="Sobre Brivel">
             <SettingsRow name="Aviso de salud" onClick={() => setPage("aviso-de-salud")} />
+            <SettingsRow name="Privacidad, términos y código" onClick={() => setPage("sobre-brivel")} />
           </SettingsGroup>
           <p className="muted small-text">Brivel {__APP_VERSION__}</p>
         </div>}
@@ -158,9 +180,9 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
 }
 
 /** Una fila de Ajustes: punto de estado, nombre y estado en una palabra; se toca entera. */
-function SettingsRow({ name, state, on = false, onClick }: { name: string; state?: string; on?: boolean; onClick: () => void }) {
+function SettingsRow({ name, state, on = false, danger = false, onClick }: { name: string; state?: string; on?: boolean; danger?: boolean; onClick: () => void }) {
   return (
-    <button className="settings-row" onClick={onClick}>
+    <button className={`settings-row${danger ? " danger" : ""}`} onClick={onClick}>
       {state !== undefined && <span className={`dot${on ? " on" : ""}`} aria-hidden="true" />}
       <span className="settings-name">{name}</span>
       {state !== undefined && <span className={`settings-state${on ? " on" : ""}`}>{state}</span>}

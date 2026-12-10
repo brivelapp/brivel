@@ -294,6 +294,16 @@ const REGLAS = [
     ],
   },
   {
+    id: "nombre-borrar-datos",
+    origen: "«Borrar todo» en las apps y «Borrar mis datos» en el pie de la web: Gabriel decidió un nombre y un sitio, Ajustes → Tus datos (2026-12-09, decisión 8, R3c P6)",
+    archivos: INTERFAZ,
+    patron: /^.*?(?:["'`]|(?<![-=])>)[^"'`<>/\n]*\bBorrar todo\b/,
+    soloTexto: true,
+    mensaje: "La acción se llama «Borrar mis datos» y su confirmación «¿Borrar todos tus datos?», en Ajustes → Tus datos de las tres.",
+    mal: `SettingsRow("Borrar todo", color = Palette.danger) { confirmDelete = true }`,
+    bien: `SettingsRow("Borrar mis datos", color = Palette.danger) { confirmDelete = true }`,
+  },
+  {
     id: "accion-sin-fijar",
     origen: "Auditoría del 2026-12-02: una etiqueta (@v7) la puede mover quien controla la acción y el CI firma el apk",
     archivos: /^\.github\/workflows\/.*\.ya?ml$/,
