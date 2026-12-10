@@ -277,6 +277,23 @@ const REGLAS = [
     bien: `<button className="secondary" onClick={() => start(null)}>{core.noRoutineAction}</button>`,
   },
   {
+    id: "formato-a-mano",
+    origen: "Decisión 6 de Gabriel (2026-12-09, R8 P12 y R7 P9): «6146 pasos · 12 500 pasos · 6 h 51 min» (RAE) en una sola tabla del núcleo; había «55′», «6,8 h» junto a «6 h 51», «6.146» junto a «6146» y «KG»",
+    archivos: INTERFAZ,
+    // Primas de minutos y segundos en un texto (también escritas ′ y ″), horas con decimales, miles con punto y «KG»
+    patron: /["'`>][^"'`<\n]*(?:[′″]|\\u203[23])|%\.\d+f ?h\b|chunked\(3\)\.joinToString\("\."\)|toLocaleString\(|["'`>][^"'`<\n]*\b[1-9]\d{0,2}\.\d{3}(?![\d.])|["'`>]\s*(?:KG|Kg)\s*["'`<]/,
+    soloTexto: true,
+    mensaje: "Formato escrito a mano. Usa Formats.kt del núcleo: integerText/numberText (6146, 12 500), sleepText/hoursMinutes (6 h 51 min), minutesText/secondsText (4 min, 30 s), zoneMinutesText, y valueText/rangeText de Metric; «kg» en minúscula.",
+    mal: `Text("\\(activity.minutes)′")`, bien: `Text("\\(activity.minutes) min")`,
+    otros: [
+      ["iosApp/iosApp/X.swift", `Text(String(format: "%.1f h", hours))`, `Text(metric.valueText)`],
+      ["shared/src/commonMain/X.kt", `private fun thousands(n: Int) = n.toString().reversed().chunked(3).joinToString(".").reversed()`, `value = integerText(steps)`],
+      ["shared/src/commonMain/X.kt", `B("principal", 1.75, "Z4", detail = "8\\u201312\\u00d7100 a CSS, desc. 10\\u201315\\u2033")`, `B("principal", 1.75, "Z4", detail = "8\\u201312\\u00d7100 a CSS, desc. 10\\u201315 s")`],
+      ["shared/src/commonMain/X.kt", `Triple(1000.0, 8, "Mes de 1.000")`, `Triple(1000.0, 8, "Mes de 1000")`],
+      ["web/src/X.tsx", `<th>{e.timed ? "Peso" : "Kg"}</th>`, `<th>{e.timed ? "Peso" : "kg"}</th>`],
+    ],
+  },
+  {
     id: "accion-sin-fijar",
     origen: "Auditoría del 2026-12-02: una etiqueta (@v7) la puede mover quien controla la acción y el CI firma el apk",
     archivos: /^\.github\/workflows\/.*\.ya?ml$/,

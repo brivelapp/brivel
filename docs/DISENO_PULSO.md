@@ -131,6 +131,20 @@ núcleo (`shared/.../app/Texts.kt`), no se repiten en cada app. Lo retirado lo v
 | Empezar la fuerza sin rutina (botón, en Hoy y en Entrenar) | **Entrenar sin rutina** (`NO_ROUTINE_ACTION`) | «Entreno libre», «Entrenar fuerza», «empieza en blanco» | 2026-12-09, decisión 3 de Gabriel (R8 P3); regla `nombre-entreno-libre` |
 | Esa sesión (título, Hoy, Calendario, «Hoy: …» de Entrenar) | **Fuerza sin rutina** (`NO_ROUTINE_NAME`); lo guardado con el nombre antiguo lo cambia `migrate` | «Entreno libre» | 2026-12-09, decisión 3 |
 | La píldora de fuerza de Entrenar (`trainStrengthAction`) | Con la fuerza de hoy (del plan o de una rutina) sin empezar, **Empezar la fuerza de hoy**, y «Entrenar sin rutina» debajo con «Sustituye a la fuerza de hoy hasta que la descartes.»; empezada, **Seguir con la fuerza**, sin el enlace; sin fuerza hoy o ya hecha, **Entrenar sin rutina** | «Entrenar fuerza», que sustituía la del plan sin decirlo (UX-R03b-001) | 2026-12-09, R3b C1 con los nombres de la decisión 3 |
+| Las métricas (Hoy y Progreso) | **Variabilidad del pulso** y **Capacidad aeróbica**; la sigla (VFC, HRV, VO2max) solo en la explicación al tocar (`GLOSSARY`) | «VFC» y «VO2max» como nombre | 2026-12-10, decisión 5 de Gabriel (R8 P6) |
+
+## Números y unidades
+
+Una sola tabla en el núcleo (`shared/.../app/Formats.kt`), con la ortografía de la RAE; las pantallas pintan sus textos
+(`valueText` y `rangeText` de `Metric`, `lengthText` de `Step`, `zonesText`, `time` de `PlanWeek`) y no formatean a mano.
+Lo vigila la regla `formato-a-mano` (decisión 6 de Gabriel, 2026-12-09; R8 P12 y R7 P9).
+
+| Qué | Se escribe | No |
+|---|---|---|
+| Miles | «6146», «12 500» (espacio fino que no se parte desde 10 000): `integerText`, `numberText` | «6.146», «12.500» |
+| Sueño y tiempos largos | «6 h 51 min», «45 min», «2 h»: `sleepText`, `hoursMinutes` | «6,8 h», «6 h 51» |
+| Minutos y segundos | «4 min», «30 s», «1 min 40 s»: `minutesText`, `secondsText` | «4′», «30″», «1′40″» |
+| Unidades | «kg», « /km», « /100 m», con espacio delante | «KG», «/100m» |
 
 ## Pantallas
 
