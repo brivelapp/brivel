@@ -142,7 +142,7 @@ Lo vigila la regla `formato-a-mano` (decisión 6 de Gabriel, 2026-12-09; R8 P12 
 | Qué | Se escribe | No |
 |---|---|---|
 | Miles | «6146», «12 500» (espacio fino que no se parte desde 10 000): `integerText`, `numberText` | «6.146», «12.500» |
-| Sueño y tiempos largos | «6 h 51 min», «45 min», «2 h»: `sleepText`, `hoursMinutes` | «6,8 h», «6 h 51» |
+| Sueño y tiempos largos | «6 h 51 min», «45 min», «2 h»: `sleepText`, `hoursMinutes`; entre la cifra y su unidad, espacio que no se parte (`NBSP`) | «6,8 h», «6 h 51» |
 | Minutos y segundos | «4 min», «30 s», «1 min 40 s»: `minutesText`, `secondsText` | «4′», «30″», «1′40″» |
 | Unidades | «kg», « /km», « /100 m», con espacio delante | «KG», «/100m» |
 

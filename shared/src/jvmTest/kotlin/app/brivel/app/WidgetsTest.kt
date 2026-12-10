@@ -81,7 +81,7 @@ class WidgetsTest {
         store.write("brivel.data", Json.encodeToString(AppData.serializer(),
             a.data.copy(cache = IntervalsCache(buildJsonObject {}, wellness, emptyList(), today.toString()))))
         val w = app(store).todayWidgets().associateBy { it.key }
-        assertEquals("6 h 40 min", w.getValue("sleep").value)
+        assertEquals("6\u00A0h 40\u00A0min", w.getValue("sleep").value)
         assertEquals("por debajo de tu normal", w.getValue("sleep").detail)
         assertEquals("ms", w.getValue("hrv").unit)
         assertEquals("72,5", w.getValue("weight").value)

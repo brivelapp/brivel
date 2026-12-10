@@ -404,6 +404,8 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 .widget { position: relative; min-width: 0; }
 .widget.wide { grid-column: 1 / -1; }
 .widget h3 { font-size: var(--type-body); }
+/* Un nombre largo («Variabilidad del pulso», decisión 5) se parte con guion donde el navegador sabe hacerlo (lang="es") */
+.widget h3 { hyphens: auto; }
 .widget-value { font-size: var(--num-m); font-weight: 600; }
 .widget.reordering { outline: 2px dashed var(--muted); outline-offset: -2px; }
 /* El título del widget abre su sitio (R3a P2): se pulsa todo el título, con su chevron; mide 44 px de alto como mínimo */

@@ -8,7 +8,10 @@ import kotlin.math.abs
 // pintan estos textos: ninguna pantalla formatea a mano (regla `formato-a-mano` de scripts/reglas.mjs).
 
 /** Espacio fino que no se parte: separa los miles desde 10 000 (sin separador hasta 9999). */
-const val THIN_SPACE = " "
+const val THIN_SPACE = "\u202F"
+
+/** Espacio que no se parte entre la cifra y su unidad: «51 min» no se separa al cambiar de línea (RAE). */
+const val NBSP = "\u00A0"
 
 /** Un entero con los miles de la RAE: 6146 → «6146», 12500 → «12 500». */
 fun integerText(n: Long): String {
@@ -27,9 +30,9 @@ fun numberText(v: Double, decimals: Int = 2): String {
 
 /** Un tiempo en minutos enteros: «45 min», «2 h», «6 h 51 min». */
 fun hoursMinutes(minutes: Int): String = when {
-    minutes < 60 -> "$minutes min"
-    minutes % 60 == 0 -> "${minutes / 60} h"
-    else -> "${minutes / 60} h ${minutes % 60} min"
+    minutes < 60 -> "$minutes${NBSP}min"
+    minutes % 60 == 0 -> "${minutes / 60}${NBSP}h"
+    else -> "${minutes / 60}${NBSP}h ${minutes % 60}${NBSP}min"
 }
 
 /** Las horas de sueño, siempre en horas y minutos: 6.85 → «6 h 51 min» (nunca «6,8 h» ni «6 h 51»). */
@@ -39,9 +42,9 @@ fun sleepText(hours: Double): String = hoursMinutes(pyRound(hours * 60))
 fun minutesText(minutes: Double): String {
     val total = pyRound(minutes * 60)
     return when {
-        total < 60 -> "$total s"
-        total % 60 == 0 -> "${total / 60} min"
-        else -> "${total / 60} min ${total % 60} s"
+        total < 60 -> "$total${NBSP}s"
+        total % 60 == 0 -> "${total / 60}${NBSP}min"
+        else -> "${total / 60}${NBSP}min ${total % 60}${NBSP}s"
     }
 }
 
@@ -78,7 +81,7 @@ fun metricRangeText(key: String, low: Double?, high: Double?): String? {
     return when {
         lo == hi -> null
         low < 0 -> "$lo a $hi"
-        ' ' in lo || ' ' in hi -> "$lo – $hi"  // la raya corta va con espacios si los extremos los llevan (RAE)
+        listOf(lo, hi).any { ' ' in it || NBSP in it } -> "$lo – $hi"  // la raya corta va con espacios si los extremos los llevan (RAE)
         else -> "$lo–$hi"
     }
 }
