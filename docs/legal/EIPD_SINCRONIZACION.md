@@ -86,7 +86,7 @@ están en el código.
 | R2 | **Cuenta del responsable comprometida** (Cloudflare o GitHub): alguien publica una web modificada que roba claves o datos descifrados | Alto | Código abierto y auditable; despliegue manual por el responsable; CSP estricta; verificación en dos pasos en Cloudflare y GitHub (confirmada por Gabriel el 2026-11-02) | Bajo |
 | R3 | XSS en la web: un script usa la clave mientras la página está abierta | Medio | CSP `script-src 'self'`, sin scripts de terceros; clave no exportable (no se la pueden llevar); el código no se guarda | Bajo |
 | R4 | El servidor devuelve una copia vieja o de otra cuenta | Medio | Cuenta y versión en los datos asociados; el dispositivo rechaza una versión menor que la última vista | Bajo (no protege la disponibilidad) |
-| R5 | Pérdida de datos al combinar o borrar | Medio | Combinación a tres bandas con tests; nunca se borran los datos del dispositivo; «Borrar todo» deja de sincronizar para no propagar el borrado | Bajo |
+| R5 | Pérdida de datos al combinar o borrar | Medio | Combinación a tres bandas con tests; nunca se borran los datos del dispositivo; «Borrar mis datos» deja de sincronizar para no propagar el borrado | Bajo |
 | R6 | Robo o pérdida del código por el usuario | Medio | Almacén seguro; el código solo se enseña a demanda; el usuario puede borrar la copia. **Sin hacer:** cambiar el código (auditoría 6) | Medio-bajo |
 | R7 | Los metadatos revelan hábitos (horas de subida, tamaño) | Bajo | Relleno a 4 KB; la IP no se guarda; sin Workers Logs ni analítica | Bajo |
 | R8 | Menores de 14 años | Medio | Declaración de edad obligatoria al activar | Medio-bajo (no se puede verificar) |

@@ -211,7 +211,7 @@ local nueva).
   (3 intentos). Rechaza una versión menor que la última vista. **Unirse** con un código junta los datos de aquí con los
   de la copia (base vacía: no se borra nada de ningún lado); **crear** solo con un código nuevo, así un código mal
   tecleado o ya borrado da error en vez de crear otra copia. Si la copia desaparece, avisa y nunca borra los datos del
-  dispositivo. «Borrar todo» deja de sincronizar: si no, la siguiente sincronización borraría también la copia.
+  dispositivo. «Borrar mis datos» deja de sincronizar: si no, la siguiente sincronización borraría también la copia.
 - **Cifrado tras una interfaz (`Aead`):** en las apps, la librería; en la web, WebCrypto con la clave AES derivada como
   **no exportable** (`web/WebSync.kt`). `web/src/sync.ts` guarda en IndexedDB la clave, el token, la cuenta, la fecha
   del consentimiento y la versión de la política aceptada (CUMPLIMIENTO #6); el código no se guarda. Un test en JS
@@ -229,7 +229,7 @@ local nueva).
 - **Núcleo (`BrivelApp`):** `createSync`, `joinSync`, `syncDevices`, `forgetSync` y `deleteSync`, contra
   `https://brivel.app/api/boveda`. El código se guarda en el almacén seguro (`sync.code`: Keystore en Android, Llavero
   solo de este dispositivo en iOS), así el móvil puede volver a enseñarlo para añadir otro dispositivo. La fecha y la
-  versión de la política aceptadas van en `brivel.syncConsent`. «Borrar todo» también olvida el código. Textos
+  versión de la política aceptadas van en `brivel.syncConsent`. «Borrar mis datos» también olvida el código. Textos
   comunes en `Texts.kt` (`SYNC_*`); `PRIVACY_NOTE` ya no dice que no hay copias en la nube.
 - **Pantallas:** `SyncCard.kt` (Android) y `SyncSection.swift` (iOS), en Perfil y, solo para unirse, en la bienvenida.
   Mismos pasos que la web; el consentimiento y la edad son casillas (Android) o interruptores (iOS) sin marcar.
