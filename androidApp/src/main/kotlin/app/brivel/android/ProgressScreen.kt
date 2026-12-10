@@ -48,9 +48,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.brivel.app.Metric
 import app.brivel.app.CHART_DAYS
 import app.brivel.app.CHART_DEFAULT_DAYS
+import app.brivel.app.MEASURE_DAYS
+import app.brivel.app.MEASURE_DEFAULT_DAYS
+import app.brivel.app.RangeState
+import app.brivel.app.Tone
+import app.brivel.app.WeekState
+import app.brivel.app.WeeklyChart
+import app.brivel.app.ZoneRow
+import app.brivel.app.chartPeriodLabel
+import app.brivel.app.chartView
+import app.brivel.app.zonesSummary
 import app.brivel.app.chartDate
 import app.brivel.app.lastDays
 import app.brivel.app.Point
@@ -82,7 +94,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         ScreenTitle("Progreso", subtitle = "Últimos 90 días")
         // Arriba, los cuatro que elige cada uno (decidido el 2026-11-23); debajo, cada parte plegada en una línea
-        ProgressTiles(app, version, act)
+        ProgressTiles(app, version, act, nav)
         if (!screen.linked) Module {
             Secondary("Para ver tu sueño, tu VFC, tu pulso en reposo o tu VO2max, conecta Health Connect " +
                 "(los datos de tu reloj o tu báscula en este móvil) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
@@ -107,26 +119,40 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
             screen.status?.label ?: training.take(3).joinToString(", ") { it.label }, startOpen = page == "load") {
             Module {
                 screen.status?.let { st ->
-                    val warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
-                    SectionTitle("Estado: ${st.label.lowercase()}")
+                    // El color sale del tono del núcleo y no de comparar la etiqueta (R8 P5)
+                    SectionTitle("Estado: ${st.label.lowercase()}", if (st.tone == Tone.CAUTION) Palette.caution else Palette.text)
                     screen.garminNote?.let { Source(it) }
-                    screen.metrics.firstOrNull { it.key == "ctl" }?.let { Sparkline(it.points, null, null, if (warn) Palette.caution else Palette.ok) }
                     Secondary(st.text)
+                }
+                // Las tres cifras en llano, sin la línea que hacía de 1,5 puntos un sismógrafo (R7 P4)
+                if (screen.load.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+                        screen.load.forEach { l ->
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.hair)) {
+                                Text(l.label, fontSize = Type.caption, color = Palette.muted)
+                                Text(l.value, fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
+                                Text(l.detail, fontSize = Type.caption, color = Palette.muted)
+                            }
+                        }
+                    }
+                    Secondary(screen.loadNote)
                 }
                 training.forEachIndexed { i, m -> MetricRow(m, first = i == 0 && screen.status == null) }
             }
         }
-        if (screen.linked) {
-            val last = screen.weeklyMinutes.lastOrNull()?.value ?: 0.0
-            Fold("Minutos por semana", "Esta semana, ${last.roundToInt()} de ${screen.weeklyTarget}") {
+        screen.weeklyChart?.takeIf { screen.linked }?.let { weekly ->
+            val last = weekly.bars.lastOrNull()?.minutes ?: 0
+            Fold("Minutos por semana", "Esta semana, $last de ${screen.weeklyTarget}") {
                 Module {
                     TitleRow {
                         SectionTitle("Actividad semanal")
-                        Text("${last.roundToInt()} / ${screen.weeklyTarget} min", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+                        Text("$last / ${screen.weeklyTarget} min", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
                     }
-                    ProgressLine((last / screen.weeklyTarget).toFloat())
+                    ProgressLine(last.toFloat() / screen.weeklyTarget)
+                    // La frase ya contesta; la gráfica es el detalle (R7 P5)
+                    Text(weekly.summary, fontSize = Type.body)
                     Secondary(screen.weeklyTargetNote)
-                    Bars(screen.weeklyMinutes, target = screen.weeklyTarget.toDouble())
+                    Bars(weekly)
                 }
             }
         }
@@ -163,7 +189,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
 /** Los cuatro de arriba; «Editar» abre la lista para elegir otros cuatro. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProgressTiles(app: BrivelApp, version: Int, act: Act) {
+private fun ProgressTiles(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val tiles = remember(version) { app.progressTiles() }
     var editing by rememberSaveable { mutableStateOf<List<String>?>(null) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -173,7 +199,10 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act) {
     tiles.chunked(if (pairs) 2 else 1).forEach { row ->
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.group)) {
             row.forEach { t ->
-                Module(Modifier.weight(1f).fillMaxHeight()) {
+                // La tesela abre su métrica, con «Tu cuerpo» y la fila ya desplegadas: la VFC a 90 días baja de 4
+                // toques a 2 (R3c P5, UX-R03c-004). El destino lo da el núcleo (widgetTarget en Widgets.kt)
+                Module(Modifier.weight(1f).fillMaxHeight()
+                    .then(t.target?.let { r -> Modifier.clickable { nav.openWeb(r) } } ?: Modifier)) {
                     Text(t.title, fontSize = Type.body, fontWeight = FontWeight.Bold)
                     if (t.value == null) Secondary(t.empty ?: "") else {
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -276,13 +305,27 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
         if (open) {
             r.own?.let { id -> TextButton(onClick = { openActivity(id) }) { LinkText("Ver la actividad") } }
             r.detail?.let { Secondary(it) }
-            if (r.zoneMinutes.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(Radius.pill))) {
-                    r.zoneMinutes.forEachIndexed { i, m ->
-                        if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(Palette.zones["Z${minOf(i + 1, 6)}"] ?: Palette.ok))
-                    }
+            Zones(r.zones)
+        }
+    }
+}
+
+/** «Tiempo en zonas» por filas, con su nombre llano y su cifra: la barra sola no se leía (R7 P7). */
+@Composable
+internal fun Zones(rows: List<ZoneRow>) {
+    if (rows.isEmpty()) return
+    val most = rows.maxOf { it.minutes }
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = zonesSummary(rows) },
+        verticalArrangement = Arrangement.spacedBy(Space.text)) {
+        rows.forEach { r ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
+                Text(r.label, fontSize = Type.caption, fontWeight = if (r.top) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f))
+                Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.chip)) {
+                    Box(Modifier.fillMaxWidth(r.minutes.toFloat() / most).fillMaxHeight()
+                        .clip(RoundedCornerShape(Radius.pill)).background(Palette.zones[r.zone] ?: Palette.ok))
                 }
-                Secondary(r.zoneMinutes.mapIndexedNotNull { i, m -> if (m > 0) "Z${i + 1} $m′" else null }.joinToString(" · "))
+                Text(r.text, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted, softWrap = false)
             }
         }
     }
@@ -296,33 +339,26 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
     LaunchedEffect(start) { if (start) { open = true; view.bringIntoView() } }
     val low = m.normalLow
     val high = m.normalHigh
-    val latest = m.latest
+    val judged = m.judged
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(view).clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(Space.text)) {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = if (first) 0.dp else Space.text)) {
             Text(m.label, fontSize = Type.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text((if (m.key.startsWith("measure-")) oneDecimal(latest) else format(latest)) + if (m.unit.isNotEmpty()) " ${m.unit}" else "", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+            Text(m.valueText + if (m.unit.isNotEmpty()) " ${m.unit}" else "", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
             RowChevron(open)
         }
         m.source?.let { Source(it) }
-        if (low != null && high != null && latest != null && format(high) != format(low)) {
+        // La cifra grande es la tendencia; el dato del día va debajo, con su fecha si la media se corta (R7 P1)
+        m.valueNote?.let { Text(it, fontSize = Type.caption, color = Palette.muted) }
+        if (low != null && high != null && judged != null && m.rangeState != RangeState.NONE) {
             val values = m.points.map { it.value }
             val lo = minOf(low, values.min())
             val hi = maxOf(high, values.max())
             val pad = (hi - lo) * 0.15
-            val inRange = latest in low..high
-            // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
-            val good = inRange || (m.higherIsBetter == true && latest > high) || (m.higherIsBetter == false && latest < low)
-            RangeBar(latest, low, high, lo - pad, hi + pad, good)
-            val range = if (low < 0) "${format(low)} a ${format(high)}" else "${format(low)}–${format(high)}"
-            Text(
-                when {
-                    inRange -> "Dentro de tu rango habitual ($range)"
-                    latest > high -> "Por encima de tu rango habitual ($range)"
-                    else -> "Por debajo de tu rango habitual ($range)"
-                },
-                fontSize = Type.caption, color = if (good) Palette.muted else Palette.caution,
-            )
+            val warn = m.rangeTone == Tone.CAUTION
+            RangeBar(judged, low, high, lo - pad, hi + pad, !warn)
+            // El estado, la frase y el color los da el núcleo (decisión 8 del director): aquí no se calcula nada
+            m.rangeText?.let { Text(it, fontSize = Type.caption, color = if (warn) Palette.caution else Palette.muted) }
         }
         m.change?.let {
             Text(it, fontSize = Type.label, fontWeight = if (m.changeGood != null) FontWeight.SemiBold else FontWeight.Normal,
@@ -341,24 +377,20 @@ private fun format(v: Double?): String = when {
     else -> ((v * 10).roundToInt() / 10.0).toString().replace('.', ',')
 }
 
-/** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo. */
-/**
- * Los puntos de la ventana y la tendencia solo en los días con punto, como iOS y la web. Recortar la tendencia por su
- * cuenta dejaba días sin sitio en la gráfica y la app se cerraba al abrir la métrica (UX-R07-004).
- */
-internal fun chartSeries(points: List<Point>, trend: List<Point>, days: Int): Pair<List<Point>, List<Point>> {
-    val shown = lastDays(points, days)
-    val dates = shown.mapTo(HashSet()) { it.date }
-    return shown to trend.filter { it.date in dates }
-}
-
+/** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y tu rango de fondo. */
 @Composable
 private fun TrendChart(m: Metric) {
-    var days by rememberSaveable(m.key) { mutableIntStateOf(CHART_DEFAULT_DAYS) }
+    val measure = m.key.startsWith("measure-")
+    var days by rememberSaveable(m.key) { mutableIntStateOf(if (measure) MEASURE_DEFAULT_DAYS else CHART_DEFAULT_DAYS) }
     ChipRow {
-        CHART_DAYS.forEach { n -> Chip(days == n, { days = n }, { Text("$n días") }) }
+        (if (measure) MEASURE_DAYS else CHART_DAYS).forEach { n -> Chip(days == n, { days = n }, { Text(chartPeriodLabel(n)) }) }
     }
-    val (points, trend) = chartSeries(m.points, m.trend, days)
+    // La ventana, el resumen para el lector y los pies los da el núcleo (chartView en Charts.kt)
+    val view = chartView(m, days)
+    val points = view.points
+    val trend = view.trend
+    // Nadie se queda delante de una gráfica en blanco: se dice por qué y qué hacer (UX-R07-018)
+    view.empty?.let { Secondary(it); return }
     if (points.size < 2) return
     val band = Palette.band
     val dot = Palette.muted.copy(alpha = 0.45f)
@@ -371,7 +403,7 @@ private fun TrendChart(m: Metric) {
     val max0 = maxOf(values.max(), high ?: values.max())
     val pad = ((max0 - min0) * 0.08).takeIf { it > 0 } ?: 1.0
     val index = points.withIndex().associate { (i, p) -> p.date to i }
-    Canvas(Modifier.fillMaxWidth().height(96.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(96.dp).semantics { contentDescription = view.summary }) {
         val inset = 12f  // el punto final no se corta
         fun x(i: Int) = inset + (size.width - 2 * inset) * i / (points.size - 1)
         fun y(v: Double) = (size.height * (1 - (v - (min0 - pad)) / (max0 - min0 + 2 * pad))).toFloat()
@@ -388,8 +420,8 @@ private fun TrendChart(m: Metric) {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(chartDate(points.first().date), fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
-        Text(chartDate(points.last().date), fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
+        Text(view.fromLabel, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
+        Text(view.toLabel, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
     }
     ChipRow {
         if (trend.size > 1) LegendKey(line, 14, 3, "Tu tendencia")
@@ -407,13 +439,13 @@ private fun LegendKey(color: Color, w: Int, h: Int, label: String) {
 }
 
 @Composable
-internal fun Sparkline(points: List<Point>, low: Double?, high: Double?, color: Color) {
+internal fun Sparkline(points: List<Point>, low: Double?, high: Double?, color: Color, label: String) {
     if (points.size < 2) return
     val band = Palette.band
     val values = points.map { it.value }
     val min = minOf(values.min(), low ?: values.min())
     val max = maxOf(values.max(), high ?: values.max())
-    Canvas(Modifier.fillMaxWidth().height(64.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(64.dp).semantics { contentDescription = label }) {
         val span = (max - min).takeIf { it > 0 } ?: 1.0
         fun y(v: Double) = (size.height * (1 - (v - min) / span)).toFloat()
         if (low != null && high != null) {
@@ -428,20 +460,35 @@ internal fun Sparkline(points: List<Point>, low: Double?, high: Double?, color: 
     }
 }
 
+/** Las semanas: cumplida rellena, por debajo con contorno y la de ahora discontinua (R7 P5). */
 @Composable
-private fun Bars(points: List<Point>, target: Double) {
-    val max = maxOf(points.maxOfOrNull { it.value } ?: 0.0, target * 1.2)
+private fun Bars(weekly: WeeklyChart) {
+    if (weekly.bars.isEmpty()) { Secondary(weekly.summary); return }
     val ok = Palette.ok
-    val under = Palette.chip
     val line = Palette.muted
-    Canvas(Modifier.fillMaxWidth().height(96.dp)) {
-        val w = size.width / points.size
-        points.forEachIndexed { i, p ->
-            val h = (size.height * p.value / max).toFloat()
-            drawRoundRect(if (p.value >= target) ok else under, Offset(i * w + w * 0.15f, size.height - h), Size(w * 0.7f, h),
-                CornerRadius(6f, 6f))
+    val dashes = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
+    Canvas(Modifier.fillMaxWidth().height(96.dp).semantics { contentDescription = weekly.summary }) {
+        val w = size.width / weekly.bars.size
+        weekly.bars.forEach { b ->
+            val i = weekly.bars.indexOf(b)
+            val h = (size.height * b.minutes / weekly.top).toFloat()
+            val at = Offset(i * w + w * 0.15f, size.height - h)
+            val box = Size(w * 0.7f, h)
+            when (b.state) {
+                WeekState.DONE -> drawRoundRect(ok, at, box, CornerRadius(6f, 6f))
+                WeekState.UNDER -> drawRoundRect(line, at, box, CornerRadius(6f, 6f), style = Stroke(width = 4f))
+                WeekState.CURRENT -> drawRoundRect(ok, at, box, CornerRadius(6f, 6f), style = Stroke(width = 4f, pathEffect = dashes))
+            }
         }
-        val ty = (size.height * (1 - target / max)).toFloat()
-        drawLine(line, Offset(0f, ty), Offset(size.width, ty), strokeWidth = 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+        val ty = (size.height * (1 - weekly.target.toDouble() / weekly.top)).toFloat()
+        drawLine(line, Offset(0f, ty), Offset(size.width, ty), strokeWidth = 2f, pathEffect = dashes)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        weekly.labels.forEach { Text(it, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted) }
+    }
+    ChipRow {
+        LegendKey(Palette.ok, 14, 10, "Cumplida")
+        LegendKey(Palette.muted, 14, 10, "Por debajo")
+        LegendKey(Palette.ok, 14, 10, "En curso")
     }
 }

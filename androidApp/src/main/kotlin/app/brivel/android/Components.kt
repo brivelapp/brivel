@@ -108,7 +108,7 @@ fun ScreenTitle(text: String, subtitle: String? = null, trailing: @Composable Ro
 }
 
 @Composable
-fun SectionTitle(text: String) = Text(text, fontSize = Type.body, fontWeight = FontWeight.Bold)
+fun SectionTitle(text: String, color: Color = Palette.text) = Text(text, color = color, fontSize = Type.body, fontWeight = FontWeight.Bold)
 
 @Composable
 fun Secondary(text: String, color: Color = Palette.muted) = Text(text, color = color, fontSize = Type.secondary, lineHeight = 20.sp)

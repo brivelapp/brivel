@@ -78,21 +78,27 @@ import app.brivel.app.systemToday
 // Actividades propias (importar un archivo FIT, GPX o TCX y ver su detalle), material con sus kilómetros y medallas, como
 // web/src/Activities.tsx: lo calcula el núcleo y aquí solo se pinta.
 
-/** Una línea del núcleo (puntos dentro de un cuadrado de lado 1) estirada al tamaño que se le dé. */
+/**
+ * Una línea del núcleo (puntos dentro de un cuadrado de lado 1) estirada al tamaño que se le dé. Son tramos: la pausa
+ * corta la línea en vez de arrastrar el último valor (R7 P10).
+ */
 @Composable
-internal fun LineChart(points: List<XY>, label: String, modifier: Modifier, color: Color = Palette.ok) =
+internal fun LineChart(lines: List<List<XY>>, label: String, modifier: Modifier, color: Color = Palette.ok) =
     Canvas(modifier.semantics { contentDescription = label }) {
-        if (points.size < 2) return@Canvas
         val path = Path()
-        points.forEachIndexed { i, p ->
-            val (x, y) = p.x.toFloat() * size.width to p.y.toFloat() * size.height
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        lines.forEach { points ->
+            if (points.size < 2) return@forEach
+            points.forEachIndexed { i, p ->
+                val (x, y) = p.x.toFloat() * size.width to p.y.toFloat() * size.height
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
         }
         drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 
 @Composable
-private fun TableRow(cells: List<String>, header: Boolean = false) = Row(Modifier.fillMaxWidth()) {
+private fun TableRow(cells: List<String>, header: Boolean = false, label: String? = null) =
+    Row(Modifier.fillMaxWidth().then(label?.let { Modifier.semantics(mergeDescendants = true) { contentDescription = it } } ?: Modifier)) {
     cells.forEach {
         Text(it, Modifier.weight(1f), fontSize = if (header) Type.caption else Type.secondary, color = if (header) Palette.muted else Color.Unspecified,
             fontFamily = if (header) null else Mono)
@@ -122,7 +128,7 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
                 }
             }
             if (a.track.isNotEmpty()) {
-                LineChart(a.track, "Recorrido", Modifier.fillMaxWidth(0.8f).aspectRatio(1f).align(Alignment.CenterHorizontally))
+                LineChart(listOf(a.track), "Recorrido", Modifier.fillMaxWidth(0.8f).aspectRatio(1f).align(Alignment.CenterHorizontally))
                 Source("El recorrido, sin mapa de fondo. Solo está en este móvil.")
             }
             a.charts.forEach { c ->
@@ -130,20 +136,24 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
                     Text(c.label, Modifier.weight(1f), fontSize = Type.body)
                     Text("${c.low} – ${c.high}", fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
                 }
-                LineChart(c.line, "${c.label}: de ${c.low} a ${c.high}", Modifier.fillMaxWidth().height(56.dp))
-            }
-            if (a.charts.isEmpty()) Secondary("Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
-            if (a.zoneMinutes.sum() > 0) {
-                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(Radius.pill))) {
-                    a.zoneMinutes.forEachIndexed { i, m ->
-                        if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(Palette.zones["Z${minOf(i + 1, 6)}"] ?: Palette.ok))
+                // Una serie que no cambia se escribe; si no, la línea con su nombre y el tiempo debajo (R7 P10)
+                if (c.constant != null) Secondary(c.constant!!) else {
+                    LineChart(c.lines, c.summary, Modifier.fillMaxWidth().height(56.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(c.from, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
+                        Text(c.to, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
                     }
                 }
-                Secondary(a.zoneMinutes.mapIndexedNotNull { i, m -> if (m > 0) "Z${i + 1} $m′" else null }.joinToString(" · "))
+            }
+            if (a.charts.isEmpty()) Secondary("Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
+            if (a.zones.isNotEmpty()) {
+                SectionTitle("Tiempo en zonas")
+                Zones(a.zones)
             }
             if (a.laps.isNotEmpty()) {
                 TableRow(listOf("Vuelta", "Tiempo", "Distancia", if (a.sport == "cycling") "Velocidad" else "Ritmo", "Pulso"), header = true)
-                a.laps.forEach { l -> TableRow(listOf("${l.n}", l.time, l.distance, l.pace, l.hr)) }
+                // Cada vuelta es un elemento con su nombre: suelta sonaba «5:12, 1,00 km, 148» (UX-R07-017)
+                a.laps.forEach { l -> TableRow(listOf("${l.n}", l.time, l.distance, l.pace, l.hr), label = l.label) }
             }
             if (a.bests.isNotEmpty()) {
                 Secondary("Tu mejor media en cada duración")

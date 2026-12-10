@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.brivel.app.BrivelApp
+import app.brivel.app.chartView
 import app.brivel.app.EQUIPMENT
 import app.brivel.app.ExerciseCard
 import app.brivel.app.ExerciseHistory
@@ -130,7 +131,13 @@ private fun ExerciseHistoryRows(h: ExerciseHistory) {
     SectionTitle("Tu historial")
     h.chart?.let { c ->
         Line(c.label, null, oneDecimal(c.latest) + if (c.unit.isNotEmpty()) " ${c.unit}" else "")
-        Sparkline(c.points, null, null, Palette.ok)
+        // Con nombre, cifras y fechas: la misma línea era muda y sin ejes (R7 P3 y P4)
+        val view = chartView(c, 0)
+        Sparkline(c.points, null, null, Palette.ok, view.summary)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(view.fromLabel, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
+            Text(view.toLabel, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
+        }
         Source(c.explanation)
     }
     h.records.forEach { r -> Line(r.title, r.date?.let { dateLabel(it) }, r.value) }
