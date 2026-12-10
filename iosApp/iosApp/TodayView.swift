@@ -32,8 +32,13 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.cards) {
                 ScreenTitle(text: "Hoy", subtitle: screen.dateLabel)
-                // Cambiar el objetivo vive en Perfil desde el 2026-11-23 (secciones): aquí, solo cuál es
-                if let goal = screen.goalLine { Secondary(goal) }
+                // El objetivo vive en un solo sitio, Perfil › Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí
+                if let goal = screen.goalLine {
+                    Button { model.open("/perfil/objetivo") } label: {
+                        HStack(spacing: Space.tight) { Secondary(goal).multilineTextAlignment(.leading); RowChevron() }
+                            .frame(minHeight: 44)
+                    }.buttonStyle(.plain)
+                }
                 if screen.noPlan { Button("Quiero un plan de Brivel", action: openGoal).buttonStyle(TextActionStyle()) }
                 if screen.goalFinished {
                     Module {

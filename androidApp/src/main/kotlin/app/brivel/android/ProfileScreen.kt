@@ -223,7 +223,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
                     SettingsRow("Otros dispositivos",
                         if (app.syncNeedsConsent) "En pausa" else if (app.syncCode != null) "Sincronizado" else "Solo aquí", synced) { go("settings/sync") }
                     SettingsRow("Exportar mis datos") { export.launch(app.exportFileName()) }
-                    SettingsRow("Borrar todo", color = Palette.danger) { confirmDelete = true }
+                    SettingsRow("Borrar mis datos", color = Palette.danger) { confirmDelete = true }
                 }
                 SettingsGroup("Sobre Brivel") {
                     SettingsRow("Aviso de salud") { go("settings/notice") }
@@ -236,7 +236,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
     } }
     if (confirmDelete) {
         AlertDialog(onDismissRequest = { confirmDelete = false },
-            title = { Text("¿Borrar todo?") },
+            title = { Text("¿Borrar todos tus datos?") },
             text = { Text(app.deleteAllText("móvil")) },
             confirmButton = { TextButton(onClick = { confirmDelete = false; act.suspend("Datos borrados") { app.deleteAllAndDisconnect() } }) { Text("Borrar", color = Palette.danger) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
