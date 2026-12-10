@@ -126,6 +126,8 @@ jobs:
           # preguntas de «Tu cuerpo hoy» (captura `cuerpo`)
           day() { LC_ALL=C date -v+"$1"d +%a | tr a-z A-Z; }
           DATA_HOY='{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"'$(day 0)'":60,"'$(day 2)'":45,"'$(day 4)'":45}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
+          # Con una rutina para hoy: Entrenar ofrece primero esa fuerza y «Entrenar sin rutina» debajo (decisión 3, R3b C1)
+          DATA_RUTINA='{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"'$(day 0)'":60,"'$(day 2)'":45,"'$(day 4)'":45}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05","routines":[{"id":"r1","name":"Pierna","exercises":[{"name":"Sentadilla con barra","sets":3,"low":8,"high":12}],"days":["'$(day 0)'"],"since":"2026-01-05"}]}'
           for mode in dark light; do
             xcrun simctl ui "$DEVICE" appearance $mode
             for t in 0 1 2 3 4; do
@@ -173,6 +175,8 @@ jobs:
             # accesibilidad, bajo la sesión (R3a P1 y P7). Y la hoja «Mover» de la próxima sesión, en el Calendario (P4)
             xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA_HOY"
             shoot "$1" "$2-cuerpo" -tab 0 -checkin YES -brivel.connect.closed 2026-12-01
+            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA_RUTINA"
+            shoot "$1" "$2-entrenar" -tab 2
             xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
             shoot "$1" "$2-mover" -tab 1 -move auto
             # UX T4: el editor de rutina modal (`-sheet new`, decisión 6) y grabar en pausa con «Seguir» y «Terminar y guardar»

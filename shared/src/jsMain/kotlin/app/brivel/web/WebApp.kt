@@ -16,6 +16,9 @@ import app.brivel.app.EFFORT_LABEL
 import app.brivel.app.EVIDENCE_MEANING
 import app.brivel.app.GoalKind
 import app.brivel.app.HEALTH_NOTICE
+import app.brivel.app.NO_ROUTINE_ACTION
+import app.brivel.app.NO_ROUTINE_TODAY
+import app.brivel.app.TODAY_STRENGTH_START
 import app.brivel.app.CustomExercise
 import app.brivel.app.Routine
 import app.brivel.app.KeyValueStore
@@ -329,8 +332,15 @@ class WebApp {
     fun strengthAction(date: String): String = app.strengthAction(date)
     fun plates(weight: String): String? = weight.replace(',', '.').toDoubleOrNull()?.let { app.plates(it) }
 
-    // Entreno libre (BrivelApp): la fuerza de hoy la monta el usuario
+    // Fuerza sin rutina (BrivelApp; decisión 3 de Gabriel, 2026-12-09): la fuerza de hoy la monta el usuario
     fun workoutTodayJson(): String? = app.workoutToday?.let { json.encodeToString(it) }
+    /** La píldora de fuerza de Entrenar y lo que abre (R3b C1): la fuerza de hoy, o una sin rutina. Devuelve la fecha. */
+    val trainStrengthAction: String get() = app.trainStrengthAction
+    fun openTrainStrength(): String = app.openTrainStrength()
+    val noRoutineNote: String? get() = app.noRoutineNote
+    val noRoutineAction: String get() = NO_ROUTINE_ACTION
+    val noRoutineToday: String get() = NO_ROUTINE_TODAY
+    val todayStrengthStart: String get() = TODAY_STRENGTH_START
     fun startWorkout(routineId: String?): String = app.startWorkout(routineId).date
     fun addWorkoutExercise(name: String) = app.addWorkoutExercise(name)
     fun removeWorkoutExercise(name: String) = app.removeWorkoutExercise(name)

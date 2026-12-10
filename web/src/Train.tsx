@@ -1,5 +1,6 @@
 // Entrenar (docs/VISION.md §5; por secciones desde el 2026-11-23): arriba, las dos píldoras de lo que se hace ya
-// («Entrenar fuerza» y, en la web, que no graba con GPS, «Subir actividad»); debajo, lo tuyo plegado en una línea.
+// (la fuerza de hoy o «Entrenar sin rutina», del núcleo, y, en la web, que no graba con GPS, «Subir actividad»); debajo,
+// lo tuyo plegado en una línea.
 import type { WebApp } from "brivel-shared"
 import type { Act } from "./Today"
 import type { FreeWorkout, Routine } from "./types"
@@ -15,6 +16,8 @@ const count = (n: number, one: string, many: string) => n === 0 ? "Ninguna todav
 export function Train({ core, act, openStrength }: { core: WebApp; act: Act; openStrength: (date: string) => void }) {
   const json = core.workoutTodayJson()
   const workout: FreeWorkout | null = json ? JSON.parse(json) : null
+  const action = core.trainStrengthAction
+  const note = core.noRoutineNote
   const routines: Routine[] = JSON.parse(core.routinesJson())
   const sessions: unknown[] = JSON.parse(core.ownSessionsJson())
   const activityCount = (JSON.parse(core.activitiesJson()) as unknown[]).length
@@ -38,9 +41,16 @@ export function Train({ core, act, openStrength }: { core: WebApp; act: Act; ope
     <main className="wide">
       <header className="page-head"><div><p className="muted">Por tu cuenta</p><h1>Entrenar</h1></div></header>
       <div className="row pills">
-        <button className="primary grow" onClick={() => workout ? openStrength(workout.date) : start(null)}>{workout ? "Seguir con la fuerza" : "Entrenar fuerza"}</button>
+        <button className="primary grow" onClick={() => act(() => openStrength(core.openTrainStrength()))}>{action}</button>
         <button className="secondary grow" onClick={() => setPage("actividades")}>Subir actividad</button>
       </div>
+      {/* Los días con fuerza del plan o de una rutina, la píldora abre esa; sin rutina, debajo (R3b C1, decisión 3) */}
+      {(action === core.todayStrengthStart || note) && (
+        <div className="stack tight">
+          {action === core.todayStrengthStart && <button className="text" onClick={() => start(null)}>{core.noRoutineAction}</button>}
+          {note && <p className="muted">{note}</p>}
+        </div>
+      )}
       {workout && (
         <section className="module">
           <p>Hoy: <strong>{workout.name}</strong><span className="muted"> · {workout.exercises.length === 1 ? "1 ejercicio" : `${workout.exercises.length} ejercicios`}</span></p>

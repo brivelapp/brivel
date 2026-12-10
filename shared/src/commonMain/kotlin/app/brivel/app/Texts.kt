@@ -24,6 +24,17 @@ const val CONNECT_TEXT = "Conéctalo para enviarle la sesión del día y que Bri
 const val CONNECT_LINE = "¿Tienes reloj? Conéctalo para enviarle la sesión."
 const val CONNECT_ACTION = "Conectar"
 
+// La fuerza sin rutina (decisión 3 de Gabriel, 2026-12-09; R8 P3): un botón y un nombre, iguales en Hoy, Entrenar, el
+// título de la sesión y el Calendario. «Entreno libre» no se entendía solo (2026-11-23) y scripts/reglas.mjs lo veta.
+// En Entrenar, los días con fuerza del plan o de una rutina, la píldora abre esa y «Entrenar sin rutina» va debajo (R3b C1)
+const val NO_ROUTINE_ACTION = "Entrenar sin rutina"
+const val NO_ROUTINE_NAME = "Fuerza sin rutina"
+const val NO_ROUTINE_HINT = "Tú eliges los ejercicios y las series."
+const val NO_ROUTINE_REPLACES = "Sustituye a la fuerza de hoy hasta que la descartes."
+const val NO_ROUTINE_TODAY = "Si te apetece entrenar hoy, elige una o hazlo sin rutina."
+const val TODAY_STRENGTH_START = "Empezar la fuerza de hoy"
+const val TODAY_STRENGTH_GO_ON = "Seguir con la fuerza"
+
 /** Nombre llano y cómo saber si vas bien (prueba del habla). [Práctica: ACSM] */
 val PLAIN_SESSION: Map<String, Pair<String, String>> = mapOf(
     "recovery" to ("Suave" to "Muy tranquilo: podrías ir cantando."),

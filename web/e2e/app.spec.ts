@@ -230,7 +230,7 @@ test("la sesión de fuerza de hoy dice cómo calentar y se puede empezar", async
   await expect(page.getByText(/^Calentamiento \(10 min\): /)).toBeVisible()  // también dentro de la sesión
 })
 
-/** Añade un ejercicio al entreno libre abierto, buscándolo por su nombre exacto. */
+/** Añade un ejercicio a la fuerza sin rutina abierta, buscándolo por su nombre exacto. */
 async function addExercise(page: Page, name: string) {
   await page.getByRole("button", { name: "Añadir ejercicio" }).click()
   const picker = page.getByRole("dialog", { name: "Añadir ejercicio" })
@@ -238,12 +238,12 @@ async function addExercise(page: Page, name: string) {
   await picker.getByRole("button", { name: new RegExp(`^${name} ·`) }).click()
 }
 
-test("entreno libre: se monta sobre la marcha, con calentamiento, discos y superserie, y se puede descartar", async ({ page }) => {
+test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y superserie, y se puede descartar", async ({ page }) => {
   await signUp(page)
   const nav = page.getByRole("navigation", { name: "Secciones" })
   await nav.getByRole("button", { name: "Entrenar" }).click()
-  await page.getByRole("button", { name: "Entrenar fuerza" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Entreno libre" })).toBeVisible()
+  await page.getByRole("button", { name: "Entrenar sin rutina" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Fuerza sin rutina" })).toBeVisible()
   await expect(page.getByText(/Tu entreno está vacío/)).toBeVisible()
 
   await addExercise(page, "Sentadilla con barra")
@@ -273,17 +273,17 @@ test("entreno libre: se monta sobre la marcha, con calentamiento, discos y super
   await expect(page.getByRole("heading", { name: "Remo con mancuerna" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Saltar" })).toHaveCount(0)
 
-  // Hoy enseña el entreno libre en lugar de la fuerza del plan, y al descartarlo vuelve el plan
+  // Hoy enseña la fuerza sin rutina en lugar de la del plan, y al descartarla vuelve el plan
   await page.getByRole("button", { name: "Cerrar la sesión" }).click()
   await nav.getByRole("button", { name: "Hoy" }).click()
-  await expect(page.getByRole("heading", { name: "Entreno libre" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Fuerza sin rutina" })).toBeVisible()
   await nav.getByRole("button", { name: "Entrenar" }).click()
   await expect(page.getByText("2 ejercicios")).toBeVisible()
   page.once("dialog", (d) => d.accept())
   await page.getByRole("button", { name: "Descartar el entreno" }).click()
-  await expect(page.getByRole("button", { name: "Entrenar fuerza" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Empezar la fuerza de hoy" })).toBeVisible()
   await nav.getByRole("button", { name: "Hoy" }).click()
-  await expect(page.getByRole("heading", { name: "Entreno libre" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Fuerza sin rutina" })).toHaveCount(0)
   await expect(page.getByRole("region", { name: "Fuerza" })).toContainText("Sentadilla copa")  // vuelve la del plan
 })
 

@@ -4,6 +4,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,11 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.brivel.app.BrivelApp
+import app.brivel.app.NO_ROUTINE_ACTION
+import app.brivel.app.TODAY_STRENGTH_START
 
 /** Entrenar (docs/VISION.md §5), como web/src/Train.tsx: empezar un entreno sin plan, tus rutinas y la biblioteca. */
 @Composable
 fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val workout = remember(version) { app.workoutToday }
+    val action = remember(version) { app.trainStrengthAction }
+    val note = remember(version) { app.noRoutineNote }
     val routines = remember(version) { app.routines }
     val sessions = remember(version) { app.ownSessions.size }
     val activities = remember(version) { app.activities().size }
@@ -54,10 +59,13 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         ScreenTitle("Entrenar", subtitle = "Por tu cuenta")
         // Por secciones (2026-11-23): arriba, las dos píldoras de lo que se hace ya; debajo, lo tuyo plegado en una línea
         ChipRow {
-            PrimaryButton(if (workout != null) "Seguir con la fuerza" else "Entrenar fuerza") {
-                if (workout != null) act.openStrength(workout.date) else start(null)
-            }
+            PrimaryButton(action) { act.run { act.openStrength(app.openTrainStrength()) } }
             SecondaryButton("Grabar con GPS") { go("record") }
+        }
+        // Los días con fuerza del plan o de una rutina, la píldora abre esa; sin rutina, debajo (R3b C1, decisión 3)
+        if (action == TODAY_STRENGTH_START || note != null) Column {
+            if (action == TODAY_STRENGTH_START) TextButton(onClick = { start(null) }, contentPadding = PaddingValues(0.dp)) { LinkText(NO_ROUTINE_ACTION) }
+            note?.let { Secondary(it) }
         }
         if (workout != null) Module {
             Text("Hoy: ${workout.name}", fontWeight = FontWeight.Bold)

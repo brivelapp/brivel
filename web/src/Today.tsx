@@ -395,7 +395,7 @@ function TestResult({ core, act, date, kind }: { core: WebApp; act: Act; date: s
   )
 }
 
-/** Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o un entreno libre; sin rutinas, crear la primera. */
+/** Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o «Entrenar sin rutina»; sin rutinas, crear la primera. */
 function NoRoutineToday({ core, next, act, openStrength }:
   { core: WebApp; next: string | null; act: Act; openStrength: (date: string) => void }) {
   const routines: { id: string; name: string }[] = JSON.parse(core.routinesJson())
@@ -406,15 +406,15 @@ function NoRoutineToday({ core, next, act, openStrength }:
       <p className="muted">Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.</p>
       {/* Abre el editor, no Entrenar (R3b C3: dos toques menos) */}
       <button className="primary" onClick={() => ir("/entrenar/rutinas/nueva")}>Crear mi rutina</button>
-      <button className="secondary" onClick={() => start(null)}>Entrenar sin rutina</button>
+      <button className="secondary" onClick={() => start(null)}>{core.noRoutineAction}</button>
     </section>
   )
   return (
     <section className="module">
       <h3>Hoy no te toca rutina</h3>
-      {next && <p className="muted">{next}. Si te apetece entrenar hoy, elige una o empieza en blanco.</p>}
+      {next && <p className="muted">{next}. {core.noRoutineToday}</p>}
       {routines.map((r) => <button key={r.id} className="secondary" onClick={() => start(r.id)}>Hacer «{r.name}» hoy</button>)}
-      <button className="secondary" onClick={() => start(null)}>Entreno libre</button>
+      <button className="secondary" onClick={() => start(null)}>{core.noRoutineAction}</button>
     </section>
   )
 }

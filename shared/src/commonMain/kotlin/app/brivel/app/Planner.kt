@@ -513,7 +513,7 @@ class Planner(private val data: AppData, private val today: LocalDate) {
         val days = week.days.map { d ->
             val w = data.workouts.firstOrNull { it.date == d.date } ?: return@map d
             val r = Routine("", w.name, w.exercises, emptyList(), w.rir, w.date)
-            withStrength(d, routineItem(r, r.strength(data.customExercises)).copy(kind = "free", hint = "Entreno libre"))
+            withStrength(d, routineItem(r, r.strength(data.customExercises)).copy(kind = "free", hint = NO_ROUTINE_HINT))
         }
         return week.copy(days = days, strengthDays = days.count { d -> d.items.any { it.isStrength } })
     }

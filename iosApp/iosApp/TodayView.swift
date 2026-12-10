@@ -429,7 +429,7 @@ private struct MoveSheetView: View {
     }
 }
 
-/// Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o un entreno libre; sin rutinas, crear la primera.
+/// Sin plan y sin rutina hoy: la próxima, tus rutinas para hacer una hoy o «Entrenar sin rutina»; sin rutinas, crear la primera.
 private struct NoRoutineToday: View {
     @EnvironmentObject var model: AppModel
     let next: String?
@@ -446,14 +446,14 @@ private struct NoRoutineToday: View {
                 Text("Empieza por tu rutina").font(.cardTitle)
                 Secondary("Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.")
                 Button { creating = true } label: { Text("Crear mi rutina").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-                Button { start(nil) } label: { Text("Entrenar sin rutina").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
+                Button { start(nil) } label: { Text(TextsKt.NO_ROUTINE_ACTION).frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             } else {
                 Text("Hoy no te toca rutina").font(.cardTitle)
-                if let next { Secondary("\(next). Si te apetece entrenar hoy, elige una o empieza en blanco.") }
+                if let next { Secondary("\(next). \(TextsKt.NO_ROUTINE_TODAY)") }
                 ForEach(routines, id: \.id) { r in
                     Button { start(r.id) } label: { Text("Hacer «\(r.name)» hoy").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
                 }
-                Button { start(nil) } label: { Text("Entreno libre").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
+                Button { start(nil) } label: { Text(TextsKt.NO_ROUTINE_ACTION).frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             }
         }
         .sheet(isPresented: $creating) { RoutineEditor(id: "") }

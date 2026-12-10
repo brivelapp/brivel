@@ -318,6 +318,21 @@ class EntrenarTest {
         assertEquals(0, cuantos("Empezar"))
     }
 
+    // ------------------------------------------- la fuerza sin rutina: un nombre y la del plan primero (decisión 3, R3b C1)
+
+    @Test fun entrenarAbreLaDelPlanYDejaEntrenarSinRutinaDebajo() {
+        val app = cuenta()
+        abrir(app)
+        pestana("Entrenar")
+        existe("Empezar la fuerza de hoy")
+        existe("Sustituye a la fuerza de hoy hasta que la descartes.")
+        captura("entrenar-dia-de-fuerza")
+        tocar("Entrenar sin rutina")
+        existe("Fuerza sin rutina")  // el título de la sesión
+        assertEquals("Fuerza sin rutina", app.workoutToday?.name)
+        assertEquals(0, cuantos("Entreno libre"))
+    }
+
     // ---------------------------------------------------------------- el editor de rutina, modal (§2.3, criterio 7)
 
     @Test fun elEditorDeRutinaEsModalYGuardaLoEscrito() {
