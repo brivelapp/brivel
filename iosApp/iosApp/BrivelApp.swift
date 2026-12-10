@@ -10,6 +10,8 @@ final class AppModel: ObservableObject {
     @Published var version = 0
     @Published var notice: Notice?  // lo que se dice tras una acción: el aviso común (Notice.swift)
     @Published var strengthDate: String?  // sesión de fuerza abierta, a pantalla completa
+    // Lo que mide la barra de acción de la fuerza: el aviso se pone por encima y nunca la tapa (decisión 1, §1.2)
+    @Published var bottomBar: CGFloat = 0
     // Un destino como dirección de la web («/progreso/carga»): el de un widget de Hoy o el de «¿Tienes reloj?». RootView lo
     // abre en su pestaña (R3a P2 y P7)
     @Published var opening: String?
@@ -330,8 +332,9 @@ struct RootView: View {
                 model.strengthDate = model.core.lastStrengthDate()
             }
             // `-rest YES` al lanzar: «Serie hecha» en la serie que toca de esa sesión, con su descanso y su aviso, para las
-            // capturas del CI (UX T4). Apunta la serie de verdad: el CI vuelve a escribir los datos después
-            if launch.bool(forKey: "rest"), let date = model.strengthDate, let next = model.core.resumeSet(date: date),
+            // capturas del CI (UX T4); `-rest set`, lo mismo pero en la vista «Serie», con la barra del descanso dentro de la
+            // barra de acción (decisión 1 §1.2). Apunta la serie de verdad: el CI vuelve a escribir los datos después
+            if launch.string(forKey: "rest") != nil, let date = model.strengthDate, let next = model.core.resumeSet(date: date),
                let e = model.core.strengthScreen(date: date)?.exercises[Int(next.exercise)] {
                 model.run { try model.core.setDone(date: date, exercise: e.name, set: next.set, weightKg: e.weightKg, reps: e.repsLow, kind: nil) }
             }
