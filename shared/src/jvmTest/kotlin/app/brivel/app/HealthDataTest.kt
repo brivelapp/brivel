@@ -90,7 +90,7 @@ class HealthDataTest {
         assertTrue(calm.day.items.isNotEmpty())
         assertTrue(calm.day.adjustments.isEmpty())  // sin falsas alarmas
         val tired = todayWith { d -> if (d < 7) 35.0 else 60.0 + d % 5 }  // VFC hundida la última semana
-        assertTrue(tired.day.adjustments.any { "variabilidad cardíaca" in it.text }, tired.day.adjustments.toString())
+        assertTrue(tired.day.adjustments.any { "variabilidad del pulso" in it.text }, tired.day.adjustments.toString())
         assertFalse(tired.askReadiness)
         assertTrue(tired.day.items.sumOf { it.durationMin } <= calm.day.items.sumOf { it.durationMin })
     }
@@ -151,7 +151,7 @@ class HealthDataTest {
         kotlin.test.assertNotNull(p.status)
         assertEquals(listOf("5 km", "10 km", "Media maratón", "Maratón"), p.predictions.map { it.distance })
         assertTrue(p.predictions.first().time.startsWith("19:5"), p.predictions.first().time)  // VDOT 50: 19:57 (Daniels)
-        assertTrue(p.predictionSource!!.startsWith("tu VO2max (50)"))
+        assertTrue(p.predictionSource!!.startsWith("tu capacidad aeróbica (50)"))
         assertEquals(10, p.recent.size)
         assertTrue(p.recent.zipWithNext().all { (a, b) -> a.date >= b.date })
         assertTrue(p.weeklyMinutes.takeLast(4).all { it.value > 0 })  // los paseos sin pulso también cuentan

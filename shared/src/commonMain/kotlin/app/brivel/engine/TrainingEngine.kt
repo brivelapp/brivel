@@ -75,15 +75,15 @@ fun swimMeters(minutes: Double, zone: String, css: Double): Int {
     return max(25, pyRound(minutes * 60 / (css * factor) * 100 / 25) * 25)
 }
 
-/** Rango legible de una zona: ppm en running y ciclismo, ritmo /100m en natación. */
+/** Rango legible de una zona: ppm en running y ciclismo, ritmo /100 m en natación. */
 fun zoneTarget(zone: String, sport: String, lthr: Double?, css: Double?): String? {
     if (sport in SWIM) {
         if (css == null || css == 0.0) return "RPE ${RPE_BY_ZONE[zone]}"  // sin CSS, por RPE hasta el test (MOTOR §4.3)
         val (lo, hi) = SWIM_ZONES[zone]!!
         val fmtPace = { f: Double -> "${floorDiv(css * f, 60.0).toInt()}:${twoDigits(pyRound((css * f) % 60))}" }
-        if (lo == null) return "< ${fmtPace(hi!!)}/100m"
-        if (hi == null) return "> ${fmtPace(lo)}/100m"
-        return "${fmtPace(lo)}-${fmtPace(hi)}/100m"
+        if (lo == null) return "< ${fmtPace(hi!!)} /100 m"
+        if (hi == null) return "> ${fmtPace(lo)} /100 m"
+        return "${fmtPace(lo)}-${fmtPace(hi)} /100 m"
     }
     if (lthr == null || lthr == 0.0) return null
     val (lo, hi) = hrZone(sport, zone)
@@ -279,7 +279,7 @@ fun adjust(sessionType: String, state: DayState): Triple<String, Double, List<St
     }
     if (status == "outside_swc" && type in QUALITY) {
         type = "aerobic"
-        reasons += "Tu variabilidad cardíaca (VFC) de los últimos 7 días está fuera de tu rango normal: hoy sin intensidad [Verificado]"
+        reasons += "Tu variabilidad del pulso de los últimos 7 días está fuera de tu rango normal: hoy sin intensidad [Verificado]"
     }
     if (state.effortMismatch && type in QUALITY) {
         type = "aerobic"
@@ -449,7 +449,7 @@ val GOALS = mapOf("recovery" to "Recuperar sin generar fatiga",
     "neuromuscular" to "Potencia y economía sin fatiga (esfuerzos muy cortos, recuperación completa)",
     "brick" to "Acostumbrar las piernas a correr tras la bici", "test" to "Medir LTHR o CSS para fijar tus zonas",
     "tempo" to "Ritmo de maratón sostenido (aeróbico alto)",
-    "anaerobic" to "Capacidad anaeróbica: esfuerzos de 40–60″ por encima del VO2max")
+    "anaerobic" to "Capacidad anaeróbica: esfuerzos de 40–60 s por encima de tu capacidad aeróbica")
 
 private fun blocksTss(blocks: List<Block>): Double {
     var total = 0.0

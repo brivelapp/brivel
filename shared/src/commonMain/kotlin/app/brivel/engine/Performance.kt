@@ -37,8 +37,8 @@ fun trainingStatus(ctlNow: Double, ctl28: Double?, atl: Double, vo2Trend: Double
     val change = ctl28?.takeIf { it > 1 }?.let { ctlNow / it - 1 }
     val vo2 = when {
         vo2Trend == null -> ""
-        vo2Trend >= 0.5 -> " Tu VO2max también sube."
-        vo2Trend <= -0.5 -> " Tu VO2max ha bajado un poco."
+        vo2Trend >= 0.5 -> " Tu capacidad aeróbica también sube."
+        vo2Trend <= -0.5 -> " Tu capacidad aeróbica ha bajado un poco."
         else -> ""
     }
     return when {

@@ -76,7 +76,7 @@ private fun chain(name: String, group: String, unit: String, text: (String) -> S
 }
 
 private fun amount(x: Double, unit: String) =
-    "${if (x >= 10000) pyRound(x).toString().reversed().chunked(3).joinToString(".").reversed() else num(x)} $unit".trim()
+    "${numberText(x)} $unit".trim()
 
 /** Todas las medallas. Puntos: 1, 2, 4 u 8 según lo que cuestan. */
 internal val BADGES: List<BadgeDef> = listOf(
@@ -95,7 +95,7 @@ internal val BADGES: List<BadgeDef> = listOf(
     chain("ride", "Bici", "km", { "Rueda $it en una sola salida." }, { it.longest("cycling") },
         Triple(40.0, 1, "40 km"), Triple(100.0, 4, "Cien"), Triple(160.0, 8, "Cien millas")),
     chain("ride-month", "Bici", "km", { "Rueda $it en 30 días." }, { it.kmIn("cycling", 30) },
-        Triple(300.0, 2, "Mes de 300"), Triple(600.0, 4, "Mes de 600"), Triple(1000.0, 8, "Mes de 1.000")),
+        Triple(300.0, 2, "Mes de 300"), Triple(600.0, 4, "Mes de 600"), Triple(1000.0, 8, "Mes de 1000")),
     chain("ride-year", "Bici", "km", { "Rueda $it en un año." }, { it.kmIn("cycling", 365) }, Triple(5000.0, 8, "Cinco mil al año")),
     chain("swim", "Natación", "km", { "Nada $it en una sola sesión." }, { it.longest("swimming_pool") },
         Triple(1.0, 1, "Primer kilómetro"), Triple(3.0, 4, "Tres mil metros")),
@@ -105,7 +105,7 @@ internal val BADGES: List<BadgeDef> = listOf(
         Triple(1.0, 1, "Primera sesión de fuerza"), Triple(10.0, 1, "10 días de fuerza"), Triple(50.0, 2, "50 días de fuerza"),
         Triple(100.0, 4, "100 días de fuerza")),
     chain("volume", "Fuerza", "kg", { "Mueve $it en total, sumando peso por repeticiones." }, { it.volume },
-        Triple(10000.0, 1, "10 toneladas"), Triple(100000.0, 2, "100 toneladas"), Triple(1000000.0, 4, "1.000 toneladas")),
+        Triple(10000.0, 1, "10 toneladas"), Triple(100000.0, 2, "100 toneladas"), Triple(1000000.0, 4, "1000 toneladas")),
     chain("sleep", "Descanso", "noches", { "Duerme 7 horas o más durante $it seguidas." }, { it.sleepNights },
         Triple(7.0, 2, "Semana bien dormida"), Triple(28.0, 4, "Mes bien dormido")),
 ).flatten()

@@ -217,7 +217,7 @@ class TrainingTest {
         assertEquals("Más repeticiones" to "15", a.exerciseHistory("Flexiones").records.single().let { it.title to it.value })
         assertEquals(15.0, a.exerciseHistory("Flexiones").chart!!.latest)
         a.logSet(date, "Plancha frontal", 1, null, 45, null)
-        assertEquals("Más tiempo" to "45″", a.exerciseHistory("Plancha frontal").records.single().let { it.title to it.value })
+        assertEquals("Más tiempo" to "45 s", a.exerciseHistory("Plancha frontal").records.single().let { it.title to it.value })
         // Sin nada apuntado: vacío, sin gráfica
         assertTrue(a.exerciseHistory(row).let { it.days.isEmpty() && it.chart == null && it.records.isEmpty() })
     }

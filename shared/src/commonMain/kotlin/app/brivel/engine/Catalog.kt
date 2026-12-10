@@ -16,7 +16,7 @@ val CATALOG: List<CatalogEntry> = listOf(
       listOf(
         B("calentamiento", 10.0, "Z1"),
         B("principal", null, "Z2"),
-        B("progresivos", 12.0, "Z2", detail = "6\u00d720\u2033 progresivos, 1\u203240\u2033 andando"),
+        B("progresivos", 12.0, "Z2", detail = "6\u00d720 s progresivos, 1 min 40 s andando"),
         B("vuelta a la calma", 5.0, "Z1"),
       )),
     S("R-LONG", "running", "long", listOf("base_early", "base", "build", "peak"), 75 to 150,
@@ -29,7 +29,7 @@ val CATALOG: List<CatalogEntry> = listOf(
       listOf(
         B("calentamiento", 10.0, "Z1"),
         B("principal", null, "Z2"),
-        B("ritmo de carrera", 30.0, "Z3", detail = "\u00faltimos 20\u201340\u2032 a ritmo objetivo (Z3 solo si es el ritmo de carrera)"),
+        B("ritmo de carrera", 30.0, "Z3", detail = "\u00faltimos 20\u201340 min a ritmo objetivo (Z3 solo si es el ritmo de carrera)"),
       )),
     S("R-HILL-VO2", "running", "vo2max", listOf("base_early", "base", "build"), 50 to 65,
       listOf(
@@ -90,19 +90,19 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("R-HILL-NM", "running", "neuromuscular", listOf("base_early", "base", "build"), 40 to 50,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("cuestas m\u00e1ximas", 0.17, "Z6", reps = 8, rest = 2.0, detail = "8\u201310\u00d710\u2033 en cuesta, rec. completa andando"),
+        B("cuestas m\u00e1ximas", 0.17, "Z6", reps = 8, rest = 2.0, detail = "8\u201310\u00d710 s en cuesta, rec. completa andando"),
         B("principal", null, "Z2"),
       )),
     S("R-TEST-LTHR", "running", "test", listOf("base_early", "base", "build", "peak", "taper"), 50 to 50,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("test", 30.0, "Z4", detail = "Lo más rápido que puedas mantener los 30\u2032, igual de principio a fin, en llano y sin parar. Brivel usa tu ritmo medio y, con pulsómetro, el pulso medio de los últimos 20\u2032"),
+        B("test", 30.0, "Z4", detail = "Lo más rápido que puedas mantener los 30 min, igual de principio a fin, en llano y sin parar. Brivel usa tu ritmo medio y, con pulsómetro, el pulso medio de los últimos 20 min"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("T-HILL-VO2", "running", "vo2max", listOf("base_early", "base", "build", "peak"), 50 to 70,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("principal", 3.0, "Z5", reps = 6, rest = 3.0, detail = "subida de 3\u2032; bajada al trote controlado"),
+        B("principal", 3.0, "Z5", reps = 6, rest = 3.0, detail = "subida de 3 min; bajada al trote controlado"),
         B("vuelta a la calma", null, "Z1"),
       ), events = listOf("trail")),
     S("T-HILL-THR", "running", "threshold", listOf("build", "peak"), 60 to 80,
@@ -120,7 +120,7 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("T-DOWNHILL", "running", "neuromuscular", listOf("base", "build"), 45 to 60,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("bajadas", 2.0, "Z2", reps = 6, rest = 3.0, detail = "6\u00d72\u2032 de bajada a ritmo vivo, subida andando (efecto de carga repetida)"),
+        B("bajadas", 2.0, "Z2", reps = 6, rest = 3.0, detail = "6\u00d72 min de bajada a ritmo vivo, subida andando (efecto de carga repetida)"),
         B("principal", null, "Z2"),
       ), events = listOf("trail")),
     S("T-RACE-SIM", "running", "race_specific", listOf("peak"), 120 to 240,
@@ -166,20 +166,20 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("C-SPRINT", "cycling", "neuromuscular", listOf("base", "build", "peak"), 60 to 90,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("esprints", 0.17, "Z6", reps = 8, rest = 4.0, detail = "6\u20138\u00d710\u2033 a tope"),
+        B("esprints", 0.17, "Z6", reps = 8, rest = 4.0, detail = "6\u20138\u00d710 s a tope"),
         B("principal", null, "Z2"),
       )),
     // Solo por su id (buildTest): con `events` propios, pickSession no los elige en lugar de R-TEST-LTHR o C-TEST
     S("C-TEST-FTP", "cycling", "test", listOf("base_early", "base", "build", "peak", "taper"), 55 to 55,
       listOf(
-        B("calentamiento", 20.0, "Z2", detail = "Suave, con 3 cambios de ritmo de 1\u2032 al final"),
-        B("test", 20.0, "Z4", detail = "20\u2032 lo más fuerte que puedas mantener, sin bajar al final; FTP = 95 % de la potencia media"),
+        B("calentamiento", 20.0, "Z2", detail = "Suave, con 3 cambios de ritmo de 1 min al final"),
+        B("test", 20.0, "Z4", detail = "20 min lo más fuerte que puedas mantener, sin bajar al final; FTP = 95 % de la potencia media"),
         B("vuelta a la calma", null, "Z1"),
       ), events = listOf("por-id")),
     S("C-TEST", "cycling", "test", listOf("base_early", "base", "build", "peak", "taper"), 55 to 55,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("test", 30.0, "Z4", detail = "Lo más fuerte que puedas mantener los 30\u2032, sin bajar al final. Brivel usa el pulso medio de los últimos 20\u2032"),
+        B("test", 30.0, "Z4", detail = "Lo más fuerte que puedas mantener los 30 min, sin bajar al final. Brivel usa el pulso medio de los últimos 20 min"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("C-BRICK", "cycling", "brick", listOf("build", "peak"), 75 to 150,
@@ -192,7 +192,7 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("C-VO2-3015", "cycling", "vo2max", listOf("base_early", "base", "build"), 75 to 90,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("principal", 13.0, "Z5", reps = 3, rest = 3.0, detail = "30\u2033 Z5\u2013Z6 / 15\u2033 suave (R\u00f8nnestad 2015)", duty = 0.67),
+        B("principal", 13.0, "Z5", reps = 3, rest = 3.0, detail = "30 s Z5\u2013Z6 / 15 s suave (R\u00f8nnestad 2015)", duty = 0.67),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("C-VO2-4x5", "cycling", "vo2max", listOf("base_early", "base", "build", "peak"), 60 to 80,
@@ -210,7 +210,7 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("C-VO2-4020", "cycling", "vo2max", listOf("build", "peak"), 70 to 90,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("principal", 10.0, "Z5", reps = 3, rest = 5.0, detail = "40\u2033 Z5\u2013Z6 / 20\u2033 suave", duty = 0.67),
+        B("principal", 10.0, "Z5", reps = 3, rest = 5.0, detail = "40 s Z5\u2013Z6 / 20 s suave", duty = 0.67),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("C-THR-3x12", "cycling", "threshold", listOf("build", "peak"), 75 to 100,
@@ -228,13 +228,13 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("C-THR-OU", "cycling", "threshold", listOf("build", "peak"), 75 to 95,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("principal", 12.0, "Z4", reps = 3, rest = 5.0, detail = "4\u00d7(2\u2032 Z4 / 1\u2032 Z5)"),
+        B("principal", 12.0, "Z4", reps = 3, rest = 5.0, detail = "4\u00d7(2 min Z4 / 1 min Z5)"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("C-CLIMB", "cycling", "threshold", listOf("build", "peak"), 90 to 180,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("principal", 12.0, "Z4", reps = 3, rest = 8.0, detail = "subidas de 8\u201320\u2032; bajada de recuperaci\u00f3n"),
+        B("principal", 12.0, "Z4", reps = 3, rest = 8.0, detail = "subidas de 8\u201320 min; bajada de recuperaci\u00f3n"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("C-RACE-SIM", "cycling", "race_specific", listOf("peak"), 180 to 300,
@@ -251,7 +251,7 @@ val CATALOG: List<CatalogEntry> = listOf(
       )),
     S("S-REC", "swimming_pool", "recovery", listOf("base_early", "base", "build", "peak", "taper"), 20 to 35,
       listOf(
-        B("principal", null, "Z1", detail = "1.000\u20131.500 m + t\u00e9cnica suave"),
+        B("principal", null, "Z1", detail = "1000\u20131500 m + t\u00e9cnica suave"),
       )),
     S("S-TECH", "swimming_pool", "recovery", listOf("base_early", "base", "build", "peak", "taper"), 30 to 40,
       listOf(
@@ -261,7 +261,7 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("S-AERO", "swimming_pool", "aerobic", listOf("base_early", "base", "build", "peak", "taper"), 40 to 60,
       listOf(
         B("calentamiento", 10.0, "Z1", detail = "400 m suave + t\u00e9cnica"),
-        B("principal", 7.0, "Z2", reps = 5, rest = 0.33, detail = "4\u20136\u00d7400, desc. 20\u2033"),
+        B("principal", 7.0, "Z2", reps = 5, rest = 0.33, detail = "4\u20136\u00d7400, desc. 20 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-PULL", "swimming_pool", "aerobic", listOf("base", "build"), 40 to 50,
@@ -285,37 +285,37 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("S-CSS-100", "swimming_pool", "threshold", listOf("base", "build", "peak"), 40 to 55,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 1.75, "Z4", reps = 10, rest = 0.25, detail = "8\u201312\u00d7100 a CSS, desc. 10\u201315\u2033"),
+        B("principal", 1.75, "Z4", reps = 10, rest = 0.25, detail = "8\u201312\u00d7100 a CSS, desc. 10\u201315 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-CSS-200", "swimming_pool", "threshold", listOf("build", "peak"), 45 to 55,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 3.5, "Z4", reps = 5, rest = 0.33, detail = "5\u00d7200, desc. 20\u2033"),
+        B("principal", 3.5, "Z4", reps = 5, rest = 0.33, detail = "5\u00d7200, desc. 20 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-THR-400", "swimming_pool", "threshold", listOf("build", "peak"), 45 to 60,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 7.0, "Z4", reps = 3, rest = 0.5, detail = "3\u00d7400, desc. 30\u2033"),
+        B("principal", 7.0, "Z4", reps = 3, rest = 0.5, detail = "3\u00d7400, desc. 30 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-PYRAMID", "swimming_pool", "threshold", listOf("build"), 40 to 50,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 15.0, "Z4", detail = "100-200-300-200-100, desc. 20\u2033"),
+        B("principal", 15.0, "Z4", detail = "100-200-300-200-100, desc. 20 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-VO2-50", "swimming_pool", "vo2max", listOf("base_early", "base", "build"), 35 to 50,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 0.8, "Z5", reps = 16, rest = 0.33, detail = "16\u00d750, desc. 15\u201320\u2033"),
+        B("principal", 0.8, "Z5", reps = 16, rest = 0.33, detail = "16\u00d750, desc. 15\u201320 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-VO2-100", "swimming_pool", "vo2max", listOf("base", "build", "peak"), 40 to 50,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 1.6, "Z5", reps = 8, rest = 0.5, detail = "8\u00d7100, desc. 30\u2033"),
+        B("principal", 1.6, "Z5", reps = 8, rest = 0.5, detail = "8\u00d7100, desc. 30 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-RACE", "swimming_pool", "race_specific", listOf("peak", "taper"), 30 to 60,
@@ -327,7 +327,7 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("S-SPRINT", "swimming_pool", "neuromuscular", listOf("base", "build"), 30 to 45,
       listOf(
         B("calentamiento", 10.0, "Z1", detail = "400 m suave + t\u00e9cnica"),
-        B("esprints", 0.4, "Z6", reps = 8, rest = 0.75, detail = "8\u00d725 m\u00e1ximo, desc. 45\u2033"),
+        B("esprints", 0.4, "Z6", reps = 8, rest = 0.75, detail = "8\u00d725 m\u00e1ximo, desc. 45 s"),
         B("principal", null, "Z2"),
       )),
     S("S-TEST-CSS", "swimming_pool", "test", listOf("base_early", "base", "build", "peak", "taper"), 40 to 40,
@@ -380,7 +380,7 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("R-ANA", "running", "anaerobic", listOf("base", "build", "peak"), 40 to 55,
       listOf(
         B("calentamiento", 15.0, "Z2"),
-        B("principal", 0.75, "Z6", reps = 8, rest = 2.5, detail = "8\u00d745\u2033 muy fuerte; recuperaci\u00f3n al trote"),
+        B("principal", 0.75, "Z6", reps = 8, rest = 2.5, detail = "8\u00d745 s muy fuerte; recuperaci\u00f3n al trote"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("C-TEMPO", "cycling", "tempo", listOf("build", "peak"), 75 to 105,
@@ -392,19 +392,19 @@ val CATALOG: List<CatalogEntry> = listOf(
     S("C-ANA", "cycling", "anaerobic", listOf("base", "build", "peak"), 55 to 75,
       listOf(
         B("calentamiento", 20.0, "Z2"),
-        B("principal", 0.75, "Z6", reps = 8, rest = 3.0, detail = "8\u00d745\u2033 muy fuerte; recuperaci\u00f3n suave"),
+        B("principal", 0.75, "Z6", reps = 8, rest = 3.0, detail = "8\u00d745 s muy fuerte; recuperaci\u00f3n suave"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-TEMPO", "swimming_pool", "tempo", listOf("build", "peak"), 40 to 55,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 5.0, "Z3", reps = 4, rest = 0.5, detail = "4\u00d7300, desc. 30\u2033"),
+        B("principal", 5.0, "Z3", reps = 4, rest = 0.5, detail = "4\u00d7300, desc. 30 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
     S("S-ANA", "swimming_pool", "anaerobic", listOf("base", "build", "peak"), 30 to 45,
       listOf(
         B("calentamiento", 10.0, "Z2"),
-        B("principal", 0.8, "Z6", reps = 8, rest = 1.5, detail = "8\u00d750 muy fuerte, desc. 1\u203230\u2033"),
+        B("principal", 0.8, "Z6", reps = 8, rest = 1.5, detail = "8\u00d750 muy fuerte, desc. 1 min 30 s"),
         B("vuelta a la calma", null, "Z1"),
       )),
 )

@@ -14,7 +14,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class PlanWeek(val monday: String, val title: String, val phase: String?, val minutes: Int, val sessions: Int,
-    val strengthDays: Int, val key: String?, val isCurrent: Boolean, val race: String? = null)
+    val strengthDays: Int, val key: String?, val isCurrent: Boolean, val race: String? = null,
+    val time: String = hoursMinutes(minutes))  // «4 h 30 min» (Formats.kt)
 
 @Serializable
 data class PlanOverview(val title: String, val subtitle: String, val weeks: List<PlanWeek>)

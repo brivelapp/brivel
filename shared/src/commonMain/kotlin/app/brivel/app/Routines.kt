@@ -38,9 +38,9 @@ private const val WARMUP_MIN = 10  // como las sesiones de fuerza del plan de sa
 
 /** La línea del plan ("Sentadilla con barra: 3 × 8–12 repeticiones"): la lee la sesión serie a serie (prescription). */
 fun RoutineExercise.line(custom: List<CustomExercise>): String =
-    "$name: $sets × $low–$high" + if (exerciseInfo(name, custom)?.timed == true) "″" else " repeticiones"
+    "$name: $sets × $low–$high" + if (exerciseInfo(name, custom)?.timed == true) " s" else " repeticiones"
 
-/** Minutos: calentamiento más cada serie con su descanso (restSeconds) y unos 45″ de trabajo [Inferencia]. */
+/** Minutos: calentamiento más cada serie con su descanso (restSeconds) y unos 45 s de trabajo [Inferencia]. */
 fun Routine.minutes(custom: List<CustomExercise>): Int = WARMUP_MIN + pyRound(exercises.sumOf { e ->
     val info = exerciseInfo(e.name, custom)
     val p = Prescription(e.sets, e.low..e.high, info?.timed == true)

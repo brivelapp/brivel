@@ -84,7 +84,7 @@ class PlanVariantsTest {
 
     @Test fun ownRoutinesNeverRotate() {
         val a = app()
-        val lines = listOf("Peso muerto rumano: 3 × 6–10 repeticiones", "Plancha frontal: 2 × 20–40″")
+        val lines = listOf("Peso muerto rumano: 3 × 6–10 repeticiones", "Plancha frontal: 2 × 20–40 s")
         a.saveRoutine(Routine("", "Mía", listOf(RoutineExercise("Peso muerto rumano", 3, 6, 10), RoutineExercise("Plancha frontal", 2, 20, 40)),
             days = days.keys.toList(), since = ""))
         val routines = (0 until 10).flatMap { strength(a, it) }.filter { it.kind == "routine" }

@@ -26,7 +26,7 @@ class RoutinesTest {
         assertTrue(r.id.isNotBlank())
         val monday = a.day(today.toString()).items.filter { it.isStrength }
         assertEquals(listOf("Torso"), monday.map { it.title })  // una sola fuerza ese día: la rutina
-        assertEquals(listOf("Press de banca con mancuernas: 3 × 6–10 repeticiones", "Plancha frontal: 2 × 20–40″"),
+        assertEquals(listOf("Press de banca con mancuernas: 3 × 6–10 repeticiones", "Plancha frontal: 2 × 20–40 s"),
             monday.single().exercises)
         // El jueves no tenía fuerza en el plan: se añade
         assertTrue(a.day(today.plusDays(3).toString()).items.any { it.title == "Torso" })

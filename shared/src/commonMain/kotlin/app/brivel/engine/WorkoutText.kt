@@ -105,7 +105,7 @@ fun stepRange(zone: String, session: Session, profile: Profile, mode: String): T
 fun describe(session: Session, profile: Profile): String {
     val mode = metric(session, profile)
     val lines = mutableListOf(session.goal)
-    // Las notas van sin guion: así su texto ("6×20″", "15 %") no se interpreta como duración u objetivo
+    // Las notas van sin guion: así su texto ("6×20 s", "15 %") no se interpreta como duración u objetivo
     lines += session.blocks.filter { !it.detail.isNullOrEmpty() }.map { "${capitalize(it.block)}: ${it.detail}" }
 
     // Natación con CSS: en metros ("mtr" en intervals.icu, porque "m" son minutos)

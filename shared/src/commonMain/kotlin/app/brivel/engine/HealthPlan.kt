@@ -243,7 +243,7 @@ val FULL_BODY = listOf("sentadilla", "bisagra", "empuje horizontal", "tracción 
 val UPPER_BODY = listOf("empuje horizontal", "tracción horizontal", "empuje vertical", "tracción vertical", "core")
 val LOWER_BODY = listOf("sentadilla", "bisagra", "zancada", "core")
 val ACCESSORY = listOf("core", "zancada", "empuje vertical", "tracción vertical")  // lo primero que sale si falta tiempo
-const val BALANCE = "Equilibrio: apoyo a una pierna 3 × 30″ por lado y marcha en tándem 3 × 10 pasos"
+const val BALANCE = "Equilibrio: apoyo a una pierna 3 × 30 s por lado y marcha en tándem 3 × 10 pasos"
 
 /** Repeticiones y RIR por objetivo y nivel (§6). [ACSM 2009/2026; rangos: Inferencia] */
 private val REPS = mapOf("beginner" to ("10–15" to 3), "fitness" to ("8–12" to 2), "strength" to ("6–12" to 1))
@@ -257,10 +257,10 @@ fun strengthSession(p: HealthProfile, patterns: List<String>, setsPerExercise: I
     // El core es isométrico: por tiempo, no por repeticiones ni RIR [Práctica]
     val exercises = patterns.map { pt ->
         val name = PATTERNS[pt]!!.let { if (bodyweight) it.second else it.first }
-        if (pt == "core") "$name: $setsPerExercise × 20–45″ por lado" else "$name: $setsPerExercise × $reps repeticiones"
+        if (pt == "core") "$name: $setsPerExercise × 20–45 s por lado" else "$name: $setsPerExercise × $reps repeticiones"
     }.toMutableList()
     if (p.age != null && p.age >= 65) exercises += BALANCE
-    val minutes = pyRound(10 + patterns.size * setsPerExercise * MIN_PER_SET)  // 10′ de calentamiento
+    val minutes = pyRound(10 + patterns.size * setsPerExercise * MIN_PER_SET)  // 10 min de calentamiento
     return HealthStrength(patterns = patterns, setsPerExercise = setsPerExercise, exercises = exercises, rir = rir,
         durationMin = minutes, tss = pyRound(strengthTss((10 - rir).toDouble(), minutes.toDouble())),
         notes = effortNote(rir, p.strength))

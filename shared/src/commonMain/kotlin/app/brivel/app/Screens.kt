@@ -363,6 +363,8 @@ data class Metric(
     val trend: List<Point> = emptyList(),  // «Tu tendencia»: la media de los 7 días que acaban en cada día (trendOf)
     val change: String? = null,  // la tendencia de hoy frente a la de hace 4 semanas, en una frase (trendChange)
     val changeGood: Boolean? = null,  // si ese cambio es bueno; null: ni bueno ni malo, o igual
+    val valueText: String = metricValueText(key, unit, latest),  // «6 h 51 min», «12 500», «58 ms» (Formats.kt)
+    val rangeText: String? = metricRangeText(key, normalLow, normalHigh),  // «6823–11 117»; null: sin rango que enseñar
 )
 
 /** Periodos de las gráficas de salud: 7, 30 y 90 días; empieza en 30 (decidido el 2026-12-01). */
@@ -402,7 +404,7 @@ fun trendChange(key: String, unit: String, trend: List<Point>, better: Boolean?)
     val more = if (d > 0) "más" else "menos"
     val text = when {
         key == "sleep" -> "Duermes ${pyRound(abs(d) * 60)} min $more que hace 4 semanas"
-        key == "steps" -> "${num(abs(d), 0)} pasos $more al día que hace 4 semanas"
+        key == "steps" -> "${integerText(pyRound(abs(d)).toLong())} pasos $more al día que hace 4 semanas"
         else -> "${num(abs(d), if (abs(d) >= 10) 0 else 1)}${if (unit.startsWith("/") || unit == "%") unit else " $unit"} $more que hace 4 semanas"
     }
     return text.replace("  ", " ") to better?.let { it == (d > 0) }
@@ -427,6 +429,7 @@ data class RecentActivity(
     val zoneMinutes: List<Int> = emptyList(),  // minutos en Z1–Z7 (de intervals.icu o del móvil)
     val source: String? = null,  // «Garmin [modelo]» si llegó de Garmin
     val own: String? = null,  // id de la actividad propia: abre su detalle (Activities.kt)
+    val zonesText: String = zoneMinutesText(zoneMinutes),  // «Z2 30 min · Z3 12 min» (Formats.kt)
 )
 
 /** Una línea con lo medido: distancia, ritmo (a pie, /km) o velocidad (bici, km/h), pulso medio y carga. */
@@ -452,7 +455,7 @@ data class ProgressScreen(
     val weeklyMinutes: List<Point>,
     val status: StatusView? = null,
     val predictions: List<Prediction> = emptyList(),
-    val predictionSource: String? = null,  // "tu VO2max (52)" o "tu mejor carrera de entrenamiento"
+    val predictionSource: String? = null,  // "tu capacidad aeróbica (52)" o "tu mejor carrera de entrenamiento"
     val recent: List<RecentActivity> = emptyList(),
     val garminNote: String? = null,  // forma, estado y tiempos previstos calculados en parte con datos de Garmin
     val milestones: List<Milestone> = emptyList(),  // mejores marcas y semanas seguidas cumpliendo la OMS (Milestones.kt)
@@ -525,9 +528,9 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         series("sleepScore", "Calidad del sueño", "/100", "Puntuación del sueño de tu reloj.", true) { it["sleepScore"].num() },
         series("deepSleep", "Sueño profundo", "min", "Minutos de sueño profundo cada noche, según tu reloj.", true) { it["brivel_deep"].num() },
         series("remSleep", "Sueño REM", "min", "Minutos de sueño REM cada noche, según tu reloj.", true) { it["brivel_rem"].num() },
-        series("hrv", "VFC", "ms", GLOSSARY["VFC"]!!, true) { it["hrv"].num() },
+        series("hrv", "Variabilidad del pulso", "ms", GLOSSARY["Variabilidad del pulso"]!!, true) { it["hrv"].num() },
         series("restingHR", "FC en reposo", "ppm", GLOSSARY["FC en reposo"]!!, false) { it["restingHR"].num() },
-        series("vo2max", "VO2max", "", GLOSSARY["VO2max"]!!, true) { it["vo2max"].num() },
+        series("vo2max", "Capacidad aeróbica", "", GLOSSARY["Capacidad aeróbica"]!!, true) { it["vo2max"].num() },
         series("spo2", "Oxígeno en sangre", "%", "Saturación de oxígeno que estima tu reloj, normalmente mientras duermes. No es una medición médica.", null) { it["spO2"].num() },
         series("respiration", "Respiración", "rpm", "Respiraciones por minuto, según tu reloj.", null) { it["respiration"].num() },
         series("stress", "Estrés", "/100", "La puntuación de estrés de tu reloj, media del día.", false) { it["brivel_stress"].num() },
@@ -567,7 +570,7 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         (it["moving_time"].num() ?: 0.0) >= 12 * 60 && it.date() >= since }
         .maxOfOrNull { vdot(it["distance"].num()!!, it["moving_time"].num()!! / 60) }?.takeIf { it in 20.0..85.0 }
     val (vo2, source) = when {
-        recentVo2 != null -> recentVo2 to "tu VO2max (${fmt(recentVo2, 0)}), estimado por tu reloj"
+        recentVo2 != null -> recentVo2 to "tu capacidad aeróbica (${fmt(recentVo2, 0)}), estimada por tu reloj"
         bestRun != null -> bestRun to "tu mejor carrera de entrenamiento de los últimos 90 días; con una carrera a tope sale más preciso"
         else -> null to null
     }

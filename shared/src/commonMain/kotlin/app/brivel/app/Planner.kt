@@ -53,7 +53,9 @@ import kotlinx.serialization.Transient
 /** Un paso de una sesión, ya listo para mostrar. */
 @Serializable
 data class Step(val name: String, val reps: Int, val minutes: Double, val intensityZone: String, val restMinutes: Double?,
-                val detail: String?, val target: String?, val meters: Int? = null)  // meters: natación con CSS
+                val detail: String?, val target: String?, val meters: Int? = null,  // meters: natación con CSS
+                // «4×400 m», «2 min 30 s», «30 s» (Formats.kt)
+                val lengthText: String = (if (reps > 1) "$reps×" else "") + (meters?.let { "$it m" } ?: minutesText(minutes)))
 
 /** Una sesión del plan, de fuerza o de resistencia, con nombre llano y su nombre técnico. */
 @Serializable
