@@ -217,6 +217,9 @@ jobs:
             shoot "$1" "$2-grabar-pausa" -tab 2 -page record -record paused
             shoot "$1" "$2-descanso" -tab 0 -strength auto -rest YES
             shoot "$1" "$2-descanso-aviso" -tab 0 -strength auto -notice "Descanso: saltado"
+            # La serie con el descanso en marcha (`-rest set`): la barra del descanso encima de «Serie hecha», las dos a la
+            # vista y el aviso por encima de las dos (decisión 1 §1.2, criterio de aceptación 6)
+            shoot "$1" "$2-serie-descanso" -tab 0 -strength auto -rest set -notice "Fuerza: serie apuntada"
             xcrun simctl spawn "$1" defaults write app.brivel brivel.rest -string ""
             shoot "$1" "$2-biblioteca" -tab 2 -page library
             shoot "$1" "$2-ficha" -tab 2 -page library -sheet exercise
