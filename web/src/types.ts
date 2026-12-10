@@ -50,10 +50,19 @@ export interface MonthScreen { title: string; year: number; month: number; weeks
 export interface Point { date: string; value: number }
 export interface Metric { key: string; label: string; unit: string; explanation: string; points: Point[]; latest: number | null
   normalLow: number | null; normalHigh: number | null; higherIsBetter: boolean | null; source: string | null
-  trend: Point[]; change: string | null; changeGood: boolean | null }
-export interface RecentActivity { date: string; title: string; sport: string; minutes: number; detail: string | null; zoneMinutes: number[]; source: string | null
-  own: string | null }
-export interface ProgressScreen { linked: boolean; metrics: Metric[]; weeklyMinutes: Point[]; weeklyTarget: number; weeklyTargetNote: string; status: { label: string; text: string } | null
+  trend: Point[]; change: string | null; changeGood: boolean | null
+  // «Tu rango» del núcleo (Charts.kt, decisión 8): la web no lo calcula, lo pinta
+  judged: number | null; valueText: string; valueNote: string | null; rangeState: RangeState; rangeText: string | null; rangeTone: Tone }
+export type RangeState = "NONE" | "IN" | "ABOVE" | "BELOW"
+export interface ZoneRow { zone: string; label: string; minutes: number; text: string; top: boolean }
+export interface ChartView { points: Point[]; trend: Point[]; summary: string; fromLabel: string; toLabel: string; empty: string | null }
+export type WeekState = "DONE" | "UNDER" | "CURRENT"
+export interface WeeklyChart { summary: string; bars: { date: string; minutes: number; state: WeekState }[]; top: number; target: number; labels: string[] }
+export interface LoadRow { label: string; value: string; detail: string }
+export interface RecentActivity { date: string; title: string; sport: string; minutes: number; detail: string | null; zoneMinutes: number[]; zones: ZoneRow[]
+  source: string | null; own: string | null }
+export interface ProgressScreen { linked: boolean; metrics: Metric[]; weeklyMinutes: Point[]; weeklyTarget: number; weeklyTargetNote: string
+  status: { state: string; label: string; text: string; tone: Tone } | null; weeklyChart: WeeklyChart | null; load: LoadRow[]; loadNote: string
   predictions: { distance: string; time: string }[]; predictionSource: string | null; recent: RecentActivity[]; garminNote: string | null
   milestones: Milestone[]; strengthRecords: Milestone[]; thresholds: { label: string; value: string; explanation: string }[]
   measures: Metric[]; curves: Curve[]; badges: BadgesScreen | null }
@@ -63,8 +72,9 @@ export interface BadgesScreen { level: number; points: number; nextLevel: string
 export interface XY { x: number; y: number }
 export interface ActivityRow { id: string; date: string; title: string; sport: string; detail: string | null }
 export interface ActivityScreen { id: string; title: string; dateLabel: string; sport: string; stats: { label: string; value: string }[]; zoneMinutes: number[]
-  laps: { n: number; time: string; distance: string; pace: string; hr: string }[]; bests: { label: string; value: string }[]
-  charts: { label: string; low: string; high: string; line: XY[] }[]; track: XY[]; source: string; gear: string | null }
+  laps: { n: number; time: string; distance: string; pace: string; hr: string; label: string }[]; bests: { label: string; value: string }[]
+  charts: { label: string; low: string; high: string; lines: XY[][]; summary: string; constant: string | null; from: string; to: string }[]
+  track: XY[]; source: string; gear: string | null; zones: ZoneRow[] }
 export interface GearRow { id: string; name: string; sport: string; label: string; km: string; detail: string; warning: string | null; inUse: boolean; retired: boolean
   uses: { activity: string; text: string }[]; since: string; startKm: number; limitKm: number | null }
 export interface GearScreen { rows: GearRow[]; garminNote: string | null }

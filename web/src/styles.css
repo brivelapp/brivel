@@ -320,7 +320,8 @@ main.wide ~ .legal { padding-block: var(--space-row) var(--space-screen-x-wide);
 .grow { flex: 1; }
 .range { position: relative; height: 16px; display: block; }
 .range::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 8px; border-radius: var(--radius-pill); background: var(--chip); }
-.range-band { position: absolute; top: 4px; height: 8px; border-radius: var(--radius-pill); background: var(--band); }
+/* Con borde, para que la banda cumpla 1.4.11 sin oscurecer el relleno (R7 P1, UX-R09-011) */
+.range-band { position: absolute; top: 4px; height: 8px; border-radius: var(--radius-pill); background: var(--band); box-shadow: inset 0 0 0 1px var(--inverse-ok); }
 .range-mark { position: absolute; top: 0; width: 4px; height: 16px; margin-left: -2px; border-radius: var(--radius-mark); background: var(--ok); }
 .range-mark.warn { background: var(--caution); }
 .spark { width: 100%; height: 64px; display: block; }
@@ -340,11 +341,26 @@ main.wide ~ .legal { padding-block: var(--space-row) var(--space-screen-x-wide);
 .trend-key.dot { width: .4rem; height: .4rem; border-radius: 50%; background: var(--muted); opacity: .6; }
 .trend-change.good { color: var(--ok); font-weight: 600; }
 .trend-change.bad { color: var(--caution); font-weight: 600; }
-.zones-bar { display: flex; height: 10px; border-radius: var(--radius-pill); overflow: hidden; }
+/* «Tiempo en zonas» por filas: cada zona con su nombre llano y su cifra, legible sin color (R7 P7) */
+.zones { display: flex; flex-direction: column; gap: var(--space-text); }
+.zone-row { display: grid; grid-template-columns: minmax(7rem, auto) 1fr auto; align-items: center; gap: var(--space-in-card); }
+.zone-name.top { font-weight: 600; }
+.zone-bar { height: 10px; border-radius: var(--radius-pill); background: var(--chip); overflow: hidden; }
+.zone-bar > span { display: block; height: 100%; border-radius: var(--radius-pill); }
+/* Las tres cifras de la carga, sin la línea que exageraba 1,5 puntos (R7 P4) */
+.load-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-group); }
 .week-bars { position: relative; height: 96px; display: flex; align-items: flex-end; gap: var(--space-tight); }
-.week-bars > span:not(.target) { flex: 1; border-radius: var(--radius-mark); background: var(--chip); min-height: 2px; }
-.week-bars > span.on { background: var(--ok); }
+/* Tres estados que no dependen del color: relleno, contorno y discontinua (R7 P5) */
+.week-bar { flex: 1; border-radius: var(--radius-mark); min-height: 2px; background: var(--ok); }
+.week-bar.under { background: transparent; border: 2px solid var(--muted); }
+.week-bar.current { background: transparent; border: 2px dashed var(--ok); }
 .week-bars .target { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--muted); }
+.week-bars .target > span { position: absolute; right: 0; top: -1.1em; font-size: var(--type-caption); color: var(--muted); }
+.week-key { display: inline-block; width: .9rem; height: .6rem; border-radius: var(--radius-mark); background: var(--ok); }
+.week-key.under { background: transparent; border: 2px solid var(--muted); }
+.week-key.current { background: transparent; border: 2px dashed var(--ok); }
+/* La tesela de Progreso abre su métrica (R3c P5): se ve y se enfoca como las demás tarjetas */
+.tile-link { text-align: left; border: 0; cursor: pointer; color: inherit; font: inherit; }
 .topbar { flex-wrap: wrap; gap: var(--space-in-card); }
 .rir { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }  /* a 320 px se salía de la pantalla */
 .rir legend { padding: 0; margin-bottom: 8px; }

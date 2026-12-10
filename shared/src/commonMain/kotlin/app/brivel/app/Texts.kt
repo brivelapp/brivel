@@ -118,8 +118,8 @@ val GLOSSARY: Map<String, String> = mapOf(
         "entrenamiento. Por encima de +5: estás fresco, buen momento para una carrera o un test.",
     // Describen el dato y lo que hace Brivel con él, sin interpretar la salud (docs/CUMPLIMIENTO.md, UX-R08-020)
     "VFC" to "Variabilidad de la frecuencia cardíaca (HRV), según tu reloj. Si la media de tus últimos 7 días se sale de " +
-        "tu rango normal, Brivel quita la intensidad ese día. $NOT_MEDICAL",
-    "FC en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a lo normal en ti. $NOT_MEDICAL",
+        "tu rango, Brivel quita la intensidad ese día. $NOT_MEDICAL",
+    "FC en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a tu rango. $NOT_MEDICAL",
     "VO2max" to "El oxígeno máximo que puedes usar. Es una estimación de tu reloj; sube con el entrenamiento.",
 )
 

@@ -2,7 +2,7 @@
 import { Callout, Fold } from "./ProfileParts"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
-import type { ExerciseCard, ExerciseHistory, MyExercise } from "./types"
+import type { ChartView, ExerciseCard, ExerciseHistory, MyExercise } from "./types"
 import type { Act } from "./Today"
 import { Figure } from "./Strength"
 import { fmt1, Sparkline } from "./Progress"
@@ -42,7 +42,16 @@ function History({ h, core }: { h: ExerciseHistory; core: WebApp }) {
       {h.chart && (
         <>
           <div className="row between"><span>{h.chart.label}</span><span className="mono">{fmt1(h.chart.latest)}{h.chart.unit && ` ${h.chart.unit}`}</span></div>
-          <Sparkline points={h.chart.points} low={null} high={null} />
+          {/* Con cifras, fechas y nombre para el lector: la misma línea era muda y sin ejes (R7 P3 y P4) */}
+          {(() => {
+            const view: ChartView = JSON.parse(core.chartViewJson(JSON.stringify(h.chart), 0))
+            return (
+              <>
+                <Sparkline points={h.chart!.points} low={null} high={null} label={view.summary} />
+                <span className="trend-dates"><span>{view.fromLabel}</span><span>{view.toLabel}</span></span>
+              </>
+            )
+          })()}
           <p className="muted small">{h.chart.explanation}</p>
         </>
       )}

@@ -195,7 +195,8 @@ internal fun weeklyChart(weekly: List<Point>, target: Int, today: LocalDate): We
     val left = 6 - (today.toEpochDays() - mondayOf(today).toEpochDays()).toInt()
     val now = bars.lastOrNull()?.minutes ?: 0
     val summary = if (bars.isEmpty()) "Aún no hay semanas con actividad. Saldrán al entrenar." else buildString {
-        append("$done de las últimas ${bars.size} ${if (bars.size == 1) "semana llega" else "semanas llegan"} a los $target min que recomienda la OMS. ")
+        // Con una sola semana no hay nada que contar de «las últimas N»
+        if (bars.size > 1) append("$done de las últimas ${bars.size} semanas llegan a los $target min que recomienda la OMS. ")
         append(if (now >= target) "Esta semana llevas $now min: ya la cumples."
         else if (left <= 0) "Esta semana llevas $now min y es el último día."
         else "Esta semana llevas $now min y quedan $left ${if (left == 1) "día" else "días"}.")
