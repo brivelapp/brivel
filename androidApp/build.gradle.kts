@@ -38,6 +38,16 @@ android {
                 keyPassword = System.getenv("BRIVEL_KEYSTORE_PASSWORD")
             }
         }
+        // Clave de subida a Google Play (docs/PUBLICAR.md): Play comprueba con ella que el AAB es nuestro y vuelve a firmar
+        // la app con la clave que guarda Google. Solo en el CI con sus secretos; un PKCS12 tiene una sola contraseña
+        System.getenv("BRIVEL_UPLOAD_KEYSTORE")?.let {
+            create("upload") {
+                storeFile = file(it)
+                storePassword = System.getenv("BRIVEL_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BRIVEL_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("BRIVEL_UPLOAD_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -45,8 +55,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // shortcut: firmada con la clave de depuración para probar en el móvil; una clave propia antes de publicar
-            signingConfig = signingConfigs.getByName("debug")
+            // Sin la clave de subida (en local, en forks), con la de depuración: sirve para probar la versión con R8 en el
+            // móvil, y Play la rechaza
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 }
