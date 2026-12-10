@@ -79,9 +79,18 @@ export const DESPUES: Pantalla[] = [
   pantalla("no-encontrado", "No encontrado (dirección que no existe)", "App.tsx", "/no-existe", (p) => titulo(p, "No encontrado"),
     (p) => p.goto("/no-existe")),
   // Al final: empezar un entreno cambia Entrenar («Seguir con la fuerza») para lo que venga detrás
-  pantalla("fuerza-sin-rutina", "Sesión de fuerza (Fuerza sin rutina)", "Strength.tsx", "/entrenar/fuerza/2026-11-16",
+  // Con un ejercicio ya añadido, para ver la serie: las cifras a un metro y la barra de acción (decisión 1 de Gabriel)
+  pantalla("fuerza-sin-rutina", "Sesión de fuerza (Fuerza sin rutina, con la serie)", "Strength.tsx", "/entrenar/fuerza/2026-11-16",
     (p) => titulo(p, "Fuerza sin rutina"),
-    async (p) => { await seccion(p, "Entrenar"); await p.getByRole("button", { name: "Entrenar sin rutina" }).click() }),
+    async (p) => {
+      await seccion(p, "Entrenar"); await p.getByRole("button", { name: "Entrenar sin rutina" }).click()
+      await p.getByRole("button", { name: "Añadir ejercicio" }).click()
+      const lista = p.getByRole("dialog", { name: "Añadir ejercicio" })
+      await lista.getByLabel("Buscar").fill("Sentadilla con barra")
+      // Con el teclado: al 200 % a 320 px, el texto de la opción se sale de su botón y tapa el clic (pendiente de Library.tsx)
+      await lista.getByRole("button", { name: /^Sentadilla con barra ·/ }).press("Enter")
+      await expect(p.getByRole("button", { name: "Serie hecha" })).toBeVisible()
+    }),
   // Como la sesión de fuerza, va sin las secciones: detrás de ella, y empezando en Hoy (R3c P1)
   pantalla("perfil-objetivo-cambiar", "Perfil → Objetivo → Cambiar objetivo", "Onboarding.tsx, App.tsx", "/perfil/objetivo/cambiar",
     (p) => titulo(p, "¿Cómo quieres usar Brivel?"),

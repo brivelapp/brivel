@@ -95,7 +95,7 @@ test("«Serie hecha» y «Saltar» se deshacen, y la serie se borra también sin
 
 test("Hoy enseña la fuerza a medias: «Seguir · 1 de N series» y sin «Hecha» (R3b C7)", async ({ page }) => {
   await firstSet(page)
-  await page.getByRole("button", { name: "Cerrar la sesión" }).click()
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
   await seccion(page, "Hoy")
   const fuerza = page.getByRole("region", { name: "Fuerza" })
   await expect(fuerza.getByRole("button", { name: /^Seguir · 1 de \d+ series$/ })).toBeVisible()
@@ -111,7 +111,7 @@ test("Entrenar abre la fuerza del plan y deja «Entrenar sin rutina» debajo; a 
   await expect(page.getByRole("heading", { level: 1, name: "Fuerza", exact: true })).toBeVisible()  // la del plan
   await page.getByLabel("kg", { exact: true }).fill("40")
   await page.getByRole("button", { name: "Serie hecha" }).click()
-  await page.getByRole("button", { name: "Cerrar la sesión" }).click()
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
   await seccion(page, "Entrenar")
   await expect(page.getByRole("button", { name: "Seguir con la fuerza" })).toBeVisible()
   // Una sin rutina escondería la del plan a medias: ni el enlace ni el aviso
@@ -167,7 +167,7 @@ test("la ficha pone tu historial delante, la Biblioteca tus ejercicios arriba y,
   await sheet.getByRole("button", { name: "Cerrar" }).click()
 
   // «Tus ejercicios», arriba de la Biblioteca: 3 toques sin buscar (T14)
-  await page.getByRole("button", { name: "Cerrar la sesión" }).click()
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
   await seccion(page, "Entrenar")
   await page.getByRole("button", { name: /^Biblioteca de ejercicios/ }).click()
   await expect(page.getByRole("heading", { name: "Tus ejercicios" })).toBeVisible()

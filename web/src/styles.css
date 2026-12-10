@@ -121,49 +121,73 @@ legend { font-size: var(--type-secondary); margin-bottom: 6px; }
 .chip { min-height: 44px; min-width: 44px; padding: 0 var(--space-cards); border-radius: var(--radius-pill); background: var(--chip); color: var(--text); font-size: var(--type-secondary); font-weight: 600; }
 .chip[aria-pressed="true"] { background: var(--ok-soft); box-shadow: inset 0 0 0 1.5px var(--ok); }
 .small-badge { width: 32px; height: 32px; }
-/* Sesión de fuerza (Strength.tsx), como StrengthSession.kt */
-.strength { gap: 14px; }
-.strength-title { font-size: 1.125rem; }
+/* Sesión de fuerza (Strength.tsx), como StrengthSession.kt; para leerla a un metro (decisión 1 de Gabriel, R4 P-03 B) */
+.strength { gap: var(--space-cards); min-height: 100dvh; padding-bottom: 0; }  /* la barra de acción, siempre abajo, también con poco contenido */
+.strength:not(:has(.action-bar)) { padding-bottom: var(--space-section); }  /* «Sesión» y «Sesión completa», sin barra */
+.strength-title { font-size: var(--type-headline); }
 .strength-title:focus, .rest-ring:focus, main h1:focus { outline: none; }  /* reciben el foco solo para que el teclado siga desde ahí (el h1, al cambiar de pantalla: src/ruta.ts) */
-.strength .back { display: grid; place-items: center; background: none; }
-.set-dots { display: flex; gap: 6px; }
-.set-dots span { flex: 1; height: 5px; border-radius: 3px; background: var(--chip); }
+.strength .strength-close { align-self: center; }
+.set-dots { display: flex; gap: var(--space-text); }
+.set-dots span { flex: 1; height: 5px; border-radius: var(--radius-mark); background: var(--chip); }
 .set-dots span.on { background: var(--ok); }
-.figure-box { width: 64px; height: 64px; border-radius: 18px; background: var(--band); display: grid; place-items: center; flex: none; }
+.figure-box { width: 64px; height: 64px; border-radius: var(--radius-inset); background: var(--band); display: grid; place-items: center; flex: none; }
 .figure polyline, .figure circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .fig-body { stroke: var(--text); stroke-width: 2.2; }
 .fig-work { stroke: var(--ok); stroke-width: 3; }
-.hint { background: var(--ok-soft); border-radius: 16px; padding: 12px; font-size: 0.875rem; }
-.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.stepper { background: var(--surface); border-radius: 24px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.stepper-value { height: 48px; display: grid; place-items: center; font-size: 2.375rem; font-weight: 600; text-align: center; width: 100%;
-  border: 0; background: none; color: var(--text); padding: 0; }
-input.stepper-value::placeholder { color: var(--text); font-size: 1.625rem; }
-input.stepper-value:focus-visible { outline: 2px solid var(--ok); border-radius: 12px; }
-.stepper .row button { width: 56px; min-height: 48px; padding: 0; background: var(--chip); color: var(--text); font-size: 1.375rem; font-weight: 700; }
-.rest-ring { position: relative; width: 220px; max-width: 100%; aspect-ratio: 1; margin: 8px auto 0; display: grid; place-items: center; text-align: center; }
+.hint { background: var(--ok-soft); border-radius: var(--radius-inset); padding: var(--space-group); font-size: var(--type-secondary); }
+/* Una cifra por fila, de num-far (64) sin encoger. Crece con la letra del navegador mientras quepa: el tope (20vw, 64 a
+   320 px) la deja en 64 en cualquier móvil y no la saca de la pantalla al 200 % */
+.far { container: far / inline-size; font: 600 min(var(--num-far), 20vw) "IBM Plex Mono", ui-monospace, monospace; }
+.far-row { display: grid; grid-template-columns: var(--target-large) minmax(0, 1fr) var(--target-large); grid-template-areas: "less value more";
+  align-items: center; gap: var(--space-row); padding: var(--space-in-card); border-radius: var(--radius-card); background: var(--surface); }
+/* Si «102,5» (5 cifras) no cabe entre − y + (2 × 56 de botón, 2 × 8 de hueco y 2 × 10 de relleno), − y + van debajo */
+@container far (width < calc(5ch + 148px)) {
+  .far-row { grid-template-columns: 1fr 1fr; grid-template-areas: "value value" "less more"; }
+}
+.far-less { grid-area: less; }
+.far-more { grid-area: more; }
+.far-step { min-width: var(--target-large); min-height: var(--target-large); padding: 0; background: var(--chip); color: var(--text);
+  font: 700 var(--type-card-title) Figtree, system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.far-value { grid-area: value; display: flex; flex-direction: column; align-items: center; gap: var(--space-tight); min-width: 0; }
+.far-number { font: inherit; line-height: 1; width: 100%; text-align: center; border: 0; padding: 0; background: none; color: var(--text); }
+.far-number::placeholder { color: var(--muted); }
+.far-number:focus-visible { outline: 2px solid var(--ok); border-radius: var(--radius-inset); }
+.far-unit { font: var(--type-label) Figtree, system-ui, sans-serif; color: var(--muted); }
+/* La barra de acción (R3b C2): fija abajo, en la zona del pulgar; de abajo arriba, la acción, el descanso y el aviso (R10w) */
+.action-bar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; display: flex; flex-direction: column; gap: var(--space-row);
+  margin-inline: calc(-1 * var(--space-screen-x)); padding: var(--space-row) var(--space-screen-x) max(var(--space-row), env(safe-area-inset-bottom));
+  background: var(--bg); }
+.action-bar > button { min-height: var(--target-large); }
+.action-bar .rest-bar { position: static; }
+.action-bar.rest-actions { flex-flow: row wrap; }
+.rest-actions > button { flex: 1 1 auto; padding-inline: var(--space-row); }
+body:has(.action-bar) .notice { bottom: calc(var(--target-large) + 3 * var(--space-row)); }
+body:has(.action-bar .rest-bar) .notice { bottom: calc(var(--target-large) + 4 * var(--space-row) + 48px); }  /* 48: el alto de la barra del descanso */
+/* El reloj del descanso, de num-far como las cifras, y el anillo crece con él */
+.rest-ring { position: relative; font: 600 min(var(--num-far), 20vw) "IBM Plex Mono", ui-monospace, monospace; width: max(220px, 4em); max-width: 100%;
+  aspect-ratio: 1; margin: var(--space-row) auto 0; display: grid; place-items: center; text-align: center; }
+.rest-ring > div { font-family: Figtree, system-ui, sans-serif; }
 .rest-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring-track, .ring-left { fill: none; stroke-width: 10; }
 .ring-track { stroke: var(--chip); }
 .ring-left { stroke: var(--ok); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
-.rest-clock { font-size: 2.75rem; font-weight: 600; }
-.rest-actions { justify-content: center; }
+.rest-clock { font: 600 1em/1 "IBM Plex Mono", ui-monospace, monospace; }
 .ok-module { background: var(--ok-soft); }
-.rest-bar { position: sticky; bottom: 16px; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 999px;
-  background: var(--text); color: var(--bg); }
-.rest-bar .mono { font-size: 1.0625rem; font-weight: 600; }
-.rest-track { flex: 1; height: 6px; border-radius: 3px; background: var(--muted); overflow: hidden; }
+.rest-bar { position: sticky; bottom: 16px; display: flex; align-items: center; gap: var(--space-group); padding: var(--space-group) var(--space-screen-x);
+  border-radius: var(--radius-pill); background: var(--text); color: var(--bg); }
+.rest-bar .mono { font-size: var(--num-s); font-weight: 600; }
+.rest-track { flex: 1; height: 6px; border-radius: var(--radius-mark); background: var(--muted); overflow: hidden; }
 .rest-track span { display: block; height: 100%; background: var(--ok); }
-table.sets { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 6px; font-size: 0.8125rem; }
+table.sets { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 var(--space-text); font-size: var(--type-label); }
 table.sets th:nth-child(1) { width: 15%; } table.sets th:nth-child(2) { width: 27%; } table.sets th:nth-child(5) { width: 40px; }
-table.sets th { text-align: left; font-size: 0.6875rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+table.sets th { text-align: left; font-size: var(--type-caption); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 table.sets tr { cursor: pointer; }
-table.sets td { padding: 0 3px; }
-.row-open { min-height: 44px; padding: 0 6px; background: none; color: var(--text); font: inherit; }
-.cell { display: block; text-align: center; padding: 6px 0; border-radius: 10px; background: var(--chip); color: var(--muted); }
+table.sets td { padding: 0 var(--space-hair); }
+.row-open { min-height: 44px; padding: 0 var(--space-text); background: none; color: var(--text); font: inherit; }
+.cell { display: block; text-align: center; padding: var(--space-text) 0; border-radius: var(--radius-cell); background: var(--chip); color: var(--muted); }
 tr.done .cell { background: var(--ok-soft); color: var(--text); }
 tr.now .cell { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ok); }
-.tick { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--chip); color: var(--muted); }
+.tick { width: 30px; height: 30px; border-radius: var(--radius-cell); display: grid; place-items: center; background: var(--chip); color: var(--muted); }
 tr.done .tick { background: var(--ok); color: var(--on-ok); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* El aviso común (Notice.tsx, R4 P-01): pegado abajo y por encima de la barra del descanso; en el móvil, en su sitio al
@@ -346,9 +370,9 @@ main.wide ~ .legal { padding-block: var(--space-row) var(--space-screen-x-wide);
 .week-bars > span.on { background: var(--ok); }
 .week-bars .target { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--muted); }
 .topbar { flex-wrap: wrap; gap: var(--space-in-card); }
-.rir { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }  /* a 320 px se salía de la pantalla */
-.rir legend { padding: 0; margin-bottom: 8px; }
-.rir button { min-height: 44px; padding: 0; border-radius: 999px; border: 0; background: var(--surface); color: var(--text); font-weight: 600; font-size: 1rem; }
+.rir { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-text); }  /* a 320 px se salía de la pantalla */
+.rir legend { padding: 0; margin-bottom: var(--space-row); }
+.rir button { min-height: 44px; padding: 0; border-radius: var(--radius-pill); border: 0; background: var(--surface); color: var(--text); font-weight: 600; font-size: var(--num-s); }
 .rir button.on { background: var(--ok); color: var(--on-ok); }
 .garmin-title { gap: var(--space-in-card); align-items: center; }
 .garmin-title img { border-radius: 7px; }  /* fuera de la escala: el logotipo de Garmin lo pide así */

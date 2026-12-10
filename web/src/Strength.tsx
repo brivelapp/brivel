@@ -1,12 +1,11 @@
 // Sesión de fuerza a pantalla completa, como StrengthSession.kt: Serie (una cada vez) y Sesión (toda la sesión en tabla)
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
 import type { FigureLines, LoggedSet, NextSet, RestState, StrengthExercise, StrengthScreen } from "./types"
 import { Icon, localToday, type Act } from "./Today"
-import { Choice, Segmented } from "./ProfileParts"
+import { Choice, Fold, Segmented } from "./ProfileParts"
 import { ExercisePicker, ExerciseSheet } from "./Library"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
-import back from "../../iosApp/iosApp/Assets.xcassets/chevron_left.imageset/chevron_left.svg"
 
 const kgText = (w: number | null) => (w == null ? "Sin peso" : String(w).replace(".", ","))
 const amount = (reps: number, timed: boolean) => (timed ? `${reps}″` : String(reps))
@@ -129,11 +128,28 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
   const againIndex = logged ? exercises.findIndex((x) => x.name === logged[0].name) : -1
   const again = againIndex >= 0 && mode === "set" && !adding && exercises[againIndex].done.length >= exercises[againIndex].sets ? againIndex : -1
+  const empty = screen.free && exercises.length === 0
+  const inRest = mode === "set" && !empty && restEnd != null && rest != null && restView
+  const inSet = mode === "set" && !empty && !inRest && e != null && (adding || !(setNo > e.sets && pending < 0))
+  // Lo que va al final de la serie y del descanso, encima de su barra de acción, que es lo último (R3b C2)
+  const tail = (
+    <>
+      {again >= 0 && <button className="text" onClick={() => more(again)}>Otra serie de {exercises[again].name}</button>}
+      {screen.free && (
+        <div className="row wrap">
+          <button className="secondary" onClick={() => setPicking(true)}>Añadir ejercicio</button>
+          {mode === "session" && <button className="link" onClick={() => confirm("¿Descartar el entreno de hoy y las series que has apuntado en él?")
+            && act(() => { core.discardWorkout(); close() }, "Entreno descartado: hoy vuelve a tu plan")}>Descartar el entreno</button>}
+        </div>
+      )}
+    </>
+  )
 
   return (
     <main className="strength">
-      <div className="row">
-        <button className="back" aria-label="Cerrar la sesión" onClick={close}><Icon src={back} size={22} /></button>
+      <div className="row wrap">
+        {/* «Cerrar», con su nombre a la vista, en las tres (decisión 2 del director, R3b C2, UX-R10i-017) */}
+        <button className="text strength-close" onClick={close}>Cerrar</button>
         <h1 className="grow strength-title" tabIndex={-1} ref={title}>{screen.title}</h1>
         <span className="mono muted small">
           {exercises.reduce((a, x) => a + x.done.length, 0)}/{exercises.reduce((a, x) => a + x.sets, 0)} series
@@ -141,7 +157,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
       </div>
       <Segmented options={[["set", "Serie"], ["session", "Sesión"]]} selected={mode} onSelect={setMode} label="Vista" />
       {mode === "session" && screen?.notes && <p className="muted small-text">{screen.notes}</p>}
-      {screen.free && exercises.length === 0
+      {empty
         ? <section className="module"><p className="muted">Tu entreno está vacío. Añade el primer ejercicio y apunta cada serie.</p></section>
         : mode === "session"
         ? exercises.map((ex, i) => (
@@ -164,33 +180,69 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
             )}
           </SessionRows>
         ))
-        : restEnd != null && rest && restView
-          ? <Rest end={restEnd} total={rest.seconds} e={e} setNo={setNo} logged={logged} rate={rate} remove={remove}
+        : inRest
+          ? <Rest end={restEnd!} total={rest!.seconds} e={e} setNo={setNo} logged={logged} rate={rate} remove={remove} tail={tail}
               adjust={(s) => act(() => core.adjustRest(s))} skip={() => act(() => core.skipRest())} />
-          : e && (adding || !(setNo > e.sets && pending < 0))
-            ? <SetView key={`${e.name}-${setNo}-${e.done.length}`} core={core} e={e} setNo={setNo} next={exercises[current + 1]} done={(w, r, k) => save(e, w, r, k)}
+          : inSet
+            ? <SetView tail={tail} key={`${e.name}-${setNo}-${e.done.length}`} core={core} e={e} setNo={setNo} next={exercises[current + 1]} done={(w, r, k) => save(e, w, r, k)}
+                restBar={restEnd != null && rest ? <RestBar end={restEnd} total={rest.seconds} /> : null}
                 remove={() => remove(e, setNo)} restOver={rest && restEnd == null ? rest.endsAt : null}
                 swap={!screen.free && date >= localToday() && e.done.length === 0 ? (r) => act(() => core.swapExercise(date, e.name, r), "Ejercicio cambiado") : undefined} />
             : <Finished other={screen.other} close={close} />}
-      {again >= 0 && <button className="text" onClick={() => more(again)}>Otra serie de {exercises[again].name}</button>}
-      {screen.free && (
-        <div className="row wrap">
-          <button className="secondary" onClick={() => setPicking(true)}>Añadir ejercicio</button>
-          {mode === "session" && <button className="link" onClick={() => confirm("¿Descartar el entreno de hoy y las series que has apuntado en él?")
-            && act(() => { core.discardWorkout(); close() }, "Entreno descartado: hoy vuelve a tu plan")}>Descartar el entreno</button>}
-        </div>
-      )}
+      {!inRest && !inSet && tail}
       {picking && <ExercisePicker core={core} close={() => setPicking(false)}
         choose={(name) => { setPicking(false); setRestView(false); edit(() => core.addWorkoutExercise(name)) }} />}
-      {restEnd != null && rest && (mode === "session" || !restView) && <RestBar end={restEnd} total={rest.seconds} />}
+      {restEnd != null && rest && mode === "session" && <RestBar end={restEnd} total={rest.seconds} />}
     </main>
   )
 }
 
-function SetView({ core, e, setNo, next, done, swap, remove, restOver }: { core: WebApp; e: StrengthExercise; setNo: number
+/**
+ * Mantener pulsado − o + repite: un paso al tocar y, tras 400 ms, uno cada 100 ms (R4 P-03). Con el teclado, un paso por
+ * Intro o espacio. Cada paso cambia solo el estado de la serie (y los discos, `plates`): nada se guarda hasta «Serie hecha».
+ */
+function useRepeat() {
+  const timer = useRef(0)
+  const stop = () => window.clearTimeout(timer.current)
+  useEffect(() => stop, [])
+  return (step: () => void) => ({
+    onPointerDown: (ev: PointerEvent) => {
+      if (ev.button !== 0) return
+      stop(); step()
+      const again = (wait: number) => { timer.current = window.setTimeout(() => { step(); again(100) }, wait) }
+      again(400)
+    },
+    onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+    onClick: (ev: { detail: number }) => { if (ev.detail === 0) step() },  // teclado: el puntero ya dio su paso al bajar
+    onContextMenu: (ev: { preventDefault: () => void }) => ev.preventDefault(),  // mantener pulsado en el móvil no abre el menú
+  })
+}
+
+/** Una cifra a un metro: − y + a los lados, o debajo si no cabe sin encoger (decisión 1 de Gabriel, R4 P-03 B). */
+function FarRow({ unit, less, more, children }: { unit: ReactNode; less: [string, () => void]; more: [string, () => void]; children: ReactNode }) {
+  const repeat = useRepeat()
+  return (
+    <div className="far">
+      <div className="far-row">
+        <button className="far-step far-less" aria-label={less[0]} {...repeat(less[1])}>−</button>
+        <div className="far-value">{children}{unit}</div>
+        <button className="far-step far-more" aria-label={more[0]} {...repeat(more[1])}>+</button>
+      </div>
+    </div>
+  )
+}
+
+/** Flechas arriba y abajo: un paso más o menos, como un control ajustable. */
+const arrows = (change: (d: number) => void) => (ev: { key: string; preventDefault: () => void }) => {
+  const d = ev.key === "ArrowUp" ? 1 : ev.key === "ArrowDown" ? -1 : 0
+  if (d) { ev.preventDefault(); change(d) }
+}
+
+function SetView({ core, e, setNo, next, done, swap, remove, restOver, restBar, tail }: { core: WebApp; e: StrengthExercise; setNo: number
   next?: StrengthExercise; done: (weight: string, reps: number, kind: string | null) => void; swap?: (replacement: string) => void
-  remove: () => void; restOver: number | null }) {
-  const kinds: [string, string][] = Object.entries(JSON.parse(core.setKindsJson()))
+  remove: () => void; restOver: number | null; restBar: ReactNode; tail: ReactNode }) {
+  const kinds = useMemo<[string, string][]>(() => Object.entries(JSON.parse(core.setKindsJson())), [core])
+  const hasFigure = useMemo(() => !!core.figureJson(e.pattern), [core, e.pattern])
   const [sheet, setSheet] = useState<"card" | "swap" | null>(null)
   const today = e.done.find((d) => d.set === setNo)
   const previous = e.previous.find((d) => d.set === setNo)
@@ -204,15 +256,23 @@ function SetView({ core, e, setNo, next, done, swap, remove, restOver }: { core:
   const w = weight.trim() === "" ? null : parseFloat(weight.replace(",", "."))
   const plates = e.barbell && w != null ? core.plates(weight) : null
   const step = e.timed ? 5 : 1
-  const setW = (v: number | null) => setWeight(v == null || v <= 0 ? "" : String(v).replace(".", ","))
+  // Funcional: mantener pulsado suma sobre el último valor, no sobre el del pintado en que empezó
+  const stepWeight = (d: number) => setWeight((old) => {
+    const now = old.trim() === "" ? null : parseFloat(old.replace(",", "."))
+    const v = d < 0 ? (now == null ? null : now - 2.5) : (now ?? 0) + 2.5
+    return v == null || v <= 0 ? "" : String(v).replace(".", ",")
+  })
+  const stepReps = (d: number) => setReps((r) => Math.min(600, Math.max(1, r + d * step)))
+  const repsUnit = e.timed ? "segundos" : "repeticiones"
+  const kindName = [["", "Normal"], ...kinds].find(([k]) => k === kind)?.[1] ?? "Normal"
   return (
     <>
       <div className="set-dots" aria-hidden="true">
         {Array.from({ length: Math.max(e.sets, e.done.length) }, (_, i) => <span key={i} className={e.done.some((d) => d.set === i + 1) ? "on" : ""} />)}
       </div>
       {!today && restOver != null && <RestOver core={core} end={restOver} />}
-      <div className="row">
-        {core.figureJson(e.pattern) && <span className="figure-box"><Figure core={core} pattern={e.pattern} /></span>}
+      <div className="row wrap">  {/* con letra grande, el nombre baja bajo el dibujo antes que salirse */}
+        {hasFigure && <span className="figure-box"><Figure core={core} pattern={e.pattern} /></span>}
         <div className="grow">
           <h2>{e.name}</h2>
           <p className="muted small-text">Serie {setNo} de {Math.max(e.sets, setNo)} · {e.repsLow}–{e.repsHigh} {e.timed ? "segundos" : "repeticiones"}</p>
@@ -229,31 +289,33 @@ function SetView({ core, e, setNo, next, done, swap, remove, restOver }: { core:
         </div>
       </div>
       {e.suggestion && <p className="hint">{e.suggestion}</p>}
-      <div className="steppers">
-        <div className="stepper">
-          <label className="muted small" htmlFor="set-weight">kg</label>
-          <input id="set-weight" className="mono stepper-value" inputMode="decimal" placeholder="Sin peso" value={weight}
-            onChange={(ev) => setWeight(ev.target.value.replace(/[^\d.,]/g, ""))} />
-          <div className="row">
-            <button aria-label="Menos peso" onClick={() => setW(w == null ? null : w - 2.5)}>−</button>
-            <button aria-label="Más peso" onClick={() => setW((w ?? 0) + 2.5)}>+</button>
-          </div>
-        </div>
-        <div className="stepper">
-          <span className="muted small">{e.timed ? "segundos" : "repeticiones"}</span>
-          <span className="mono stepper-value" aria-live="polite">{amount(reps, e.timed)}</span>
-          <div className="row">
-            <button aria-label={`Menos ${e.timed ? "segundos" : "repeticiones"}`} onClick={() => setReps(Math.max(1, reps - step))}>−</button>
-            <button aria-label={`Más ${e.timed ? "segundos" : "repeticiones"}`} onClick={() => setReps(Math.min(600, reps + step))}>+</button>
-          </div>
-        </div>
-      </div>
+      {/* Una cifra por fila, de 64 sin encoger: se lee a un metro (decisión 1 de Gabriel; revisa la del 2026-11-18) */}
+      <FarRow unit={<label className="far-unit" htmlFor="set-weight">kg</label>}
+        less={["Menos peso", () => stepWeight(-1)]} more={["Más peso", () => stepWeight(1)]}>
+        <input id="set-weight" className="mono far-number" inputMode="decimal" enterKeyHint="done" placeholder="—" value={weight}
+          aria-describedby={w == null ? "set-weight-empty" : undefined}
+          onChange={(ev) => setWeight(ev.target.value.replace(/[^\d.,]/g, ""))} onKeyDown={arrows(stepWeight)} />
+        {w == null && <span id="set-weight-empty" hidden>Sin peso</span>}
+      </FarRow>
+      <FarRow unit={<span className="far-unit" aria-hidden="true">{repsUnit}</span>}
+        less={[`Menos ${repsUnit}`, () => stepReps(-1)]} more={[`Más ${repsUnit}`, () => stepReps(1)]}>
+        <span className="mono far-number" role="spinbutton" tabIndex={0} aria-label={repsUnit} aria-valuenow={reps}
+          aria-valuemin={1} aria-valuemax={600} aria-live="polite" onKeyDown={arrows(stepReps)}>{amount(reps, e.timed)}</span>
+      </FarRow>
       {plates && <p className="muted small-text">{plates}</p>}
-      <Choice label="Tipo de serie" options={[["", "Normal"], ...kinds] as [string, string][]} value={kind} onChange={setKind} />
-      <button className="primary" onClick={() => done(weight, reps, kind || null)}>{today ? "Guardar cambio" : "Serie hecha"}</button>
-      {today && <button className="text" onClick={remove}>Borrar la serie</button>}
       {!today && previous && <p className="muted small-text">La última vez: {setText(previous, e.timed)}</p>}
+      {/* Se usa poco: en una fila que se abre, no entre las cifras y «Serie hecha» (R4 P-03 B, R3b C2) */}
+      <Fold title="Tipo de serie" line={kindName} open={kind !== "" || undefined}>
+        <Choice label="Tipo de serie" options={[["", "Normal"], ...kinds] as [string, string][]} value={kind} onChange={setKind} />
+      </Fold>
+      {today && <button className="text" onClick={remove}>Borrar la serie</button>}
       {next && <p className="small-text"><span className="muted">Después: </span><strong>{next.name}</strong></p>}
+      {tail}
+      {/* La barra de acción, fija abajo en la zona del pulgar (R3b C2): el descanso en marcha encima y «Serie hecha» */}
+      <div className="action-bar">
+        {restBar}
+        <button className="primary" onClick={() => done(weight, reps, kind || null)}>{today ? "Guardar cambio" : "Serie hecha"}</button>
+      </div>
     </>
   )
 }
@@ -298,9 +360,10 @@ function RestBar({ end, total }: { end: number; total: number }) {
   )
 }
 
-function Rest({ end, total, e, setNo, logged, rate, adjust, skip, remove }: {
+function Rest({ end, total, e, setNo, logged, rate, adjust, skip, remove, tail }: {
   end: number; total: number; e?: StrengthExercise; setNo: number; logged: [StrengthExercise, LoggedSet] | null
   rate: (rir: number) => void; adjust: (s: number) => void; skip: () => void; remove: (ex: StrengthExercise, set: number) => void
+  tail: ReactNode
 }) {
   const left = useLeft(end)
   const r = 52, c = 2 * Math.PI * r
@@ -315,11 +378,6 @@ function Rest({ end, total, e, setNo, logged, rate, adjust, skip, remove }: {
           <circle cx="60" cy="60" r={r} className="ring-left" strokeDasharray={c} strokeDashoffset={c * (1 - left / Math.max(total, 1))} />
         </svg>
         <div><span className="mono rest-clock">{clock(left)}</span><br /><span className="muted small">descanso de {clock(total)}</span></div>
-      </div>
-      <div className="row rest-actions">
-        <button className="secondary" onClick={() => adjust(-15)}>−15 s</button>
-        <button className="secondary" onClick={() => adjust(15)}>+15 s</button>
-        <button className="secondary" onClick={skip}>Saltar</button>
       </div>
       {logged && (
         <section className="module ok-module">
@@ -346,6 +404,12 @@ function Rest({ end, total, e, setNo, logged, rate, adjust, skip, remove }: {
           {last && <span className="muted small-text">La última vez: {setText(last, e.timed)}</span>}
         </section>
       )}
+      {tail}
+      <div className="action-bar rest-actions">
+        <button className="secondary" onClick={() => adjust(-15)}>−15 s</button>
+        <button className="secondary" onClick={() => adjust(15)}>+15 s</button>
+        <button className="primary" onClick={skip}>Saltar</button>
+      </div>
     </>
   )
 }

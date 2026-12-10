@@ -253,6 +253,7 @@ test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y s
   await expect(page.getByText("Por lado: 20 kg (barra de 20 kg)")).toBeVisible()  // (60 − 20) / 2
 
   // Una serie de calentamiento se suma a las tres de trabajo
+  await page.locator("summary", { hasText: "Tipo de serie" }).click()  // en una fila que se abre (R4 P-03 B)
   await page.getByRole("group", { name: "Tipo de serie" }).getByRole("button", { name: "Calentamiento" }).click()
   await page.getByRole("button", { name: "Serie hecha" }).click()
   await expect(page.getByText("1/4 series")).toBeVisible()
@@ -274,7 +275,7 @@ test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y s
   await expect(page.getByRole("button", { name: "Saltar" })).toHaveCount(0)
 
   // Hoy enseña la fuerza sin rutina en lugar de la del plan, y al descartarla vuelve el plan
-  await page.getByRole("button", { name: "Cerrar la sesión" }).click()
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
   await nav.getByRole("button", { name: "Hoy" }).click()
   await expect(page.getByRole("heading", { name: "Fuerza sin rutina" })).toBeVisible()
   await nav.getByRole("button", { name: "Entrenar" }).click()
