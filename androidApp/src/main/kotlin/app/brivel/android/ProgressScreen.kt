@@ -78,7 +78,7 @@ import kotlin.math.roundToInt
 
 private val BODY = listOf("sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps")
 
-/** Tu evolución: cómo está tu cuerpo frente a tu rango normal, tu forma y tu actividad (punto 8 de la revisión). */
+/** Tu evolución: cómo está tu cuerpo frente a tu rango, tu forma y tu actividad (punto 8 de la revisión). */
 @Composable
 fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val screen = remember(version) { app.progress() }
@@ -369,12 +369,6 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
             Secondary(m.explanation)
         }
     }
-}
-
-private fun format(v: Double?): String = when {
-    v == null -> "—"
-    v >= 20 -> v.roundToInt().toString()
-    else -> ((v * 10).roundToInt() / 10.0).toString().replace('.', ',')
 }
 
 /** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y tu rango de fondo. */

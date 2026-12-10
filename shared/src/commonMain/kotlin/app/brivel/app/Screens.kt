@@ -357,7 +357,7 @@ data class Metric(
     val explanation: String,
     val points: List<Point>,
     val latest: Double?,
-    val normalLow: Double?,  // tu rango normal: media ± 1 DT de los últimos 60 días con dato
+    val normalLow: Double?,  // tu rango: media ± 1 DT de los últimos 60 días con dato, con el ancho mínimo de withRange
     val normalHigh: Double?,
     val higherIsBetter: Boolean?,
     val source: String? = null,  // «Garmin» o «Garmin y Apple Salud» si sus datos salen de ahí (atribución obligatoria)

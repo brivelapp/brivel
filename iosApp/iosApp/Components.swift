@@ -511,7 +511,7 @@ struct WeekDots: View {
     }
 }
 
-/// Un valor frente a tu rango normal: banda verde = tu rango, marca = el valor (ámbar si se sale hacia el lado malo).
+/// Un valor frente a tu rango: banda verde = tu rango, marca = el valor (ámbar si se sale hacia el lado malo).
 struct RangeBar: View {
     let value: Double, low: Double, high: Double, domainMin: Double, domainMax: Double, good: Bool
     var body: some View {

@@ -18,12 +18,18 @@ struct LineShape: Shape {
     }
 }
 
-private struct LineChart: View {
-    let points: [XY]
+/// Una línea en tramos: cada tramo es un trozo en marcha, y la pausa queda en blanco (R7 P10).
+struct LineChart: View {
+    let lines: [[XY]]
     let label: String
     var body: some View {
-        LineShape(points: points).stroke(Palette.ok, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            .accessibilityLabel(label)
+        ZStack {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, points in
+                LineShape(points: points).stroke(Palette.ok, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(label)
     }
 }
 
@@ -40,18 +46,28 @@ private struct TableRow: View {
     }
 }
 
-private struct ZonesBar: View {
-    let zones: [Int]
+/// «Tiempo en zonas» por filas, con su nombre llano y su cifra: la barra sola no se leía (R7 P7).
+struct Zones: View {
+    let rows: [ZoneRow]
     var body: some View {
-        let total = zones.reduce(0, +)
-        GeometryReader { geo in
-            HStack(spacing: 0) {
-                ForEach(Array(zones.enumerated()), id: \.offset) { i, m in
-                    Rectangle().fill(Palette.zones["Z\(min(i + 1, 6))"] ?? Palette.ok)
-                        .frame(width: geo.size.width * CGFloat(m) / CGFloat(max(total, 1)))
+        let most = max(rows.map { Int($0.minutes) }.max() ?? 1, 1)
+        VStack(alignment: .leading, spacing: Space.text) {
+            ForEach(rows, id: \.zone) { r in
+                HStack(spacing: Space.inCard) {
+                    Text(r.label).font(.ui(.caption, r.top ? .semibold : .regular, relativeTo: .caption)).frame(maxWidth: .infinity, alignment: .leading)
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Palette.chip)
+                            Capsule().fill(Palette.zones[r.zone] ?? Palette.ok)
+                                .frame(width: geo.size.width * CGFloat(Int(r.minutes)) / CGFloat(most))
+                        }
+                    }.frame(height: 10).frame(maxWidth: .infinity)
+                    Text(r.text).font(.mono(.caption)).foregroundStyle(Palette.muted).fixedSize()
                 }
             }
-        }.frame(height: 10).clipShape(Capsule())
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(ChartsKt.zonesSummary(rows: rows))
     }
 }
 
@@ -61,10 +77,6 @@ struct ActivitySheet: View {
     @Environment(\.dismiss) private var dismiss
     let id: String
     @State private var confirmDelete = false
-
-    private func zonesText(_ zones: [Int]) -> String {
-        zones.enumerated().filter { $0.element > 0 }.map { "Z\($0.offset + 1) \($0.element)′" }.joined(separator: " · ")
-    }
 
     var body: some View {
         ScrollView {
@@ -85,7 +97,6 @@ struct ActivitySheet: View {
 
     @ViewBuilder
     private func content(_ a: ActivityScreen) -> some View {
-        let zones = a.zoneMinutes.map { $0.intValue }
         VStack(alignment: .leading, spacing: Space.group) {
             Text(a.title).font(.screenTitle)
             Secondary("\(a.dateLabel) · \(a.source)")
@@ -98,7 +109,7 @@ struct ActivitySheet: View {
                 }
             }
             if !a.track.isEmpty {
-                LineChart(points: a.track, label: "Recorrido").aspectRatio(1, contentMode: .fit).frame(maxWidth: 280).frame(maxWidth: .infinity)
+                LineChart(lines: [a.track], label: "Recorrido").aspectRatio(1, contentMode: .fit).frame(maxWidth: 280).frame(maxWidth: .infinity)
                 Source(text: "El recorrido, sin mapa de fondo. Solo está en este iPhone.")
             }
             ForEach(a.charts, id: \.label) { c in
@@ -107,18 +118,32 @@ struct ActivitySheet: View {
                     Spacer()
                     Text("\(c.low) – \(c.high)").font(.mono(.caption)).foregroundStyle(Palette.muted)
                 }
-                LineChart(points: c.line, label: "\(c.label): de \(c.low) a \(c.high)").frame(height: 56)
+                // Una serie que no cambia se escribe; si no, la línea con su nombre y el tiempo debajo (R7 P10)
+                if let constant = c.constant {
+                    Secondary(constant)
+                } else {
+                    LineChart(lines: c.lines, label: c.summary).frame(height: 56)
+                    HStack {
+                        Text(c.from)
+                        Spacer()
+                        Text(c.to)
+                    }.font(.mono(.caption)).foregroundStyle(Palette.muted)
+                }
             }
             if a.charts.isEmpty {
                 Secondary("Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
             }
-            if zones.reduce(0, +) > 0 {
-                ZonesBar(zones: zones)
-                Secondary(zonesText(zones))
+            if !a.zones.isEmpty {
+                Text("Tiempo en zonas").font(.section)
+                Zones(rows: a.zones)
             }
             if !a.laps.isEmpty {
                 TableRow(cells: ["Vuelta", "Tiempo", "Distancia", a.sport == "cycling" ? "Velocidad" : "Ritmo", "Pulso"], header: true)
-                ForEach(a.laps, id: \.n) { l in TableRow(cells: ["\(l.n)", l.time, l.distance, l.pace, l.hr]) }
+                // Cada vuelta es un elemento con su nombre: suelta sonaba «5:12, 1,00 km, 148» (UX-R07-017)
+                ForEach(a.laps, id: \.n) { l in
+                    TableRow(cells: ["\(l.n)", l.time, l.distance, l.pace, l.hr])
+                        .accessibilityElement(children: .combine).accessibilityLabel(l.label)
+                }
             }
             if !a.bests.isEmpty {
                 Secondary("Tu mejor media en cada duración")

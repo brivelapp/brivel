@@ -3,7 +3,7 @@ import Shared
 
 private let bodyKeys = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps"]
 
-/// Tu evolución: cómo está tu cuerpo frente a tu rango normal, tu forma y tu actividad (punto 8 de la revisión).
+/// Tu evolución: cómo está tu cuerpo frente a tu rango, tu forma y tu actividad (punto 8 de la revisión).
 struct ProgressTabView: View {
     @EnvironmentObject var model: AppModel
     let openProfile: () -> Void
@@ -65,14 +65,24 @@ struct ProgressTabView: View {
                          startOpen: page == "load") {
                         Module {
                             if let st = screen.status {
-                                let warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
+                                // El color sale del tono del núcleo y no de comparar la etiqueta (R8 P5)
                                 Text("Estado: \(st.label.lowercased())").font(.section)
+                                    .foregroundStyle(st.tone == .caution ? Palette.caution : Palette.text)
                                 if let note = screen.garminNote { Source(text: note) }
-                                if let ctl = screen.metrics.first(where: { $0.key == "ctl" }) {
-                                    Sparkline(values: ctl.points.map { $0.value }, low: nil, high: nil, color: warn ? Palette.caution : Palette.ok)
-                                        .frame(height: 56)
-                                }
                                 Secondary(st.text)
+                            }
+                            // Las tres cifras en llano, sin la línea que hacía de 1,5 puntos un sismógrafo (R7 P4)
+                            if !screen.load.isEmpty {
+                                HStack(alignment: .top, spacing: Space.group) {
+                                    ForEach(screen.load, id: \.label) { l in
+                                        VStack(alignment: .leading, spacing: Space.hair) {
+                                            Text(l.label).font(.caption12).foregroundStyle(Palette.muted)
+                                            Text(l.value).font(.num(.m, .semibold, relativeTo: .title2))
+                                            Text(l.detail).font(.caption12).foregroundStyle(Palette.muted)
+                                        }.frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                }
+                                Secondary(screen.loadNote)
                             }
                             ForEach(Array(training.enumerated()), id: \.offset) { i, m in
                                 MetricRow(metric: m, first: i == 0 && screen.status == nil)
@@ -82,17 +92,20 @@ struct ProgressTabView: View {
                     }
                     .id("carga|\(page ?? "")")
                 }
-                if screen.linked {
-                    Fold(title: "Minutos por semana", line: "Esta semana, \(Int(last.rounded())) de \(screen.weeklyTarget)") {
+                if screen.linked, let weekly = screen.weeklyChart {
+                    let now = Int(weekly.bars.last?.minutes ?? 0)
+                    Fold(title: "Minutos por semana", line: "Esta semana, \(now) de \(screen.weeklyTarget)") {
                         Module {
                             TitleRow {
                                 Text("Actividad semanal").font(.section)
                             } trailing: {
-                                Text("\(Int(last.rounded())) / \(screen.weeklyTarget) min").font(.mono(.body, .semibold))
+                                Text("\(now) / \(screen.weeklyTarget) min").font(.mono(.body, .semibold))
                             }
-                            ProgressLine(fraction: last / Double(screen.weeklyTarget))
+                            ProgressLine(fraction: Double(now) / Double(screen.weeklyTarget))
+                            // La frase ya contesta; la gráfica es el detalle (R7 P5)
+                            Text(weekly.summary).font(.body15)
                             Secondary(screen.weeklyTargetNote)
-                            Bars(points: screen.weeklyMinutes, target: Double(screen.weeklyTarget))
+                            Bars(weekly: weekly)
                         }
                     }
                 }
@@ -161,6 +174,8 @@ private struct ProgressTiles: View {
             let columns = typeSize.isAccessibilitySize ? 1 : 2
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.group, alignment: .top), count: columns), spacing: Space.group) {
                 ForEach(tiles, id: \.key) { t in
+                    // La tesela abre su métrica, con «Tu cuerpo» y la fila ya desplegadas: la VFC a 90 días baja de 4
+                    // toques a 2 (R3c P5, UX-R03c-004). El destino lo da el núcleo (widgetTarget en Widgets.kt)
                     Module {
                         Text(t.title).font(.section)
                         if let value = t.value {
@@ -171,6 +186,10 @@ private struct ProgressTiles: View {
                             Secondary(t.empty ?? "")
                         }
                     }.frame(maxHeight: .infinity, alignment: .top)
+                        .contentShape(Rectangle())
+                        .onTapGesture { if let route = t.target { model.open(route) } }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(t.target != nil ? .isButton : [])
                 }
             }
         }
@@ -204,11 +223,6 @@ private struct ProgressTiles: View {
             }
         }
     }
-}
-
-private func format(_ v: Double?) -> String {
-    guard let v else { return "—" }
-    return v >= 20 ? String(Int(v.rounded())) : String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
 }
 
 /// Con un decimal: en una medida o un 1RM, medio centímetro o medio kilo cuentan.
@@ -290,7 +304,6 @@ private struct RecentRow: View {
     @State private var detail = false
 
     var body: some View {
-        let zones = activity.zoneMinutes.map { $0.intValue }
         VStack(alignment: .leading, spacing: Space.tight) {
             HStack(spacing: Space.inCard) {
                 SportBadge(sport: activity.sport, size: 32)
@@ -306,17 +319,7 @@ private struct RecentRow: View {
             if open {
                 if activity.own != nil { Button("Ver la actividad") { detail = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
                 if let text = activity.detail { Secondary(text) }
-                if zones.reduce(0, +) > 0 {
-                    GeometryReader { geo in
-                        HStack(spacing: 0) {
-                            ForEach(Array(zones.enumerated()), id: \.offset) { i, m in
-                                Rectangle().fill(Palette.zones["Z\(min(i + 1, 6))"] ?? Palette.ok)
-                                    .frame(width: geo.size.width * CGFloat(m) / CGFloat(zones.reduce(0, +)))
-                            }
-                        }
-                    }.frame(height: 10).clipShape(Capsule())
-                    Secondary(zones.enumerated().filter { $0.element > 0 }.map { "Z\($0.offset + 1) \($0.element)′" }.joined(separator: " · "))
-                }
+                Zones(rows: activity.zones)
             }
         }
         .contentShape(Rectangle())
@@ -339,7 +342,7 @@ struct MetricRow: View {
     }
 
     var body: some View {
-        let latest = metric.latest?.doubleValue
+        let judged = metric.judged?.doubleValue
         let low = metric.normalLow?.doubleValue
         let high = metric.normalHigh?.doubleValue
         VStack(alignment: .leading, spacing: Space.text) {
@@ -347,23 +350,23 @@ struct MetricRow: View {
             HStack(alignment: .bottom) {
                 Text(metric.label).font(.ui(.body, .semibold, relativeTo: .subheadline))
                 Spacer()
-                Text((metric.key.hasPrefix("measure-") ? oneDecimal(latest) : format(latest)) + (metric.unit.isEmpty ? "" : " \(metric.unit)")).font(.mono(.body, .semibold))
+                Text(metric.valueText + (metric.unit.isEmpty ? "" : " \(metric.unit)")).font(.mono(.body, .semibold))
                 RowChevron(open: open)
             }
             if let source = metric.source { Source(text: source) }
-            if let low, let high, let latest, format(low) != format(high) {
+            // La cifra grande es la tendencia; el dato del día va debajo, con su fecha si la media se corta (R7 P1)
+            if let note = metric.valueNote { Text(note).font(.caption12).foregroundStyle(Palette.muted) }
+            if let low, let high, let judged, metric.rangeText != nil {
                 let values = metric.points.map { $0.value }
                 let lo = min(low, values.min() ?? low)
                 let hi = max(high, values.max() ?? high)
                 let pad = (hi - lo) * 0.15
-                let inRange = latest >= low && latest <= high
-                let better = metric.higherIsBetter?.boolValue
-                // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
-                let good = inRange || (better == true && latest > high) || (better == false && latest < low)
-                let range = low < 0 ? "\(format(low)) a \(format(high))" : "\(format(low))–\(format(high))"
-                RangeBar(value: latest, low: low, high: high, domainMin: lo - pad, domainMax: hi + pad, good: good)
-                Text(inRange ? "Dentro de tu rango habitual (\(range))" : latest > high ? "Por encima de tu rango habitual (\(range))" : "Por debajo de tu rango habitual (\(range))")
-                    .font(.caption12).foregroundStyle(good ? Palette.muted : Palette.caution)
+                let warn = metric.rangeTone == .caution
+                RangeBar(value: judged, low: low, high: high, domainMin: lo - pad, domainMax: hi + pad, good: !warn)
+                // El estado, la frase y el color los da el núcleo (decisión 8 del director): aquí no se calcula nada
+                if let text = metric.rangeText {
+                    Text(text).font(.caption12).foregroundStyle(warn ? Palette.caution : Palette.muted)
+                }
             }
             if let change = metric.change {
                 let good = metric.changeGood?.boolValue
@@ -385,20 +388,27 @@ private struct TrendChart: View {
     let metric: Metric
     let low: Double?
     let high: Double?
-    @State private var days = 30  // 7, 30 o 90; empieza en 30 (CHART_DAYS en Screens.kt)
+    @State private var days = 30  // empieza en 30 en las dos listas (CHART_DAYS y MEASURE_DAYS en el núcleo)
 
     var body: some View {
-        let shown = ScreensKt.lastDays(points: metric.points, days: Int32(days))
+        // La ventana, el resumen para el lector y los pies los da el núcleo (chartView en Charts.kt)
+        let view = ChartsKt.chartView(m: metric, days: Int32(days))
+        let shown = view.points
         let points = shown.map { $0.value }
         let index = Dictionary(uniqueKeysWithValues: shown.enumerated().map { ($1.date, $0) })
-        let trend = metric.trend.compactMap { p in index[p.date].map { ($0, p.value) } }
+        let trend = view.trend.compactMap { p in index[p.date].map { ($0, p.value) } }
         let values = points + trend.map { $0.1 }
         let min0 = min(values.min() ?? 0, low ?? .infinity), max0 = max(values.max() ?? 1, high ?? -.infinity)
         let pad = max((max0 - min0) * 0.08, 0.001)
+        let periods = metric.key.hasPrefix("measure-") ? ChartsKt.MEASURE_DAYS : ScreensKt.CHART_DAYS
         VStack(alignment: .leading, spacing: Space.text) {
             FitRow {
-                ForEach([7, 30, 90], id: \.self) { n in Chip(label: "\(n) días", selected: days == n) { days = n } }
+                ForEach(periods, id: \.self) { n in
+                    Chip(label: ChartsKt.chartPeriodLabel(days: n.int32Value), selected: days == n.intValue) { days = n.intValue }
+                }
             }
+            // Nadie se queda delante de una gráfica en blanco: se dice por qué y qué hacer (UX-R07-018)
+            if let empty = view.empty { Secondary(empty) }
             if points.count > 1 {
             Canvas { context, size in
                 let inset = 6.0  // el punto final no se corta
@@ -425,11 +435,12 @@ private struct TrendChart: View {
                     context.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(Palette.ok))
                 }
             }
-            .frame(height: 96).accessibilityHidden(true)
+            // El resumen es el nombre de la gráfica; antes estaba oculta al lector (UX-R07-006)
+            .frame(height: 96).accessibilityElement().accessibilityLabel(view.summary)
             HStack {
-                Text(shown.first.map { ScreensKt.chartDate(date: $0.date) } ?? "")
+                Text(view.fromLabel)
                 Spacer()
-                Text(shown.last.map { ScreensKt.chartDate(date: $0.date) } ?? "")
+                Text(view.toLabel)
             }.font(.mono(.caption, relativeTo: .caption)).foregroundStyle(Palette.muted)
             FitRow(spacing: Space.cards) {
                 if trend.count > 1 { LegendKey(color: Palette.ok, width: 14, height: 3, label: "Tu tendencia") }
@@ -460,6 +471,7 @@ struct Sparkline: View {
     let low: Double?
     let high: Double?
     let color: Color
+    let label: String
 
     var body: some View {
         GeometryReader { geo in
@@ -479,27 +491,60 @@ struct Sparkline: View {
                     }
                 }.stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             }
+            .accessibilityElement()
+            .accessibilityLabel(label)
         }
     }
 }
 
+/// Las semanas: cumplida rellena, por debajo con contorno y la de ahora discontinua (R7 P5).
 private struct Bars: View {
-    let points: [Shared.Point]
-    let target: Double
+    let weekly: WeeklyChart
+
+    @ViewBuilder private func bar(_ b: WeekBar, _ height: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.mark)
+        if b.state == .done {
+            shape.fill(Palette.ok).frame(height: height)
+        } else if b.state == .current {
+            shape.strokeBorder(Palette.ok, style: StrokeStyle(lineWidth: 2, dash: [4, 3])).frame(height: height)
+        } else {
+            shape.strokeBorder(Palette.muted, lineWidth: 2).frame(height: height)
+        }
+    }
 
     var body: some View {
-        let top = max(points.map { $0.value }.max() ?? 0, target * 1.2)
-        GeometryReader { geo in
-            HStack(alignment: .bottom, spacing: Space.tight) {
-                ForEach(Array(points.enumerated()), id: \.offset) { _, p in
-                    RoundedRectangle(cornerRadius: Radius.mark).fill(p.value >= target ? Palette.ok : Palette.chip)
-                        .frame(height: geo.size.height * p.value / top)
+        if weekly.bars.isEmpty {
+            Secondary(weekly.summary)
+        } else {
+            let top = CGFloat(max(Int(weekly.top), 1))
+            GeometryReader { geo in
+                HStack(alignment: .bottom, spacing: Space.tight) {
+                    ForEach(weekly.bars, id: \.date) { b in
+                        bar(b, geo.size.height * CGFloat(Int(b.minutes)) / top).frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .overlay(alignment: .topTrailing) {
+                    ZStack(alignment: .topTrailing) {
+                        Rectangle().fill(Palette.muted).frame(height: 1)
+                        Text("\(weekly.target)").font(.caption12).foregroundStyle(Palette.muted).offset(y: -14)
+                    }.offset(y: geo.size.height * (1 - CGFloat(Int(weekly.target)) / top))
                 }
             }
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .overlay(alignment: .top) {
-                Rectangle().fill(Palette.muted).frame(height: 1).offset(y: geo.size.height * (1 - target / top))
+            .frame(height: 96)
+            .accessibilityElement()
+            .accessibilityLabel(weekly.summary)
+            HStack {
+                ForEach(Array(weekly.labels.enumerated()), id: \.offset) { i, l in
+                    if i > 0 { Spacer() }
+                    Text(l)
+                }
+            }.font(.mono(.caption, relativeTo: .caption)).foregroundStyle(Palette.muted)
+            FitRow(spacing: Space.cards) {
+                LegendKey(color: Palette.ok, width: 14, height: 10, label: "Cumplida")
+                LegendKey(color: Palette.muted, width: 14, height: 10, label: "Por debajo")
+                LegendKey(color: Palette.ok, width: 14, height: 10, label: "En curso")
             }
-        }.frame(height: 96)
+        }
     }
 }

@@ -1,4 +1,4 @@
-// Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango habitual, tu forma, la actividad semanal y lo último hecho
+// Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango, tu forma, la actividad semanal y lo último hecho
 import { useEffect, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import type { ChartView, Metric, Milestone, Point, ProgressScreen, RecentActivity, WeeklyChart, WidgetChoice, WidgetView } from "./types"
