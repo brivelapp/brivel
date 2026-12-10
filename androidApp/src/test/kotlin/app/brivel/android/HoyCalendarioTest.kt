@@ -257,7 +257,7 @@ class HoyCalendarioTest {
         abrir(cuenta().apply { addWidget("sleep", false); addWidget("hrv", false) })
         rule.onNodeWithText(CONNECT_TITLE).performScrollTo()
         captura("hoy-invitacion")
-        rule.onNodeWithText("VFC").performScrollTo()
+        rule.onNodeWithText("Variabilidad del pulso").performScrollTo()
         captura("hoy-widgets")
         tocar("Responder 3 preguntas")
         captura("hoy-preguntas")

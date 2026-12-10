@@ -328,7 +328,7 @@ private struct SessionItem: View {
                 ForEach(Array(item.alternatives.enumerated()), id: \.offset) { _, alt in
                     HStack(spacing: Space.inCard) {
                         SportBadge(sport: alt.sport, size: 32)
-                        Text("\(alt.title) · \(alt.durationMin)′").font(.small)
+                        Text("\(alt.title) · \(alt.durationMin) min").font(.small)
                         Spacer()
                         Button("Haré esta") {
                             model.run { try core.chooseAlternative(date: day.date, plannedSport: item.slot, chosenSport: alt.sport) }

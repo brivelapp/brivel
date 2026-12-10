@@ -37,7 +37,7 @@ struct ProgressTabView: View {
                 ProgressTiles()
                 if !screen.linked {
                     Module {
-                        Secondary("Para ver tu sueño, tu VFC, tu pulso en reposo o tu VO2max, conecta Apple Salud (los datos de tu reloj o tu báscula en este iPhone) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
+                        Secondary("Para ver tu sueño, tu variabilidad del pulso, tu pulso en reposo o tu capacidad aeróbica, conecta Apple Salud (los datos de tu reloj o tu báscula en este iPhone) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
                         Button("Ir a Ajustes", action: openProfile).buttonStyle(SecondaryStyle())
                     }
                 }
@@ -206,11 +206,6 @@ private struct ProgressTiles: View {
     }
 }
 
-private func format(_ v: Double?) -> String {
-    guard let v else { return "—" }
-    return v >= 20 ? String(Int(v.rounded())) : String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
-}
-
 /// Con un decimal: en una medida o un 1RM, medio centímetro o medio kilo cuentan.
 func oneDecimal(_ v: Double?) -> String {
     guard let v else { return "—" }
@@ -301,7 +296,7 @@ private struct RecentRow: View {
                 }
                 Spacer()
                 RowChevron(open: open)
-                Text("\(activity.minutes)′").font(.mono(.body))
+                Text("\(activity.minutes) min").font(.mono(.body))
             }
             if open {
                 if activity.own != nil { Button("Ver la actividad") { detail = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
@@ -315,7 +310,7 @@ private struct RecentRow: View {
                             }
                         }
                     }.frame(height: 10).clipShape(Capsule())
-                    Secondary(zones.enumerated().filter { $0.element > 0 }.map { "Z\($0.offset + 1) \($0.element)′" }.joined(separator: " · "))
+                    Secondary(activity.zonesText)
                 }
             }
         }
@@ -347,11 +342,11 @@ struct MetricRow: View {
             HStack(alignment: .bottom) {
                 Text(metric.label).font(.ui(.body, .semibold, relativeTo: .subheadline))
                 Spacer()
-                Text((metric.key.hasPrefix("measure-") ? oneDecimal(latest) : format(latest)) + (metric.unit.isEmpty ? "" : " \(metric.unit)")).font(.mono(.body, .semibold))
+                Text(metric.valueText).font(.mono(.body, .semibold))
                 RowChevron(open: open)
             }
             if let source = metric.source { Source(text: source) }
-            if let low, let high, let latest, format(low) != format(high) {
+            if let low, let high, let latest, let range = metric.rangeText {  // escrito en el núcleo (Formats.kt)
                 let values = metric.points.map { $0.value }
                 let lo = min(low, values.min() ?? low)
                 let hi = max(high, values.max() ?? high)
@@ -360,7 +355,6 @@ struct MetricRow: View {
                 let better = metric.higherIsBetter?.boolValue
                 // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
                 let good = inRange || (better == true && latest > high) || (better == false && latest < low)
-                let range = low < 0 ? "\(format(low)) a \(format(high))" : "\(format(low))–\(format(high))"
                 RangeBar(value: latest, low: low, high: high, domainMin: lo - pad, domainMax: hi + pad, good: good)
                 Text(inRange ? "Dentro de tu rango habitual (\(range))" : latest > high ? "Por encima de tu rango habitual (\(range))" : "Por debajo de tu rango habitual (\(range))")
                     .font(.caption12).foregroundStyle(good ? Palette.muted : Palette.caution)

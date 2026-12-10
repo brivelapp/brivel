@@ -69,22 +69,22 @@ test("mover la sesión a otro día se deshace y vuelve a hoy", async ({ page }) 
 })
 
 test("quitar un widget se deshace: vuelve a su sitio y con su tamaño", async ({ page }) => {
-  for (const name of ["VFC", "Sueño"]) {
+  for (const name of ["Variabilidad del pulso", "Sueño"]) {
     await page.getByRole("button", { name: "Añadir a Hoy" }).click()
     const sheet = page.getByRole("dialog", { name: "Añadir a Hoy" })
     await sheet.getByRole("button", { name: new RegExp(`^${name}`) }).click()
     await sheet.getByRole("button", { name: /Medio · dos por fila/ }).click()
   }
-  const order = ["Esta semana", "VFC", "Sueño"]
+  const order = ["Esta semana", "Variabilidad del pulso", "Sueño"]
   await expect(page.locator(".widget h3")).toHaveText(order)
-  await page.getByRole("button", { name: "Opciones de VFC" }).click()
+  await page.getByRole("button", { name: "Opciones de Variabilidad del pulso" }).click()
   await page.getByRole("menuitem", { name: "Quitar de Hoy" }).click()
-  await expect(page.getByRole("status")).toHaveText("VFC: quitado de Hoy")
+  await expect(page.getByRole("status")).toHaveText("Variabilidad del pulso: quitado de Hoy")
   // el widget siguiente: su título, que abre su sitio (T3, R3a P2)
   await expect(page.getByRole("region", { name: "Sueño" }).getByRole("button", { name: "Sueño", exact: true })).toBeFocused()
   await undo(page).click()
   await expect(page.locator(".widget h3")).toHaveText(order)  // no al final
-  await expect(page.getByRole("region", { name: "VFC" })).not.toHaveClass(/wide/)
+  await expect(page.getByRole("region", { name: "Variabilidad del pulso" })).not.toHaveClass(/wide/)
 })
 
 test("en la fuerza sin rutina, quitar un ejercicio sin series se deshace; con series se pregunta y no hay «Deshacer»", async ({ page }) => {

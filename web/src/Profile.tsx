@@ -11,11 +11,10 @@ import { changeGoal, OtherRaces } from "./Today"
 import { ir, useRuta, volver } from "./ruta"
 
 /** «3 días · 2 h 30 min»: los días con minutos y el total de la semana. */
-const weekLine = (days: Record<string, number>) => {
+const weekLine = (core: WebApp, days: Record<string, number>) => {
   const on = Object.values(days).filter((m) => m > 0)
-  const total = on.reduce((a, b) => a + b, 0)
   if (on.length === 0) return "Sin días puestos"
-  return `${on.length} ${on.length === 1 ? "día" : "días"} · ${Math.floor(total / 60)} h${total % 60 ? ` ${total % 60} min` : ""}`
+  return `${on.length} ${on.length === 1 ? "día" : "días"} · ${core.weekTime(JSON.stringify(days))}`
 }
 
 
@@ -123,7 +122,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
           <CheckList label="Deportes" options={core.pickableCardio.map((c) => [c, SPORT_NAME[c]] as [string, string])} selected={profile.cardio}
             onToggle={(c) => save({ ...profile, cardio: [...core.toggleCardio(profile.cardio, c)] })} />
         </Fold>
-        <RowButton title="Tu semana" value={weekLine(profile.days)} onClick={() => setScreen("semana")} />
+        <RowButton title="Tu semana" value={weekLine(core, profile.days)} onClick={() => setScreen("semana")} />
         <Fold title="Fuerza" line={STRENGTH_CHOICES.find(([k]) => k === profile.strength)?.[1] ?? null}>
           <CheckList label="Fuerza" options={STRENGTH_CHOICES} selected={[profile.strength]} onToggle={(strength) => save({ ...profile, strength })} />
         </Fold>

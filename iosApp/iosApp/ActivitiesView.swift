@@ -62,10 +62,6 @@ struct ActivitySheet: View {
     let id: String
     @State private var confirmDelete = false
 
-    private func zonesText(_ zones: [Int]) -> String {
-        zones.enumerated().filter { $0.element > 0 }.map { "Z\($0.offset + 1) \($0.element)′" }.joined(separator: " · ")
-    }
-
     var body: some View {
         ScrollView {
             if let a = model.core.activity(id: id) {
@@ -114,7 +110,7 @@ struct ActivitySheet: View {
             }
             if zones.reduce(0, +) > 0 {
                 ZonesBar(zones: zones)
-                Secondary(zonesText(zones))
+                Secondary(a.zonesText)
             }
             if !a.laps.isEmpty {
                 TableRow(cells: ["Vuelta", "Tiempo", "Distancia", a.sport == "cycling" ? "Velocidad" : "Ritmo", "Pulso"], header: true)

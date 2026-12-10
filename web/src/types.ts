@@ -2,7 +2,7 @@
 export type Tone = "OK" | "CAUTION" | "REST"
 export interface Readiness { sleep: number; energy: number; soreness: number }
 export interface Reason { text: string; evidence: string | null }
-export interface Step { name: string; reps: number; minutes: number; intensityZone: string; target: string | null; meters: number | null; detail: string | null }
+export interface Step { name: string; reps: number; minutes: number; intensityZone: string; target: string | null; meters: number | null; detail: string | null; lengthText: string }
 export interface PlanItem { sport: string; title: string; hint: string; durationMin: number; steps: Step[]; exercises: string[]; notes: string | null; chosen: boolean; slot: string
   alternatives: PlanItem[]; movedFrom: string | null; target: string | null; targetNote: string | null; testKind: string | null
   doneMin: number | null; doneDetail: string | null }
@@ -33,7 +33,7 @@ export interface RestState { date: string; exercise: string; set: number; endsAt
 export interface MyExercise { name: string; last: string }
 // El plan entero, semana a semana (PlanOverview.kt)
 export interface PlanWeek { monday: string; title: string; phase: string | null; minutes: number; sessions: number; strengthDays: number
-  key: string | null; isCurrent: boolean; race: string | null }
+  key: string | null; isCurrent: boolean; race: string | null; time: string }
 export interface PlanOverview { title: string; subtitle: string; weeks: PlanWeek[] }
 // Sesiones propias de resistencia (OwnSessions.kt)
 export interface OwnStep { name: string; minutes: number; intensityZone: string; reps: number; restMinutes: number }
@@ -50,9 +50,9 @@ export interface MonthScreen { title: string; year: number; month: number; weeks
 export interface Point { date: string; value: number }
 export interface Metric { key: string; label: string; unit: string; explanation: string; points: Point[]; latest: number | null
   normalLow: number | null; normalHigh: number | null; higherIsBetter: boolean | null; source: string | null
-  trend: Point[]; change: string | null; changeGood: boolean | null }
+  trend: Point[]; change: string | null; changeGood: boolean | null; valueText: string; rangeText: string | null }
 export interface RecentActivity { date: string; title: string; sport: string; minutes: number; detail: string | null; zoneMinutes: number[]; source: string | null
-  own: string | null }
+  own: string | null; zonesText: string }
 export interface ProgressScreen { linked: boolean; metrics: Metric[]; weeklyMinutes: Point[]; weeklyTarget: number; weeklyTargetNote: string; status: { label: string; text: string } | null
   predictions: { distance: string; time: string }[]; predictionSource: string | null; recent: RecentActivity[]; garminNote: string | null
   milestones: Milestone[]; strengthRecords: Milestone[]; thresholds: { label: string; value: string; explanation: string }[]
@@ -64,7 +64,7 @@ export interface XY { x: number; y: number }
 export interface ActivityRow { id: string; date: string; title: string; sport: string; detail: string | null }
 export interface ActivityScreen { id: string; title: string; dateLabel: string; sport: string; stats: { label: string; value: string }[]; zoneMinutes: number[]
   laps: { n: number; time: string; distance: string; pace: string; hr: string }[]; bests: { label: string; value: string }[]
-  charts: { label: string; low: string; high: string; line: XY[] }[]; track: XY[]; source: string; gear: string | null }
+  charts: { label: string; low: string; high: string; line: XY[] }[]; track: XY[]; source: string; gear: string | null; zonesText: string }
 export interface GearRow { id: string; name: string; sport: string; label: string; km: string; detail: string; warning: string | null; inUse: boolean; retired: boolean
   uses: { activity: string; text: string }[]; since: string; startKm: number; limitKm: number | null }
 export interface GearScreen { rows: GearRow[]; garminNote: string | null }

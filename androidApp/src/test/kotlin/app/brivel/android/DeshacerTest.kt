@@ -212,11 +212,11 @@ class DeshacerTest {
         val app = cuenta().apply { addWidget("hrv", false); addWidget("sleep", false) }
         val antes = app.todayWidgets().map { it.key to it.wide }
         abrir(app)
-        rule.onNodeWithContentDescription("Opciones de VFC").performScrollTo()
-        conTeclado(rule.onNodeWithContentDescription("Opciones de VFC"))
+        rule.onNodeWithContentDescription("Opciones de Variabilidad del pulso").performScrollTo()
+        conTeclado(rule.onNodeWithContentDescription("Opciones de Variabilidad del pulso"))
         tocar("Quitar de Hoy")  // el menú es otra ventana, con su propio modo de entrada: Hoy sigue con el teclado
-        aviso("VFC: quitado de Hoy")
-        assertEquals(1, cuantos("VFC: quitado de Hoy"))  // el texto del núcleo, sin repetirlo la pantalla
+        aviso("Variabilidad del pulso: quitado de Hoy")
+        assertEquals(1, cuantos("Variabilidad del pulso: quitado de Hoy"))  // el texto del núcleo, sin repetirlo la pantalla
         rule.onNodeWithContentDescription("Opciones de Sueño").assertIsFocused()  // el widget siguiente
         tocar("Deshacer")
         assertEquals(antes, app.todayWidgets().map { it.key to it.wide })  // en su sitio, no al final, y medio

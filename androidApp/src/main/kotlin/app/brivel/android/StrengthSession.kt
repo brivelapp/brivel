@@ -87,16 +87,17 @@ import app.brivel.app.restOverText
 import app.brivel.app.SET_KINDS
 import app.brivel.app.StrengthExercise
 import app.brivel.app.kg
+import app.brivel.app.secondsText
 import app.brivel.app.polylines
 import kotlinx.coroutines.delay
 
 // Sesión de fuerza a pantalla completa: Serie (una cada vez, números grandes) y Sesión (toda la sesión en tabla)
 
-private fun amount(e: StrengthExercise, reps: Int) = if (e.timed) "$reps″" else "$reps"
+private fun amount(e: StrengthExercise, reps: Int) = if (e.timed) secondsText(reps) else "$reps"
 private fun weightText(w: Double?) = w?.let { kg(it).removeSuffix(" kg") } ?: "Sin peso"
 private fun effort(rir: Int) = if (rir == 0) "Hasta no poder más" else "Termina con $rir en reserva"
 private fun setText(s: LoggedSet, timed: Boolean) =
-    (s.weightKg?.let { "${kg(it).removeSuffix(" kg")} × " } ?: "") + if (timed) "${s.reps}″" else "${s.reps}"
+    (s.weightKg?.let { "${kg(it).removeSuffix(" kg")} × " } ?: "") + if (timed) secondsText(s.reps) else "${s.reps}"
 
 /** Las veces que se ha pintado la sesión entera: la cuenta atrás del descanso no debe hacerlo cada segundo (EntrenarTest). */
 internal var strengthPaints = 0
@@ -551,7 +552,7 @@ private fun SessionRows(e: StrengthExercise, isCurrent: Boolean, currentSet: Int
         }
         e.superset?.let { Source("Superserie $it") }
         Row(Modifier.fillMaxWidth()) {
-            listOf("SERIE" to 0.7f, "ANTERIOR" to 1.4f, if (e.timed) "PESO" to 1f else "KG" to 1f, (if (e.timed) "SEG" else "REPS") to 1f).forEachIndexed { i, (h, w) ->
+            listOf("SERIE" to 0.7f, "ANTERIOR" to 1.4f, if (e.timed) "PESO" to 1f else "kg" to 1f, (if (e.timed) "s" else "REPS") to 1f).forEachIndexed { i, (h, w) ->
                 Text(h, Modifier.weight(w), fontWeight = FontWeight.SemiBold, color = Palette.muted, maxLines = 1, softWrap = false,
                     textAlign = if (i >= 2) TextAlign.Center else TextAlign.Start,
                     autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 11.sp))

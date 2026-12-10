@@ -139,7 +139,7 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
                         if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(Palette.zones["Z${minOf(i + 1, 6)}"] ?: Palette.ok))
                     }
                 }
-                Secondary(a.zoneMinutes.mapIndexedNotNull { i, m -> if (m > 0) "Z${i + 1} $m′" else null }.joinToString(" · "))
+                Secondary(a.zonesText)
             }
             if (a.laps.isNotEmpty()) {
                 TableRow(listOf("Vuelta", "Tiempo", "Distancia", if (a.sport == "cycling") "Velocidad" else "Ritmo", "Pulso"), header = true)

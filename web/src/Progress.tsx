@@ -8,9 +8,6 @@ import { Choice, Fold, RowButton, SubScreen } from "./ProfileParts"
 import { ir, useRuta, volver } from "./ruta"
 
 const BODY = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps"]
-const fmt = (v: number | null) => v == null ? "—" : v >= 20 ? String(Math.round(v)) : String(Math.round(v * 10) / 10).replace(".", ",")
-/** Con un decimal también por encima de 20: en una medida o un 1RM, medio centímetro o medio kilo cuentan. */
-export const fmt1 = (v: number | null) => v == null ? "—" : String(Math.round(v * 10) / 10).replace(".", ",")
 
 /** Línea de evolución con tu rango de fondo (SVG que escala al ancho). */
 export function Sparkline({ points, low, high, warn = false }: { points: Point[]; low: number | null; high: number | null; warn?: boolean }) {
@@ -74,7 +71,8 @@ function TrendChart({ m, core }: { m: Metric; core: WebApp }) {
 function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?: boolean }) {
   const [open, setOpen] = useState(start)
   const { normalLow: low, normalHigh: high, latest } = m
-  const ranged = low != null && high != null && latest != null && fmt(high) !== fmt(low)
+  const range = m.rangeText  // escrito en el núcleo (Formats.kt)
+  const ranged = low != null && high != null && latest != null && range != null
   let rangeText = "", good = true, mark = 0, band: [number, number] = [0, 0]
   if (ranged) {
     const values = m.points.map((p) => p.value)
@@ -83,7 +81,6 @@ function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?
     const inRange = latest >= low && latest <= high
     // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
     good = inRange || (m.higherIsBetter === true && latest > high) || (m.higherIsBetter === false && latest < low)
-    const range = low < 0 ? `${fmt(low)} a ${fmt(high)}` : `${fmt(low)}–${fmt(high)}`
     rangeText = inRange ? `Dentro de tu rango habitual (${range})` : latest > high ? `Por encima de tu rango habitual (${range})` : `Por debajo de tu rango habitual (${range})`
     mark = f(latest); band = [f(low), f(high)]
   }
@@ -91,7 +88,7 @@ function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?
     <>
     <button className="metric" data-metric={m.key} aria-expanded={open} onClick={() => setOpen(!open)}>
       <span className="row between"><span className="metric-label">{m.label}</span>
-        <span className="mono metric-value">{(m.key.startsWith("measure-") ? fmt1 : fmt)(latest)}{m.unit && ` ${m.unit}`}</span></span>
+        <span className="mono metric-value">{m.valueText}</span></span>
       {m.source && <span className="muted small source">{m.source}</span>}
       {ranged && (
         <>
@@ -120,13 +117,13 @@ function Recent({ r, core, act }: { r: RecentActivity; core: WebApp; act: Act })
       <span className="row">
         <span className="badge"><Icon src={SPORT_ICON[r.sport] ?? SPORT_ICON.strength} size={18} /></span>
         <span className="grow"><span className="metric-label">{r.title}</span><br />{r.source && <><span className="muted small source">{r.source}</span><br /></>}<span className="muted small">{core.dateLabel(r.date)}</span></span>
-        <span className="mono">{r.minutes}′</span>
+        <span className="mono">{r.minutes} min</span>
       </span>
       {open && r.detail && <span className="muted small-text">{r.detail}</span>}
       {open && total > 0 && (
         <>
           <span className="zones-bar">{r.zoneMinutes.map((m, i) => m > 0 && <span key={i} style={{ flex: m, background: `var(--z${Math.min(i + 1, 6)})` }} />)}</span>
-          <span className="muted small">{r.zoneMinutes.map((m, i) => (m > 0 ? `Z${i + 1} ${m}′` : null)).filter(Boolean).join(" · ")}</span>
+          <span className="muted small">{r.zonesText}</span>
         </>
       )}
     </button>
@@ -256,7 +253,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
       <Tiles core={core} act={act} />
       {!screen.linked && (
         <section className="module">
-          <p className="muted">El navegador no puede leer Apple Salud ni Health Connect. Para tener aquí tu sueño, tu VFC o tu pulso en
+          <p className="muted">El navegador no puede leer Apple Salud ni Health Connect. Para tener aquí tu sueño, tu variabilidad del pulso o tu pulso en
             reposo, actívalo en la app del móvil y sincroniza.</p>
           <button className="secondary" onClick={openProfile}>Ir a Ajustes</button>
         </section>

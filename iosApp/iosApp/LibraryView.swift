@@ -102,7 +102,7 @@ private struct ExerciseHistoryRows: View {
     var body: some View {
         Text("Tu historial").font(.section).accessibilityAddTraits(.isHeader)
         if let chart = history.chart {
-            line(chart.label, nil, oneDecimal(chart.latest?.doubleValue) + (chart.unit.isEmpty ? "" : " \(chart.unit)"))
+            line(chart.label, nil, chart.valueText)
             if chart.points.count > 1 {
                 Sparkline(values: chart.points.map { $0.value }, low: nil, high: nil, color: Palette.ok).frame(height: 56)
             }

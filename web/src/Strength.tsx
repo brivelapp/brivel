@@ -9,7 +9,7 @@ import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
 import back from "../../iosApp/iosApp/Assets.xcassets/chevron_left.imageset/chevron_left.svg"
 
 const kgText = (w: number | null) => (w == null ? "Sin peso" : String(w).replace(".", ","))
-const amount = (reps: number, timed: boolean) => (timed ? `${reps}″` : String(reps))
+const amount = (reps: number, timed: boolean) => (timed ? `${reps} s` : String(reps))
 const setText = (s: LoggedSet, timed: boolean) => (s.weightKg != null ? `${kgText(s.weightKg)} × ` : "") + amount(s.reps, timed)
 const effort = (rir: number) => (rir === 0 ? "Hasta no poder más" : `Termina con ${rir} en reserva`)
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
@@ -358,7 +358,7 @@ function SessionRows({ e, isCurrent, currentSet, open, children }: { e: Strength
       <div className="row between"><strong>{e.name}</strong><span className="mono muted small">{e.done.length}/{e.sets}</span></div>
       {e.superset && <span className="muted small">Superserie {e.superset}</span>}
       <table className="sets">
-        <thead><tr><th>Serie</th><th>Anterior</th><th>{e.timed ? "Peso" : "Kg"}</th><th>{e.timed ? "Seg" : "Reps"}</th><th><span className="sr-only">Hecha</span></th></tr></thead>
+        <thead><tr><th>Serie</th><th>Anterior</th><th>{e.timed ? "Peso" : "kg"}</th><th>{e.timed ? "s" : "Reps"}</th><th><span className="sr-only">Hecha</span></th></tr></thead>
         <tbody>
           {Array.from({ length: Math.max(e.sets, e.done.length) }, (_, i) => i + 1).map((n) => {
             const today = e.done.find((d) => d.set === n)
