@@ -17,12 +17,15 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -30,11 +33,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.printToLog
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
@@ -64,6 +70,7 @@ import org.robolectric.shadows.ShadowAlarmManager
 import java.io.ByteArrayInputStream
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -150,6 +157,7 @@ class EntrenarTest {
         abrir(app)
         val ej = empezar(app)
         val series = app.strengthScreen(hoy)!!.exercises.first().sets
+        captura("fuerza-serie")  // la serie a un metro, en un móvil normal (decisión 1 de Gabriel)
         tocar("Serie hecha")
         aviso("$ej: serie 1 apuntada")
         existe("Saltar")
@@ -193,6 +201,7 @@ class EntrenarTest {
         // Desde la tabla: la serie hecha se abre con «Guardar cambio» y, debajo, «Borrar la serie»
         tocar("Serie hecha")
         tocar("Saltar")
+        pasan(11_000)  // sin el aviso de «Saltar»: encima de la barra de acción, tapa el final del desplazamiento
         tocar("Sesión")
         rule.onAllNodesWithContentDescription("Serie 1").onFirst().performScrollTo().performClick()
         rule.waitForIdle()
@@ -484,6 +493,67 @@ class EntrenarTest {
         tocar("Nuevo ejercicio «Zancada imposible»")
         existe("Nuevo ejercicio")
         assertEquals(2, rule.onAllNodes(hasSetTextAction() and hasText("Zancada imposible")).fetchSemanticsNodes().size)  // el buscador y el nombre
+    }
+
+    // ------------------------------------------- la serie se lee a un metro (decisión 1 de Gabriel, d1-especificacion.md §8)
+
+    /** Lo que mide un nodo, en dp. */
+    private fun medida(nodo: SemanticsNodeInteraction): Pair<Float, Float> {
+        val densidad = RuntimeEnvironment.getApplication().resources.displayMetrics.density
+        val n = nodo.fetchSemanticsNode()
+        return (n.size.width / densidad) to (n.size.height / densidad)
+    }
+    private fun texto(nodo: SemanticsNodeInteraction): TextLayoutResult =
+        mutableListOf<TextLayoutResult>().also { nodo.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
+    /** El tamaño con el que se dibujó una cifra, en dp: los sp crecen con la letra del sistema y los dp, no. */
+    private fun cifra(nodo: SemanticsNodeInteraction): Float =
+        texto(nodo).layoutInput.style.fontSize.value * RuntimeEnvironment.getApplication().resources.configuration.fontScale
+
+    /**
+     * El peor caso de la decisión 1: móvil pequeño (320 dp) y letra de accesibilidad (2,0). Con «102,5» kg, las cifras se
+     * leen a un metro (64 dp o más) y no se parten, − y + miden 56 dp y «Serie hecha» se ve entera sin desplazar.
+     */
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi") fun laSerieSeLeeAUnMetroA320dpConLaLetraAlDoble() {
+        RuntimeEnvironment.setFontScale(2f)
+        val app = cuenta()
+        abrir(app)
+        empezar(app)
+        // El peso se escribe en la tarjeta, sin diálogo: «102,5» es la cifra más ancha de la regla
+        rule.onNode(hasSetTextAction() and hasContentDescription("kg")).performTextReplacement("102,5")
+        rule.waitForIdle()
+        captura("fuerza-un-metro-320-letra-2")
+
+        for (nodo in listOf(rule.onNodeWithText("102,5"), rule.onNodeWithContentDescription("repeticiones"))) {
+            assertTrue(cifra(nodo) >= 64f, "la cifra mide ${cifra(nodo)} dp y a un metro se lee desde 64")
+            val r = texto(nodo)
+            assertEquals(1, r.lineCount, "la cifra, en una línea")
+            assertFalse(r.isLineEllipsized(0) || r.didOverflowHeight, "la cifra entera, sin cortarse")
+        }
+        for (boton in listOf("Menos peso", "Más peso", "Menos repeticiones", "Más repeticiones")) {
+            val (ancho, alto) = medida(rule.onNodeWithContentDescription(boton))
+            assertTrue(ancho >= 55.5f && alto >= 55.5f, "«$boton» mide ${ancho.toInt()}×${alto.toInt()} dp y tiene que medir 56")
+        }
+        // «Serie hecha», entera en la pantalla y sin desplazar: va en la barra de acción (R3b C2)
+        val pantalla = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val hecha = rule.onNodeWithText("Serie hecha")
+        val caja = hecha.fetchSemanticsNode().boundsInRoot
+        assertTrue(caja.top >= pantalla.top && caja.bottom <= pantalla.bottom + 0.5f,
+            "«Serie hecha» se sale de la pantalla: $caja de $pantalla")
+        assertTrue(medida(hecha).second >= 55.5f, "«Serie hecha» mide ${medida(hecha).second} dp de alto")
+
+        // Un toque en + es un paso, no dos (el gesto que repite no se suma al clic de accesibilidad)
+        rule.onNodeWithContentDescription("Más peso").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("105").assertExists()
+
+        // En el descanso, el reloj también se lee a un metro y −15 s, +15 s y «Saltar» están a la vista, de 56 dp
+        tocar("Serie hecha")
+        captura("fuerza-descanso-320-letra-2")
+        assertTrue(cifra(rule.onNodeWithText(app.queda())) >= 64f)
+        for (boton in listOf("−15 s", "+15 s", "Saltar")) {
+            rule.onNodeWithText(boton).assertIsDisplayed()
+            assertTrue(medida(rule.onNodeWithText(boton)).second >= 55.5f, "«$boton» no mide 56 dp de alto")
+        }
     }
 
     @Test fun capturasConLetraAlDoble() {

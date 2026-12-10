@@ -64,7 +64,7 @@ const REGLAS = [
     patron: /(?<!lineHeight = |letterSpacing = |[\d.])\b\d+(\.\d+)?\.sp\b/,
     mensaje: "Tamaño de letra suelto. Usa la escala de Theme.kt: Type.caption 12, label 13, secondary 14, body 15, headline 17, title 20, cardTitle 22, screenTitle 26, question 30, display 36; cifras Num.S 17, M 22, L 28, XL 48, far 64.",
     mal: `Text(item.title, fontSize = 24.sp)`, bien: `Text(item.title, fontSize = Type.cardTitle, lineHeight = 26.sp)`,
-    tope: { "androidApp/src/main/kotlin/app/brivel/android/StrengthSession.kt": 20, "androidApp/src/main/kotlin/app/brivel/android/Figure.kt": 2 },
+    tope: { "androidApp/src/main/kotlin/app/brivel/android/Figure.kt": 2 },
   },
   {
     id: "letra-suelta-ios",
@@ -94,7 +94,7 @@ const REGLAS = [
     otros: [["iosApp/iosApp/X.swift", `.clipShape(RoundedRectangle(cornerRadius: 18))`, `.clipShape(RoundedRectangle(cornerRadius: Radius.inset))`],
       ["web/src/x.css", `.x { border-radius: 18px; }`, `.x { border-radius: var(--radius-inset); }`],
       ["web/src/x.css", `.x { border-radius: 7px; }`, `.garmin img { border-radius: 7px; }  /* fuera de la escala: el logotipo de Garmin lo pide así */`]],
-    tope: { "androidApp/src/main/kotlin/app/brivel/android/StrengthSession.kt": 8, "iosApp/iosApp/StrengthSessionView.swift": 6 },
+    tope: { "iosApp/iosApp/StrengthSessionView.swift": 6 },
   },
   {
     id: "espacio-suelto",
@@ -106,7 +106,7 @@ const REGLAS = [
     otros: [["androidApp/src/main/X.kt", `Row(horizontalArrangement = Arrangement.spacedBy(10.dp))`, `Row(Modifier.padding(top = 0.dp), horizontalArrangement = Arrangement.spacedBy(Space.inCard))`],
       ["iosApp/iosApp/X.swift", `VStack(spacing: 14) { }.padding(.horizontal, 16)`, `VStack(spacing: 0) { }.padding(.horizontal, Space.screenX)`],
       ["web/src/x.css", `main { padding: 16px 18px; gap: 14px; }`, `main { width: calc(100% - 32px); padding: var(--space-screen-y) var(--space-screen-x); }`]],
-    tope: { "androidApp/src/main/kotlin/app/brivel/android/StrengthSession.kt": 27, "androidApp/src/main/kotlin/app/brivel/android/Figure.kt": 1, "iosApp/iosApp/StrengthSessionView.swift": 28 },
+    tope: { "androidApp/src/main/kotlin/app/brivel/android/Figure.kt": 1, "iosApp/iosApp/StrengthSessionView.swift": 28 },
   },
   {
     id: "alto-de-linea-en-px",

@@ -7,8 +7,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -26,37 +24,47 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,17 +73,37 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
@@ -88,9 +116,21 @@ import app.brivel.app.SET_KINDS
 import app.brivel.app.StrengthExercise
 import app.brivel.app.kg
 import app.brivel.app.polylines
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
-// Sesión de fuerza a pantalla completa: Serie (una cada vez, números grandes) y Sesión (toda la sesión en tabla)
+// Sesión de fuerza a pantalla completa: Serie (una cada vez, números grandes) y Sesión (toda la sesión en tabla).
+// Para leerla a un metro (decisión 1 de Gabriel del 2026-12-09, opción B; R4 P-03 B dentro de la barra de acción de
+// R3b C2, con las medidas de la decisión 2 del director; d1-especificacion.md): una cifra por fila, de Num.far sin
+// encoger, − y + de Target.large que repiten al mantenerlos, y «Serie hecha» fija abajo. Revisa la regla del 2026-11-18
+// («las cifras grandes encogen hasta caber»), que sigue para las casillas de la tabla de «Sesión».
+
+/** Mantener − o + : el primer paso al bajar el dedo, el siguiente a los 400 ms y después uno cada 100 ms (R4 P-03). */
+private const val REPEAT_WAIT_MS = 400L
+private const val REPEAT_MS = 100L
+/** La cifra más ancha que tiene que caber entre − y +: 5 caracteres. La regla no mira el valor escrito, a propósito. */
+private const val WIDEST = "102,5"
 
 private fun amount(e: StrengthExercise, reps: Int) = if (e.timed) "$reps″" else "$reps"
 private fun weightText(w: Double?) = w?.let { kg(it).removeSuffix(" kg") } ?: "Sin peso"
@@ -201,24 +241,59 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     val scroll = rememberScrollState()
     LaunchedEffect(restView) { if (restView) scroll.scrollTo(0) }
 
-    Column(Modifier.fillMaxSize().background(Palette.bg)) {
-        Column(Modifier.padding(horizontal = 18.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = close, modifier = Modifier.semantics { contentDescription = "Cerrar la sesión" }) {
-                    Glyph(R.drawable.ic_chevron_left, 24.dp)
-                }
-                Text(screen.title, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                Text("${exercises.sumOf { it.done.size }}/${exercises.sumOf { it.sets }} series", fontFamily = Mono, fontSize = 13.sp, color = Palette.muted)
+    // Qué vista toca: la barra de acción va fuera del desplazamiento y hay que saberlo antes de pintar el contenido
+    val e = exercises.getOrNull(current)
+    val empty = screen.free && exercises.isEmpty()
+    val inRest = !empty && mode == "set" && rest != null && running && restView
+    val inSet = !empty && mode == "set" && !inRest && e != null && !(!adding && setNo > e.sets && firstPending() < 0)
+    // El borrador de la serie, fuera de SetView: «Serie hecha» vive en la barra de acción, que no se desplaza. Lo escrito
+    // y lo ajustado con − y + sobreviven a girar (UX-R10a-003)
+    val today = e?.done?.firstOrNull { it.set == setNo }
+    val previous = today ?: e?.previous?.firstOrNull { it.set == setNo }
+    val draft = SetDraft(
+        rememberSaveable(e?.name, setNo) { mutableStateOf(startWeight(e, today, previous)) },
+        rememberSaveable(e?.name, setNo) { mutableIntStateOf(startReps(e, today, previous)) },
+        rememberSaveable(e?.name, setNo) { mutableStateOf(today?.kind) },
+    )
+    /** «Serie hecha» o «Guardar cambio»: apunta lo del borrador. */
+    fun save(ex: StrengthExercise) {
+        val weight = draft.weight.value.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }  // vacío: con tu peso corporal
+        val reps = draft.reps.value
+        val kind = draft.kind.value
+        val editing = ex.done.firstOrNull { it.set == setNo }
+        act.run {
+            // Una serie nueva la apunta setDone, que empieza el descanso si toca (en una superserie, al acabar la
+            // ronda) y se deshace; corregir una ya apuntada no toca el descanso. Con un error, la misma serie
+            if (editing != null) app.logSet(date, ex.name, setNo, weight, reps, editing.rir, kind)
+            else app.setDone(date, ex.name, setNo, weight, reps, kind)
+            logged = ex to LoggedSet(setNo, weight, reps, editing?.rir, kind)
+            adding = false
+            goNext(current)
+            if (editing == null) restView = app.rest(date) != null
+        }
+    }
+    val adjust = { s: Int -> act.run { app.adjustRest(s) } }  // otra acción: quita el «Deshacer» de la serie
+    val skip = { act.run { app.skipRest() } }
+
+    Column(Modifier.fillMaxSize().background(Palette.bg).imePadding()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = Space.screenX)
+                .padding(top = Space.group, bottom = Space.screenY),
+            verticalArrangement = Arrangement.spacedBy(Space.cards),
+        ) {
+            // La cabecera se desplaza con el contenido: fija, con letra de accesibilidad se comía la pantalla
+            // (UX-R10i-002). «Cerrar» lleva su nombre a la vista (decisión 2 del director); si no cabe todo, «N/M
+            // series» baja de fila
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.row), verticalArrangement = Arrangement.spacedBy(Space.text),
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = close) { LinkText("Cerrar") }
+                Text(screen.title, fontSize = Type.headline, fontWeight = FontWeight.ExtraBold)
+                Text("${exercises.sumOf { it.done.size }}/${exercises.sumOf { it.sets }} series", fontFamily = Mono,
+                    fontSize = Type.caption, color = Palette.muted)
             }
             Segmented(listOf("set" to "Serie", "session" to "Sesión"), mode) { mode = it }
-        }
-        Column(
-            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            val e = exercises.getOrNull(current)
             when {
-                screen.free && exercises.isEmpty() -> Module { Secondary("Tu entreno está vacío. Añade el primer ejercicio y apunta cada serie.") }
+                empty -> Module { Secondary("Tu entreno está vacío. Añade el primer ejercicio y apunta cada serie.") }
                 mode == "session" -> {
                     screen.notes?.let { Secondary(it) }  // calentamiento y esfuerzo, como en la tarjeta de Hoy
                     exercises.forEachIndexed { i, ex ->
@@ -232,8 +307,8 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                                         if (ex.done.isEmpty()) edit { app.removeWorkoutExercise(ex.name) } else removing = ex.name  // sin series se deshace
                                     }, modifier = Modifier.semantics { contentDescription = "Quitar ${ex.name}" }) { LinkText("Quitar") }
                                 }
-                                if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text("En superserie con el anterior", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+                                    Text("En superserie con el anterior", fontSize = Type.secondary, modifier = Modifier.weight(1f))
                                     Switch(ex.superset != null && exercises[i - 1].superset == ex.superset, { on -> edit { app.linkWorkoutExercise(ex.name, on) } })
                                 }
                             }
@@ -242,15 +317,13 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                         }
                     }
                 }
-                rest != null && running && restView -> {
+                inRest && rest != null -> {
                     if (!notifyOk && Build.VERSION.SDK_INT >= 33) TextButton(onClick = { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
                         LinkText("Avisarme al acabar el descanso si salgo de la app")
                     } else if (notifyOk && !exactOk && !askedExact) TextButton(onClick = { askedExact = true; askExactAlarms(context) }) {
                         LinkText("Avisarme justo al acabar")  // sin alarma exacta, el aviso puede llegar algo tarde
                     }
                     RestView(app, rest, e, setNo, logged,
-                        adjust = { s -> act.run { app.adjustRest(s) } },  // otra acción: quita el «Deshacer» de la serie
-                        skip = { act.run { app.skipRest() } },
                         remove = ::removeSet,
                         rate = { rir ->
                             logged?.let { (ex, s) ->
@@ -259,23 +332,11 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                             }
                         })
                 }
-                e == null || !adding && setNo > e.sets && firstPending() < 0 -> Finished(screen.other, close)
-                else -> SetView(app, e, setNo, exercises.getOrNull(current + 1),
+                inSet && e != null -> SetView(app, e, setNo, exercises.getOrNull(current + 1),
                     swap = { r: String -> act.run { app.swapExercise(date, e.name, r) } }
                         .takeIf { !screen.free && app.canSwapExercises(date) && e.done.isEmpty() },
-                    restOver = rest?.endsAt?.takeIf { !running }, remove = { removeSet(e, setNo) }) { weight, reps, kind ->
-                    val editing = e.done.firstOrNull { it.set == setNo }
-                    act.run {
-                        // Una serie nueva la apunta setDone, que empieza el descanso si toca (en una superserie, al acabar la
-                        // ronda) y se deshace; corregir una ya apuntada no toca el descanso. Con un error, la misma serie
-                        if (editing != null) app.logSet(date, e.name, setNo, weight, reps, editing.rir, kind)
-                        else app.setDone(date, e.name, setNo, weight, reps, kind)
-                        logged = e to LoggedSet(setNo, weight, reps, editing?.rir, kind)
-                        adding = false
-                        goNext(current)
-                        if (editing == null) restView = app.rest(date) != null
-                    }
-                }
+                    restOver = rest?.endsAt?.takeIf { !running }, remove = { removeSet(e, setNo) }, draft = draft)
+                else -> Finished(screen.other, close)
             }
             // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
             val again = logged?.first?.name?.let { n -> exercises.indexOfFirst { it.name == n } }
@@ -285,9 +346,18 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                 SecondaryButton("Añadir ejercicio") { picking = true }
                 if (mode == "session") TextButton(onClick = { confirmDiscard = true }) { LinkText("Descartar el entreno") }
             }
-            Spacer(Modifier.height(16.dp))
         }
-        if (rest != null && running && (mode == "session" || !restView)) RestBar(app, rest)
+        // La barra de acción: fija abajo, en la zona del pulgar y fuera del desplazamiento (R3b C2). «Sesión», «Sesión
+        // completa» y el entreno vacío no tienen una acción principal: ahí el descanso sigue pegado abajo, como hasta ahora
+        when {
+            inRest -> ActionBar(act.notices) { RestActions(adjust, skip) }
+            inSet && e != null -> ActionBar(act.notices) {
+                if (rest != null && running) RestBar(app, rest)  // el descanso en marcha, encima de la acción
+                PrimaryButton(if (today != null) "Guardar cambio" else "Serie hecha",
+                    Modifier.fillMaxWidth().heightIn(min = Target.large)) { save(e) }
+            }
+            rest != null && running -> RestBar(app, rest)
+        }
     }
     if (picking) ExercisePicker(app, { picking = false }) { name ->
         picking = false
@@ -307,41 +377,56 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     }
 }
 
+/** El borrador de la serie (el peso escrito, las repeticiones y el tipo), que vive fuera de SetView: ver StrengthSession. */
+private data class SetDraft(val weight: MutableState<String>, val reps: MutableIntState, val kind: MutableState<String?>)
+
+/**
+ * El peso de partida: al corregir, el de esa serie; si no, el de la última serie de trabajo de hoy, el propuesto o el de
+ * la última vez. Como texto, que es lo que se escribe en la tarjeta («» : sin peso, con tu peso corporal).
+ */
+private fun startWeight(e: StrengthExercise?, today: LoggedSet?, previous: LoggedSet?): String {
+    val lastToday = e?.done?.lastOrNull { it.kind != "warmup" && it.kind != "drop" }
+    val w = if (today != null) today.weightKg else lastToday?.weightKg ?: e?.weightKg ?: previous?.weightKg
+    return w?.let { kg(it).removeSuffix(" kg") } ?: ""
+}
+
+/** Con el mismo peso, las repeticiones de la última vez; si cambia el peso, el mínimo del rango (progresión doble). */
+private fun startReps(e: StrengthExercise?, today: LoggedSet?, previous: LoggedSet?): Int =
+    today?.reps ?: previous?.takeIf { it.weightKg == e?.weightKg }?.reps ?: e?.repsLow ?: 1
+
 @Composable
 private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: StrengthExercise?, swap: ((String) -> Unit)?,
-                    restOver: Long?, remove: () -> Unit, done: (Double?, Int, String?) -> Unit) {
+                    restOver: Long?, remove: () -> Unit, draft: SetDraft) {
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }  // "card" o "swap"
     val today = e.done.firstOrNull { it.set == setNo }
     val previous = today ?: e.previous.firstOrNull { it.set == setNo }
-    // El peso de partida: al corregir, el de esa serie; si no, el de la última serie de trabajo de hoy, el propuesto o
-    // el de la última vez
-    val lastToday = e.done.lastOrNull { it.kind != "warmup" && it.kind != "drop" }
-    // Lo ajustado con − y + sobrevive a girar (UX-R10a-003)
-    var weight by rememberSaveable(e.name, setNo) { mutableStateOf(if (today != null) today.weightKg else lastToday?.weightKg ?: e.weightKg ?: previous?.weightKg) }
-    var kind by rememberSaveable(e.name, setNo) { mutableStateOf(today?.kind) }
-    // Con el mismo peso, las repeticiones de la última vez; si cambia el peso, el mínimo del rango (progresión doble)
-    var reps by rememberSaveable(e.name, setNo) { mutableIntStateOf(e.done.firstOrNull { it.set == setNo }?.reps
-        ?: previous?.takeIf { it.weightKg == e.weightKg }?.reps ?: e.repsLow) }
-    var typing by rememberSaveable { mutableStateOf(false) }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.text)) {
         for (n in 1..maxOf(e.sets, e.done.size)) {
-            Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp))
+            Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(Radius.mark))
                 .background(if (e.done.any { it.set == n }) Palette.ok else Palette.chip))
         }
     }
     if (today == null && restOver != null) RestOver(app, restOver)  // al volver con el descanso ya pasado (R4 P-04)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(Palette.band), contentAlignment = Alignment.Center) {
+    val figure = @Composable {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(Radius.inset)).background(Palette.band), contentAlignment = Alignment.Center) {
             ExerciseFigure(app, e.name, 56.dp)
         }
-        Column(Modifier.weight(1f)) {
-            Text(e.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 26.sp)
-            Secondary("Serie $setNo de ${maxOf(e.sets, setNo)} · ${e.repsLow}–${e.repsHigh} ${if (e.timed) "segundos" else "repeticiones"}")
-            e.rir?.let { Text(effort(it), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
-            e.original?.let { Secondary("En lugar de $it") }
-            e.superset?.let { Secondary("Superserie $it: alterna sus ejercicios y descansa al acabar la ronda") }
-        }
+    }
+    val about = @Composable {
+        Text(e.name, fontSize = Type.cardTitle, fontWeight = FontWeight.ExtraBold, lineHeight = 26.sp)
+        Secondary("Serie $setNo de ${maxOf(e.sets, setNo)} · ${e.repsLow}–${e.repsHigh} ${if (e.timed) "segundos" else "repeticiones"}")
+        e.rir?.let { Text(effort(it), fontSize = Type.secondary, fontWeight = FontWeight.Bold) }
+        e.original?.let { Secondary("En lugar de $it") }
+        e.superset?.let { Secondary("Superserie $it: alterna sus ejercicios y descansa al acabar la ronda") }
+    }
+    // Con letra muy grande, el nombre baja debajo del dibujo: al lado no le quedaba ancho y se partía (como SessionCard)
+    if (LocalDensity.current.fontScale >= 1.5f) Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
+        figure()
+        about()
+    } else Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+        figure()
+        Column(Modifier.weight(1f)) { about() }
     }
     ChipRow {
         // Si ya lo has hecho, la ficha abre con tu historial delante y el enlace lo dice (R3b C6)
@@ -352,127 +437,230 @@ private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: Stren
         ExerciseSheet(app, e.name, e.original, { sheet = null }, swap?.takeIf { s == "swap" }?.let { f -> { r: String -> sheet = null; f(r) } })
     }
     e.suggestion?.let {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.okSoft).padding(12.dp)) {
-            Text(it, fontSize = 14.sp)
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(Palette.okSoft).padding(Space.group)) {
+            Text(it, fontSize = Type.secondary)
         }
     }
+    // Una cifra por fila, de Num.far sin encoger: se lee a un metro (decisión 1 de Gabriel; revisa la del 2026-11-18)
     val width = rememberTextWidth()
-    val labelStyle = LocalTextStyle.current.copy(fontSize = 14.sp)
+    val repsLabel = if (e.timed) "segundos" else "repeticiones"
+    val step = if (e.timed) 5 else 1
+    val weight = draft.weight.value.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val repsLabel = if (e.timed) "segundos" else "repeticiones"
-        // Con letra grande, «repeti-ciones» se partía y las dos tarjetas quedaban de alto distinto
-        val stacked = width(repsLabel, labelStyle) + 20.dp > (maxWidth - 12.dp) / 2
-        @Composable fun weightStepper(m: Modifier) = Stepper("kg", weightText(weight), m, onTap = { typing = true },
-            minus = { weight = weight?.let { w -> (w - 2.5).takeIf { it > 0 } } },
-            plus = { weight = (weight ?: 0.0) + 2.5 })
-        @Composable fun repsStepper(m: Modifier) = Stepper(repsLabel, amount(e, reps), m,
-            minus = { reps = (reps - if (e.timed) 5 else 1).coerceAtLeast(1) },
-            plus = { reps = (reps + if (e.timed) 5 else 1).coerceAtMost(600) })
-        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            weightStepper(Modifier.fillMaxWidth())
-            repsStepper(Modifier.fillMaxWidth())
-        } else Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            weightStepper(Modifier.weight(1f).fillMaxHeight())
-            repsStepper(Modifier.weight(1f).fillMaxHeight())
+        val room = maxWidth - Space.inCard * 2  // dentro del relleno de la tarjeta
+        val wide = width(WIDEST, farStyle(Num.far))
+        // − y + a los lados mientras «102,5» quepa entre ellos a Num.far; si no, debajo de la cifra, mitad y mitad
+        val beside = wide + (Target.large + Space.row) * 2 <= room
+        val size = farSize(wide, if (beside) room - (Target.large + Space.row) * 2 else room)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
+            FarRow("kg", beside, "Menos peso" to { draft.weight.value = stepWeight(draft.weight.value, -1) },
+                "Más peso" to { draft.weight.value = stepWeight(draft.weight.value, 1) }) {
+                WeightField(draft.weight, size)
+            }
+            FarRow(repsLabel, beside, "Menos $repsLabel" to { draft.reps.value = (draft.reps.value - step).coerceAtLeast(1) },
+                "Más $repsLabel" to { draft.reps.value = (draft.reps.value + step).coerceAtMost(600) }) {
+                // Control ajustable: TalkBack sube y baja un paso con el valor en voz (R9, WCAG 4.1.2)
+                Text(amount(e, draft.reps.value), fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = size,
+                    maxLines = 1, softWrap = false, modifier = Modifier.semantics {
+                        contentDescription = repsLabel
+                        progressBarRangeInfo = ProgressBarRangeInfo(draft.reps.value.toFloat(), 1f..600f)
+                        setProgress { v -> draft.reps.value = v.roundToInt().coerceIn(1, 600); true }
+                    })
+            }
         }
     }
     if (e.barbell) weight?.let { w -> app.plates(w)?.let { Secondary(it) } }
-    // Tipo de serie: las de calentamiento y las descendentes se suman a las del plan y no cuentan para subir el peso
-    ChipRow {
-        Chip(selected = kind == null, label = { Text("Normal") }, onClick = { kind = null })
-        SET_KINDS.forEach { (k, label) -> Chip(selected = kind == k, label = { Text(label) }, onClick = { kind = k }) }
-    }
-    PrimaryButton(if (today != null) "Guardar cambio" else "Serie hecha", Modifier.fillMaxWidth()) { done(weight, reps, kind) }
-    if (today != null) TextButton(onClick = remove) { LinkText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
     previous?.takeIf { e.done.none { it.set == setNo } }?.let { Secondary("La última vez: ${setText(it, e.timed)}") }
+    // Tipo de serie: se usa poco, así que va en una fila que se abre, no entre las cifras y «Serie hecha» (R4 P-03 B).
+    // Las de calentamiento y las descendentes se suman a las del plan y no cuentan para subir el peso
+    val kind = draft.kind.value
+    Fold("Tipo de serie", kind?.let { SET_KINDS[it] } ?: "Normal", startOpen = kind != null) {
+        ChipRow {
+            Chip(selected = kind == null, label = { Text("Normal") }, onClick = { draft.kind.value = null })
+            SET_KINDS.forEach { (k, label) -> Chip(selected = kind == k, label = { Text(label) }, onClick = { draft.kind.value = k }) }
+        }
+    }
+    if (today != null) TextButton(onClick = remove) { LinkText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
     next?.let {
         Text(buildAnnotatedString {
             withStyle(SpanStyle(color = Palette.muted)) { append("Después: ") }
             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(it.name) }
-        }, Modifier.padding(top = 6.dp), fontSize = 14.sp, lineHeight = 20.sp)
-    }
-    if (typing) WeightDialog(weight, { typing = false }) { weight = it; typing = false }
-}
-
-@Composable
-private fun Stepper(label: String, value: String, modifier: Modifier, onTap: (() -> Unit)? = null, minus: () -> Unit, plus: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(24.dp)).background(Palette.surface).padding(vertical = 14.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Secondary(label)
-        // Misma altura con "Sin peso" que con un número, para que las dos tarjetas queden parejas
-        Box(Modifier.heightIn(min = 48.dp).then(if (onTap != null) Modifier.clickable(onClickLabel = "Escribir el peso", onClick = onTap) else Modifier),
-            contentAlignment = Alignment.Center) {
-            Text(value, fontFamily = Mono, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = if (value.length > 5) 26.sp else 38.sp))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton("−", "Menos $label", minus)
-            StepButton("+", "Más $label", plus)
-        }
+        }, Modifier.padding(top = Space.text), fontSize = Type.secondary, lineHeight = 20.sp)
     }
 }
 
+/** El estilo de una cifra a un metro: IBM Plex Mono 600, centrada y sin encoger. */
 @Composable
-private fun StepButton(text: String, description: String, onClick: () -> Unit) {
-    Box(Modifier.width(56.dp).heightIn(min = 48.dp).clip(CircleShape).background(Palette.chip)
-        .clickable(onClick = onClick).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Text(text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    }
+private fun farStyle(size: TextUnit): TextStyle =
+    LocalTextStyle.current.copy(fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = size, textAlign = TextAlign.Center)
+
+/**
+ * El tamaño de una cifra a un metro: Num.far (64) crece con la letra del sistema, pero nunca más de lo que quepa en
+ * `room` ni menos de 64 dp (R9: nunca por debajo de su tamaño base). `wide`: lo que mide la cifra más ancha a Num.far.
+ */
+@Composable
+private fun farSize(wide: Dp, room: Dp): TextUnit {
+    val floor = Num.far / LocalDensity.current.fontScale  // los 64 dp de base, en sp con la letra puesta
+    if (wide <= room || wide <= 0.dp) return Num.far
+    val fits = Num.far * (room / wide)
+    return if (fits > floor) fits else floor
 }
 
+/** Un paso de peso: ± 2,5 kg sobre lo escrito (texto vacío: sin peso). */
+private fun stepWeight(text: String, d: Int): String {
+    val now = text.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+    val v = if (d < 0) now?.minus(2.5) else (now ?: 0.0) + 2.5
+    return if (v == null || v <= 0) "" else kg(v).removeSuffix(" kg")
+}
+
+/** El peso se escribe en la tarjeta, sin diálogo (R3b C2 B): «Listo» cierra el teclado y no apunta la serie. */
 @Composable
-private fun WeightDialog(weight: Double?, dismiss: () -> Unit, save: (Double?) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(weight?.let { kg(it).removeSuffix(" kg") } ?: "") }
-    AlertDialog(onDismissRequest = dismiss, containerColor = Palette.surface,
-        title = { Text("Peso") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(text, { text = it.filter { c -> c.isDigit() || c == ',' || c == '.' } }, label = { Text("kg") },
-                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                Secondary("Vacío: con tu peso corporal.")
-            }
+private fun WeightField(weight: MutableState<String>, size: TextUnit) {
+    val focus = LocalFocusManager.current
+    val text = weight.value
+    BasicTextField(text, { weight.value = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
+        textStyle = farStyle(size).copy(color = Palette.text), singleLine = true, cursorBrush = SolidColor(Palette.ok),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        modifier = Modifier.fillMaxWidth().semantics {
+            contentDescription = "kg"
+            if (text.isBlank()) stateDescription = "Sin peso"  // «—» a 64 no cabe y se confundía con el peso corporal
         },
-        confirmButton = { TextButton(onClick = { save(text.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.5..500.0 }) }) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Cancelar") } })
+        decorationBox = { field ->
+            Box(contentAlignment = Alignment.Center) {
+                if (text.isEmpty()) Text("—", fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = size, color = Palette.muted)
+                field()
+            }
+        })
+}
+
+/**
+ * Una cifra a un metro con − y + a los lados o, si «102,5» no cabe entre ellos, debajo, mitad y mitad (R4 P-03 B):
+ * tarjeta de Radius.card, cifra de Num.far que no encoge y la unidad debajo.
+ */
+@Composable
+private fun FarRow(unit: String, beside: Boolean, minus: Pair<String, () -> Unit>, plus: Pair<String, () -> Unit>,
+                   value: @Composable () -> Unit) {
+    val number = @Composable { m: Modifier ->
+        Column(m, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+            value()
+            Text(unit, fontSize = Type.label, color = Palette.muted)
+        }
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(Palette.surface).padding(Space.inCard),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.row)) {
+        if (beside) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
+            StepButton("−", minus.first, Modifier, minus.second)
+            number(Modifier.weight(1f))
+            StepButton("+", plus.first, Modifier, plus.second)
+        } else {
+            number(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.row)) {
+                StepButton("−", minus.first, Modifier.weight(1f), minus.second)
+                StepButton("+", plus.first, Modifier.weight(1f), plus.second)
+            }
+        }
+    }
+}
+
+/**
+ * − o +: un paso al bajar el dedo y, manteniéndolo, otro a los 400 ms y uno cada 100 ms hasta soltar (R4 P-03): 40 kg
+ * desde vacío en un gesto de 1,9 s en lugar de 16 toques (UX-R01-014). Nada de `combinedClickable`: su pulsación larga
+ * sería otra acción. Con teclado o D-pad, Intro y espacio dan un paso, sin repetir.
+ */
+@Composable
+private fun StepButton(sign: String, description: String, modifier: Modifier, step: () -> Unit) {
+    val now = rememberUpdatedState(step)
+    Box(
+        modifier.defaultMinSize(Target.large, Target.large).clip(CircleShape).background(Palette.chip)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    now.value()
+                    var wait = REPEAT_WAIT_MS
+                    // null: nadie ha soltado en ese tiempo, así que otro paso; si se suelta o el gesto se cancela, para
+                    while (withTimeoutOrNull(wait) { waitForUpOrCancellation() ?: Unit } == null) {
+                        now.value()
+                        wait = REPEAT_MS
+                    }
+                }
+            }
+            .onKeyEvent { ev ->
+                val enter = ev.key == Key.Enter || ev.key == Key.NumPadEnter || ev.key == Key.Spacebar || ev.key == Key.DirectionCenter
+                (enter && ev.type == KeyEventType.KeyUp).also { if (it) now.value() }
+            }
+            .focusable()
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                role = Role.Button
+                onClick { now.value(); true }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(sign, fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * La barra de acción de la sesión (R3b C2): fija abajo, en la zona del pulgar, fuera del desplazamiento y sobre el fondo
+ * de la pantalla. El aviso sube lo que mide para no taparla (R10w, conflicto 5).
+ */
+@Composable
+private fun ActionBar(notices: Notices, content: @Composable ColumnScope.() -> Unit) {
+    val density = LocalDensity.current
+    DisposableEffect(notices) { onDispose { notices.liftedBy = 0.dp } }
+    Column(Modifier.fillMaxWidth().background(Palette.bg)
+        .onSizeChanged { notices.liftedBy = with(density) { it.height.toDp() } }
+        .padding(horizontal = Space.screenX, vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.row), content = content)
+}
+
+/** En el descanso, la barra lleva −15 s, +15 s y «Saltar» (el primario); con letra grande bajan de fila, no se cortan. */
+@Composable
+private fun RestActions(adjust: (Int) -> Unit, skip: () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.row, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(Space.row)) {
+        SecondaryButton("−15 s", Modifier.heightIn(min = Target.large)) { adjust(-15) }
+        SecondaryButton("+15 s", Modifier.heightIn(min = Target.large)) { adjust(15) }
+        PrimaryButton("Saltar", Modifier.heightIn(min = Target.large), onClick = skip)
+    }
 }
 
 @Composable
 private fun RestView(app: BrivelApp, rest: RestState, e: StrengthExercise?, setNo: Int, logged: Pair<StrengthExercise, LoggedSet>?,
-                     adjust: (Int) -> Unit, skip: () -> Unit, remove: (StrengthExercise, Int) -> Unit, rate: (Int) -> Unit) {
+                     remove: (StrengthExercise, Int) -> Unit, rate: (Int) -> Unit) {
     val left = rememberLeft(app, rest.endsAt)
     val total = rest.seconds
     val ok = Palette.ok
     val track = Palette.chip
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(220.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
+    val width = rememberTextWidth()
+    // El reloj, de Num.far como las cifras de la serie, y el anillo crece con él: 4 × el reloj, sin pasar del ancho
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = Space.row), contentAlignment = Alignment.Center) {
+        val size = farSize(width("0:00", farStyle(Num.far)), maxWidth)
+        val ring = with(LocalDensity.current) { maxOf(220.dp, size.toDp() * 4).coerceAtMost(maxWidth) }
+        Box(Modifier.size(ring).aspectRatio(1f), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = 14.dp.toPx()
                 drawArc(track, 0f, 360f, false, style = Stroke(w))
                 drawArc(ok, -90f, 360f * left / total.coerceAtLeast(1), false, style = Stroke(w, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("%d:%02d".format(left / 60, left % 60), fontFamily = Mono, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 44.sp))
-                Text("descanso de %d:%02d".format(total / 60, total % 60), color = Palette.muted, maxLines = 1, softWrap = false,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp), modifier = Modifier.padding(horizontal = 24.dp))
+                Text("%d:%02d".format(left / 60, left % 60), fontFamily = Mono, fontWeight = FontWeight.SemiBold,
+                    fontSize = size, maxLines = 1, softWrap = false)
+                Text("descanso de %d:%02d".format(total / 60, total % 60), color = Palette.muted, fontSize = Type.caption,
+                    modifier = Modifier.padding(horizontal = Space.section))
             }
         }
-    }
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SecondaryButton("−15 s") { adjust(-15) }
-        SecondaryButton("+15 s") { adjust(15) }
-        SecondaryButton("Saltar", onClick = skip)
     }
     logged?.let { (ex, s) ->
         Module(background = Palette.okSoft) {
             Secondary("${ex.name} · serie ${s.set} apuntada")
-            Text(setText(s, ex.timed), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(setText(s, ex.timed), fontSize = Type.headline, fontWeight = FontWeight.Bold)
             TextButton(onClick = { remove(ex, s.set) }) { LinkText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
             // Opcional: con lo que te quedaba, Brivel no sube el peso si fuiste más cerca del fallo de lo indicado
             ex.rir?.let {
                 Secondary("¿Cuántas más podías hacer?")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                     for (n in 0..4) {
                         val on = s.rir == n
                         Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
@@ -490,7 +678,7 @@ private fun RestView(app: BrivelApp, rest: RestState, e: StrengthExercise?, setN
     e?.let {
         Module {
             Secondary("Ahora")
-            Text("${it.name} · serie $setNo", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("${it.name} · serie $setNo", fontSize = Type.headline, fontWeight = FontWeight.Bold)
             (it.done.firstOrNull { d -> d.set == setNo } ?: it.previous.firstOrNull { p -> p.set == setNo })
                 ?.let { s -> Secondary("La última vez: ${setText(s, it.timed)}") }
         }
@@ -501,14 +689,14 @@ private fun RestView(app: BrivelApp, rest: RestState, e: StrengthExercise?, setN
 private fun RestBar(app: BrivelApp, rest: RestState) {
     val left = rememberLeft(app, rest.endsAt)
     val total = rest.seconds
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp).clip(CircleShape).background(Palette.text)
-        .padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = Space.screenX, vertical = Space.group).clip(CircleShape).background(Palette.text)
+        .padding(horizontal = Space.screenX, vertical = Space.group), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.group)) {
         Text("Descanso", color = Palette.bg, fontWeight = FontWeight.Bold)
         Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(Palette.muted)) {
             Box(Modifier.fillMaxWidth(left / total.coerceAtLeast(1).toFloat()).height(6.dp).background(Palette.ok))
         }
-        Text("%d:%02d".format(left / 60, left % 60), color = Palette.bg, fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text("%d:%02d".format(left / 60, left % 60), color = Palette.bg, fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = Num.S)
     }
 }
 
@@ -546,15 +734,16 @@ private fun RestOver(app: BrivelApp, end: Long) {
 private fun SessionRows(e: StrengthExercise, isCurrent: Boolean, currentSet: Int, extra: @Composable () -> Unit = {}, open: (Int) -> Unit) {
     Module {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(e.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${e.done.size}/${e.sets}", fontFamily = Mono, fontSize = 13.sp, color = Palette.muted)
+            Text(e.name, fontSize = Type.body, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${e.done.size}/${e.sets}", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
         }
         e.superset?.let { Source("Superserie $it") }
         Row(Modifier.fillMaxWidth()) {
             listOf("SERIE" to 0.7f, "ANTERIOR" to 1.4f, if (e.timed) "PESO" to 1f else "KG" to 1f, (if (e.timed) "SEG" else "REPS") to 1f).forEachIndexed { i, (h, w) ->
                 Text(h, Modifier.weight(w), fontWeight = FontWeight.SemiBold, color = Palette.muted, maxLines = 1, softWrap = false,
                     textAlign = if (i >= 2) TextAlign.Center else TextAlign.Start,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 11.sp))
+                    // fuera de la escala: las cabeceras parten de Type.caption y encogen hasta que quepan las cuatro columnas
+                    autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = Type.caption))  // fuera de la escala
             }
             Spacer(Modifier.width(36.dp))
         }
@@ -562,16 +751,16 @@ private fun SessionRows(e: StrengthExercise, isCurrent: Boolean, currentSet: Int
             val today = e.done.firstOrNull { it.set == n }
             val before = e.previous.firstOrNull { it.set == n }
             val now = isCurrent && n == currentSet && today == null
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Abrir la serie $n") { open(n) }
-                .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.badge)).clickable(onClickLabel = "Abrir la serie $n") { open(n) }
+                .padding(vertical = Space.tight), verticalAlignment = Alignment.CenterVertically) {
                 // La letra del tipo de serie (C, D o F) junto al número; TalkBack lee el nombre entero
                 Text("$n" + (today?.kind?.let { " " + SET_KINDS.getValue(it).first() } ?: ""), Modifier.weight(0.7f)
                     .semantics { contentDescription = "Serie $n" + (today?.kind?.let { ", " + SET_KINDS.getValue(it).lowercase() } ?: "") }, fontFamily = Mono)
-                Text(before?.let { setText(it, e.timed) } ?: "—", Modifier.weight(1.4f), fontFamily = Mono, fontSize = 13.sp, color = Palette.muted,
+                Text(before?.let { setText(it, e.timed) } ?: "—", Modifier.weight(1.4f), fontFamily = Mono, fontSize = Type.label, color = Palette.muted,
                     style = LocalTextStyle.current.copy(hyphens = Hyphens.None))
                 Cell(today?.let { weightText(it.weightKg) } ?: "—", today != null, now, Modifier.weight(1f))
                 Cell(today?.let { amount(e, it.reps) } ?: "—", today != null, now, Modifier.weight(1f))
-                Box(Modifier.padding(start = 6.dp).size(30.dp).clip(RoundedCornerShape(10.dp))
+                Box(Modifier.padding(start = Space.text).size(30.dp).clip(RoundedCornerShape(Radius.cell))
                     .background(if (today != null) Palette.ok else Palette.chip), contentAlignment = Alignment.Center) {
                     Glyph(R.drawable.ic_check, 16.dp, if (today != null) Palette.onOk else Palette.muted)
                 }
@@ -583,19 +772,20 @@ private fun SessionRows(e: StrengthExercise, isCurrent: Boolean, currentSet: Int
 
 @Composable
 private fun Cell(text: String, done: Boolean, now: Boolean, modifier: Modifier) {
-    Box(modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(10.dp))
+    Box(modifier.padding(horizontal = Space.hair).clip(RoundedCornerShape(Radius.cell))
         .background(if (done) Palette.okSoft else if (now) Palette.surface else Palette.chip)
-        .then(if (now) Modifier.border(2.dp, Palette.ok, RoundedCornerShape(10.dp)) else Modifier)
-        .padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+        .then(if (now) Modifier.border(2.dp, Palette.ok, RoundedCornerShape(Radius.cell)) else Modifier)
+        .padding(vertical = Space.text), contentAlignment = Alignment.Center) {
         Text(text, fontFamily = Mono, color = if (done) Palette.text else Palette.muted, maxLines = 1, softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = if (text.length > 5) 11.sp else 13.sp))
+            // La regla del 2026-11-18 sigue en la tabla: las casillas encogen hasta caber (fuera de la escala)
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = if (text.length > 5) Type.caption else Type.label))  // fuera de la escala
     }
 }
 
 @Composable
 private fun Finished(other: List<String>, close: () -> Unit) {
     Module(background = Palette.okSoft) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
             Glyph(R.drawable.ic_check, 22.dp, Palette.ok)
             SectionTitle("Sesión completa")
         }
