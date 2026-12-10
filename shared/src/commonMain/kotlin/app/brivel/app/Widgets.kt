@@ -24,7 +24,7 @@ data class WidgetView(
     val wide: Boolean,
     val value: String? = null,  // «6 h 40», «58», «9.640»
     val unit: String = "",
-    val detail: String? = null,  // «en tu normal», «en 26 días»
+    val detail: String? = null,  // «en tu rango», «en 26 días»
     val empty: String? = null,  // «Conecta tu reloj o Apple Salud»
     // Adónde lleva tocarlo, como dirección de la web (src/ruta.ts) que las apps traducen a su pantalla (R3a P2, R4 P-11,
     // regla K9 de R2: se abre en su sección y el atrás vuelve aquí). Sin datos, a la conexión que los trae
@@ -38,9 +38,9 @@ data class WidgetChoice(val key: String, val title: String, val description: Str
 /** Catálogo: clave, título y para qué sirve. El orden es el de la lista de «Añadir». */
 val WIDGETS: List<Triple<String, String, String>> = listOf(
     Triple("week", "Esta semana", "Minutos de cardio y días de fuerza"),
-    Triple("sleep", "Sueño", "Horas de anoche frente a tu normal"),
-    Triple("hrv", "VFC", "Tu variabilidad cardiaca frente a tu normal"),
-    Triple("restingHR", "Pulso en reposo", "Frente a tu normal"),
+    Triple("sleep", "Sueño", "Horas de anoche frente a tu rango"),
+    Triple("hrv", "VFC", "Tu variabilidad cardiaca frente a tu rango"),
+    Triple("restingHR", "Pulso en reposo", "Frente a tu rango"),
     Triple("steps", "Pasos de ayer", "Los de un día completo"),
     Triple("nextRace", "Próxima carrera", "Cuántos días faltan"),
     Triple("badge", "Medalla más cerca", "La que tienes más a mano"),
@@ -54,12 +54,12 @@ private val WIDGET_KEYS = WIDGETS.map { it.first }.toSet()
  * tarjetas. Mismos textos que los widgets de Hoy, más los que solo tienen sentido aquí.
  */
 val PROGRESS_TILES: List<Triple<String, String, String>> = listOf(
-    Triple("sleep", "Sueño", "Horas de anoche frente a tu normal"),
+    Triple("sleep", "Sueño", "Horas de anoche frente a tu rango"),
     Triple("activity", "Actividad", "Minutos de cardio esta semana"),
     Triple("weight", "Peso", "El último que apuntaste o que dio tu báscula"),
     Triple("medals", "Medallas", "Tu nivel y lo que falta para el siguiente"),
-    Triple("hrv", "VFC", "Tu variabilidad cardiaca frente a tu normal"),
-    Triple("restingHR", "Pulso en reposo", "Frente a tu normal"),
+    Triple("hrv", "VFC", "Tu variabilidad cardiaca frente a tu rango"),
+    Triple("restingHR", "Pulso en reposo", "Frente a tu rango"),
     Triple("vo2max", "VO2max", "El que estima tu reloj"),
     Triple("steps", "Pasos de ayer", "Los de un día completo"),
     Triple("form", "Frescura", "Carga acumulada menos el cansancio de estos días, de intervals.icu"),
@@ -127,13 +127,9 @@ private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, 
                       connect: String): List<WidgetView> {
     val progress by lazy(build)
     fun metric(key: String) = progress.metrics.firstOrNull { it.key == key }
-    // «en tu normal» si cae en la media ± 1 DT de los últimos 60 días; si no, por encima o por debajo
-    fun normal(m: Metric): String? {
-        val v = m.latest ?: return null
-        val low = m.normalLow ?: return null
-        val high = m.normalHigh ?: return null
-        return when { v < low -> "por debajo de tu normal"; v > high -> "por encima de tu normal"; else -> "en tu normal" }
-    }
+    // «en tu rango» sale del mismo rangeState que Progreso, así que el widget y la fila no pueden decir cosas
+    // distintas del mismo dato (decisión 8 del director; antes aquí se juzgaba el dato de un día)
+    fun normal(m: Metric): String? = m.rangeShort()
     val noWatch = "Conecta tu reloj, Health Connect o Apple Salud"
     return slots.map { s ->
         val title = TITLES.getValue(s.key)
@@ -153,7 +149,7 @@ private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, 
             "weight" -> (data.measurements.filter { it.kind == "weight" }.maxByOrNull { it.date }?.value ?: metric("weight")?.latest)
                 ?.let { base.copy(value = fmt(it, 1).replace('.', ','), unit = "kg") }
                 ?: base.copy(empty = "Apúntalo en «Tus medidas», en Progreso")
-            "form" -> metric("tsb")?.let { m -> base.copy(value = pyRound(m.latest ?: 0.0).toString(), detail = formText(m.latest ?: 0.0)) }
+            "form" -> metric("tsb")?.let { m -> base.copy(value = pyRound(m.latest ?: 0.0).toString(), detail = freshnessText(m.latest ?: 0.0)) }
                 ?: base.copy(empty = "Vincula intervals.icu")
             "nextRace" -> nextRace(data, today)?.let { (name, days) ->
                 base.copy(value = if (days == 0) "Hoy" else "$days", unit = if (days == 0) "" else if (days == 1) "día" else "días", detail = name)
@@ -180,8 +176,11 @@ private fun nextRace(data: AppData, today: LocalDate): Pair<String, Int>? {
         .filter { it.second >= 0 }.minByOrNull { it.second }
 }
 
-// Umbrales de la forma (TSB) [Inferencia: los rangos que usa intervals.icu para «fresco» y «óptimo»]
-private fun formText(tsb: Double) = when {
+/**
+ * Los umbrales de la frescura (TSB), en un solo sitio: el widget de Hoy, la fila de Progreso y el glosario dicen lo
+ * mismo (crítica de R8 a R7 P4). [Inferencia: los rangos que usa intervals.icu para «fresco» y «óptimo»]
+ */
+internal fun freshnessText(tsb: Double) = when {
     tsb > 5 -> "fresco"
     tsb < -30 -> "muy cargado"
     tsb < -10 -> "cargado: entrenando fuerte"

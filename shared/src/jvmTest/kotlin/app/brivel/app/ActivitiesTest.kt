@@ -283,4 +283,25 @@ class ActivitiesTest {
         assertNull(a.recordingView(t0 + 102))
         assertTrue(a.data.activities.isEmpty())
     }
+
+    @Test
+    fun `una pausa corta la linea, una serie constante se escribe y las vueltas tienen nombre`() {
+        val a = OwnActivity(id = "own-x", sport = "running", start = "2026-12-01T10:00:00", seconds = 600.0, meters = 2000.0,
+            laps = listOf(Lap(300.0, 1000.0, 148.0), Lap(300.0, 1000.0, 150.0)))
+        val detail = ActivityDetail(
+            seconds = listOf(0.0, 60.0, 120.0, 180.0, 240.0, 300.0),
+            hr = listOf(140.0, 150.0, null, null, 160.0, 155.0),  // sin dato en medio: la pausa
+            power = List(6) { 210.0 },
+        )
+        val screen = activityScreen(a, detail, null)
+        val hr = screen.charts.single { it.label == "Pulso" }
+        assertEquals(2, hr.lines.size)  // antes se arrastraba el valor anterior y la pausa no se veía
+        assertEquals("Pulso: entre 140 ppm y 160 ppm, media 151 ppm", hr.summary)  // antes «de 140 ppm a 155 ppm»
+        assertEquals("0:00", hr.from)
+        assertEquals("10:00", hr.to)
+        val power = screen.charts.single { it.label == "Potencia" }
+        assertEquals("Potencia: 210 W todo el rato", power.constant)
+        assertTrue(power.lines.isEmpty())  // una línea plana no dice nada
+        assertEquals("Vuelta 1: 5:00, 1,00 km, 5:00 /km, 148 ppm", screen.laps.first().label)
+    }
 }

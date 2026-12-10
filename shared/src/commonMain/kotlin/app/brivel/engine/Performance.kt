@@ -27,12 +27,25 @@ fun vdot(meters: Double, minutes: Double): Double = vo2AtSpeed(meters / minutes)
 val RACE_DISTANCES = listOf("5 km" to 5000.0, "10 km" to 10000.0, "Media maratón" to 21097.5, "Maratón" to 42195.0)
 
 /**
+ * El estado de entrenamiento como clave, no como texto: el color de la tarjeta sale del estado (TrainingState.tone en
+ * Screens.kt) y ya no de comparar la etiqueta, que se rompía en cada renombrado (R8 P5, decisión 10 del director).
+ */
+enum class TrainingState(val label: String) {
+    NONE("Sin entrenamiento reciente"),
+    OVERLOAD("Sobrecarga"),
+    DETRAINING("Entrenas menos"),  // antes «Perdiendo forma», que quedó del cambio de «Forma» a «Frescura» (2026-12-01)
+    RECOVERING("Recuperando"),
+    IMPROVING("Mejorando"),
+    STEADY("Manteniendo"),
+}
+
+/**
  * Estado de entrenamiento, como el de Garmin, con la carga de los últimos días (ATL) frente a la habitual (CTL) y la
  * forma física de hoy frente a la de hace 4 semanas. [Práctica: Gabbett 2016, relación aguda:crónica 0,8–1,3 y > 1,5;
  * umbrales del 5 % y 15 %: Inferencia]
  */
-fun trainingStatus(ctlNow: Double, ctl28: Double?, atl: Double, vo2Trend: Double?): Pair<String, String> {
-    if (ctlNow < 5 && atl < 5) return "Sin entrenamiento reciente" to "Hay muy poca carga en las últimas semanas para valorar tu forma."
+fun trainingStatus(ctlNow: Double, ctl28: Double?, atl: Double, vo2Trend: Double?): Pair<TrainingState, String> {
+    if (ctlNow < 5 && atl < 5) return TrainingState.NONE to "Hay muy poca carga en las últimas semanas para valorar tu forma."
     val ratio = atl / ctlNow.coerceAtLeast(1.0)
     val change = ctl28?.takeIf { it > 1 }?.let { ctlNow / it - 1 }
     val vo2 = when {
@@ -42,10 +55,10 @@ fun trainingStatus(ctlNow: Double, ctl28: Double?, atl: Double, vo2Trend: Double
         else -> ""
     }
     return when {
-        ratio > 1.5 -> "Sobrecarga" to "Tu carga de esta semana es más de 1,5 veces la habitual: sube el riesgo de lesión. Unos días más suaves te ayudarán."
-        change != null && change <= -0.15 && ratio < 0.8 -> "Perdiendo forma" to "Entrenas menos que hace un mes y tu carga acumulada baja. Con constancia vuelve en pocas semanas.$vo2"
-        ratio < 0.8 && atl < ctlNow -> "Recuperando" to "Esta semana cargas menos de lo habitual: estás descansando y absorbiendo lo entrenado.$vo2"
-        change != null && change >= 0.05 && ratio <= 1.3 -> "Mejorando" to "Tu carga acumulada sube al ritmo adecuado.$vo2"
-        else -> "Manteniendo" to "Tu carga es estable: mantienes la forma. Para mejorar, sube poco a poco.$vo2"
+        ratio > 1.5 -> TrainingState.OVERLOAD to "Tu carga de esta semana es más de 1,5 veces la habitual: sube el riesgo de lesión. Unos días más suaves te ayudarán."
+        change != null && change <= -0.15 && ratio < 0.8 -> TrainingState.DETRAINING to "Entrenas menos que hace un mes y tu carga acumulada baja. Con constancia vuelve en pocas semanas.$vo2"
+        ratio < 0.8 && atl < ctlNow -> TrainingState.RECOVERING to "Esta semana cargas menos de lo habitual: estás descansando y absorbiendo lo entrenado.$vo2"
+        change != null && change >= 0.05 && ratio <= 1.3 -> TrainingState.IMPROVING to "Tu carga acumulada sube al ritmo adecuado.$vo2"
+        else -> TrainingState.STEADY to "Tu carga es estable. Para mejorar, súbela poco a poco.$vo2"
     }
 }

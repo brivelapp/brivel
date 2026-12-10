@@ -170,9 +170,20 @@ val MEASURES: Map<String, Measure> = linkedMapOf(
 /** Las claves de MEASURES en su orden (un diccionario de Swift no lo guarda). */
 val MEASURE_KINDS: List<String> = MEASURES.keys.toList()
 
-/** Cada medida apuntada como una tendencia de Progreso, en el orden de MEASURES; las que no tienen datos no salen. */
+/**
+ * Cada medida apuntada como una tendencia de Progreso, en el orden de MEASURES; las que no tienen datos no salen. El
+ * cambio desde la primera va en la fila cerrada, sin verde ni rojo: subir o bajar de peso no es bueno ni malo por sí
+ * solo (R7 P8).
+ */
 fun measureMetrics(measurements: List<BodyMeasure>): List<Metric> = MEASURES.mapNotNull { (kind, m) ->
     val points = measurements.filter { it.kind == kind }.sortedBy { it.date }.map { Point(it.date, it.value) }
-    if (points.isEmpty()) null
-    else Metric("measure-$kind", m.label, m.unit, "${m.label}, apuntado por ti.", points, points.last().value, null, null, null)
+    if (points.isEmpty()) return@mapNotNull null
+    val key = "measure-$kind"
+    val change = points.takeIf { it.size > 1 }?.let {
+        val d = it.last().value - it.first().value
+        val sign = if (d > 0) "+" else if (d < 0) "−" else ""
+        "$sign${metricNum(key, kotlin.math.abs(d))} ${m.unit} desde el ${shortDate(it.first().date)}"
+    }
+    Metric(key, m.label, m.unit, "${m.label}, apuntado por ti.", points, points.last().value, null, null, null,
+        change = change).withRange()
 }
