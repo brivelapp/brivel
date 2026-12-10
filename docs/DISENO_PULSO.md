@@ -44,8 +44,8 @@ Android e iOS, la de R6 §3 reconciliada con R5, con el **título de la tarjeta 
 `letra-suelta-css`, `radio-suelto`, `espacio-suelto`, `alto-de-linea-en-px`). Un valor fuera de la escala con motivo lleva
 «fuera de la escala: …» en su línea (el logotipo de Garmin, 7; la etiqueta de las pestañas de Android, que encoge desde 11;
 el aire de la portada web; los caracteres que hacen de icono hasta que sean SVG; las cabeceras y las casillas de la tabla
-de «Sesión», que encogen desde `caption`). La sesión de fuerza ya está pasada en la web y en Android; en iOS espera a su
-rediseño (decisión 1): su `tope` en `reglas.mjs` es un trinquete que solo puede bajar.
+de «Sesión», que encogen desde `caption`). La sesión de fuerza ya está pasada a la escala en las tres plataformas
+(decisión 1, 2026-12-10): sus `tope` de `reglas.mjs` están en cero y el trinquete solo puede bajar.
 
 **La letra crece; el espacio y el radio, no.** La letra va en `sp` (Android), con `relativeTo` (iOS) y en `rem` (web), y
 crece con la del sistema o el navegador (letra 2,0, accesibilidad máxima, 200 %). El espacio y el radio van en `dp`, `pt`
