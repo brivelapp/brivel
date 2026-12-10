@@ -15,8 +15,8 @@ Reglas:
 ### Clave de la API de App Store Connect
 
 1. En App Store Connect, abre **Users and Access → Integrations → App Store Connect API → Team Keys** y crea la clave
-   «Brivel CI» con el rol **Admin**. La firma en la nube, que el CI usa para firmar sin guardar un certificado,
-   necesita ese rol.
+   «Brivel CI» con el rol **Admin**. El CI la usa para subir, y con ella se crearon el certificado y el perfil de
+   distribución.
 2. Descarga el `AuthKey_<KEY_ID>.p8`. Apple solo deja bajarlo una vez. Muévelo a `~/Documentos/Brivel/claves/`.
 3. Apunta el **Key ID**, que sale en la fila de la clave, y el **Issuer ID**, que sale encima de la tabla.
 
@@ -36,27 +36,36 @@ base64 -w0 ~/Documentos/Brivel/claves/AuthKey_*.p8 | gh secret set ASC_KEY_P8_B6
 
 - Corre en cada push a `master`, o a mano (`gh workflow run build --ref <rama>`), después de que pase el trabajo
   `android`, que incluye las reglas y los tests del núcleo.
-- `xcodebuild archive` y `xcodebuild -exportArchive` (`iosApp/ExportOptions.plist`) firman con firma automática y la
-  clave de la API (`-allowProvisioningUpdates -authenticationKey…`). La exportación firma para la App Store con el
-  certificado que guarda Apple y sube a TestFlight. Un archivo sin firmar con firma ad hoc no vale: Apple lo rechazó
-  por «Invalid Signature» (CI 48413482631). Si falla, el artefacto `testflight-registros` trae los registros de la
-  exportación.
+- Firma **manual** en el runner: el certificado Apple Distribution (.p12) va a un llavero temporal y el perfil App
+  Store «Brivel App Store CI» se instala. Después se archiva, se exporta (`iosApp/ExportOptions.plist`), se vuelve a
+  firmar la app con `codesign` conservando sus permisos, se comprueba con `codesign --verify --strict` y se sube con
+  `xcrun altool` y la clave de la API.
 - La compilación es el número de ejecución del CI y la versión es `$(cat VERSION).<compilación>`, igual que en la
   `.ipa` y en Android.
 - Cada subida tiene una versión nueva (0.2.N). Para los probadores **externos**, Apple puede pedir una revisión beta
   de cada versión. Los internos (hasta 100 del equipo) la prueban en cuanto Apple termina de procesarla.
 
-### Problema abierto: la firma en la nube no vale con la tilde de «Álvarez» (2026-12-10)
+### Firma de distribución (creada el 2026-12-10)
 
-El CI 48444794956 archiva y exporta bien, pero el `.ipa` «does not satisfy its designated Requirement», y App Store
-Connect lo rechaza por «Invalid Signature». En el requisito designado, Xcode escribe el nombre del certificado
-(«Apple Distribution: Gabriel Miralles Álvarez») con la «Á» descompuesta: `41 cc 81`, una «A» más la tilde
-combinada U+0301. El certificado la guarda precompuesta (U+00C1), así que la firma no cumple su propio requisito.
-Es un fallo de la exportación de Xcode y ningún ajuste del proyecto lo cambia (el mismo caso, con «TAKÁCS», en
-https://github.com/norberttak/morse-trainer/pull/1). Firmar con `codesign` en el runner con un certificado Apple
-Distribution propio (.p12) lo evita, pero hace falta crear ese certificado y su perfil. Hasta que se decida, el
-trabajo comprueba la firma del `.ipa` antes de subirlo y se para ahí. Cada ejecución deja un certificado «Apple
-Development: Created via API»: revócalos en Certificates, Identifiers & Profiles.
+La firma en la nube de Xcode no vale para esta cuenta. Al exportar, Xcode escribe el nombre del certificado
+(«Apple Distribution: Gabriel Miralles Álvarez») con la «Á» descompuesta (`41 cc 81`) en el requisito designado.
+El certificado la guarda precompuesta, la firma no cumple su propio requisito y Apple la rechaza por «Invalid
+Signature» (CI 48444794956; el mismo caso en https://github.com/norberttak/morse-trainer/pull/1). `codesign` toma el
+nombre tal cual del certificado: por eso el CI firma a mano y vuelve a firmar tras exportar.
+
+Lo creado con la API de App Store Connect:
+
+- Certificado **Apple Distribution** `KMSSH9378T` (serie 4F37F15E84BBEBC2FB0E21620232FBDD), caduca el 2027-12-10.
+- Perfil **IOS_APP_STORE** «Brivel App Store CI» `KQDXJTB7UX` para `app.brivel` (App ID 55CHKSSB58, con
+  HealthKit), caduca el 2027-12-10.
+- En `~/Documentos/Brivel/claves/` (600): `brivel-distribution.key` y `.csr`, `.cer`, `.p12` y su contraseña
+  (`brivel-distribution.p12.contrasena`), y `brivel-appstore.mobileprovision`.
+- Secretos: `IOS_DIST_P12_B64`, `IOS_DIST_P12_PASSWORD` e `IOS_APPSTORE_PROFILE_B64`.
+- Se revocaron los dos «Apple Development: Created via API» de las pruebas (9M2JZ26T9U, W2YANB3NF6).
+
+**Al caducar** (diciembre de 2027): crea otro certificado con un CSR nuevo y otro perfil, empaqueta el .p12 y
+actualiza los tres secretos (`base64 -w0 archivo | gh secret set NOMBRE`). El perfil también hay que regenerarlo si
+cambian las capacidades del App ID.
 
 ### Cifrado (cumplimiento de exportación)
 

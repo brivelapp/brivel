@@ -25,10 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with: { fetch-depth: 0 }
-      # TestFlight solo con la clave de la API de App Store Connect (docs/PUBLICAR.md): sin ella no se pide un Mac.
+      # TestFlight solo con la clave de la API de App Store Connect y la firma de distribución (docs/PUBLICAR.md): sin
+      # ellas no se pide un Mac.
       # Aquí solo llega si existen, no su valor
       - id: ver
-        env: { ASC: "${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8_B64 != '' }}" }
+        env:
+          ASC: "${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8_B64 != '' && secrets.IOS_DIST_P12_B64 != '' && secrets.IOS_DIST_P12_PASSWORD != '' && secrets.IOS_APPSTORE_PROFILE_B64 != '' }}"
         run: |
           echo "ios=$(scripts/toca-ios.sh "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}")" >> "$GITHUB_OUTPUT"
           echo "testflight=$ASC" >> "$GITHUB_OUTPUT"
@@ -312,10 +314,11 @@ jobs:
           name: brivel-ipa
           path: iosApp/Brivel.ipa
 
-  # TestFlight (docs/PUBLICAR.md): en master o lanzado a mano, con el núcleo y Android en verde y solo si existe la clave
-  # de la API de App Store Connect. Firma automática con esa clave (rol Admin) en el archivo y en la exportación, que
-  # firma para la App Store con el certificado que guarda Apple (firma en la nube) y sube. Un archivo sin firmar con
-  # firma ad hoc no vale: Apple lo rechazó por «Invalid Signature» (CI 48413482631)
+  # TestFlight (docs/PUBLICAR.md): en master o lanzado a mano, con el núcleo y Android en verde y solo con sus secretos.
+  # Firma manual en el runner con el certificado Apple Distribution y el perfil App Store («Brivel App Store CI»). La
+  # exportación de Xcode escribe el nombre del certificado con la «Á» de Álvarez descompuesta en el requisito designado y
+  # Apple rechaza la firma (CI 48444794956; github.com/norberttak/morse-trainer/pull/1): por eso, tras exportar, la app
+  # se vuelve a firmar con codesign (que toma el nombre tal cual del certificado), se comprueba y se sube con altool
   testflight:
     needs: [cambios, android]
     if: needs.cambios.outputs.testflight == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
@@ -332,34 +335,55 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          P12_B64: ${{ secrets.IOS_DIST_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_APPSTORE_PROFILE_B64 }}
         run: |
           # Desde el 28-4-2026 App Store Connect solo acepta compilaciones con Xcode 26 o posterior
           xcodebuild -version
           [ "$(xcodebuild -version | awk 'NR == 1 { split($2, v, "."); print v[1] }')" -ge 26 ]
-          # La clave .p8, solo en un archivo temporal del runner (nunca en el registro) y borrada al acabar el paso
-          KEY="$RUNNER_TEMP/AuthKey.p8"
-          trap 'rm -f "$KEY"' EXIT
-          (umask 077; echo "$ASC_KEY_P8_B64" | base64 -d > "$KEY")
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          BUILD=${{ github.run_number }}
+          VERSION=$(cat ../VERSION).$BUILD
+          # Las claves, solo en archivos temporales del runner y en un llavero propio (nunca en el registro); fuera al acabar
+          KC="$RUNNER_TEMP/firma.keychain-db"
+          KEYDIR="$HOME/.appstoreconnect/private_keys"
+          trap 'security delete-keychain "$KC" 2>/dev/null; rm -rf "$RUNNER_TEMP/dist.p12" "$KEYDIR"' EXIT
+          KCPASS=$(uuidgen)
+          echo "::add-mask::$KCPASS"
+          security create-keychain -p "$KCPASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPASS" "$KC"
+          (umask 077; echo "$P12_B64" | base64 -d > "$RUNNER_TEMP/dist.p12")
+          security import "$RUNNER_TEMP/dist.p12" -k "$KC" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/dist.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPASS" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          IDENTITY=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ { print $2; exit }')
+          [ -n "$IDENTITY" ]
+          echo "$PROFILE_B64" | base64 -d > "$RUNNER_TEMP/perfil.mobileprovision"
+          UUID=$(security cms -D -i "$RUNNER_TEMP/perfil.mobileprovision" | plutil -extract UUID raw -)
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d" && cp "$RUNNER_TEMP/perfil.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          (umask 077; mkdir -p "$KEYDIR" && echo "$ASC_KEY_P8_B64" | base64 -d > "$KEYDIR/AuthKey_$ASC_KEY_ID.p8")
           xcodegen
           xcodebuild archive -project iosApp.xcodeproj -scheme iosApp -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -derivedDataPath build "${AUTH[@]}" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat ../VERSION).${{ github.run_number }}
-          APP="$RUNNER_TEMP/Brivel.xcarchive/Products/Applications/Brivel.app"
-          plutil -lint "$APP/PrivacyInfo.xcprivacy"
-          codesign -dvv "$APP" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier)='
-          codesign -d --entitlements - "$APP" | grep -q com.apple.developer.healthkit
-          # Primero el .ipa firmado aquí, para ver su firma antes de mandarlo; después, la subida
-          cp ExportOptions.plist "$RUNNER_TEMP/local.plist"
-          /usr/libexec/PlistBuddy -c "Set :destination export" "$RUNNER_TEMP/local.plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/local.plist" \
-            -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
-          ditto -x -k "$RUNNER_TEMP/export/Brivel.ipa" "$RUNNER_TEMP/ipa"
-          IPA_APP="$RUNNER_TEMP/ipa/Payload/Brivel.app"
-          codesign -dvvv -r- "$IPA_APP" 2>&1 | grep -vE '^(Hash|CDHash|CandidateCDHash)'
-          codesign --verify --deep --strict --verbose=4 "$IPA_APP"
+            -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="Brivel App Store CI" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KC" CURRENT_PROJECT_VERSION=$BUILD MARKETING_VERSION=$VERSION
+          plutil -lint "$RUNNER_TEMP/Brivel.xcarchive/Products/Applications/Brivel.app/PrivacyInfo.xcprivacy"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -exportOptionsPlist ExportOptions.plist \
-            -exportPath "$RUNNER_TEMP/upload" "${AUTH[@]}"
+            -exportPath "$RUNNER_TEMP/export"
+          # Otra firma con codesign, con los mismos permisos: el requisito designado sale del certificado tal cual
+          ditto -x -k "$RUNNER_TEMP/export/Brivel.ipa" "$RUNNER_TEMP/ipa"
+          APP="$RUNNER_TEMP/ipa/Payload/Brivel.app"
+          codesign -f -s "$IDENTITY" --keychain "$KC" --preserve-metadata=entitlements "$APP"
+          codesign -dvv -r- "$APP" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier)=|designated'
+          codesign -d --entitlements - "$APP" | grep -q com.apple.developer.healthkit
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry -X "$RUNNER_TEMP/Brivel.ipa" .)
+          xcrun altool --upload-package "$RUNNER_TEMP/Brivel.ipa" --type ios --apple-id 6845247361 --bundle-id app.brivel \
+            --bundle-version "$BUILD" --bundle-short-version-string "$VERSION" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
       # Los registros de la exportación (xcodebuild los deja en la carpeta temporal del usuario, no en TMPDIR)
       - if: failure()
         run: mkdir -p "$RUNNER_TEMP/registros" && cp -R "$(getconf DARWIN_USER_TEMP_DIR)"/*.xcdistributionlogs "$RUNNER_TEMP/registros/" || true
