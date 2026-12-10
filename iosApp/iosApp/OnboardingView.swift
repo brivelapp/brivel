@@ -25,18 +25,18 @@ private struct Question<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.screenX) {
+            HStack(spacing: Space.group) {
                 if let back {
                     Button(action: back) {
-                        Image(systemName: "chevron.left").font(.ui(17, .semibold)).frame(width: 44, height: 44)
+                        Image(systemName: "chevron.left").font(.ui(.headline, .semibold)).frame(width: 44, height: 44)
                             .glass(Palette.surface, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Atrás")
                 }
                 if number > 0 {
-                    HStack(spacing: 4) {
+                    HStack(spacing: Space.tight) {
                         ForEach(0..<total, id: \.self) { i in Capsule().fill(i < number ? Palette.ok : Palette.chip).frame(height: 6) }
                     }
                     .accessibilityElement()
@@ -44,8 +44,8 @@ private struct Question<Content: View>: View {
                 }
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(title).font(.ui(30, .heavy, relativeTo: .largeTitle))
+                VStack(alignment: .leading, spacing: Space.cards) {
+                    Text(title).font(.ui(.question, .heavy, relativeTo: .largeTitle))
                     if let subtitle { Secondary(subtitle) }
                     content
                 }
@@ -54,7 +54,7 @@ private struct Question<Content: View>: View {
             .keyboardDone()
             Button(next, action: onNext).buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity).disabled(!nextEnabled)
         }
-        .padding(20)
+        .padding(Space.screenX)
         .background(Palette.bg)
         .accessibilityAction(.escape) { back?() }  // el gesto de escape de VoiceOver, como «Atrás» (UX-R10i-017)
     }
@@ -112,16 +112,16 @@ struct OnboardingView: View {
         switch step == -1 ? (hasProfile || leave != nil ? 1 : 0) : step {
         case 0:
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Brivel").font(.ui(36, .heavy, relativeTo: .largeTitle)).padding(.top, 40)
-                    Text("El sistema operativo de tu cuerpo").font(.ui(20, .semibold, relativeTo: .title3)).foregroundStyle(Palette.ok)
+                VStack(alignment: .leading, spacing: Space.cards) {
+                    Text("Brivel").font(.ui(.display, .heavy, relativeTo: .largeTitle)).padding(.top, 40)  // fuera de la escala: aire sobre la marca, como la portada
+                    Text("El sistema operativo de tu cuerpo").font(.ui(.title, .semibold, relativeTo: .title3)).foregroundStyle(Palette.ok)
                     Secondary("Te dice qué hacer hoy y por qué, con tus datos y según la evidencia. Gratis, sin anuncios y de código abierto.")
                     Secondary(TextsKt.PRIVACY_NOTE)
                     Link("Política de privacidad", destination: URL(string: TextsKt.PRIVACY_URL)!).font(.small)
                     Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
                     SyncSection(allowCreate: false)
                 }
-                .padding(20)
+                .padding(Space.screenX)
             }
             .background(Palette.bg)
         case 1:
@@ -187,7 +187,7 @@ struct OnboardingView: View {
                      back: { step = own ? 1 : 5 }, nextEnabled: ageOk(draft.birthYear), total: total, onNext: { step = 7 }) {
                 TextField("1990", text: Binding(get: { draft.birthYear.map(String.init) ?? "" },
                                                 set: { draft.birthYear = Int($0.filter(\.isNumber).prefix(4)) }))
-                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder).font(.mono(20))
+                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder).font(.mono(.title))
                 if (draft.birthYear ?? 0) >= 1000 && !ageOk(draft.birthYear) {
                     Secondary("Hace falta tener al menos \(TextsKt.MIN_AGE) años.", color: Palette.caution)
                 }
@@ -202,6 +202,6 @@ struct OnboardingView: View {
     }
 
     private func groupTitle(_ text: String) -> some View {
-        Text(text.uppercased()).font(.ui(12, .bold, relativeTo: .caption)).foregroundStyle(Palette.muted).padding(.leading, 4).padding(.top, 4)
+        Text(text.uppercased()).font(.ui(.caption, .bold, relativeTo: .caption)).foregroundStyle(Palette.muted).padding(.leading, Space.tight).padding(.top, Space.tight)
     }
 }

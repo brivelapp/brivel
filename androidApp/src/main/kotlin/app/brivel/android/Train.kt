@@ -49,8 +49,8 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         "activities" -> return SubScreen("Actividades", nav::back) { ActivitiesCard(app, act, version) }
         "library" -> return SubScreen("Biblioteca de ejercicios", nav::back) { LibraryCard(app, act) }
     }
-    keep.SaveableStateProvider("root") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    keep.SaveableStateProvider("root") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
+        verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         ScreenTitle("Entrenar", subtitle = "Por tu cuenta")
         // Por secciones (2026-11-23): arriba, las dos píldoras de lo que se hace ya; debajo, lo tuyo plegado en una línea
         ChipRow {

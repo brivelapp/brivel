@@ -14,6 +14,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // Pulso (docs/DISENO_PULSO.md): tonos de bosque y piel, formas suaves; el color dice cómo estás. Mismos valores en iOS.
 data class Colors(
@@ -55,6 +57,68 @@ object Palette {
     val zones = mapOf("Z1" to Color(0xFF4ECDC4), "Z2" to Color(0xFF45B7D1), "Z3" to Color(0xFFFFA500),
         "Z4" to Color(0xFFFF6B35), "Z5" to Color(0xFFFF4757), "Z6" to Color(0xFFC0392B))
     val onZone = Color(0xFF0B1F22)
+}
+
+// Escala única de Pulso (R6 §3 reconciliada; decisión 4 de Gabriel, 2026-12-09): los mismos valores y nombres en
+// web/src/styles.css (:root) e iosApp/iosApp/Components.swift. Ni un tamaño suelto en las pantallas (scripts/reglas.mjs).
+// La letra va en sp y crece con la del sistema; el espacio y el radio, en dp, no.
+
+/** Espacio: 11 valores. */
+object Space {
+    val hair = 2.dp        // subtítulo pegado al título
+    val tight = 4.dp       // segmentos, pasos, cifra y unidad
+    val text = 6.dp        // título → motivos, etiqueta → valor
+    val row = 8.dp         // chips y botones en fila
+    val inCard = 10.dp     // entre piezas de una tarjeta
+    val group = 12.dp      // widgets en rejilla, bloques de una sección
+    val cards = 14.dp      // entre tarjetas; relleno de StateCard
+    val screenY = 16.dp    // arriba y abajo
+    val screenX = 18.dp    // margen lateral de todas las pantallas y hojas; relleno de Module
+    val section = 24.dp    // antes de un GroupTitle; final de una subpantalla
+    val screenXWide = 32.dp  // margen a partir de 900 dp
+}
+
+/** Radio: 7 valores, más la hoja. La cápsula es Radius.pill (o CircleShape en lo redondo). */
+object Radius {
+    val card = 24.dp
+    val group = 20.dp
+    val inset = 16.dp
+    val badge = 12.dp
+    val cell = 8.dp
+    val mark = 4.dp
+    val pill = 999.dp
+    val sheet = 28.dp
+}
+
+/** Letra de la interfaz (Figtree): 10 tamaños. Cualquiera puede ir en Mono para cifras en columna. */
+object Type {
+    val display = 36.sp
+    val question = 30.sp
+    val screenTitle = 26.sp
+    val cardTitle = 22.sp  // revisa la decisión del 2026-10-29 (24): decisión 4 de Gabriel, 2026-12-09
+    val title = 20.sp
+    val headline = 17.sp
+    val body = 15.sp       // también type.section, en negrita
+    val secondary = 14.sp
+    val label = 13.sp
+    val caption = 12.sp
+}
+
+/** Cifras grandes (IBM Plex Mono 600). */
+object Num {
+    val S = 17.sp
+    val M = 22.sp
+    val L = 28.sp
+    val XL = 48.sp
+    val far = 64.sp  // solo en la pantalla completa (sesión de fuerza, grabar): se lee a un metro
+}
+
+/** Objetivos de toque. */
+object Target {
+    val min = 48.dp
+    val button = 50.dp
+    val row = 56.dp
+    val large = 56.dp  // barra de acción de la pantalla completa (− / +: 64 × 56)
 }
 
 val Figtree = FontFamily(

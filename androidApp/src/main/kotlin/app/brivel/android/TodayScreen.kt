@@ -72,13 +72,13 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
     val opened = nav.page(Tab.HOY)?.let { slot -> day.items.firstOrNull { it.slot == slot } }
     val keep = rememberSaveableStateHolder()  // la raíz sigue igual al volver de una subpantalla (UX-R10a-002)
     if (opened != null) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
+            verticalArrangement = Arrangement.spacedBy(Space.cards)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a Hoy" }) {
-                    Text("‹", fontSize = 26.sp, color = Palette.text)
+                    Text("‹", fontSize = Type.screenTitle, color = Palette.text)
                 }
-                Text(opened.title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                Text(opened.title, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold)
             }
             DayContent(app, day, act, nav, today = true, only = opened.slot)
             Spacer(Modifier.height(24.dp))
@@ -89,8 +89,8 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
     val invite = rememberConnectInvite(app, version)
     val add = remember { FocusRequester() }  // «Cerrar» quita la invitación: el foco sigue en «Añadir a Hoy» (regla de T2)
     keep.SaveableStateProvider("root") { Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
+        verticalArrangement = Arrangement.spacedBy(Space.cards),
     ) {
         ScreenTitle("Hoy", subtitle = screen.dateLabel)
         // Cambiar el objetivo vive en Perfil desde el 2026-11-23 (secciones): aquí, solo cuál es
@@ -146,10 +146,10 @@ private fun CheckIn(act: Act, screen: TodayScreen, below: Boolean) {
                 Triple("Energía", energy) { v: Int -> energy = v },
                 Triple("Agujetas o molestias", soreness) { v: Int -> soreness = v },
             )) {
-                Text(label, fontSize = 14.sp)
+                Text(label, fontSize = Type.secondary)
                 Segmented(RATINGS, value.toString()) { set(it.toInt()) }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.inCard), itemVerticalAlignment = Alignment.CenterVertically) {
                 PrimaryButton("Ajustar hoy") { open = false; act.run { act.app.answerReadiness(sleep, energy, soreness) } }
                 TextButton(onClick = { open = false }) { LinkText("Cancelar", color = link) }
             }
@@ -189,7 +189,7 @@ private fun TestResult(app: BrivelApp, act: Act, date: String, kind: String) {
     if (open) AlertDialog(onDismissRequest = { open = false }, containerColor = Palette.surface,
         title = { Text("Resultado del test") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
                 OutlinedTextField(main, { main = it }, label = { Text(mainLabel) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 hrLabel?.let { OutlinedTextField(hr, { v -> hr = v.filter { it.isDigit() } }, label = { Text(it) }, singleLine = true,
@@ -207,7 +207,7 @@ private fun TestResult(app: BrivelApp, act: Act, date: String, kind: String) {
 private fun RateRun(app: BrivelApp, act: Act, run: RunToRate) = Module {
     SectionTitle(run.question)
     run.source?.let { Source(it) }  // «Garmin [modelo]» bajo el título (normas de marca de Garmin)
-    Text(run.detail, fontFamily = Mono, fontSize = 16.sp)
+    Text(run.detail, fontFamily = Mono, fontSize = Type.body)
     ChipRow {
         EFFORTS.forEach { e -> SecondaryButton(EFFORT_LABEL.getValue(e)) { act.run { act.show(app.rateRun(run.id, e)) } } }
     }
@@ -221,12 +221,12 @@ private fun NoRoutineToday(app: BrivelApp, next: String?, version: Int, act: Act
     fun start(id: String?) = act.run { act.openStrength(app.startWorkout(id).date) }
     Module {
         if (routines.isEmpty()) {
-            Text("Empieza por tu rutina", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Empieza por tu rutina", fontSize = Type.cardTitle, fontWeight = FontWeight.ExtraBold)
             Secondary("Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.")
             PrimaryButton("Crear mi rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }  // el editor, no Entrenar: dos toques menos (R3b C3)
             SecondaryButton("Entrenar sin rutina", Modifier.fillMaxWidth()) { start(null) }
         } else {
-            Text("Hoy no te toca rutina", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Hoy no te toca rutina", fontSize = Type.cardTitle, fontWeight = FontWeight.ExtraBold)
             next?.let { Secondary("$it. Si te apetece entrenar hoy, elige una o empieza en blanco.") }
             routines.forEach { r -> TonalButton(onClick = { start(r.id) }, modifier = Modifier.fillMaxWidth()) { Text("Hacer «${r.name}» hoy") } }
             SecondaryButton("Entreno libre", Modifier.fillMaxWidth()) { start(null) }
@@ -258,7 +258,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
             val swap = remember { FocusRequester() }  // «La he hecho» y «No la hice», en el mismo sitio: el foco pasa de uno al otro
             val canChange = !done && !day.isPast && item.alternatives.isNotEmpty()
             // En flujo: con letra grande, «Empezar» se partía letra a letra al lado de «La he hecho»
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.inCard), verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
                 if (item.isStrength && (day.isPast || today)) {
                     // Apuntar las series ya la cuenta como hecha
                     PrimaryButton(app.strengthAction(day.date), Modifier.weight(1f)) { act.openStrength(day.date) }  // «Seguir · 1 de 5 series» (R3b C7)
@@ -276,7 +276,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SportBadge(alt.sport, 32.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("${alt.title} · ${alt.durationMin}′", modifier = Modifier.weight(1f), fontSize = 14.sp)
+                    Text("${alt.title} · ${alt.durationMin}′", modifier = Modifier.weight(1f), fontSize = Type.secondary)
                     TextButton(onClick = { act.run { app.chooseAlternative(day.date, item.slot, alt.sport) } }) { LinkText("Haré esta") }
                 }
             }
@@ -312,19 +312,19 @@ private fun MoveSheet(app: BrivelApp, act: Act, date: String, slot: String, clos
     Sheet(close) {
         val title = remember { FocusRequester() }
         LaunchedEffect(Unit) { title.requestFocus() }  // el lector y el teclado empiezan por lo que se mueve (R9)
-        Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = Space.screenX, end = Space.screenX, bottom = Space.section),
+            verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sheet.title, Modifier.weight(1f).focusRequester(title).focusable().semantics { heading() },
-                    fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
                 TextButton(onClick = close) { LinkText("Cancelar") }
             }
             Secondary(sheet.text)
             // Una fila, una acción a la derecha (R6); sin acción, sin botón y con su motivo, no solo el color (R9)
             sheet.days.forEach { d ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                     Column(Modifier.weight(1f)) {
-                        Text(d.day, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (d.action == null) Palette.muted else Palette.text)
+                        Text(d.day, fontSize = Type.body, fontWeight = FontWeight.SemiBold, color = if (d.action == null) Palette.muted else Palette.text)
                         Secondary(d.note)
                     }
                     d.action?.let { a ->
@@ -347,12 +347,12 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
             SportBadge(item.sport)
             Spacer(Modifier.width(10.dp))
             Text(if (item.chosen) "${SPORT_LABEL[item.sport]} · elegida por ti" else SPORT_LABEL[item.sport] ?: "",
-                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
-            if (done) Text("Hecha", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.ok, modifier = Modifier.padding(end = 10.dp))
-            Text("${item.doneMin ?: item.durationMin}", fontFamily = Mono, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text(" min", fontFamily = Mono, fontSize = 13.sp, color = Palette.muted)
+                fontSize = Type.label, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
+            if (done) Text("Hecha", fontSize = Type.label, fontWeight = FontWeight.Bold, color = Palette.ok, modifier = Modifier.padding(end = Space.inCard))
+            Text("${item.doneMin ?: item.durationMin}", fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
+            Text(" min", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
         }
-        Text(item.title, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
+        Text(item.title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
         Secondary(if (item.isStrength) item.exercises.joinToString(" · ") { it.substringBefore(":") } else item.doneDetail ?: item.target ?: item.hint)
         if (item.isStrength) PrimaryButton(app.strengthAction(day.date), Modifier.fillMaxWidth()) { act.openStrength(day.date) }  // a medias, «Seguir · 1 de 5 series» (R3b C7)
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero

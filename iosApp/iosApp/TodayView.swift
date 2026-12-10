@@ -18,19 +18,19 @@ struct TodayView: View {
         if let opened = day.items.first(where: { $0.slot == detail }) {
             // La sesión entera en su pantalla; el botón de volver deja Hoy como estaba
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: Space.cards) {
+                    HStack(spacing: Space.tight) {
                         Button { detail = nil } label: { Glyph(name: "chevron_left", size: 24) }
                             .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Volver a Hoy")
                         Text(opened.title).font(.screenTitle)
                     }
                     DayContent(day: day, today: true, only: opened.slot)
-                }.padding(.horizontal, 18).padding(.vertical, 16)
+                }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
             }.background(Palette.bg)
             .accessibilityAction(.escape) { detail = nil }  // el gesto de escape de VoiceOver vuelve, como «‹» (UX-R10i-017)
         } else {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 ScreenTitle(text: "Hoy", subtitle: screen.dateLabel)
                 // Cambiar el objetivo vive en Perfil desde el 2026-11-23 (secciones): aquí, solo cuál es
                 if let goal = screen.goalLine { Secondary(goal) }
@@ -69,7 +69,7 @@ struct TodayView: View {
                 }
                 // Widgets (TodayWidgets.swift): la semana de serie y los que se añadan
                 TodayWidgets(screen: screen, focus: $widgetFocus)
-            }.padding(.horizontal, 18).padding(.vertical, 16)
+            }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }.background(Palette.bg)
         }
     }
@@ -103,13 +103,13 @@ private struct CheckIn: View {
         let color = compact ? Palette.ok : Palette.text
         if open {
             ForEach([("Sueño", $sleep), ("Energía", $energy), ("Agujetas o molestias", $soreness)], id: \.0) { label, value in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.text) {
                     Text(label).font(.small)
                     Segmented(options: ratings, selected: "\(value.wrappedValue)") { value.wrappedValue = Int($0) ?? 3 }
                 }
                 .accessibilityElement(children: .contain).accessibilityLabel(label)  // un grupo por pregunta, con su nombre
             }
-            FitRow(spacing: 14) {
+            FitRow(spacing: Space.cards) {
                 Button("Ajustar hoy") {
                     let (s, e, a) = (sleep, energy, soreness)
                     open = false
@@ -145,14 +145,14 @@ private struct CompactSession: View {
     var body: some View {
         let done = day.doneSports.contains(item.slot) || day.doneSports.contains(item.sport)
         Module(accent: done ? Palette.ok : nil) {
-            HStack(spacing: 10) {
+            HStack(spacing: Space.inCard) {
                 SportBadge(sport: item.sport)
                 Text(item.chosen ? "\(sportLabel(item.sport)) · elegida por ti" : sportLabel(item.sport))
-                    .font(.ui(13, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+                    .font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
                 Spacer()
-                if done { Text("Hecha").font(.ui(13, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok) }
-                (Text("\(item.doneMin?.int32Value ?? item.durationMin)").font(.mono(22, .semibold, relativeTo: .title2))
-                    + Text(" min").font(.mono(13, relativeTo: .footnote)).foregroundColor(Palette.muted))
+                if done { Text("Hecha").font(.ui(.label, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok) }
+                (Text("\(item.doneMin?.int32Value ?? item.durationMin)").font(.num(.m, .semibold, relativeTo: .title2))
+                    + Text(" min").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
             }
             Text(item.title).font(.cardTitle)
             Secondary(item.isStrength
@@ -164,7 +164,7 @@ private struct CompactSession: View {
                     .buttonStyle(PrimaryStyle())
             }
             TitleRow {
-                FitRow(spacing: 14) {
+                FitRow(spacing: Space.cards) {
                     if !done {
                         Button("La he hecho") {
                             model.run(focus: { toDetails = true }) { try model.core.markDone(date: day.date, sport: item.sport) }
@@ -197,21 +197,21 @@ struct SendToWatch: View {
     var body: some View {
         let core = model.core
         let both = core.watchRoute != nil && WatchPairing.shared.paired
-        FitRow(spacing: 14) {
+        FitRow(spacing: Space.cards) {
             Button {
                 guard !sending else { return }
                 if both && core.watchDestination == nil { thenSend = true; choosing = true }
                 else { send(toWatch: core.watchRoute == nil || (both && core.watchDestination == "applewatch")) }
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.text) {
                     Glyph(name: "watch", size: 18, color: Palette.ok).accessibilityHidden(true)  // UX-R09-001
                     Text(sending ? "Enviando…" : "Enviar al reloj")
                 }
             }
-            .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+            .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
             if change && both {
                 Button("Cambiar destino") { thenSend = false; choosing = true }
-                    .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+                    .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
             }
         }
         .confirmationDialog("¿Adónde la envías?", isPresented: $choosing, titleVisibility: .visible) {
@@ -251,7 +251,7 @@ struct DayContent: View {
 
     var body: some View {
         let core = model.core
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             // En Hoy la tarjeta de estado ya dice que descansas: aquí solo lo que se puede hacer
             let changeable = core.canChangeDay(date: day.date)
             if day.items.isEmpty && (!today || changeable) {
@@ -277,7 +277,7 @@ struct DayContent: View {
             }
             if changeable && !day.items.isEmpty {
                 Button(today ? "Hoy no puedo entrenar" : "Este día no puedo entrenar") { model.run { try core.changeDay(date: day.date, minutes: 0) } }.buttonStyle(TextActionStyle(color: Palette.muted))
-                    .font(.ui(14, .semibold)).foregroundStyle(Palette.muted)
+                    .font(.ui(.secondary, .semibold)).foregroundStyle(Palette.muted)
             }
         }
     }
@@ -300,7 +300,7 @@ private struct SessionItem: View {
         let core = model.core
         let done = day.doneSports.contains(item.slot) || day.doneSports.contains(item.sport)
         SessionCard(item: item, done: done) {
-            FitRow(spacing: 10) {
+            FitRow(spacing: Space.inCard) {
                 if item.isStrength && (day.isPast || today) {
                     // Apuntar las series ya la cuenta como hecha
                     Button { model.strengthDate = day.date } label: {
@@ -318,7 +318,7 @@ private struct SessionItem: View {
                 // El camino sin prisa para quitar «La he hecho», además del «Deshacer» del aviso (R4 P-02)
                 if done && core.isMarkedDone(date: day.date, sport: item.sport) {
                     Button("No la hice") { model.run(focus: { toMark = true }) { core.unmarkDone(date: day.date, sport: item.sport) } }
-                        .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44).accessibilityFocused($toMark)
+                        .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44).accessibilityFocused($toMark)
                 }
                 if !done && !day.isPast && !item.alternatives.isEmpty {
                     Button(open ? "Cerrar" : "Cambiar") { open.toggle() }.buttonStyle(SecondaryStyle())
@@ -326,13 +326,13 @@ private struct SessionItem: View {
             }
             if open {
                 ForEach(Array(item.alternatives.enumerated()), id: \.offset) { _, alt in
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.inCard) {
                         SportBadge(sport: alt.sport, size: 32)
                         Text("\(alt.title) · \(alt.durationMin)′").font(.small)
                         Spacer()
                         Button("Haré esta") {
                             model.run { try core.chooseAlternative(date: day.date, plannedSport: item.slot, chosenSport: alt.sport) }
-                        }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+                        }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
                     }
                 }
             }
@@ -343,15 +343,15 @@ private struct SessionItem: View {
                     SendToWatch(sport: item.sport, change: true)
                 } else if !core.connectInvite {
                     Button(TextsKt.CONNECT_LINE) { model.open(core.connectRoute) }
-                        .font(.ui(14, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+                        .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
                 }
             }
             if let kind = item.testKind, today || day.isPast { TestResultButton(date: day.date, kind: kind) }
-            if item.chosen { Button("Volver a la planificada") { model.run { core.clearChoice(date: day.date) } }.font(.ui(14, .bold)).buttonStyle(TextActionStyle()) }
+            if item.chosen { Button("Volver a la planificada") { model.run { core.clearChoice(date: day.date) } }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
             if let from = item.movedFrom { Secondary("La has movido aquí desde el \(ScreensKt.dateLabel(date: from).lowercased()).") }
             // La hoja dice también por qué no se puede elegir un día (UX-R01-008): sale aunque no quede ninguno
             if !done && !day.isPast {
-                Button("Moverla a otro día") { moving = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+                Button("Moverla a otro día") { moving = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
                     .frame(minHeight: 44).accessibilityFocused($toMove)
             }
         }
@@ -389,33 +389,33 @@ private struct MoveSheetView: View {
         let _ = model.version
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.group) {
                     if let sheet = try? model.core.moveSheet(date: date, slot: slot) {
-                        Text(sheet.title).font(.ui(22, .heavy, relativeTo: .title2))
+                        Text(sheet.title).font(.ui(.cardTitle, .heavy, relativeTo: .title2))
                             .accessibilityAddTraits(.isHeader).accessibilityFocused($onTitle)
                         Secondary(sheet.text)
                         ForEach(sheet.days, id: \.date) { d in
                             // Una fila, una acción, a la derecha; con letra de accesibilidad, debajo del día: en fila se partía a
                             // media palabra, como «Deshacer» en T2
-                            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                                : AnyLayout(HStackLayout(spacing: 10))
+                            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.tight))
+                                : AnyLayout(HStackLayout(spacing: Space.inCard))
                             layout {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: Space.hair) {
                                     // Sin acción, el día en gris: lo dicen también la falta de botón y el motivo (R9)
-                                    Text(d.day).font(.ui(15, .bold)).foregroundStyle(d.action == nil ? Palette.muted : Palette.text)
+                                    Text(d.day).font(.ui(.body, .bold)).foregroundStyle(d.action == nil ? Palette.muted : Palette.text)
                                     Secondary(d.note)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 if let action = d.action {
                                     Button(action) { pick(d.date); dismiss() }
-                                        .font(.ui(15, .bold)).buttonStyle(TextActionStyle()).fixedSize()
+                                        .font(.ui(.body, .bold)).buttonStyle(TextActionStyle()).fixedSize()
                                         .frame(minWidth: 44, minHeight: 44).accessibilityLabel("\(action): \(d.day)")
                                 }
                             }
-                            .padding(.vertical, 4)
+                            .padding(.vertical, Space.tight)
                         }
                     }
-                }.padding(20)
+                }.padding(Space.screenX)
             }
             .background(Palette.surface)
             .navigationBarTitleDisplayMode(.inline)
@@ -498,8 +498,8 @@ private struct RateRunCard: View {
         Module {
             Text(run.question).font(.section)
             if let source = run.source { Source(text: source) }  // «Garmin [modelo]» bajo el título (normas de marca de Garmin)
-            Text(run.detail).font(.mono(16, relativeTo: .body))
-            Flow(spacing: 8) {
+            Text(run.detail).font(.mono(.body, relativeTo: .body))
+            Flow(spacing: Space.row) {
                 ForEach(FieldTestsKt.EFFORTS, id: \.self) { e in
                     Button(TextsKt.EFFORT_LABEL[e] ?? e) {
                         model.run { try model.show(model.core.rateRun(id: run.id, effort: e)) }

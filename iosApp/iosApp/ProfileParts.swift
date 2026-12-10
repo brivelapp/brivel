@@ -19,16 +19,16 @@ struct SportPicker: View {
     let onChange: ([String]) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Flow(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.inCard) {
+            Flow(spacing: Space.row) {
                 ForEach(TextsKt.PICKABLE_CARDIO, id: \.self) { sport in
                     let on = cardio.contains(sport)
                     Button { onChange(TextsKt.toggleCardio(cardio: cardio, sport: sport)) } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.row) {
                             Glyph(name: sportIcon(sport), size: 20, color: on ? Palette.onOk : Palette.text)
-                            Text(sportNames[sport] ?? sport).font(.ui(15, on ? .bold : .semibold))
+                            Text(sportNames[sport] ?? sport).font(.ui(.body, on ? .bold : .semibold))
                         }
-                        .padding(.horizontal, 16).frame(minHeight: 48)
+                        .padding(.horizontal, Space.screenY).frame(minHeight: 48)
                         .foregroundStyle(on ? Palette.onOk : Palette.text)
                         .glass(on ? Palette.ok : Palette.chip, tint: on ? Palette.ok : nil, in: Capsule())
                     }
@@ -60,37 +60,37 @@ struct WeekBars: View {
     var body: some View {
         let shown = live ?? days
         let count = shown.values.filter { $0 > 0 }.count
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.row) {
             TitleRow {
                 Secondary(count == 1 ? "1 día" : "\(count) días")
             } trailing: {
                 Text(TextsKt.weekTimeText(days: shown.mapValues { KotlinInt(int: Int32($0)) }))
-                    .font(.mono(17, .semibold)).foregroundStyle(Palette.ok)
+                    .font(.num(.s, .semibold)).foregroundStyle(Palette.ok)
             }
             VStack(spacing: 0) {
                 ForEach(Array(order.enumerated()), id: \.offset) { i, d in
                     let m = shown[d] ?? 0
                     let name = TextsKt.WEEKDAY_LABEL[d] ?? d
                     if i > 0 { Divider() }
-                    HStack(spacing: 8) {
-                        Text(name).font(.ui(15, m > 0 ? .bold : .regular)).foregroundStyle(m == 0 ? Palette.muted : Palette.text)
+                    HStack(spacing: Space.row) {
+                        Text(name).font(.ui(.body, m > 0 ? .bold : .regular)).foregroundStyle(m == 0 ? Palette.muted : Palette.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         step("−", "Menos minutos el \(name.lowercased())", enabled: m > 0) { put(d, m - 15) }
                         TextField("—", text: Binding(get: { m == 0 ? "" : "\(m)" }, set: { put(d, Int($0.filter(\.isNumber).prefix(3)) ?? 0) }))
-                            .keyboardType(.numberPad).multilineTextAlignment(.center).font(.mono(17, .semibold))
+                            .keyboardType(.numberPad).multilineTextAlignment(.center).font(.num(.s, .semibold))
                             .frame(width: fieldWidth).accessibilityLabel("Minutos el \(name.lowercased())")
                         step("+", "Más minutos el \(name.lowercased())", enabled: m < top) { put(d, m + 15) }
-                    }.padding(.horizontal, 14).frame(minHeight: 56)
+                    }.padding(.horizontal, Space.cards).frame(minHeight: 56)
                 }
             }
-            .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
         }
         .onChange(of: days) { _, _ in live = nil }
     }
 
     private func step(_ sign: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(sign).font(.ui(20, .bold)).frame(width: 40, height: 40)
+            Text(sign).font(.ui(.title, .bold)).frame(width: 40, height: 40)
                 .foregroundStyle(enabled ? Palette.text : Palette.muted)
                 .background(Palette.chip.opacity(enabled ? 1 : 0.4)).clipShape(Circle())
         }.buttonStyle(.plain).disabled(!enabled).accessibilityLabel(label)
@@ -106,10 +106,10 @@ struct Segmented: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) { buttons(oneLine: true) }
-                .padding(4).glass(Palette.chip, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            VStack(spacing: 4) { buttons(oneLine: false) }
-                .padding(4).glass(Palette.chip, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            HStack(spacing: Space.tight) { buttons(oneLine: true) }
+                .padding(Space.tight).glass(Palette.chip, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+            VStack(spacing: Space.tight) { buttons(oneLine: false) }
+                .padding(Space.tight).glass(Palette.chip, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
         }
     }
 
@@ -117,10 +117,10 @@ struct Segmented: View {
         ForEach(options, id: \.0) { key, label in
             let on = key == selected
             Button { onSelect(key) } label: {
-                Text(label).font(.ui(14, on ? .bold : .semibold)).fixedSize(horizontal: oneLine, vertical: false)
-                    .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 48)
+                Text(label).font(.ui(.secondary, on ? .bold : .semibold)).fixedSize(horizontal: oneLine, vertical: false)
+                    .padding(.horizontal, Space.row).frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(on ? Palette.onOk : Palette.text)
-                    .glass(on ? Palette.ok : Color.clear, tint: Palette.ok, in: RoundedRectangle(cornerRadius: 12, style: .continuous), enabled: on)
+                    .glass(on ? Palette.ok : Color.clear, tint: Palette.ok, in: RoundedRectangle(cornerRadius: Radius.badge, style: .continuous), enabled: on)
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(on ? .isSelected : [])
@@ -135,7 +135,7 @@ struct ChoiceCards: View {
     let onSelect: (String) -> Void
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Space.inCard) {
             ForEach(options, id: \.0) { key, title, detail in
                 let on = key == selected
                 Button { onSelect(key) } label: {

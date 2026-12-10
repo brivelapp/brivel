@@ -46,9 +46,9 @@ fun GarminCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: 
 
     Module {
         // Nombre completo de la app y su icono, como piden las normas de marca de Garmin al conectar
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.inCard), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.garmin_connect), contentDescription = null,
-                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)))
+                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)))  // fuera de la escala: el logotipo de Garmin lo pide así
             SectionTitle(GARMIN_TITLE)
         }
         when {

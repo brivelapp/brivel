@@ -25,7 +25,7 @@ private struct NumberField: View {
     let label: String
     @Binding var value: Int
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.hair) {
             Secondary(label)
             TextField(label, text: Binding(get: { value == 0 ? "" : String(value) },
                                            set: { value = Int(String($0.filter(\.isNumber).prefix(3))) ?? 0 }))
@@ -68,12 +68,12 @@ struct RoutineEditor: View {
         NavigationStack {
             ScrollViewReader { scroll in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: Space.cards) {
                         // El error, arriba y a la vista: «Guardar» también está arriba
                         if let saveError { Secondary(saveError, color: Palette.caution).id("error") }
                         TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
                         Text("Qué días la haces").font(.section).accessibilityAddTraits(.isHeader)
-                        Flow(spacing: 6) {  // con letra de accesibilidad, los 7 días no caben y se cortaban («N», «[»)
+                        Flow(spacing: Space.text) {  // con letra de accesibilidad, los 7 días no caben y se cortaban («N», «[»)
                             ForEach(days, id: \.0) { key, label in
                                 Chip(label: label, selected: selected.contains(key)) {
                                     // En el orden de la semana: quitar y volver a poner un día no deja un borrador sin cambios
@@ -89,13 +89,13 @@ struct RoutineEditor: View {
                         ForEach($exercises) { $e in
                             Module {
                                 HStack {
-                                    Text(e.name).font(.ui(16, .bold))
+                                    Text(e.name).font(.ui(.body, .bold))
                                     Spacer()
                                     Button("Quitar") { exercises.removeAll { $0.id == e.id } }.buttonStyle(TextActionStyle())
                                         .accessibilityLabel("Quitar \(e.name)")
                                 }
                                 let unit = timed(e.name) ? "s" : "reps"
-                                HStack(spacing: 8) {
+                                HStack(spacing: Space.row) {
                                     NumberField(label: "Series", value: $e.sets)
                                     NumberField(label: "Desde (\(unit))", value: $e.low)
                                     NumberField(label: "Hasta (\(unit))", value: $e.high)
@@ -109,7 +109,7 @@ struct RoutineEditor: View {
                         ChipChoice(title: "Reserva al acabar cada serie", options: (0...5).map { ($0, $0 == 0 ? "Hasta no poder más" : "\($0)") }, selection: $rir)
                         Secondary("Brivel te propone el peso con lo que apuntes, sin subir nunca más de un 10 % de una vez.")
                         if !id.isEmpty { Button("Borrar rutina", role: .destructive) { confirmDelete = true }.buttonStyle(TextActionStyle()) }
-                    }.padding(18)
+                    }.padding(Space.screenX)
                 }
                 .onChange(of: saveError) { _, error in if error != nil { withAnimation { scroll.scrollTo("error", anchor: .top) } } }
             }
@@ -181,13 +181,13 @@ private struct ExercisePick: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.inCard) {
                 Secondary("\(found.count) ejercicios" + (found.count > 40 ? ": escribe para acotar (se ven 40)" : ""))
                 CheckList(options: found.prefix(40).map { ($0.name, $0.name, Optional($0.patternLabel)) }, selected: picked) { name in
                     if picked.contains(name) { picked.removeAll { $0 == name } } else { picked.append(name) }
                     model.announce(picked.count == 1 ? "1 marcado" : "\(picked.count) marcados")
                 }
-            }.padding(18)
+            }.padding(Space.screenX)
         }
         .keyboardDone()
         .background(Palette.bg)
@@ -222,7 +222,7 @@ struct NewExercise: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
                 Picker("Tipo", selection: $pattern) {
                     ForEach(LibraryKt.PATTERN_LABEL.sorted { $0.value < $1.value }, id: \.key) { Text($0.value).tag($0.key) }
@@ -232,7 +232,7 @@ struct NewExercise: View {
                 Button("Guardar") { save() }.buttonStyle(PrimaryStyle())
                 Spacer()
             }
-            .padding(18).background(Palette.bg)
+            .padding(Space.screenX).background(Palette.bg)
             .navigationTitle("Nuevo ejercicio").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { if changed { asking = true } else { dismiss() } } } }
             .onAppear { if original == nil { original = draft } }
@@ -258,8 +258,8 @@ struct RoutinesSection: View {
     private func row(_ title: String, _ detail: String, _ open: @escaping () -> Void) -> some View {
         Button(action: open) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.ui(16, .bold))
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    Text(title).font(.ui(.body, .bold))
                     Secondary(detail)
                 }
                 Spacer()

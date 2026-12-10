@@ -22,7 +22,7 @@ struct CalendarTabView: View {
         let screen = model.core.month(year: Int32(year), month: Int32(month))
         ScrollViewReader { proxy in
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(spacing: Space.cards) {
                 if let back { BackToToday(action: back).frame(maxWidth: .infinity, alignment: .leading) }
                 HStack {
                     Button { if month == 1 { month = 12; year -= 1 } else { month -= 1 } } label: { Glyph(name: "chevron_left") }
@@ -38,23 +38,23 @@ struct CalendarTabView: View {
                     }
                 }
                 ForEach(Array(screen.weeks.enumerated()), id: \.offset) { _, week in
-                    HStack(spacing: 4) {
+                    HStack(spacing: Space.tight) {
                         ForEach(Array(week.enumerated()), id: \.offset) { _, d in
                             DayCell(day: d, selected: d.date == selected).onTapGesture { selected = d.date }
                         }
                     }
                 }
-                HStack(spacing: 6) {
+                HStack(spacing: Space.text) {
                     Glyph(name: "sport_running", size: 16, color: Palette.muted)
-                    Text("planificada").font(.ui(13)).foregroundStyle(Palette.muted)
-                    Glyph(name: "check", size: 16, color: Palette.ok).padding(.leading, 8)
-                    Text("hecha").font(.ui(13)).foregroundStyle(Palette.muted)
+                    Text("planificada").font(.ui(.label)).foregroundStyle(Palette.muted)
+                    Glyph(name: "check", size: 16, color: Palette.ok).padding(.leading, Space.row)
+                    Text("hecha").font(.ui(.label)).foregroundStyle(Palette.muted)
                     Spacer()
                 }
                 DayDetail(date: selected, cell: screen.weeks.flatMap { $0 }.first { $0.date == selected })
                     .id(selected)  // sin arrastrar lo abierto de otro día
                 WholePlanSection().id("plan")
-            }.padding(16)
+            }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }
         // `-plan YES` al lanzar: el plan abierto y a la vista, para las capturas del CI
         .onAppear { if UserDefaults.standard.bool(forKey: "plan") { proxy.scrollTo("plan", anchor: .top) } }
@@ -109,12 +109,12 @@ private struct WholePlanSection: View {
     }
 
     private func weeks(_ weeks: [PlanWeek], hoursBelow: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.inCard) {
             ForEach(weeks, id: \.monday) { w in
-                let hours = Text(hoursText(Int(w.minutes))).font(.mono(15, .semibold)).fixedSize()
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .lastTextBaseline, spacing: 10) {
-                        Text(weekTitle(w)).font(.ui(15, w.isCurrent ? .bold : .semibold)).fixedSize(horizontal: !hoursBelow, vertical: false)
+                let hours = Text(hoursText(Int(w.minutes))).font(.mono(.body, .semibold)).fixedSize()
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    HStack(alignment: .lastTextBaseline, spacing: Space.inCard) {
+                        Text(weekTitle(w)).font(.ui(.body, w.isCurrent ? .bold : .semibold)).fixedSize(horizontal: !hoursBelow, vertical: false)
                         if !hoursBelow { Spacer(minLength: 0); hours }
                     }
                     if hoursBelow { hours }
@@ -131,24 +131,25 @@ private struct DayCell: View {
     let selected: Bool
     var body: some View {
         let done = day.done.count + day.manual.count
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Space.hair) {
             // Con letra de accesibilidad, «30» se partía en «3 / 0» en el iPhone SE (lámina mover, CI 48264196437)
-            Text("\(day.dayOfMonth)").font(.mono(12, relativeTo: .caption)).lineLimit(1).minimumScaleFactor(0.5)
+            Text("\(day.dayOfMonth)").font(.mono(.caption, relativeTo: .caption)).lineLimit(1).minimumScaleFactor(0.5)
                 .foregroundStyle(day.inMonth ? Color.primary : Palette.muted)
-            HStack(spacing: 1) { ForEach(Array(day.planned.prefix(2).enumerated()), id: \.offset) { _, p in Glyph(name: sportIcon(p.sport), size: 14, color: Palette.muted) } }
+            // fuera de la escala: 1 punto entre los dos iconos de la celda del día, que no tiene sitio para más
+            HStack(spacing: 1) { ForEach(Array(day.planned.prefix(2).enumerated()), id: \.offset) { _, p in Glyph(name: sportIcon(p.sport), size: 14, color: Palette.muted) } }  // fuera de la escala
             if done > 0 {
-                HStack(spacing: 1) {
+                HStack(spacing: 1) {  // fuera de la escala: como los iconos de arriba
                     Glyph(name: "check", size: 14, color: Palette.ok).accessibilityLabel("Hecha")
-                    if done > 1 { Text("\(done)").font(.mono(11, relativeTo: .caption2)).foregroundStyle(Palette.ok) }
+                    if done > 1 { Text("\(done)").font(.mono(.caption, relativeTo: .caption2)).foregroundStyle(Palette.ok) }
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(4)
+        .padding(Space.tight)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
         .background(selected ? Palette.okSoft : day.inMonth ? Palette.surface : Palette.bg)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(day.isToday ? Palette.ok : .clear, lineWidth: 2))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous).stroke(day.isToday ? Palette.ok : .clear, lineWidth: 2))
     }
 }
 
@@ -160,8 +161,8 @@ private struct DayDetail: View {
     var body: some View {
         let _ = model.version
         let day = try? model.core.day(date: date)
-        VStack(alignment: .leading, spacing: 12) {
-            Text(ScreensKt.dateLabel(date: date)).font(.ui(22, .heavy, relativeTo: .title2))
+        VStack(alignment: .leading, spacing: Space.group) {
+            Text(ScreensKt.dateLabel(date: date)).font(.ui(.title, .heavy, relativeTo: .title2))
             ForEach(Array((cell?.done ?? []).enumerated()), id: \.offset) { _, a in
                 Module(background: Palette.okSoft) {
                     Text(a.title).font(.section)
@@ -172,6 +173,6 @@ private struct DayDetail: View {
             if let day { DayContent(day: day, today: day.isToday) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 8)
+        .padding(.top, Space.row)
     }
 }

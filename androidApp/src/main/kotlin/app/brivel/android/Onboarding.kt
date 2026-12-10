@@ -76,25 +76,25 @@ private fun Question(
 ) {
     BackHandler(enabled = onBack != null) { onBack?.invoke() }  // el del sistema, como el botón (UX-R10a-006)
     // imePadding: con el teclado abierto, «Siguiente» sube por encima
-    Column(Modifier.fillMaxSize().imePadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().padding(Space.screenX), verticalArrangement = Arrangement.spacedBy(Space.screenX)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
             if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(44.dp).clip(CircleShape).background(Palette.surface)) {
                 Glyph(R.drawable.ic_chevron_left, label = "Atrás")
             }
             if (number > 0) Row(Modifier.weight(1f).semantics { contentDescription = "Paso $number de $total" },
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
                 repeat(total) { i ->
-                    Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(if (i < number) Palette.ok else Palette.chip))
+                    Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(Radius.mark)).background(if (i < number) Palette.ok else Palette.chip))
                 }
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(title, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.cards)) {
+            Text(title, fontSize = Type.question, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
             subtitle?.let { Secondary(it) }
             content()
         }
         Button(onClick = onNext, enabled = nextEnabled, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-            Text(next, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(next, fontSize = Type.headline, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -123,15 +123,15 @@ fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
     @Composable fun choice(kind: GoalKind, texts: Pair<String, String>) =
         Module(Modifier.selectable(goal == kind, role = Role.RadioButton) { goal = kind },
             accent = if (goal == kind) Palette.ok else null, background = if (goal == kind) Palette.okSoft else Palette.surface) {
-            Text(texts.first, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(texts.first, fontWeight = FontWeight.Bold, fontSize = Type.headline)
             Secondary(texts.second)
         }
 
     when (step) {
-        0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.screenX), verticalArrangement = Arrangement.spacedBy(Space.cards)) {
             Spacer(Modifier.height(24.dp))
-            Text("Brivel", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
-            Text("El sistema operativo de tu cuerpo", fontSize = 18.sp, color = Palette.ok)
+            Text("Brivel", fontSize = Type.display, fontWeight = FontWeight.ExtraBold)
+            Text("El sistema operativo de tu cuerpo", fontSize = Type.title, color = Palette.ok)
             Secondary("Te dice qué hacer hoy y por qué, con tus datos y según la evidencia. Gratis, sin anuncios y de código abierto.")
             Secondary(PRIVACY_NOTE)
             TextButton(onClick = { links.openUri(PRIVACY_URL) }) { LinkText("Política de privacidad") }
@@ -182,7 +182,7 @@ fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
             Module(background = Palette.cautionSoft) { Secondary(HEALTH_NOTICE, Palette.text) }
             Row(Modifier.toggleable(accepted, role = Role.Checkbox) { accepted = it }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(accepted, null)
-                Text("Lo he leído y entreno bajo mi responsabilidad", fontSize = 14.sp)
+                Text("Lo he leído y entreno bajo mi responsabilidad", fontSize = Type.secondary)
             }
         }
     }

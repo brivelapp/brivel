@@ -184,7 +184,7 @@ struct BrivelMain: App {
             RootView()
                 .environmentObject(model)
                 .tint(Palette.ok)
-                .font(.ui(17))
+                .font(.ui(.headline))
                 .foregroundStyle(Palette.text)
         }
     }

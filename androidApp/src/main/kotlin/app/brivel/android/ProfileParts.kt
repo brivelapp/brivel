@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.MAX_DAY_MINUTES
 import app.brivel.app.PICKABLE_CARDIO
 import app.brivel.app.WEEKDAY_LABEL
@@ -80,7 +79,7 @@ private val DAYS = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
 /** Correr, bici y nadar como pastillas con icono. Caminar no aparece: siempre cuenta. */
 @Composable
 fun SportPicker(cardio: List<String>, onChange: (List<String>) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
         ChipRow {
             PICKABLE_CARDIO.forEach { sport ->
                 val on = sport in cardio
@@ -88,11 +87,11 @@ fun SportPicker(cardio: List<String>, onChange: (List<String>) -> Unit) {
                 Row(
                     Modifier.heightIn(min = 48.dp).clip(CircleShape).background(if (on) Palette.ok else Palette.chip)
                         .toggleable(on, role = Role.Checkbox) { onChange(toggleCardio(cardio, sport)) }
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = Space.screenY),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row),
                 ) {
                     Glyph(sportIcon(sport), size = 20.dp, tint = color)
-                    Text(CARDIO_LABEL[sport]!!, color = color, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(CARDIO_LABEL[sport]!!, color = color, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, fontSize = Type.body)
                 }
             }
         }
@@ -104,25 +103,25 @@ fun SportPicker(cardio: List<String>, onChange: (List<String>) -> Unit) {
 fun WeekBars(days: Map<String, Int>, onCommit: (Map<String, Int>) -> Unit) {
     var live by remember(days) { mutableStateOf(days) }
     fun put(d: String, m: Int) { live = live + (d to m.coerceIn(0, MAX_DAY_MINUTES)); onCommit(live) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Secondary(if (live.values.count { it > 0 } == 1) "1 día" else "${live.values.count { it > 0 }} días")
-            Text(weekTimeText(live), fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Palette.ok)
+            Text(weekTimeText(live), fontFamily = Mono, fontWeight = FontWeight.SemiBold, fontSize = Num.S, color = Palette.ok)
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.surface)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(Palette.surface)) {
             DAYS.forEachIndexed { i, d ->
                 val m = live[d] ?: 0
                 val name = WEEKDAY_LABEL[d]!!
                 var text by remember(m) { mutableStateOf(if (m == 0) "" else "$m") }
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(name, Modifier.weight(1f), fontWeight = if (m > 0) FontWeight.Bold else FontWeight.Normal, fontSize = 15.sp,
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Space.cards, vertical = Space.tight),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
+                    Text(name, Modifier.weight(1f), fontWeight = if (m > 0) FontWeight.Bold else FontWeight.Normal, fontSize = Type.body,
                         color = if (m == 0) Palette.muted else Palette.text)
                     StepButton("−", "Menos minutos el ${name.lowercase()}", m > 0) { put(d, m - 15) }
                     BasicTextField(text, { v -> text = v.filter(Char::isDigit).take(3); put(d, text.toIntOrNull() ?: 0) },
                         modifier = Modifier.width(56.dp).semantics { contentDescription = "Minutos el ${name.lowercase()}" },
-                        textStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                        textStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = Num.S, fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center, color = Palette.text),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
                         decorationBox = { inner -> Box(contentAlignment = Alignment.Center) { if (text.isEmpty()) Text("—", color = Palette.muted, fontFamily = Mono); inner() } })
@@ -137,23 +136,23 @@ fun WeekBars(days: Map<String, Int>, onCommit: (Map<String, Int>) -> Unit) {
 private fun StepButton(sign: String, description: String, enabled: Boolean, onClick: () -> Unit) =
     Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.chip.copy(alpha = if (enabled) 1f else 0.4f))
         .clickable(enabled = enabled, onClick = onClick).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Text(sign, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (enabled) Palette.text else Palette.muted)
+        Text(sign, fontSize = Type.title, fontWeight = FontWeight.Bold, color = if (enabled) Palette.text else Palette.muted)
     }
 
 /** Lista de opciones con ✓ (una o varias): lo elegido se ve sin depender del color. */
 @Composable
 fun CheckList(options: List<Triple<String, String, String?>>, selected: Collection<String>, onToggle: (String) -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.surface)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(Palette.surface)) {
         options.forEachIndexed { i, (key, label, hint) ->
             val on = key in selected
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(on, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(key) }
-                .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                .padding(horizontal = Space.screenY, vertical = Space.row), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+                    Text(label, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                     hint?.let { Secondary(it) }
                 }
-                if (on) Text("✓", color = Palette.ok, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                if (on) Text("✓", color = Palette.ok, fontWeight = FontWeight.ExtraBold, fontSize = Type.title)
             }
         }
     }
@@ -174,11 +173,11 @@ fun SubScreen(title: String, back: () -> Unit, content: @Composable ColumnScope.
         }
     }
     Column(Modifier.fillMaxSize().graphicsLayer { scaleX = 1f - gesture / 10; scaleY = scaleX }
-        .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        .verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
+        verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) { Text("‹", fontSize = 26.sp, color = Palette.text) }
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) { Text("‹", fontSize = Type.screenTitle, color = Palette.text) }
+            Text(title, fontSize = Type.screenTitle, fontWeight = FontWeight.Bold)
         }
         content()
         Spacer(Modifier.height(24.dp))
@@ -190,7 +189,7 @@ fun SubScreen(title: String, back: () -> Unit, content: @Composable ColumnScope.
 fun RowButton(title: String, value: String, onClick: () -> Unit) = Module(Modifier.clickable(onClick = onClick)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(title, fontSize = Type.body, fontWeight = FontWeight.Bold)
             Secondary(value)
         }
         RowChevron()
@@ -204,15 +203,15 @@ fun RowButton(title: String, value: String, onClick: () -> Unit) = Module(Modifi
 @Composable
 fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
     val width = rememberTextWidth()
-    val style = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    val style = LocalTextStyle.current.copy(fontSize = Type.secondary, fontWeight = FontWeight.Bold)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cell = (maxWidth - 8.dp - 4.dp * (options.size - 1)) / options.size
         // Partir en dos líneas por un espacio («Sin / fuerza») se lee bien; por media palabra, no
         val stacked = options.any { (_, label) -> label.split(' ').any { width(it, style) + 16.dp > cell } }
-        val group = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.chip).padding(4.dp).selectableGroup()
-        if (stacked) Column(group, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val group = Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(Palette.chip).padding(Space.tight).selectableGroup()
+        if (stacked) Column(group, verticalArrangement = Arrangement.spacedBy(Space.tight)) {
             options.forEach { (key, label) -> SegmentOption(label, key == selected, Modifier.fillMaxWidth()) { onSelect(key) } }
-        } else Row(group, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        } else Row(group, horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
             options.forEach { (key, label) -> SegmentOption(label, key == selected, Modifier.weight(1f)) { onSelect(key) } }
         }
     }
@@ -221,24 +220,24 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (
 @Composable
 private fun SegmentOption(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) =
     Box(
-        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(Radius.badge))
             .background(if (on) Palette.ok else Color.Transparent)
-            .selectable(on, role = Role.RadioButton, onClick = onClick).padding(horizontal = 8.dp),
+            .selectable(on, role = Role.RadioButton, onClick = onClick).padding(horizontal = Space.row),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = if (on) Palette.onOk else Palette.text, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
-            fontSize = 14.sp, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(hyphens = Hyphens.None))
+            fontSize = Type.secondary, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(hyphens = Hyphens.None))
     }
 
 /** Opciones con explicación, una por tarjeta (fuerza y nivel en la bienvenida). */
 @Composable
 fun ChoiceCards(options: List<Triple<String, String, String>>, selected: String, onSelect: (String) -> Unit) {
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
         options.forEach { (key, title, detail) ->
             val on = key == selected
             Module(Modifier.selectable(on, role = Role.RadioButton) { onSelect(key) },
                 accent = if (on) Palette.ok else null, background = if (on) Palette.okSoft else Palette.surface) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(title, fontWeight = FontWeight.Bold, fontSize = Type.headline)
                 Secondary(detail)
             }
         }

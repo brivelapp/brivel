@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
 import app.brivel.app.EQUIPMENT
 import app.brivel.app.ExerciseCard
@@ -57,9 +56,9 @@ import kotlin.math.roundToInt
 
 @Composable
 private fun ExerciseRow(app: BrivelApp, card: ExerciseCard, detail: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Palette.band), contentAlignment = Alignment.Center) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.badge)).clickable(onClick = onClick).padding(vertical = Space.text),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(Radius.badge)).background(Palette.band), contentAlignment = Alignment.Center) {
             ExerciseFigure(app, card.name, 40.dp)
         }
         Column(Modifier.weight(1f)) {
@@ -83,9 +82,9 @@ fun ExerciseSheet(app: BrivelApp, name: String, original: String?, dismiss: () -
     AlertDialog(onDismissRequest = dismiss, containerColor = Palette.surface,
         title = { Text(card.name) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(Palette.band), contentAlignment = Alignment.Center) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.row)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+                    Box(Modifier.size(64.dp).clip(RoundedCornerShape(Radius.inset)).background(Palette.band), contentAlignment = Alignment.Center) {
                         ExerciseFigure(app, card.name, 56.dp)
                     }
                     Secondary(listOf(card.patternLabel, card.equipment.joinToString(", "), if (card.timed) "por tiempo" else "por repeticiones").filter { it.isNotEmpty() }.joinToString(" · "))
@@ -93,8 +92,8 @@ fun ExerciseSheet(app: BrivelApp, name: String, original: String?, dismiss: () -
                 @Composable fun technique() {
                     ExerciseFigureFull(app, card.name)
                     if (card.muscles.isNotEmpty()) Secondary("Zona: ${card.zone} · Músculos: ${card.muscles.joinToString(", ")}")
-                    if (card.description.isNotEmpty()) Text(card.description, fontSize = 15.sp)
-                    card.cues.forEach { Text("• $it", fontSize = 15.sp) }
+                    if (card.description.isNotEmpty()) Text(card.description, fontSize = Type.body)
+                    card.cues.forEach { Text("• $it", fontSize = Type.body) }
                     Source(card.cueSource)
                 }
                 if (history != null && done) {
@@ -123,10 +122,10 @@ fun ExerciseSheet(app: BrivelApp, name: String, original: String?, dismiss: () -
 private fun ExerciseHistoryRows(h: ExerciseHistory) {
     @Composable fun Line(title: String, detail: String?, value: String) = Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp)
+            Text(title, fontSize = Type.body)
             detail?.let { Source(it) }
         }
-        Text(value, fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, softWrap = false)
+        Text(value, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold, softWrap = false)
     }
     SectionTitle("Tu historial")
     h.chart?.let { c ->
@@ -154,22 +153,22 @@ fun ExercisePicker(app: BrivelApp, dismiss: () -> Unit, added: Set<String> = emp
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     val found = remember(query, mine) { app.libraryByZone(query, null, null, mine).filter { it.name !in added } }
     Sheet(dismiss, changed = picked.isNotEmpty()) {
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (many != null) "Añadir ejercicios" else "Añadir ejercicio", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+        Column(Modifier.padding(horizontal = Space.screenX), verticalArrangement = Arrangement.spacedBy(Space.row)) {
+            Text(if (many != null) "Añadir ejercicios" else "Añadir ejercicio", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() })
             OutlinedTextField(query, { query = it }, label = { Text("Buscar") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (app.equipment.isNotEmpty()) Chip(selected = mine, label = { Text("Solo con mi material") }, onClick = { mine = !mine })
-            Text("${found.size} ejercicios", color = Palette.muted, fontSize = 14.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text("${found.size} ejercicios", color = Palette.muted, fontSize = Type.secondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        LazyColumn(Modifier.weight(1f, fill = false).padding(horizontal = 20.dp)) {
+        LazyColumn(Modifier.weight(1f, fill = false).padding(horizontal = Space.screenX)) {
             items(found, key = { it.name }) { c ->
                 if (many == null) ExerciseRow(app, c, c.patternLabel) { choose(c.name) }
                 else {
                     val on = c.name in picked
                     // Toda la fila es la casilla: TalkBack dice el nombre y «marcado»
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(Radius.badge))
                         .toggleable(on, role = Role.Checkbox) { picked = if (on) picked - c.name else picked + c.name }
-                        .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        .padding(vertical = Space.text), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                         Checkbox(on, onCheckedChange = null)
                         ExerciseFigure(app, c.name, 36.dp)
                         Column(Modifier.weight(1f)) {
@@ -182,16 +181,16 @@ fun ExercisePicker(app: BrivelApp, dismiss: () -> Unit, added: Set<String> = emp
         }
         // Con letra grande, «Cancelar» se partía («Cance-lar») al lado de «Añadir 2»: entonces, uno encima del otro
         val width = rememberTextWidth()
-        val style = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        val style = LocalTextStyle.current.copy(fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+        BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.screenX, vertical = Space.group)) {
             val stacked = maxOf(width("Cancelar", style), width("Añadir 99", style)) + 48.dp > (maxWidth - 10.dp) / 2
             @Composable fun cancel(m: Modifier) = SecondaryButton("Cancelar", m, onClick = dismiss)
             @Composable fun add(m: Modifier) = Button({ many?.invoke(picked) }, m.heightIn(min = 50.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite; stateDescription = if (picked.size == 1) "1 marcado" else "${picked.size} marcados" },
-                enabled = picked.isNotEmpty()) { Text(if (picked.isEmpty()) "Añadir" else "Añadir ${picked.size}", fontSize = 15.sp) }
+                enabled = picked.isNotEmpty()) { Text(if (picked.isEmpty()) "Añadir" else "Añadir ${picked.size}", fontSize = Type.body) }
             if (many == null) cancel(Modifier.fillMaxWidth())
-            else if (stacked) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { add(Modifier.fillMaxWidth()); cancel(Modifier.fillMaxWidth()) }
-            else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { cancel(Modifier.weight(1f)); add(Modifier.weight(1f)) }
+            else if (stacked) Column(verticalArrangement = Arrangement.spacedBy(Space.inCard)) { add(Modifier.fillMaxWidth()); cancel(Modifier.fillMaxWidth()) }
+            else Row(horizontalArrangement = Arrangement.spacedBy(Space.inCard)) { cancel(Modifier.weight(1f)); add(Modifier.weight(1f)) }
         }
     }
 }
@@ -213,13 +212,13 @@ fun LibraryCard(app: BrivelApp, act: Act) {
     var creating by rememberSaveable { mutableStateOf(false) }
     Module {
             OutlinedTextField(query, { query = it; limit = PAGE }, label = { Text("Buscar") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                 Chip(selected = zone == null, label = { Text("Todas") }, onClick = { zone = null; limit = PAGE })
                 ZONES.forEach { z ->
                     Chip(selected = zone == z, label = { Text(z) }, onClick = { zone = if (zone == z) null else z; limit = PAGE })
                 }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                 if (owned.isNotEmpty()) Chip(selected = mine, label = { Text("Mi material") }, onClick = { mine = !mine; limit = PAGE })
                 EQUIPMENT.forEach { t ->
                     Chip(selected = equipment == t, label = { Text(t) }, onClick = { equipment = if (equipment == t) null else t; limit = PAGE })
@@ -243,13 +242,13 @@ fun LibraryCard(app: BrivelApp, act: Act) {
     val filtered = query.isNotBlank() || zone != null || equipment != null || mine
     val myExercises = if (filtered) emptyList() else app.myExercises().take(MY)
     if (myExercises.isNotEmpty()) {
-        Text("Tus ejercicios", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        Text("Tus ejercicios", fontSize = Type.body, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
         myExercises.forEach { m -> RowButton(m.name, "última vez: ${dateLabel(m.last).lowercase()}") { shown = m.name } }
-        Text("Todos", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        Text("Todos", fontSize = Type.body, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
     }
     val list = remember(query, zone, equipment, mine, owned) { app.libraryByZone(query, zone, equipment, mine) }
     Module {
-        Text("${list.size} ejercicios", color = Palette.muted, fontSize = 14.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Text("${list.size} ejercicios", color = Palette.muted, fontSize = Type.secondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         list.take(limit).forEach { c -> ExerciseRow(app, c, c.patternLabel) { shown = c.name } }
         if (list.size > limit) TonalButton(onClick = { limit += PAGE }) { Text("Ver más") }
     }

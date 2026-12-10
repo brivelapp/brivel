@@ -65,7 +65,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.BadgeView
 import app.brivel.app.BadgesScreen
 import app.brivel.app.BrivelApp
@@ -95,7 +94,7 @@ internal fun LineChart(points: List<XY>, label: String, modifier: Modifier, colo
 @Composable
 private fun TableRow(cells: List<String>, header: Boolean = false) = Row(Modifier.fillMaxWidth()) {
     cells.forEach {
-        Text(it, Modifier.weight(1f), fontSize = if (header) 12.sp else 14.sp, color = if (header) Palette.muted else Color.Unspecified,
+        Text(it, Modifier.weight(1f), fontSize = if (header) Type.caption else Type.secondary, color = if (header) Palette.muted else Color.Unspecified,
             fontFamily = if (header) null else Mono)
     }
 }
@@ -107,16 +106,16 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
     val a = remember(id) { app.activity(id) } ?: return close()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     Sheet(close) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(a.title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX).padding(bottom = Space.section),
+            verticalArrangement = Arrangement.spacedBy(Space.group)) {
+            Text(a.title, fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
             Secondary("${a.dateLabel} · ${a.source}")
             a.stats.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth()) {
                     pair.forEach { s ->
                         Column(Modifier.weight(1f)) {
-                            Text(s.label, fontSize = 12.sp, color = Palette.muted)
-                            Text(s.value, fontFamily = Mono, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            Text(s.label, fontSize = Type.caption, color = Palette.muted)
+                            Text(s.value, fontFamily = Mono, fontSize = Num.S, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -128,14 +127,14 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
             }
             a.charts.forEach { c ->
                 Row {
-                    Text(c.label, Modifier.weight(1f), fontSize = 15.sp)
-                    Text("${c.low} – ${c.high}", fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
+                    Text(c.label, Modifier.weight(1f), fontSize = Type.body)
+                    Text("${c.low} – ${c.high}", fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
                 }
                 LineChart(c.line, "${c.label}: de ${c.low} a ${c.high}", Modifier.fillMaxWidth().height(56.dp))
             }
             if (a.charts.isEmpty()) Secondary("Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
             if (a.zoneMinutes.sum() > 0) {
-                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))) {
+                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(Radius.pill))) {
                     a.zoneMinutes.forEachIndexed { i, m ->
                         if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(Palette.zones["Z${minOf(i + 1, 6)}"] ?: Palette.ok))
                     }
@@ -149,7 +148,7 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
             if (a.bests.isNotEmpty()) {
                 Secondary("Tu mejor media en cada duración")
                 a.bests.forEach { b ->
-                    Row { Text(b.label, Modifier.weight(1f), fontSize = 15.sp); Text(b.value, fontFamily = Mono, fontSize = 15.sp) }
+                    Row { Text(b.label, Modifier.weight(1f), fontSize = Type.body); Text(b.value, fontFamily = Mono, fontSize = Type.body) }
                 }
             }
             a.gear?.let { Secondary("Material: $it") }
@@ -228,12 +227,12 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
         }
         if (rows.isEmpty()) Secondary("Aún no tienes ninguna. Cuentan en tu plan y en Progreso como las del reloj.")
         (if (all) rows else rows.take(5)).forEach { r ->
-            Row(Modifier.fillMaxWidth().clickable { open = r.id }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { open = r.id }.padding(vertical = Space.tight), verticalAlignment = Alignment.CenterVertically) {
                 SportBadge(r.sport, 32.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(r.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(listOfNotNull(dateLabel(r.date), r.detail).joinToString(" · "), fontSize = 12.sp, color = Palette.muted)
+                    Text(r.title, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+                    Text(listOfNotNull(dateLabel(r.date), r.detail).joinToString(" · "), fontSize = Type.caption, color = Palette.muted)
                 }
                 RowChevron()
             }
@@ -253,24 +252,24 @@ fun GearCard(app: BrivelApp, act: Act, version: Int) {
         PrimaryButton("Añadir zapatillas o bici", Modifier.fillMaxWidth()) { adding = true }
         screen.garminNote?.let { Source(it) }
         screen.rows.forEach { g ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(g.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(g.label + if (g.retired) " · retirado" else if (g.inUse) " · en uso" else "", fontSize = 12.sp, color = Palette.muted)
+                        Text(g.name, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+                        Text(g.label + if (g.retired) " · retirado" else if (g.inUse) " · en uso" else "", fontSize = Type.caption, color = Palette.muted)
                     }
-                    Text(g.km, fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(g.km, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
                 }
-                Text(g.detail, fontSize = 12.sp, color = Palette.muted)
+                Text(g.detail, fontSize = Type.caption, color = Palette.muted)
                 g.warning?.let { Secondary(it, Palette.caution) }
                 // Pasar una de las últimas actividades a otro material del mismo deporte
                 val others = screen.rows.filter { it.id != g.id && it.sport == g.sport }
                 if (others.isNotEmpty()) g.uses.forEach { u ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(u.text, Modifier.weight(1f), fontSize = 13.sp)
+                        Text(u.text, Modifier.weight(1f), fontSize = Type.label)
                         others.forEach { o ->
                             TextButton(onClick = { act.run("Actividad cambiada de material") { app.moveGearUse(u.activity, o.id) } }) {
-                                LinkText("A «${o.name}»", fontSize = 13.sp)
+                                LinkText("A «${o.name}»", fontSize = Type.label)
                             }
                         }
                     }
@@ -328,15 +327,15 @@ private fun GearEditor(app: BrivelApp, act: Act, old: GearRow?, close: () -> Uni
     fun decimal(t: String) = t.filter { it.isDigit() || it == ',' || it == '.' }
     // En una hoja, como los demás formularios con texto (Routines.kt): con imePadding el teclado no tapa «Guardar»
     Sheet(close, changed = listOf(name, sport, since, startKm, limitKm) != start) {
-        Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (old == null) "Añadir material" else "Cambiar material", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = Space.screenX, end = Space.screenX, bottom = Space.section),
+            verticalArrangement = Arrangement.spacedBy(Space.group)) {
+            Text(if (old == null) "Añadir material" else "Cambiar material", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
             OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (old == null) ChipRow {
                 GEAR_LABEL.forEach { (k, label) -> Chip(selected = sport == k, label = { Text(label) }, onClick = { sport = k }) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Cuenta las actividades desde el ${dateLabel(since).substringAfter(' ')}", Modifier.weight(1f), fontSize = 14.sp)
+                Text("Cuenta las actividades desde el ${dateLabel(since).substringAfter(' ')}", Modifier.weight(1f), fontSize = Type.secondary)
                 TextButton(onClick = { picking = true }) { LinkText("Cambiar") }
             }
             OutlinedTextField(startKm, { startKm = decimal(it) }, label = { Text("Kilómetros que ya llevaba") }, singleLine = true,
@@ -365,12 +364,12 @@ private fun BadgeRow(b: BadgeView) = Row(verticalAlignment = Alignment.Top) {
         Text("${b.points}", fontWeight = FontWeight.Bold, color = if (earned) Palette.surface else Palette.muted)
     }
     Spacer(Modifier.width(10.dp))
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(b.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text(if (earned) "${b.text} Ganada el ${b.earned}." else b.text, fontSize = 12.sp, color = Palette.muted)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+        Text(b.title, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+        Text(if (earned) "${b.text} Ganada el ${b.earned}." else b.text, fontSize = Type.caption, color = Palette.muted)
         if (!earned) b.progress?.let {
             ProgressLine(b.fraction.toFloat())
-            Text(it, fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
+            Text(it, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
         }
     }
 }
@@ -381,12 +380,12 @@ fun BadgesCard(badges: BadgesScreen) {
     val all = badges.earned + badges.next
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
     Module {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.ok), contentAlignment = Alignment.Center) {
-                Text("${badges.level}", color = Palette.surface, fontWeight = FontWeight.Bold)
+                Text("${badges.level}", color = Palette.surface, fontSize = Type.headline, fontWeight = FontWeight.Bold)
             }
             Column(Modifier.weight(1f)) {
-                Text("Nivel ${badges.level} · ${badges.points} ${if (badges.points == 1) "punto" else "puntos"}", fontWeight = FontWeight.Bold)
+                Text("Nivel ${badges.level} · ${badges.points} ${if (badges.points == 1) "punto" else "puntos"}", fontSize = Type.headline, fontWeight = FontWeight.Bold)
                 badges.nextLevel?.let { Secondary(it) }
             }
         }
@@ -394,17 +393,17 @@ fun BadgesCard(badges: BadgesScreen) {
         badges.next.firstOrNull()?.let { SectionTitle("La más cerca"); BadgeRow(it) }
         SectionTitle(if (badges.earned.isEmpty()) "Todas" else "Tienes ${badges.earned.size} de ${all.size}")
         all.chunked(3).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                 row.forEach { b ->
-                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Palette.bg)
-                        .border(2.dp, if (shown == b.id) Palette.ok else Color.Transparent, RoundedCornerShape(16.dp))
-                        .clickable { shown = if (shown == b.id) null else b.id }.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(Radius.inset)).background(Palette.bg)
+                        .border(2.dp, if (shown == b.id) Palette.ok else Color.Transparent, RoundedCornerShape(Radius.inset))
+                        .clickable { shown = if (shown == b.id) null else b.id }.padding(Space.row),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.text)) {
                         Box(Modifier.size(34.dp).clip(CircleShape).background(if (b.earned != null) Palette.ok else Color.Transparent)
                             .border(2.dp, if (b.earned != null) Palette.ok else Palette.muted, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("${b.points}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (b.earned != null) Palette.surface else Palette.muted)
+                            Text("${b.points}", fontSize = Type.label, fontWeight = FontWeight.Bold, color = if (b.earned != null) Palette.surface else Palette.muted)
                         }
-                        Text(b.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                        Text(b.title, fontSize = Type.caption, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }

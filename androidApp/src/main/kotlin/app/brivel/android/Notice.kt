@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -78,8 +77,8 @@ private fun Notice(data: SnackbarData) {
     }
     // Al salir el foco, vuelve a contar el tiempo entero (la clave `focused` reinicia la espera)
     Snackbar(
-        modifier = Modifier.padding(12.dp).onFocusChanged { focused = it.hasFocus },
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.padding(Space.group).onFocusChanged { focused = it.hasFocus },
+        shape = RoundedCornerShape(Radius.inset),
         // Con letra muy grande, «Deshacer» al lado dejaba el texto en una columna de una palabra: debajo (como los widgets)
         actionOnNewLine = LocalDensity.current.fontScale >= 1.5f,
         action = action?.let { label ->

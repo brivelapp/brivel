@@ -9,8 +9,8 @@ Misma identidad en Android e iOS; navegación, hojas, menús y campos de texto, 
 
 ## Tokens
 
-Fuente de verdad: `androidApp/.../Theme.kt` y `iosApp/iosApp/Components.swift` (mismos valores; si cambias uno, cambia
-el otro). Modo claro y oscuro según el ajuste del móvil.
+Fuente de verdad: `androidApp/.../Theme.kt`, `iosApp/iosApp/Components.swift` y `:root` de `web/src/styles.css` (mismos
+valores; si cambias uno, cambia los tres). Modo claro y oscuro según el ajuste del móvil.
 
 | Token | Oscuro | Claro | Uso |
 |---|---|---|---|
@@ -29,14 +29,60 @@ el otro). Modo claro y oscuro según el ajuste del móvil.
 | inverseOk | `#1F7A5C` | `#5FD3A4` | La acción del aviso («Deshacer») sobre su fondo invertido (`text`): 4,65:1 y 8,59:1. En Android, `inversePrimary`; en iOS, `Palette.inverseOk` (UX T2, 2026-12-08) |
 | Zonas Z1–Z6 | `#4ECDC4` `#45B7D1` `#FFA500` `#FF6B35` `#FF4757` `#C0392B` | iguales | Siempre las mismas (app, reloj, documentación); texto `#0B1F22` encima |
 
-Sin morado. Radios: tarjeta 24, tarjeta de estado 20, pastilla de deporte 12, botones en cápsula. Relleno de tarjeta 18;
-separación entre tarjetas 14; márgenes laterales 18.
+Sin morado.
+
+## Escala de tamaños (una sola en las tres)
+
+**Decisión de Gabriel del 2026-12-09 (decisión 4 de la auditoría UX):** una sola escala de espacio, radio y letra en web,
+Android e iOS, la de R6 §3 reconciliada con R5, con el **título de la tarjeta de sesión a 22** (revisa la decisión del
+2026-10-29, que lo tenía a 24). Mismos nombres en las tres: en Android `Space.screenX`, `Radius.card`, `Type.cardTitle`,
+`Num.M`, `Target.large` (`Theme.kt`); en iOS `Space.screenX`, `Radius.card`, `.ui(.cardTitle)`, `.num(.m)`,
+`Target.large` (`Components.swift`); en la web `var(--space-screen-x)`, `var(--radius-card)`, `var(--type-card-title)`,
+`var(--num-m)`, `var(--target-large)`.
+
+`scripts/reglas.mjs` no deja un tamaño suelto en las pantallas (`letra-suelta-android`, `letra-suelta-ios`,
+`letra-suelta-css`, `radio-suelto`, `espacio-suelto`, `alto-de-linea-en-px`). Un valor fuera de la escala con motivo lleva
+«fuera de la escala: …» en su línea (el logotipo de Garmin, 7; la etiqueta de las pestañas de Android, que encoge desde 11;
+el aire de la portada web; los caracteres que hacen de icono hasta que sean SVG). La sesión de fuerza aún no está pasada
+(espera a su rediseño, decisión 1): su `tope` en `reglas.mjs` es un trinquete que solo puede bajar.
+
+**La letra crece; el espacio y el radio, no.** La letra va en `sp` (Android), con `relativeTo` (iOS) y en `rem` (web), y
+crece con la del sistema o el navegador (letra 2,0, accesibilidad máxima, 200 %). El espacio y el radio van en `dp`, `pt`
+y `px`: en la web, en `rem` los márgenes se doblarían al 200 % y a 320 px quedaría la mitad de ancho para el texto. Alto
+de línea en la web sin unidad.
+
+**Espacio (11):** `hair` 2 (subtítulo pegado al título) · `tight` 4 (segmentos, pasos, cifra y unidad) · `text` 6 (título
+→ motivos, etiqueta → valor) · `row` 8 (chips y botones en fila) · `inCard` 10 (entre piezas de una tarjeta) · `group` 12
+(widgets en rejilla, bloques de una sección) · `cards` 14 (entre tarjetas; relleno de `StateCard`) · `screenY` 16 (arriba
+y abajo) · `screenX` 18 (margen lateral de **todas** las pantallas y hojas, también Calendario, Perfil y Ajustes, y
+relleno de `Module`) · `section` 24 (antes de un título de grupo, final de una subpantalla, huecos de la rejilla del
+ordenador) · `screenXWide` 32 (margen a partir de 900 px).
+
+**Radio (7, más la hoja):** `card` 24 · `group` 20 (`StateCard`, listas agrupadas) · `inset` 16 (caja de la cifra,
+selector, aviso, menú) · `badge` 12 (deporte, campos, día del calendario) · `cell` 8 (celdas, etiqueta de evidencia) ·
+`mark` 4 (marcas y barras finas) · `pill` (cápsula: botones, chips, barras) · `sheet` 28 (hoja de la web; en iOS, la del
+sistema). Se juntaron 18 y 16, 10 y 8, y de 2 a 6 en 4; la tarjeta de la portada web (36) pasó a 24.
+
+**Letra (Figtree, 10):** `display` 36/800 (marca en la primera pantalla; la portada web, de 36 a 64 con la ventana) ·
+`question` 30/800 (pregunta de la bienvenida) · `screenTitle` 26/800 (pestaña, subpantalla, detalle de Hoy; 32 en la web
+a partir de 900 px) · `cardTitle` **22**/800 (título de la sesión y de una hoja) · `title` 20/700 (día de Calendario,
+frase de la portada) · `headline` 17/700 (`StateCard`, opción con texto, entradas de la web, que a 16 o más no hacen
+zoom en Safari) · `body` 15 (y `section`, 15/700: título de sección y de elemento de lista) · `secondary` 14 · `label`
+13/600 (deporte, «Hecha», acciones pequeñas) · `caption` 12 (fuente del dato, días, etiqueta de evidencia y cabeceras de
+tabla, que antes iban a 11; `GroupTitle`, 12/700 en mayúsculas). Cualquier nivel puede ir en IBM Plex Mono para cifras en
+columna (ejes, `ZoneChip`, duración de los pasos).
+
+**Cifras (IBM Plex Mono 600):** `num.S` 17 (minutos de Tu semana) · `num.M` 22 (minutos de la sesión, valor de un widget,
+código de sincronización) · `num.L` 28 (cifra objetivo de la sesión) · `num.XL` 48 (distancia y ritmo grabando) ·
+`num.far` 64 (solo en la pantalla completa de la fuerza y de grabar: se lee a un metro; decisión 1, aún sin aplicar).
+
+**Objetivos de toque:** `target.min` 48 dp / 44 pt / 44 px · `target.button` 50 · `target.row` 56 · `target.large` 56
+(barra de acción de la pantalla completa; − / +, 64 × 56). Declarados; la sesión de fuerza los usará en su rediseño.
 
 ## Tipografía
 
 Empaquetada (sin peticiones a internet), licencia OFL: **Figtree** (400–800) para la interfaz e **IBM Plex Mono**
-(400–600) para números (duraciones, tiempos, valores). Títulos de pantalla 26 ExtraBold; título de sesión 24
-ExtraBold; secciones 15 Bold; texto 14–15. En iOS crecen con el tamaño de texto del sistema (`relativeTo`).
+(400–600) para números (duraciones, tiempos, valores). Tamaños: los de la escala de arriba.
 
 ## Iconos
 
@@ -51,7 +97,7 @@ duración, título llano, pasos con ZoneChip) · PrimaryButton/PrimaryStyle y Se
 WeekDots (semana en círculos) · RangeBar (valor frente a tu rango) · ProgressLine · SportBadge · ReasonRow.
 
 **Notice** (aviso común, UX T2, 2026-12-08; decisión 1 del director del 2026-12-05): todo lo que se dice tras una
-acción, uno cada vez, abajo y por encima de lo pegado abajo. Fondo `text`, texto `bg`, radio 14, alto 48; la acción
+acción, uno cada vez, abajo y por encima de lo pegado abajo. Fondo `text`, texto `bg`, radio `inset` 16, alto 48; la acción
 («Deshacer») en `inverseOk`, negrita y subrayada. Dura 10 s con acción y 4 s sin ella, y no se va con el foco o el
 puntero dentro (ni, en las apps, con el lector de pantalla activo); se anuncia. Lo reversible se deshace y lo
 irreversible se confirma, nunca las dos cosas; toda acción con «Deshacer» tiene además un camino fijo («No la hice»).

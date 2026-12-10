@@ -47,12 +47,12 @@ struct OtherRacesView: View {
     var body: some View {
         let core = model.core
         if let goal = core.data.goal, goal.kind == .race, let main = goal.race {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.row) {
                 Secondary("Otras carreras antes de \(main.name)")
                 ForEach(goal.otherRaces, id: \.date) { r in
                     HStack {
                         VStack(alignment: .leading) {
-                            Text(r.name).font(.ui(15, .bold, relativeTo: .subheadline))
+                            Text(r.name).font(.ui(.body, .bold, relativeTo: .subheadline))
                             Secondary(ScreensKt.dateLabel(date: r.date) + (r.priority == "B" ? " · importante" : " · de preparación"))
                         }
                         Spacer()
@@ -89,7 +89,7 @@ struct FlowChips: View {
     let toggle: (String) -> Void
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: 8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: Space.row) {
             ForEach(options, id: \.0) { key, label in Chip(label: label, selected: isSelected(key)) { toggle(key) } }
         }
     }
@@ -146,12 +146,12 @@ struct ProfileView: View {
         NavigationStack {
         ScrollViewReader { proxy in
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                     HStack {
                         Text("Perfil").font(.screenTitle)
                         Spacer()
                         Button { settings = true } label: {
-                            Image(systemName: "gearshape").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
+                            Image(systemName: "gearshape").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)  // fuera de la escala: icono de 20 en su círculo de 44, como Glyph
                                 .frame(width: 44, height: 44).glass(Palette.chip, in: Circle())
                         }
                         .buttonStyle(.plain).accessibilityLabel("Ajustes")
@@ -195,7 +195,7 @@ struct ProfileView: View {
                     }
                     let gear = model.core.gear().rows.count
                     RowButton(title: "Zapatillas y bicis", value: gear == 0 ? "Ninguna todavía" : gear == 1 ? "1 en tu material" : "\(gear) en tu material") { screen = "gear" }
-            }.padding(16)
+            }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }
         // `-scrollTo fuerza` al lanzar: las capturas del CI ven la fuerza y el nivel sin poder desplazar
         .onAppear { if let id = UserDefaults.standard.string(forKey: "scrollTo") { proxy.scrollTo(id, anchor: .top) } }

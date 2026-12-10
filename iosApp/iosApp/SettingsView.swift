@@ -79,9 +79,9 @@ private struct SettingsRow: View {
     let state: String
     let on: Bool
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.inCard) {
             Circle().fill(on ? Palette.ok : Palette.chip).frame(width: 8, height: 8).accessibilityHidden(true)
-            TitleRow { Text(name).font(.ui(15, .semibold)) } trailing: { Text(state).font(.small).foregroundStyle(on ? Palette.ok : Palette.muted) }
+            TitleRow { Text(name).font(.ui(.body, .semibold)) } trailing: { Text(state).font(.small).foregroundStyle(on ? Palette.ok : Palette.muted) }
         }
     }
 }
@@ -92,9 +92,9 @@ struct MoreInfo: View {
     let text: String
     @State private var open = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.text) {
             Button(open ? "Ocultar" : title) { withAnimation { open.toggle() } }
-                .buttonStyle(TextActionStyle()).font(.ui(14, .semibold))
+                .buttonStyle(TextActionStyle()).font(.ui(.secondary, .semibold))
                 .accessibilityValue(open ? "abierto" : "cerrado")
             if open { Secondary(text) }
         }
@@ -106,7 +106,7 @@ private struct ScrollPage<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
     var body: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 12) { content }.padding(16) }
+        ScrollView { VStack(alignment: .leading, spacing: Space.cards) { content }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY) }
             .background(Palette.bg)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -127,13 +127,13 @@ private struct ReminderRow: View {
             } else {
                 model.run { try core.setReminder(hour: nil) }
             }
-        })) { Text("Recordatorio diario").font(.ui(15, .semibold)) }
+        })) { Text("Recordatorio diario").font(.ui(.body, .semibold)) }
         .tint(Palette.ok)
         if let hour = core.data.reminderHour?.intValue {
             Stepper(String(format: "A las %02d:00", hour), value: Binding(get: { hour }, set: { h in
                 model.run { try core.setReminder(hour: KotlinInt(int: Int32((h + 24) % 24))) }
             }), in: -1...24)
-            .font(.mono(16))
+            .font(.mono(.body))
             MoreInfo(title: "¿Cuándo avisa?", text: "Un aviso con la sesión del día. Los días de descanso o con todo hecho no avisa.")
         }
     }
@@ -201,7 +201,7 @@ private struct IntervalsPage: View {
                         let p = d.core
                         model.run { core.saveProfile(profile: p) }
                     }))
-                    .font(.ui(15, .semibold)).tint(Palette.ok)
+                    .font(.ui(.body, .semibold)).tint(Palette.ok)
                 Secondary("Les pone un título que dice lo que fueron.")
             }
             if core.linkedAthlete != nil {
@@ -248,7 +248,7 @@ private struct StateLine: View {
         TitleRow {
             Text(label).foregroundStyle(Palette.muted)
         } trailing: {
-            Text(value).font(ok ? .ui(15, .bold) : .mono(14)).foregroundStyle(ok ? Palette.ok : Palette.text)
+            Text(value).font(ok ? .ui(.body, .bold) : .mono(.secondary)).foregroundStyle(ok ? Palette.ok : Palette.text)
         }.font(.body15)
     }
 }

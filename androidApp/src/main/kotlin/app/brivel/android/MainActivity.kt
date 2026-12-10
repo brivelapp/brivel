@@ -250,10 +250,11 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
         bottomBar = {
             // Cinco pestañas: con letra grande, «Calendario» se cortaba. Todas encogen a la vez hasta que quepa la más larga
             val width = rememberTextWidth()
-            val tabStyle = LocalTextStyle.current.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            // fuera de la escala: la etiqueta de las pestañas parte de 11 y encoge hasta que quepa «Calendario» (R11)
+            val tabStyle = LocalTextStyle.current.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold)  // fuera de la escala
             val room = LocalConfiguration.current.screenWidthDp.dp / TABS.size - 8.dp
             val widest = TABS.maxOf { width(it.first, tabStyle) }
-            val tabSize = if (widest > room) 11.sp * (room / widest) else 11.sp
+            val tabSize = if (widest > room) 11.sp * (room / widest) else 11.sp  // fuera de la escala
             if (!fullScreen) NavigationBar(containerColor = Palette.surface) {
                 TABS.forEachIndexed { i, (label, icon) ->
                     NavigationBarItem(selected = nav.tab.ordinal == i, onClick = { nav.select(Tab.entries[i]) },

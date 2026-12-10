@@ -48,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.Metric
 import app.brivel.app.CHART_DAYS
 import app.brivel.app.CHART_DEFAULT_DAYS
@@ -79,8 +78,8 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         "measures" -> return SubScreen("Tus medidas", nav::back) { Measures(app, act, screen) }
     }
     openActivity?.let { ActivitySheet(app, act, it) { openActivity = null } }
-    keep.SaveableStateProvider("root") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    keep.SaveableStateProvider("root") { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
+        verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         ScreenTitle("Progreso", subtitle = "Últimos 90 días")
         // Arriba, los cuatro que elige cada uno (decidido el 2026-11-23); debajo, cada parte plegada en una línea
         ProgressTiles(app, version, act)
@@ -98,7 +97,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
             Module {
                 TitleRow {
                     SectionTitle("Tu cuerpo")
-                    Text("último dato · banda = tu rango", fontSize = 12.sp, color = Palette.muted)
+                    Text("último dato · banda = tu rango", fontSize = Type.caption, color = Palette.muted)
                 }
                 body.forEachIndexed { i, m -> MetricRow(m, first = i == 0, start = m.key == metric) }
             }
@@ -123,7 +122,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
                 Module {
                     TitleRow {
                         SectionTitle("Actividad semanal")
-                        Text("${last.roundToInt()} / ${screen.weeklyTarget} min", fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${last.roundToInt()} / ${screen.weeklyTarget} min", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
                     }
                     ProgressLine((last / screen.weeklyTarget).toFloat())
                     Secondary(screen.weeklyTargetNote)
@@ -137,8 +136,8 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
                 screen.garminNote?.let { Source(it) }
                 screen.predictions.forEach { p ->
                     Row {
-                        Text(p.distance, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Text(p.time, fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(p.distance, fontSize = Type.body, modifier = Modifier.weight(1f))
+                        Text(p.time, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 screen.predictionSource?.let { Secondary("Calculado con $it (fórmula de Daniels).") }
@@ -154,7 +153,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         RowButton("Tus medidas", if (screen.measures.isEmpty()) "Apunta tu peso o tus perímetros" else screen.measures.joinToString(", ") { it.label }) { nav.open(Tab.PROGRESO, "measures") }
         // Sin récords no se abre una pantalla vacía: la fila lo dice y no lleva flecha
         if (screen.strengthRecords.isEmpty() && screen.milestones.isEmpty()) Module {
-            Text("Récords y marcas", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("Récords y marcas", fontSize = Type.body, fontWeight = FontWeight.Bold)
             Secondary("Saldrán al entrenar")
         } else Fold("Récords y marcas", screen.strengthRecords.firstOrNull()?.title ?: screen.milestones.firstOrNull()?.title) { Milestones(screen) }
         Spacer(Modifier.height(24.dp))
@@ -172,14 +171,14 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act) {
     }
     val pairs = LocalDensity.current.fontScale < 1.5f
     tiles.chunked(if (pairs) 2 else 1).forEach { row ->
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.group)) {
             row.forEach { t ->
                 Module(Modifier.weight(1f).fillMaxHeight()) {
-                    Text(t.title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(t.title, fontSize = Type.body, fontWeight = FontWeight.Bold)
                     if (t.value == null) Secondary(t.empty ?: "") else {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(t.value!!, fontFamily = Mono, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                            if (t.unit.isNotEmpty()) Text(" ${t.unit}", fontFamily = Mono, fontSize = 13.sp, color = Palette.muted)
+                            Text(t.value!!, fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
+                            if (t.unit.isNotEmpty()) Text(" ${t.unit}", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
                         }
                         t.detail?.let { Secondary(it) }
                     }
@@ -189,9 +188,9 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act) {
     }
     editing?.let { chosen ->
         Sheet({ editing = null }, full = false) {
-            Column(Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.navigationBarsPadding().padding(start = Space.screenX, end = Space.screenX, bottom = Space.section), verticalArrangement = Arrangement.spacedBy(Space.group)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Elige 4", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Elige 4", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     TextButton(enabled = chosen.size == 4, onClick = { editing = null; act.run { app.setProgressTiles(chosen) } }) { LinkText("Listo") }
                 }
                 Secondary("Los cuatro de arriba en Progreso. Lo que no elijas sigue debajo. ${chosen.size} de 4.")
@@ -218,7 +217,7 @@ private fun Measures(app: BrivelApp, act: Act, screen: ProgressScreen) {
         }
         OutlinedTextField(value, { value = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
             label = { Text("Valor (${MEASURES.getValue(kind).unit})") }, singleLine = true,
-            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = Mono, fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
+            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
         PrimaryButton("Apuntar", Modifier.fillMaxWidth()) {
             act.run("Medida apuntada") {
@@ -239,11 +238,11 @@ internal fun oneDecimal(v: Double?): String = v?.let { ((it * 10).roundToInt() /
 private fun Milestones(screen: ProgressScreen) {
     @Composable fun Line(title: String, detail: String?, value: String) = Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp)
-            detail?.let { Text(it, fontSize = 12.sp, color = Palette.muted) }
+            Text(title, fontSize = Type.body)
+            detail?.let { Text(it, fontSize = Type.caption, color = Palette.muted) }
         }
         Spacer(Modifier.width(10.dp))
-        Text(value, fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, softWrap = false)
+        Text(value, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold, softWrap = false)
     }
     if (screen.milestones.isNotEmpty() || screen.strengthRecords.isNotEmpty()) Module {
         SectionTitle("Tus hitos")
@@ -262,23 +261,23 @@ private fun Milestones(screen: ProgressScreen) {
 @Composable
 private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(Space.text)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SportBadge(r.sport, 32.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(r.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(r.title, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
                 r.source?.let { Source(it) }
-                Text(dateLabel(r.date), fontSize = 12.sp, color = Palette.muted)
+                Text(dateLabel(r.date), fontSize = Type.caption, color = Palette.muted)
             }
-            Text("${r.minutes}′", fontFamily = Mono, fontSize = 15.sp)
+            Text("${r.minutes}′", fontFamily = Mono, fontSize = Type.body)
             RowChevron(open)
         }
         if (open) {
             r.own?.let { id -> TextButton(onClick = { openActivity(id) }) { LinkText("Ver la actividad") } }
             r.detail?.let { Secondary(it) }
             if (r.zoneMinutes.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))) {
+                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(Radius.pill))) {
                     r.zoneMinutes.forEachIndexed { i, m ->
                         if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(Palette.zones["Z${minOf(i + 1, 6)}"] ?: Palette.ok))
                     }
@@ -298,11 +297,11 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
     val low = m.normalLow
     val high = m.normalHigh
     val latest = m.latest
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view).clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view).clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(Space.text)) {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = if (first) 0.dp else 6.dp)) {
-            Text(m.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text((if (m.key.startsWith("measure-")) oneDecimal(latest) else format(latest)) + if (m.unit.isNotEmpty()) " ${m.unit}" else "", fontFamily = Mono, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = if (first) 0.dp else Space.text)) {
+            Text(m.label, fontSize = Type.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text((if (m.key.startsWith("measure-")) oneDecimal(latest) else format(latest)) + if (m.unit.isNotEmpty()) " ${m.unit}" else "", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
             RowChevron(open)
         }
         m.source?.let { Source(it) }
@@ -322,11 +321,11 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
                     latest > high -> "Por encima de tu rango habitual ($range)"
                     else -> "Por debajo de tu rango habitual ($range)"
                 },
-                fontSize = 12.sp, color = if (good) Palette.muted else Palette.caution,
+                fontSize = Type.caption, color = if (good) Palette.muted else Palette.caution,
             )
         }
         m.change?.let {
-            Text(it, fontSize = 13.sp, fontWeight = if (m.changeGood != null) FontWeight.SemiBold else FontWeight.Normal,
+            Text(it, fontSize = Type.label, fontWeight = if (m.changeGood != null) FontWeight.SemiBold else FontWeight.Normal,
                 color = when (m.changeGood) { true -> Palette.ok; false -> Palette.caution; null -> Palette.muted })
         }
         if (open) {
@@ -389,8 +388,8 @@ private fun TrendChart(m: Metric) {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(chartDate(points.first().date), fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
-        Text(chartDate(points.last().date), fontFamily = Mono, fontSize = 12.sp, color = Palette.muted)
+        Text(chartDate(points.first().date), fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
+        Text(chartDate(points.last().date), fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
     }
     ChipRow {
         if (trend.size > 1) LegendKey(line, 14, 3, "Tu tendencia")
@@ -401,9 +400,9 @@ private fun TrendChart(m: Metric) {
 
 @Composable
 private fun LegendKey(color: Color, w: Int, h: Int, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.width(w.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(color))
-        Text(label, fontSize = 12.sp, color = Palette.muted)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.text)) {
+        Box(Modifier.width(w.dp).height(h.dp).clip(RoundedCornerShape(Radius.mark)).background(color))
+        Text(label, fontSize = Type.caption, color = Palette.muted)
     }
 }
 

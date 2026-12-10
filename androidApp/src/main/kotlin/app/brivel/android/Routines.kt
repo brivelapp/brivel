@@ -48,7 +48,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
 import app.brivel.app.CustomExercise
 import app.brivel.app.PATTERN_LABEL
@@ -103,16 +102,16 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
     BackHandler(onBack = ::cancel)  // el atrás del sistema, igual que «Cancelar»
     Column(Modifier.fillMaxSize().background(Palette.bg).imePadding()) {
         // Fija arriba: no se va al desplazar. Con letra grande, «Guardar» baja a su propia fila
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = Space.row, vertical = Space.row), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = ::cancel) { LinkText("Cancelar") }
-            PrimaryButton("Guardar", Modifier.padding(end = 10.dp)) {
+            PrimaryButton("Guardar", Modifier.padding(end = Space.inCard)) {
                 attempt({ error = it }) { app.saveRoutine(r); act.run("Rutina guardada") { close() } }
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (id.isEmpty()) "Nueva rutina" else "Editar rutina", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = Space.screenX, end = Space.screenX, bottom = Space.section),
+            verticalArrangement = Arrangement.spacedBy(Space.group)) {
+            Text(if (id.isEmpty()) "Nueva rutina" else "Editar rutina", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() }.focusRequester(title).focusable())
             error?.let { Text(it, color = Palette.caution, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             OutlinedTextField(r.name, { change(r.copy(name = it)) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -120,9 +119,9 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
             // De 48 dp: en un móvil de 360 dp no caben los siete en una fila, y van en dos (L M X J / V S D), como en la web
             BoxWithConstraints {
                 val rows = if (maxWidth < 48.dp * 7 + 8.dp * 6) DAY_LETTERS.chunked(4) else listOf(DAY_LETTERS)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
                     rows.forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                             row.forEach { (k, l) ->
                                 val on = k in r.days
                                 Chip(selected = on, label = { Text(l) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -134,7 +133,7 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
                 }
             }
             // Qué rutina pierde ese día al guardar; se anuncia al elegirlo (R9)
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                 app.routineDayNotes(r).forEach { Secondary(it, Palette.caution) }
             }
             Secondary("Esos días sustituye a la fuerza de tu plan. Un día solo puede tener una rutina.")
@@ -148,12 +147,12 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
                             modifier = Modifier.semantics { contentDescription = "Quitar ${e.name}" }) { LinkText("Quitar") }
                     }
                     val unit = if (timed(e.name)) "s" else "reps"
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                         NumberField("Series", e.sets, Modifier.weight(1f)) { setEx(i, e.copy(sets = it)) }
                         NumberField("Desde ($unit)", e.low, Modifier.weight(1f)) { setEx(i, e.copy(low = it)) }
                         NumberField("Hasta ($unit)", e.high, Modifier.weight(1f)) { setEx(i, e.copy(high = it)) }
                     }
-                    if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                         Text("En superserie con el anterior", modifier = Modifier.weight(1f))
                         Switch(e.linked, { setEx(i, e.copy(linked = it)) })
                     }
@@ -193,13 +192,13 @@ internal fun NewExercise(app: BrivelApp, act: Act, start: String = "", close: ()
     var timed by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     Sheet(close, changed = name != start || pattern != PATTERN_LABEL.keys.first() || timed) {
-        Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Nuevo ejercicio", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = Space.screenX, end = Space.screenX, bottom = Space.section),
+            verticalArrangement = Arrangement.spacedBy(Space.group)) {
+            Text("Nuevo ejercicio", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
             OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             SectionTitle("Tipo")
             ChipRow { PATTERN_LABEL.forEach { (k, l) -> Chip(selected = pattern == k, label = { Text(l) }, onClick = { pattern = k }) } }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                 Text("Va por tiempo, no por repeticiones", modifier = Modifier.weight(1f))
                 Switch(timed, { timed = it })
             }
@@ -217,10 +216,10 @@ fun RoutinesCard(app: BrivelApp, act: Act, version: Int) {
     val drafts = remember(version) { app.routineDraftList }
     val draftNew = drafts.firstOrNull { it.id.isEmpty() }
     @Composable fun row(name: String, detail: String, id: String) =
-        Row(Modifier.fillMaxWidth().clickable { act.openRoutine(id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable { act.openRoutine(id) }.padding(vertical = Space.text), verticalAlignment = Alignment.CenterVertically) {
             Text(buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(name) }
-                withStyle(SpanStyle(color = Palette.muted, fontSize = 14.sp)) { append(" · $detail") }
+                withStyle(SpanStyle(color = Palette.muted, fontSize = Type.secondary)) { append(" · $detail") }
             }, Modifier.weight(1f))
             RowChevron()
         }

@@ -24,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.brivel.app.SYNC_ACTIVE
 import app.brivel.app.SYNC_AGE
 import app.brivel.app.SYNC_ACCEPT
@@ -45,8 +43,8 @@ private fun grouped(code: String) = code.chunked(3).joinToString(" ")
 internal fun Consent(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     // Toda la fila marca la casilla: el texto es largo y tocar solo el cuadro cuesta
     Row(Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange), verticalAlignment = Alignment.Top) {
-        Checkbox(checked, null, colors = CheckboxDefaults.colors(checkedColor = Palette.ok), modifier = Modifier.padding(12.dp))
-        Text(text, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+        Checkbox(checked, null, colors = CheckboxDefaults.colors(checkedColor = Palette.ok), modifier = Modifier.padding(Space.group))
+        Text(text, fontSize = Type.secondary, modifier = Modifier.padding(top = Space.group))
     }
 }
 
@@ -80,7 +78,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 SectionTitle("Sincronización activada")
                 Secondary(SYNC_ACTIVE)
                 if (showCode) {
-                    SelectionContainer { Text(grouped(code), fontFamily = Mono, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+                    SelectionContainer { Text(grouped(code), fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold) }
                     Secondary("Escríbelo en el otro dispositivo, en «Usar en otros dispositivos» → «Tengo un código».")
                 }
                 ChipRow {
@@ -105,7 +103,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 SectionTitle(if (joining) "Unirse con un código" else "Activar la sincronización")
                 if (joining) {
                     OutlinedTextField(typed, { typed = it }, label = { Text("Código del otro dispositivo") }, singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = 18.sp),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = Num.M),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
                         modifier = Modifier.fillMaxWidth())
                     Secondary(SYNC_JOIN_NOTE)

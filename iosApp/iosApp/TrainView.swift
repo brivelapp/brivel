@@ -16,7 +16,7 @@ struct TrainView: View {
     private func count(_ n: Int, _ one: String, _ many: String) -> String { n == 0 ? "Ninguna todavía" : n == 1 ? "1 \(one)" : "\(n) \(many)" }
 
     private func groupTitle(_ text: String) -> some View {
-        Text(text.uppercased()).font(.ui(12, .bold, relativeTo: .caption)).foregroundStyle(Palette.muted).padding(.leading, 4).padding(.top, 4)
+        Text(text.uppercased()).font(.ui(.caption, .bold, relativeTo: .caption)).foregroundStyle(Palette.muted).padding(.leading, Space.tight).padding(.top, Space.tight)
     }
 
     var body: some View {
@@ -43,10 +43,10 @@ struct TrainView: View {
         let workout = model.core.workoutToday
         let routines = model.core.routines
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 ScreenTitle(text: "Entrenar", subtitle: "Por tu cuenta")
                 // Por secciones (2026-11-23): arriba, las dos píldoras de lo que se hace ya; debajo, lo tuyo plegado
-                FitRow(spacing: 10) {
+                FitRow(spacing: Space.inCard) {
                     Button { if let workout { model.strengthDate = workout.date } else { start(nil) } } label: {
                         Text(workout != nil ? "Seguir con la fuerza" : "Entrenar fuerza").frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryStyle())
@@ -54,9 +54,9 @@ struct TrainView: View {
                 }
                 if let workout {
                     Module {
-                        Text("Hoy: \(workout.name)").font(.ui(16, .bold))
+                        Text("Hoy: \(workout.name)").font(.ui(.body, .bold))
                         Secondary(workout.exercises.count == 1 ? "1 ejercicio" : "\(workout.exercises.count) ejercicios")
-                        Button("Descartar el entreno") { confirmDiscard = true }.font(.ui(14, .bold)).buttonStyle(TextActionStyle())
+                        Button("Descartar el entreno") { confirmDiscard = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
                     }
                 }
                 groupTitle("Lo tuyo")
@@ -66,7 +66,7 @@ struct TrainView: View {
                 RowButton(title: "Actividades", value: count(model.core.activities().count, "actividad", "actividades") + " · subir FIT, GPX o TCX") { page = "activities" }
                 groupTitle("Consultar")
                 RowButton(title: "Biblioteca de ejercicios", value: "Busca por zona del cuerpo o material") { page = "library" }
-            }.padding(.horizontal, 18).padding(.vertical, 16)
+            }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }
         .background(Palette.bg)
         // Descartar borra también las series apuntadas hoy en ese entreno: se pregunta antes
