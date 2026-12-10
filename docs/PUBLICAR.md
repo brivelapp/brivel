@@ -46,6 +46,18 @@ base64 -w0 ~/Documentos/Brivel/claves/AuthKey_*.p8 | gh secret set ASC_KEY_P8_B6
 - Cada subida tiene una versión nueva (0.2.N). Para los probadores **externos**, Apple puede pedir una revisión beta
   de cada versión. Los internos (hasta 100 del equipo) la prueban en cuanto Apple termina de procesarla.
 
+### Problema abierto: la firma en la nube no vale con la tilde de «Álvarez» (2026-12-10)
+
+El CI 48444794956 archiva y exporta bien, pero el `.ipa` «does not satisfy its designated Requirement», y App Store
+Connect lo rechaza por «Invalid Signature». En el requisito designado, Xcode escribe el nombre del certificado
+(«Apple Distribution: Gabriel Miralles Álvarez») con la «Á» descompuesta: `41 cc 81`, una «A» más la tilde
+combinada U+0301. El certificado la guarda precompuesta (U+00C1), así que la firma no cumple su propio requisito.
+Es un fallo de la exportación de Xcode y ningún ajuste del proyecto lo cambia (el mismo caso, con «TAKÁCS», en
+https://github.com/norberttak/morse-trainer/pull/1). Firmar con `codesign` en el runner con un certificado Apple
+Distribution propio (.p12) lo evita, pero hace falta crear ese certificado y su perfil. Hasta que se decida, el
+trabajo comprueba la firma del `.ipa` antes de subirlo y se para ahí. Cada ejecución deja un certificado «Apple
+Development: Created via API»: revócalos en Certificates, Identifiers & Profiles.
+
 ### Cifrado (cumplimiento de exportación)
 
 Si no se decide, App Store Connect pregunta en cada compilación si la app usa cifrado («Missing Compliance»), y la
