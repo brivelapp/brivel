@@ -36,10 +36,11 @@ base64 -w0 ~/Documentos/Brivel/claves/AuthKey_*.p8 | gh secret set ASC_KEY_P8_B6
 
 - Corre en cada push a `master`, o a mano (`gh workflow run build --ref <rama>`), después de que pase el trabajo
   `android`, que incluye las reglas y los tests del núcleo.
-- `xcodebuild archive` compila **sin firmar**. Firmar en un runner nuevo crearía un certificado de desarrollo en cada
-  ejecución y pediría un iPhone registrado. Después, una firma ad hoc añade los permisos (HealthKit), y
-  `xcodebuild -exportArchive` (`iosApp/ExportOptions.plist`) firma la app para la App Store con el certificado que
-  guarda Apple y la sube a TestFlight.
+- `xcodebuild archive` y `xcodebuild -exportArchive` (`iosApp/ExportOptions.plist`) firman con firma automática y la
+  clave de la API (`-allowProvisioningUpdates -authenticationKey…`). La exportación firma para la App Store con el
+  certificado que guarda Apple y sube a TestFlight. Un archivo sin firmar con firma ad hoc no vale: Apple lo rechazó
+  por «Invalid Signature» (CI 48413482631). Si falla, el artefacto `testflight-registros` trae los registros de la
+  exportación.
 - La compilación es el número de ejecución del CI y la versión es `$(cat VERSION).<compilación>`, igual que en la
   `.ipa` y en Android.
 - Cada subida tiene una versión nueva (0.2.N). Para los probadores **externos**, Apple puede pedir una revisión beta

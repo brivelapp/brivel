@@ -313,10 +313,9 @@ jobs:
           path: iosApp/Brivel.ipa
 
   # TestFlight (docs/PUBLICAR.md): en master o lanzado a mano, con el núcleo y Android en verde y solo si existe la clave
-  # de la API de App Store Connect. El archivo se compila sin firmar: firmarlo aquí crearía un certificado de desarrollo
-  # nuevo en cada ejecución (el runner no guarda la clave privada) y pediría un dispositivo registrado. Una firma ad hoc
-  # le pone los permisos (HealthKit) y -exportArchive lo firma para la App Store con el certificado que guarda Apple
-  # (firma en la nube; la clave necesita el rol Admin) y lo sube
+  # de la API de App Store Connect. Firma automática con esa clave (rol Admin) en el archivo y en la exportación, que
+  # firma para la App Store con el certificado que guarda Apple (firma en la nube) y sube. Un archivo sin firmar con
+  # firma ad hoc no vale: Apple lo rechazó por «Invalid Signature» (CI 48413482631)
   testflight:
     needs: [cambios, android]
     if: needs.cambios.outputs.testflight == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
@@ -327,35 +326,38 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6
       - run: brew install xcodegen
-      - name: Archivo sin firmar, con los permisos de la app
-        working-directory: iosApp
-        run: |
-          # Desde el 28-4-2026 App Store Connect solo acepta compilaciones con Xcode 26 o posterior
-          xcodebuild -version
-          [ "$(xcodebuild -version | awk 'NR == 1 { split($2, v, "."); print v[1] }')" -ge 26 ]
-          xcodegen
-          xcodebuild archive -project iosApp.xcodeproj -scheme iosApp -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat ../VERSION).${{ github.run_number }}
-          APP="$RUNNER_TEMP/Brivel.xcarchive/Products/Applications/Brivel.app"
-          plutil -lint "$APP/PrivacyInfo.xcprivacy"
-          # Xcode solo mete los permisos al firmar: sin esto, la versión de TestFlight llegaría sin Apple Salud
-          codesign -f -s - --entitlements iosApp/iosApp.entitlements "$APP"
-          codesign -d --entitlements - "$APP" | grep -q com.apple.developer.healthkit
-      - name: Firmar y subir a TestFlight
+      - name: Archivar, firmar y subir a TestFlight
         working-directory: iosApp
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          TMPDIR: ${{ runner.temp }}/tmp  # los registros de la exportación (.xcdistributionlogs), para el artefacto
         run: |
+          # Desde el 28-4-2026 App Store Connect solo acepta compilaciones con Xcode 26 o posterior
+          xcodebuild -version
+          [ "$(xcodebuild -version | awk 'NR == 1 { split($2, v, "."); print v[1] }')" -ge 26 ]
+          mkdir -p "$TMPDIR"
           # La clave .p8, solo en un archivo temporal del runner (nunca en el registro) y borrada al acabar el paso
           KEY="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$KEY"' EXIT
           (umask 077; echo "$ASC_KEY_P8_B64" | base64 -d > "$KEY")
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodegen
+          xcodebuild archive -project iosApp.xcodeproj -scheme iosApp -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -derivedDataPath build "${AUTH[@]}" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat ../VERSION).${{ github.run_number }}
+          APP="$RUNNER_TEMP/Brivel.xcarchive/Products/Applications/Brivel.app"
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          codesign -dv "$APP" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier)='
+          codesign -d --entitlements - "$APP" | grep -q com.apple.developer.healthkit
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Brivel.xcarchive" -exportOptionsPlist ExportOptions.plist \
-            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        if: failure()
+        with:
+          name: testflight-registros
+          path: ${{ runner.temp }}/tmp/*.xcdistributionlogs
 
   # Cuánto del núcleo ejecutan los tests de la JVM: el informe queda como artefacto y el resumen, en el registro
   coverage:
