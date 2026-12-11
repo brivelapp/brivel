@@ -109,10 +109,11 @@ fun exerciseHistory(name: String, sets: List<SetLog>, custom: List<CustomExercis
     val weighted = days.any { it.e1rm != null }
     val points = if (weighted) days.mapNotNull { d -> d.e1rm?.let { Point(d.date, it) } }
         else byDay.map { (date, day) -> Point(date, day.maxOf { it.reps }.toDouble()) }
+    // withRange también aquí: la línea de la Biblioteca usa chartView, que lee la cifra ya formateada (R7 P3)
     val chart = points.takeIf { it.isNotEmpty() }?.let {
-        if (weighted) Metric("e1rm", "1RM estimado", "kg", E1RM_EXPLANATION, it, it.last().value, null, null, true)
+        if (weighted) Metric("e1rm", "1RM estimado", "kg", E1RM_EXPLANATION, it, it.last().value, null, null, true).withRange()
         else Metric("best", if (timed) "Mejor serie" else "Repeticiones de la mejor serie", if (timed) "s" else "",
-            "Lo más que aguantaste o repetiste en una serie cada día.", it, it.last().value, null, null, true)
+            "Lo más que aguantaste o repetiste en una serie cada día.", it, it.last().value, null, null, true).withRange()
     }
     val all = byDay.flatMap { it.second }
     val records = listOfNotNull(

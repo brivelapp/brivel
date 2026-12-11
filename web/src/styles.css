@@ -343,9 +343,11 @@ main.wide ~ .legal { padding-block: var(--space-row) var(--space-screen-x-wide);
 .trend-change.bad { color: var(--caution); font-weight: 600; }
 /* «Tiempo en zonas» por filas: cada zona con su nombre llano y su cifra, legible sin color (R7 P7) */
 .zones { display: flex; flex-direction: column; gap: var(--space-text); }
-.zone-row { display: grid; grid-template-columns: minmax(7rem, auto) 1fr auto; align-items: center; gap: var(--space-in-card); }
+/* Con wrap: con letra al 200 % y 320 px, la cifra baja de línea en vez de salirse */
+.zone-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-text) var(--space-in-card); }
+.zone-name { flex: 1 1 7rem; }
 .zone-name.top { font-weight: 600; }
-.zone-bar { height: 10px; border-radius: var(--radius-pill); background: var(--chip); overflow: hidden; }
+.zone-bar { flex: 1 1 4rem; height: 10px; border-radius: var(--radius-pill); background: var(--chip); overflow: hidden; }
 .zone-bar > span { display: block; height: 100%; border-radius: var(--radius-pill); }
 /* Las tres cifras de la carga, sin la línea que exageraba 1,5 puntos (R7 P4) */
 .load-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-group); }

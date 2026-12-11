@@ -463,8 +463,7 @@ private fun Bars(weekly: WeeklyChart) {
     val dashes = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
     Canvas(Modifier.fillMaxWidth().height(96.dp).semantics { contentDescription = weekly.summary }) {
         val w = size.width / weekly.bars.size
-        weekly.bars.forEach { b ->
-            val i = weekly.bars.indexOf(b)
+        weekly.bars.forEachIndexed { i, b ->
             val h = (size.height * b.minutes / weekly.top).toFloat()
             val at = Offset(i * w + w * 0.15f, size.height - h)
             val box = Size(w * 0.7f, h)
