@@ -51,7 +51,7 @@ struct ProgressTabView: View {
                             TitleRow {
                                 Text("Tu cuerpo").font(.section)
                             } trailing: {
-                                Text("último dato · banda = tu rango").font(.caption12).foregroundStyle(Palette.muted)
+                                Text("tu tendencia · la banda es tu rango").font(.caption12).foregroundStyle(Palette.muted)
                             }
                             ForEach(Array(bodyMetrics.enumerated()), id: \.offset) { i, m in
                                 MetricRow(metric: m, first: i == 0, open: m.key == metric).id("metric-\(m.key)")

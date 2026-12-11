@@ -109,7 +109,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
             Module {
                 TitleRow {
                     SectionTitle("Tu cuerpo")
-                    Text("último dato · banda = tu rango", fontSize = Type.caption, color = Palette.muted)
+                    Text("tu tendencia · la banda es tu rango", fontSize = Type.caption, color = Palette.muted)
                 }
                 body.forEachIndexed { i, m -> MetricRow(m, first = i == 0, start = m.key == metric) }
             }

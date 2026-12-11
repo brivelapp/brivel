@@ -273,7 +273,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
         {screen.linked && body.length > 0 && (
           <Fold id="cuerpo" open={page === "cuerpo" || undefined} title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
             <section className="module">
-              <div className="row between"><h3>Tu cuerpo</h3><span className="muted small">último dato · banda = tu rango</span></div>
+              <div className="row between"><h3>Tu cuerpo</h3><span className="muted small">tu tendencia · la banda es tu rango</span></div>
               {body.map((m) => <MetricRow key={m.key} m={m} core={core} start={m.key === metric} />)}
             </section>
           </Fold>

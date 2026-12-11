@@ -587,10 +587,11 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         val ctl = last["ctl"].num() ?: 0.0
         val atl = last["atl"].num() ?: 0.0
         val tsb = ctl - atl
+        // Las mismas cifras que las filas de debajo: dos redondeos distintos de lo mismo es lo que señaló UX-R07-012
         listOf(
-            LoadRow("Carga acumulada", pyRound(ctl).toString(), "últimas 6 semanas"),
-            LoadRow("Fatiga", pyRound(atl).toString(), "última semana"),
-            LoadRow("Frescura", (if (tsb > 0) "+" else "") + pyRound(tsb).toString(), freshnessText(tsb)),
+            LoadRow("Carga acumulada", metricNum("ctl", ctl), "últimas 6 semanas"),
+            LoadRow("Fatiga", metricNum("atl", atl), "última semana"),
+            LoadRow("Frescura", (if (tsb > 0) "+" else "") + metricNum("tsb", tsb), freshnessText(tsb)),
         )
     } ?: emptyList()
 
