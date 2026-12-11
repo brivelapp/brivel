@@ -236,6 +236,7 @@ data class ActivityScreen(
     val track: List<XY>,  // el recorrido, sin mapa de fondo; vacío sin GPS
     val source: String,
     val gear: String? = null,  // el material con el que se hizo (Gear.kt)
+    val zonesText: String = zoneMinutesText(zoneMinutes),  // «Z2 30 min · Z3 12 min» (Formats.kt)
 )
 
 private fun km(meters: Double) = "${fmt(meters / 1000, if (meters < 100000) 2 else 1).replace('.', ',')} km"

@@ -22,7 +22,7 @@ data class WidgetView(
     val key: String,
     val title: String,
     val wide: Boolean,
-    val value: String? = null,  // «6 h 40», «58», «9.640»
+    val value: String? = null,  // «6 h 40 min», «58», «9640», «12 500» (Formats.kt)
     val unit: String = "",
     val detail: String? = null,  // «en tu normal», «en 26 días»
     val empty: String? = null,  // «Conecta tu reloj o Apple Salud»
@@ -39,7 +39,7 @@ data class WidgetChoice(val key: String, val title: String, val description: Str
 val WIDGETS: List<Triple<String, String, String>> = listOf(
     Triple("week", "Esta semana", "Minutos de cardio y días de fuerza"),
     Triple("sleep", "Sueño", "Horas de anoche frente a tu normal"),
-    Triple("hrv", "VFC", "Tu variabilidad cardiaca frente a tu normal"),
+    Triple("hrv", "Variabilidad del pulso", "Frente a tu normal"),
     Triple("restingHR", "Pulso en reposo", "Frente a tu normal"),
     Triple("steps", "Pasos de ayer", "Los de un día completo"),
     Triple("nextRace", "Próxima carrera", "Cuántos días faltan"),
@@ -58,9 +58,9 @@ val PROGRESS_TILES: List<Triple<String, String, String>> = listOf(
     Triple("activity", "Actividad", "Minutos de cardio esta semana"),
     Triple("weight", "Peso", "El último que apuntaste o que dio tu báscula"),
     Triple("medals", "Medallas", "Tu nivel y lo que falta para el siguiente"),
-    Triple("hrv", "VFC", "Tu variabilidad cardiaca frente a tu normal"),
+    Triple("hrv", "Variabilidad del pulso", "Frente a tu normal"),
     Triple("restingHR", "Pulso en reposo", "Frente a tu normal"),
-    Triple("vo2max", "VO2max", "El que estima tu reloj"),
+    Triple("vo2max", "Capacidad aeróbica", "La que estima tu reloj"),
     Triple("steps", "Pasos de ayer", "Los de un día completo"),
     Triple("form", "Frescura", "Carga acumulada menos el cansancio de estos días, de intervals.icu"),
     Triple("waist", "Cintura", "La última que apuntaste"),
@@ -141,14 +141,14 @@ private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, 
         when (s.key) {
             "sleep" -> metric("sleep")?.let { m ->
                 val h = m.latest ?: 0.0
-                base.copy(value = "${h.toInt()} h ${pyRound((h - h.toInt()) * 60).toString().padStart(2, '0')}", detail = normal(m))
+                base.copy(value = sleepText(h), detail = normal(m))
             } ?: base.copy(empty = noWatch)
             "hrv" -> metric("hrv")?.let { m -> base.copy(value = pyRound(m.latest ?: 0.0).toString(), unit = "ms", detail = normal(m)) }
                 ?: base.copy(empty = noWatch)
             "restingHR" -> metric("restingHR")?.let { m -> base.copy(value = pyRound(m.latest ?: 0.0).toString(), unit = "ppm", detail = normal(m)) }
                 ?: base.copy(empty = noWatch)
             "steps" -> metric("steps")?.let { m ->
-                base.copy(value = thousands(pyRound(m.latest ?: 0.0)), detail = if (m.label == "Pasos de ayer") null else "último día con datos")
+                base.copy(value = integerText(pyRound(m.latest ?: 0.0).toLong()), detail = if (m.label == "Pasos de ayer") null else "último día con datos")
             } ?: base.copy(empty = noWatch)
             "weight" -> (data.measurements.filter { it.kind == "weight" }.maxByOrNull { it.date }?.value ?: metric("weight")?.latest)
                 ?.let { base.copy(value = fmt(it, 1).replace('.', ','), unit = "kg") }
@@ -187,5 +187,3 @@ private fun formText(tsb: Double) = when {
     tsb < -10 -> "cargado: entrenando fuerte"
     else -> "en equilibrio"
 }
-
-private fun thousands(n: Int) = n.toString().reversed().chunked(3).joinToString(".").reversed()

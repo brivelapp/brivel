@@ -5,7 +5,7 @@ import type { WebApp } from "brivel-shared"
 import type { ExerciseCard, ExerciseHistory, MyExercise } from "./types"
 import type { Act } from "./Today"
 import { Figure } from "./Strength"
-import { fmt1, Sparkline } from "./Progress"
+import { Sparkline } from "./Progress"
 import { NewExercise } from "./Routines"
 
 /** La cabecera de la ficha: figura, nombre, patrón y material. */
@@ -41,7 +41,7 @@ function History({ h, core }: { h: ExerciseHistory; core: WebApp }) {
       <h3>Tu historial</h3>
       {h.chart && (
         <>
-          <div className="row between"><span>{h.chart.label}</span><span className="mono">{fmt1(h.chart.latest)}{h.chart.unit && ` ${h.chart.unit}`}</span></div>
+          <div className="row between"><span>{h.chart.label}</span><span className="mono">{h.chart.valueText}</span></div>
           <Sparkline points={h.chart.points} low={null} high={null} />
           <p className="muted small">{h.chart.explanation}</p>
         </>

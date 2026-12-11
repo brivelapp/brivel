@@ -47,9 +47,6 @@ export const Icon = ({ src, label, size = 20 }: { src: string; label?: string; s
     style={{ width: size, height: size, maskImage: `url("${src}")`, WebkitMaskImage: `url("${src}")` }} />
 )
 
-/** Como minutesText de las apps: 4′, 30″ o 2′30″. */
-const minutesText = (m: number) =>
-  m < 1 ? `${Math.trunc(m * 60)}″` : m % 1 === 0 ? `${m}′` : `${Math.trunc(m)}′${String(Math.trunc((m % 1) * 60)).padStart(2, "0")}″`
 
 /** Motivo con su etiqueta de evidencia: se toca para ver qué significa. */
 function ReasonRow({ core, reason, tone = "caution" }: { core: WebApp; reason: Reason; tone?: string }) {
@@ -188,7 +185,7 @@ function SessionCard({ core, item, done, children }: { core: WebApp; item: PlanI
                 {s.target && <span className="mono muted small">{s.target}</span>}
                 {item.testKind && s.detail && <span className="muted small">{s.detail}</span>}
               </span>
-              <span className="mono muted">{s.reps > 1 ? `${s.reps}×` : ""}{s.meters != null ? `${s.meters} m` : minutesText(s.minutes)}</span>
+              <span className="mono muted">{s.lengthText}</span>
             </li>
           ))}
         </ul>
@@ -284,7 +281,7 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
             {open && item.alternatives.map((alt) => (
               <div className="row" key={alt.sport}>
                 <span className="badge small-badge"><Icon src={SPORT_ICON[alt.sport] ?? strength} label={core.sportLabel(alt.sport)} size={18} /></span>
-                <span className="grow">{alt.title} · {alt.durationMin}′</span>
+                <span className="grow">{alt.title} · {alt.durationMin} min</span>
                 <button className="text" onClick={() => { act(() => core.chooseAlternative(day.date, item.slot, alt.sport)); setOpenSlot(null) }}>Haré esta</button>
               </div>
             ))}

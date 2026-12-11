@@ -81,7 +81,7 @@ val SPORT_TITLE: Map<Pair<String, String>, String> = mapOf(
  * Lo que se dice antes de conectar intervals.icu: qué datos pide Brivel y para qué (sus condiciones de la API, desde el
  * 2026-12-31, piden explicarlo antes de pedir acceso). Cuadra con INTERVALS_SCOPES y con la política de privacidad.
  */
-const val INTERVALS_ACCESS = "Brivel leerá de intervals.icu tus actividades, tu sueño, tu VFC, tu pulso en reposo y tus " +
+const val INTERVALS_ACCESS = "Brivel leerá de intervals.icu tus actividades, tu sueño, tu variabilidad del pulso, tu pulso en reposo y tus " +
     "ajustes, para planificar y enseñarte tu progreso. También podrá poner nombre a tus actividades y mandar sesiones a " +
     "tu calendario. Los datos se quedan en este dispositivo (y en tus otros dispositivos, cifrados, si activas «Otros " +
     "dispositivos»), no se usan para IA y puedes desconectar cuando quieras."
@@ -115,10 +115,13 @@ val GLOSSARY: Map<String, String> = mapOf(
     "Frescura" to "Tu carga acumulada menos el cansancio de estos últimos días. Por debajo de 0: estás cargando, lo " +
         "normal en semanas de entrenamiento. Por encima de 0: estás descansado, buen momento para una carrera o un test.",
     // Describen el dato y lo que hace Brivel con él, sin interpretar la salud (docs/CUMPLIMIENTO.md, UX-R08-020)
-    "VFC" to "Variabilidad de la frecuencia cardíaca (HRV), según tu reloj. Si la media de tus últimos 7 días se sale de " +
-        "tu rango normal, Brivel quita la intensidad ese día. $NOT_MEDICAL",
+    // Decisión 5 de Gabriel (2026-12-09, R8 P6): el nombre llano se ve y la sigla queda aquí, al tocar
+    "Variabilidad del pulso" to "Cuánto cambia el tiempo entre un latido y el siguiente, según tu reloj. En siglas, VFC " +
+        "(en inglés, HRV). Si la media de tus últimos 7 días se sale de tu rango normal, Brivel quita la intensidad ese " +
+        "día. $NOT_MEDICAL",
     "FC en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a lo normal en ti. $NOT_MEDICAL",
-    "VO2max" to "El oxígeno máximo que puedes usar. Es una estimación de tu reloj; sube con el entrenamiento.",
+    "Capacidad aeróbica" to "El oxígeno máximo que puedes usar (en siglas, VO2max). Es una estimación de tu reloj; sube " +
+        "con el entrenamiento.",
 )
 
 /** Etiqueta de evidencia al final de un motivo ("… [Verificado]") separada del texto. */
@@ -246,11 +249,7 @@ fun toggleCardio(cardio: List<String>, sport: String): List<String> {
 /** El tiempo de la semana: «45 min», «2 h», «4 h 45 min». */
 fun weekTimeText(days: Map<String, Int>): String {
     val m = days.values.sum()
-    return when {
-        m < 60 -> "$m min"
-        m % 60 == 0 -> "${m / 60} h"
-        else -> "${m / 60} h ${m % 60} min"
-    }
+    return hoursMinutes(m)
 }
 
 // Importar varios archivos a la vez (R3b C5, con los textos de R8 y R9): el aviso mientras importa y al acabar

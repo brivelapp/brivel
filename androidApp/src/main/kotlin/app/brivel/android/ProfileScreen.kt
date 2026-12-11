@@ -75,13 +75,13 @@ import app.brivel.app.goalLabel
 import app.brivel.app.GoalKind
 import app.brivel.app.RaceInfo
 import app.brivel.app.dateLabel
+import app.brivel.app.weekTimeText
 
 /** «3 días · 2 h 30 min»: los días con minutos y el total de la semana. */
 private fun weekLine(days: Map<String, Int>): String {
     val on = days.values.filter { it > 0 }
     if (on.isEmpty()) return "Sin días puestos"
-    val total = on.sum()
-    return "${on.size} ${if (on.size == 1) "día" else "días"} · ${total / 60} h" + if (total % 60 != 0) " ${total % 60} min" else ""
+    return "${on.size} ${if (on.size == 1) "día" else "días"} · ${weekTimeText(days)}"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -365,7 +365,7 @@ private fun IntervalsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER"
     }
 }
 
-private const val HEALTH_READS = "Tu sueño y sus fases, tu VFC, tu pulso en reposo, tu oxígeno en sangre, tu respiración, tu peso, " +
+private const val HEALTH_READS = "Tu sueño y sus fases, tu variabilidad del pulso, tu pulso en reposo, tu oxígeno en sangre, tu respiración, tu peso, " +
     "tu grasa corporal, tus pasos y tus entrenamientos, de cualquier reloj o app que escriba allí. Solo lectura. " +
     "Los permisos se cambian en Ajustes → Health Connect."
 

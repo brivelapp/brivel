@@ -118,7 +118,8 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, 
                     else Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(Radius.badge))
                         .combinedClickable(role = Role.Button, onClick = { nav.openWeb(target) }, onLongClick = { menu = true },
                             onLongClickLabel = "Opciones de ${w.title}"), verticalAlignment = Alignment.CenterVertically) {
-                        Text(w.title, fontSize = Type.body, fontWeight = FontWeight.Bold)
+                        // Un nombre largo («Variabilidad del pulso») se parte y deja sitio al chevron (decisión 5)
+                        Text(w.title, Modifier.weight(1f, fill = false), fontSize = Type.body, fontWeight = FontWeight.Bold)
                         RowChevron()
                     }
                 }

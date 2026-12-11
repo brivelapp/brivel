@@ -69,11 +69,6 @@ struct CalendarTabView: View {
     }
 }
 
-private func hoursText(_ min: Int) -> String {
-    if min < 60 { return "\(min) min" }
-    return min % 60 > 0 ? "\(min / 60) h \(min % 60) min" : "\(min / 60) h"
-}
-
 private func weekTitle(_ w: PlanWeek) -> String { w.isCurrent ? "Esta semana" : "Semana del \(w.title)" }
 
 private func weekDetail(_ w: PlanWeek) -> String {
@@ -111,7 +106,7 @@ private struct WholePlanSection: View {
     private func weeks(_ weeks: [PlanWeek], hoursBelow: Bool) -> some View {
         VStack(alignment: .leading, spacing: Space.inCard) {
             ForEach(weeks, id: \.monday) { w in
-                let hours = Text(hoursText(Int(w.minutes))).font(.mono(.body, .semibold)).fixedSize()
+                let hours = Text(w.time).font(.mono(.body, .semibold)).fixedSize()
                 VStack(alignment: .leading, spacing: Space.hair) {
                     HStack(alignment: .lastTextBaseline, spacing: Space.inCard) {
                         Text(weekTitle(w)).font(.ui(.body, w.isCurrent ? .bold : .semibold)).fixedSize(horizontal: !hoursBelow, vertical: false)

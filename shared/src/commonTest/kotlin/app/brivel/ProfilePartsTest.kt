@@ -17,11 +17,11 @@ class ProfilePartsTest {
     }
 
     @Test
-    fun weekTime() {
-        assertEquals("0 min", weekTimeText(emptyMap()))
-        assertEquals("45 min", weekTimeText(mapOf("MON" to 45)))
-        assertEquals("2 h", weekTimeText(mapOf("MON" to 60, "SAT" to 60)))
-        assertEquals("4 h 45 min", weekTimeText(mapOf("MON" to 45, "WED" to 60, "FRI" to 30, "SAT" to 90, "SUN" to 60)))
+    fun weekTime() {  // la cifra y su unidad, con espacio que no se parte (Formats.kt)
+        assertEquals("0\u00A0min", weekTimeText(emptyMap()))
+        assertEquals("45\u00A0min", weekTimeText(mapOf("MON" to 45)))
+        assertEquals("2\u00A0h", weekTimeText(mapOf("MON" to 60, "SAT" to 60)))
+        assertEquals("4\u00A0h 45\u00A0min", weekTimeText(mapOf("MON" to 45, "WED" to 60, "FRI" to 30, "SAT" to 90, "SUN" to 60)))
     }
 
     @Test

@@ -129,7 +129,7 @@ private fun ExerciseHistoryRows(h: ExerciseHistory) {
     }
     SectionTitle("Tu historial")
     h.chart?.let { c ->
-        Line(c.label, null, oneDecimal(c.latest) + if (c.unit.isNotEmpty()) " ${c.unit}" else "")
+        Line(c.label, null, c.valueText)
         Sparkline(c.points, null, null, Palette.ok)
         Source(c.explanation)
     }

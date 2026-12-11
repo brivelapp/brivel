@@ -45,7 +45,7 @@ export function ActivityDialog({ core, act, id, onClose }: { core: WebApp; act: 
       {total > 0 && (
         <div>
           <span className="zones-bar">{a.zoneMinutes.map((m, i) => m > 0 && <span key={i} style={{ flex: m, background: `var(--z${Math.min(i + 1, 6)})` }} />)}</span>
-          <span className="muted small">{a.zoneMinutes.map((m, i) => (m > 0 ? `Z${i + 1} ${m}′` : null)).filter(Boolean).join(" · ")}</span>
+          <span className="muted small">{a.zonesText}</span>
         </div>
       )}
       {a.laps.length > 0 && (

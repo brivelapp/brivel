@@ -84,7 +84,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         // Arriba, los cuatro que elige cada uno (decidido el 2026-11-23); debajo, cada parte plegada en una línea
         ProgressTiles(app, version, act)
         if (!screen.linked) Module {
-            Secondary("Para ver tu sueño, tu VFC, tu pulso en reposo o tu VO2max, conecta Health Connect " +
+            Secondary("Para ver tu sueño, tu variabilidad del pulso, tu pulso en reposo o tu capacidad aeróbica, conecta Health Connect " +
                 "(los datos de tu reloj o tu báscula en este móvil) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
             SecondaryButton("Ir a Ajustes") { nav.open(Tab.PERFIL, "settings") }  // atrás vuelve aquí (UX-R10a-008)
         }
@@ -270,7 +270,7 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
                 r.source?.let { Source(it) }
                 Text(dateLabel(r.date), fontSize = Type.caption, color = Palette.muted)
             }
-            Text("${r.minutes}′", fontFamily = Mono, fontSize = Type.body)
+            Text("${r.minutes} min", fontFamily = Mono, fontSize = Type.body)
             RowChevron(open)
         }
         if (open) {
@@ -282,7 +282,7 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
                         if (m > 0) Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(Palette.zones["Z${minOf(i + 1, 6)}"] ?: Palette.ok))
                     }
                 }
-                Secondary(r.zoneMinutes.mapIndexedNotNull { i, m -> if (m > 0) "Z${i + 1} $m′" else null }.joinToString(" · "))
+                Secondary(r.zonesText)
             }
         }
     }
@@ -301,11 +301,12 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = if (first) 0.dp else Space.text)) {
             Text(m.label, fontSize = Type.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text((if (m.key.startsWith("measure-")) oneDecimal(latest) else format(latest)) + if (m.unit.isNotEmpty()) " ${m.unit}" else "", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+            Text(m.valueText, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
             RowChevron(open)
         }
         m.source?.let { Source(it) }
-        if (low != null && high != null && latest != null && format(high) != format(low)) {
+        val range = m.rangeText  // escrito en el núcleo (Formats.kt)
+        if (low != null && high != null && latest != null && range != null) {
             val values = m.points.map { it.value }
             val lo = minOf(low, values.min())
             val hi = maxOf(high, values.max())
@@ -314,7 +315,6 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
             // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
             val good = inRange || (m.higherIsBetter == true && latest > high) || (m.higherIsBetter == false && latest < low)
             RangeBar(latest, low, high, lo - pad, hi + pad, good)
-            val range = if (low < 0) "${format(low)} a ${format(high)}" else "${format(low)}–${format(high)}"
             Text(
                 when {
                     inRange -> "Dentro de tu rango habitual ($range)"
@@ -333,12 +333,6 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
             Secondary(m.explanation)
         }
     }
-}
-
-private fun format(v: Double?): String = when {
-    v == null -> "—"
-    v >= 20 -> v.roundToInt().toString()
-    else -> ((v * 10).roundToInt() / 10.0).toString().replace('.', ',')
 }
 
 /** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo. */

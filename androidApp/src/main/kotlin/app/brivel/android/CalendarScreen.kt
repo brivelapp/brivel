@@ -105,8 +105,6 @@ private fun Month(app: BrivelApp, version: Int, act: Act, nav: Nav, entry: Strin
     }
 }
 
-private fun hours(min: Int) = if (min < 60) "$min min" else "${min / 60} h" + if (min % 60 > 0) " ${min % 60} min" else ""
-
 /** El plan entero en una línea, que el núcleo da sin calcular el plan (R3a P8 A); semana a semana, en su subpantalla. */
 @Composable
 private fun WholePlan(app: BrivelApp, version: Int, open: () -> Unit) {
@@ -132,11 +130,11 @@ private fun PlanWeeks(app: BrivelApp, version: Int, back: () -> Unit) = SubScree
         val hoursStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
         fun title(w: PlanWeek) = if (w.isCurrent) "Esta semana" else "Semana del ${w.title}"
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val below = plan.weeks.any { width(title(it), titleStyle) + 10.dp + width(hours(it.minutes), hoursStyle) > maxWidth }
+            val below = plan.weeks.any { width(title(it), titleStyle) + 10.dp + width(it.time, hoursStyle) > maxWidth }
             Column(verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
                 plan.weeks.forEach { w ->
                     Column {
-                        val hoursText = @Composable { Text(hours(w.minutes), fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold, softWrap = false) }
+                        val hoursText = @Composable { Text(w.time, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold, softWrap = false) }
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(title(w), Modifier.weight(1f), fontSize = Type.body, fontWeight = if (w.isCurrent) FontWeight.Bold else FontWeight.SemiBold)
                             if (!below) hoursText()

@@ -417,12 +417,6 @@ struct ReasonRow: View {
     }
 }
 
-func minutesText(_ m: Double) -> String {
-    if m < 1 { return "\(Int(m * 60))″" }
-    if m.truncatingRemainder(dividingBy: 1) == 0 { return "\(Int(m))′" }
-    return "\(Int(m))′\(String(format: "%02d", Int(m.truncatingRemainder(dividingBy: 1) * 60)))″"
-}
-
 /// Una sesión: deporte y duración, nombre llano, cómo saber si vas bien y sus pasos con su zona; el nombre técnico al tocar.
 struct SessionCard<Actions: View>: View {
     let item: PlanItem
@@ -473,7 +467,7 @@ struct SessionCard<Actions: View>: View {
                         if item.testKind != nil, let detail = s.detail { Secondary(detail) }  // en un test, cómo se hace cada tramo
                     }
                     Spacer()
-                    Text("\(s.reps > 1 ? "\(s.reps)×" : "")\(s.meters.map { "\($0.intValue) m" } ?? minutesText(s.minutes))")
+                    Text(s.lengthText)
                         .font(.mono(.secondary, relativeTo: .subheadline)).foregroundStyle(Palette.muted)
                 }
             }
