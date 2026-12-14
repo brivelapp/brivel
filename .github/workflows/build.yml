@@ -419,7 +419,7 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with: { node-version: "24" }
       - run: mkdir -p ../web/dist && npm ci && npm test
       # Revisión de cada cambio (skill revisar-cambio, 2026-12-02): ninguna dependencia, ni de desarrollo, con avisos altos
