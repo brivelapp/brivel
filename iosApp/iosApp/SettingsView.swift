@@ -36,7 +36,7 @@ struct SettingsView: View {
                                 on: core.syncCode != nil && !core.syncNeedsConsent)
                 }
                 Button("Exportar mis datos") { exportFile = JSONFile(text: core.exportJson()) }.foregroundStyle(Palette.text)
-                Button("Borrar todo", role: .destructive) { confirmDelete = true }.foregroundStyle(Palette.danger)  // la lista lo pintaba en negro
+                Button("Borrar mis datos", role: .destructive) { confirmDelete = true }.foregroundStyle(Palette.danger)  // la lista lo pintaba en negro
             }
             Section {
                 NavigationLink("Aviso de salud") {
@@ -64,7 +64,7 @@ struct SettingsView: View {
                       document: exportFile, contentType: .json, defaultFilename: core.exportFileName()) { result in
             if case .failure(let error) = result { model.show(error.localizedDescription) } else { model.show("Datos exportados") }
         }
-        .confirmationDialog("¿Borrar todo?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog("¿Borrar todos tus datos?", isPresented: $confirmDelete, titleVisibility: .visible) {
             // Antes desconecta Garmin; sin red no borra nada (UX-R03c-006)
             Button("Borrar", role: .destructive) { model.runAsync { try await core.deleteAllAndDisconnect() } }
         } message: {

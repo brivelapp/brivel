@@ -236,6 +236,27 @@ class NavegacionTest {
         existe("Cambiar objetivo")
     }
 
+    /** Decisión 7 (2026-12-09): el objetivo vive en Perfil › Objetivo; su línea en Hoy lleva allí y atrás vuelve a Hoy. */
+    @Test fun laLineaDelObjetivoEnHoyLlevaAPerfil() {
+        val app = cuenta()
+        abrir(app)
+        tocar(app.todayScreen().goalLine!!)
+        existe("Cambiar objetivo")
+        pestana("Perfil").assertIsSelected()
+        atras()
+        pestana("Hoy").assertIsSelected()
+    }
+
+    /** Decisión 8 (2026-12-09): «Borrar mis datos» en Ajustes › Tus datos, con la confirmación común del núcleo. */
+    @Test fun borrarMisDatosEstaEnAjustes() {
+        val app = cuenta()
+        abrir(app)
+        pestana("Perfil").performClick(); rule.onNodeWithContentDescription("Ajustes").performClick()
+        tocar("Borrar mis datos")
+        existe("¿Borrar todos tus datos?")
+        existe(app.deleteAllText("móvil"))
+    }
+
     @Test fun quieroUnPlanSinPlanSeCancelaSinPortada() {
         val app = cuenta(conPlan = false).apply { startWithoutPlan(1990) }
         abrir(app)

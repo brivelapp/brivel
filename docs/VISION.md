@@ -79,7 +79,7 @@ de la búsqueda, no enteras). La columna «Ya hay» sale del código de Brivel.
 Cinco apartados (Hoy, Calendario, Entrenar, Progreso y Perfil; Entrenar se decidió el 2026-11-14) y un flujo de
 objetivo. Todo lo de hoy (Salud, Plan, Hoy) se reparte aquí; nada queda fuera.
 
-### Objetivo (flujo propio, fuera del perfil)
+### Objetivo (flujo propio, en Perfil)
 
 - **Primera vez:** la app empieza preguntando cómo quieres usarla (como Garmin). **Con un plan que Brivel ajusta cada
   día:** preparar una carrera, más resistencia (sobre todo cardio) o más músculo (sobre todo pesas); después, días y
@@ -88,7 +88,10 @@ objetivo. Todo lo de hoy (Salud, Plan, Hoy) se reparte aquí; nada queda fuera.
   libre, sin sesiones de Brivel, y desde Hoy puede pedir un plan cuando quiera (decidido por Gabriel el 2026-11-18,
   muestra B; «Mejorar mi salud» se quitó el 2026-11-17).
 - **Al terminar una carrera:** la app lo detecta y vuelve a preguntar (¿otra carrera, mantener la forma, descansar?).
-- **Siempre se puede abandonar o reajustar** desde Hoy o Calendario, sin pasar por el perfil.
+- **Vive en un solo sitio, Perfil → Objetivo**, con un enlace desde Hoy: la línea del objetivo en la cabecera de Hoy
+  lleva allí. Desde ahí se cambia («Cambiar objetivo», con «Atrás» que lo deja como estaba) y se añaden carreras
+  preparatorias (decidido por Gabriel el 2026-12-09, decisión 7 de la auditoría UX; antes decía «desde Hoy o
+  Calendario, sin pasar por el perfil», que ya no se cumplía desde la revisión del 2026-11-23).
 - Un objetivo de carrera no sustituye a la salud: el suelo de la OMS (150 min y fuerza 2 días) se cumple siempre.
 
 ### Hoy
@@ -131,7 +134,8 @@ objetivo. Todo lo de hoy (Salud, Plan, Hoy) se reparte aquí; nada queda fuera.
 ### Perfil
 
 - Tus datos, deportes, días y minutos, material (gimnasio o peso corporal), conexiones (reloj, intervals.icu), privacidad
-  (exportar, borrar). **Sin objetivo.**
+  (exportar, «Borrar mis datos» en Ajustes → Tus datos, igual en las tres desde el 2026-12-09). **El objetivo**, con su
+  enlace desde Hoy (2026-12-09).
 - Zapatillas y bicis con sus kilómetros (2026-11-15): cada actividad se apunta al material en uso de su deporte.
 
 ### Entrenadores (más adelante)
@@ -243,7 +247,7 @@ Cómo se resolvieron los dos avisos previos a B y G (2026-11-15):
 | 4. Calendario mensual con lo hecho | Calendario | 1 |
 | 5. Forma, fitness y HRV sin explicar | Todos (principio 2) | 1 |
 | 6. Para qué sirve Salud | Desaparece: se reparte en Hoy, Calendario y Progreso | 1 |
-| 7. Objetivo fuera del perfil, como Garmin | Flujo de objetivo | 1 |
+| 7. Objetivo fuera del perfil, como Garmin | Flujo de objetivo; desde el 2026-12-09, en Perfil con enlace desde Hoy | 1 |
 | 8. Historial de sueño, HRV, ritmo, VO2max | Progreso | 2 |
 
 ## 11. Decisiones

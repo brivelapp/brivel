@@ -43,15 +43,36 @@ test("cada pantalla del mapa tiene su dirección y se abre por ella", async ({ p
   }
 })
 
-test("con datos, la portada lleva a Hoy, y lo legal se abre desde cualquier dirección", async ({ page }) => {
+test("con datos, la portada lleva a Hoy, y lo legal está en Ajustes, que se abre arriba (R3c P6, UX-R11-005)", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 500 })
   await alta(page)
   await page.goto("/")
   await h1(page, "Hoy")
   expect(ruta(page)).toBe("/hoy")
-  await page.goto("/perfil/ajustes/aviso-de-salud")
-  const legal = page.getByRole("contentinfo")
-  expect(await legal.getByRole("link", { name: "Privacidad" }).evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname)).toBe("/privacidad")
-  expect(await legal.getByRole("link", { name: "Términos" }).evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname)).toBe("/terminos")
+  await expect(page.getByRole("contentinfo")).toHaveCount(0)  // el pie, solo en la portada
+  await seccion(page, "Perfil")
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await page.getByRole("button", { name: "Ajustes" }).click()
+  await h1(page, "Ajustes")
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  const tusDatos = page.getByRole("region", { name: "Tus datos" })
+  await expect(tusDatos.getByRole("button", { name: "Borrar mis datos" })).toBeVisible()
+  await page.getByRole("button", { name: /^Privacidad, términos y código/ }).click()
+  await h1(page, "Sobre Brivel")
+  expect(ruta(page)).toBe("/perfil/ajustes/sobre-brivel")
+  expect(await page.getByRole("link", { name: "Política de privacidad" }).evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname)).toBe("/privacidad")
+  expect(await page.getByRole("link", { name: "Términos" }).evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname)).toBe("/terminos")
+})
+
+test("la línea del objetivo en Hoy lleva a Perfil → Objetivo, su único sitio (decisión 7)", async ({ page }) => {
+  await alta(page)
+  await page.getByRole("button", { name: /^Fuerza y músculo/ }).click()
+  await h1(page, "Objetivo")
+  expect(ruta(page)).toBe("/perfil/objetivo")
+  await expect(page.getByRole("button", { name: "Cambiar objetivo" })).toBeVisible()
+  await page.goBack()
+  await h1(page, "Hoy")
 })
 
 test("atrás y adelante del navegador se quedan en Brivel, y recargar deja en la misma pantalla", async ({ page }) => {

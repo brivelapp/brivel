@@ -9,7 +9,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +50,7 @@ import app.brivel.app.dateLabel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -95,8 +98,14 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
         verticalArrangement = Arrangement.spacedBy(Space.cards),
     ) {
         ScreenTitle("Hoy", subtitle = screen.dateLabel)
-        // Cambiar el objetivo vive en Perfil desde el 2026-11-23 (secciones): aquí, solo cuál es
-        screen.goalLine?.let { Secondary(it) }
+        // El objetivo vive en un solo sitio, Perfil › Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí
+        screen.goalLine?.let { goal ->
+            Row(Modifier.heightIn(min = Target.min).clickable(role = Role.Button) { nav.openWeb("/perfil/objetivo") },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                Box(Modifier.weight(1f, fill = false)) { Secondary(goal) }
+                Glyph(R.drawable.ic_chevron_right, 18.dp, Palette.muted)
+            }
+        }
         if (screen.noPlan) TextButton(onClick = openGoal) { LinkText("Quiero un plan de Brivel") }
         if (screen.goalFinished) {
             Module {
@@ -359,9 +368,10 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
         if (item.isStrength) PrimaryButton(app.strengthAction(day.date), Modifier.fillMaxWidth()) { act.openStrength(day.date) }  // a medias, «Seguir · 1 de 5 series» (R3b C7)
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (!done) TextButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }) { LinkText("La he hecho") }
+            // 48 dp, no los 40 de TextButton: abajo, junto a la barra de pestañas, su zona de toque chocaba con ella
+            if (!done) TextButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }, Modifier.heightIn(min = Target.min)) { LinkText("La he hecho") }
             if (!done) SendToWatch(app, act, item.sport)  // a la vista, con un toque (R3a P7)
-            TextButton(onClick = open, Modifier.focusRequester(details)) { LinkText("Detalles ›") }
+            TextButton(onClick = open, Modifier.heightIn(min = Target.min).focusRequester(details)) { LinkText("Detalles ›") }
         }
     }
 }

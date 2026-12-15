@@ -132,7 +132,7 @@ export function App() {
     return (
       <>
         <Landing onStart={() => ir("/bienvenida")} onLogin={() => ir("/iniciar-sesion")} />
-        <Footer core={core} act={act} />
+        <Footer />
       </>
     )
   }
@@ -185,7 +185,6 @@ export function App() {
         {tab === "perfil" && <Profile core={core} act={act} synced={synced} />}
       </>}
       {status}
-      <Footer core={core} act={act} />
     </>
   )
 }
