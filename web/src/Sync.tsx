@@ -1,17 +1,37 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import { clearKeys, saveKeys } from "./sync"
+import { ir } from "./ruta"
+import type { NoticeData } from "./Notice"
 
 type View = "idle" | "create" | "join" | "code"
 
-const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo sincronizar")
+/** El texto ya viene en llano del núcleo (syncErrorText): aquí solo se pinta. */
+export const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo sincronizar")
+
+// «Unirlo» (P8): el aviso de un 401 al sincronizar lleva a la vista de unirse con el código. Si la tarjeta aún no está
+// pintada, lo recuerda `unirAlAbrir`; si ya lo está, la avisa el evento.
+let unirAlAbrir = false
+const UNIR = "brivel-unir"
+
+/** La acción del aviso cuando el dispositivo ya no está unido a la copia; sin acción en cualquier otro error. */
+export const rejoinAction = (core: WebApp, e: unknown): NoticeData["action"] =>
+  e instanceof Error && e.message === core.syncUnlinkedText
+    ? { label: core.syncRejoinAction, run: async () => {
+      core.forgetSync()  // las llaves ya no valen: se olvidan y se escribe el código otra vez
+      await clearKeys()
+      unirAlAbrir = true
+      dispatchEvent(new Event(UNIR))
+      ir("/perfil/ajustes/dispositivos")
+    } }
+    : undefined
 
 /**
  * Copia cifrada y otros dispositivos (docs/SINCRONIZACION.md). Opcional: sin activarla, todo sigue en este navegador.
  * Activar pide el consentimiento explícito para datos de salud (RGPD art. 9.2.a) y la edad mínima, sin marcar.
  */
 export function SyncCard({ core, onDone, joinOnly = false }:
-  { core: WebApp; onDone: (message: string | null) => void; joinOnly?: boolean }) {
+  { core: WebApp; onDone: (message: string | null, action?: NoticeData["action"]) => void; joinOnly?: boolean }) {
   // joinOnly: «Iniciar sesión» de la portada, directo a escribir el código
   const [view, setView] = useState<View>(joinOnly ? "join" : "idle")
   const [consent, setConsent] = useState(false)
@@ -19,13 +39,19 @@ export function SyncCard({ core, onDone, joinOnly = false }:
   const [typed, setTyped] = useState("")
   const [code, setCode] = useState("")
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const unir = () => { unirAlAbrir = false; setView("join") }
+    if (unirAlAbrir) unir()
+    addEventListener(UNIR, unir)
+    return () => removeEventListener(UNIR, unir)
+  }, [])
 
   const run = async (f: () => Promise<string | null>) => {
     setBusy(true)
     try {
       onDone(await f())
     } catch (e) {
-      onDone(errorText(e))
+      onDone(errorText(e), rejoinAction(core, e))
     }
     setBusy(false)
   }

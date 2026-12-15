@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
 import type { Act } from "./Today"
 import { SyncCard } from "./Sync"
+import type { NoticeData } from "./Notice"
 import { GarminCard } from "./Garmin"
 import { IntervalsCard } from "./Intervals"
 import { GearCard } from "./Activities"
@@ -25,7 +26,7 @@ const gearLine = (core: WebApp) => {
   return n === 0 ? "Ninguna todavía" : n === 1 ? "1 en tu material" : `${n} en tu material`
 }
 
-export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced: (m: string | null) => void }) {
+export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced: (m: string | null, action?: NoticeData["action"]) => void }) {
   const profile: ProfileData = JSON.parse(core.profileJson())
   const save = (p: ProfileData) => act(() => core.saveProfileJson(JSON.stringify(p)))
   const [year, setYear] = useState<number | null>(profile.birthYear)
