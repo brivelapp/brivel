@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -244,7 +245,7 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     // Atrás cierra la subpantalla y, en la raíz de una pestaña que no es Hoy, vuelve a Hoy (UX-R10a-008). En Hoy sin nada
     // abierto no se registra: el atrás es del sistema, sale de la app y tiene su animación de atrás predictivo
     BackHandler(enabled = !fullScreen && nav.canGoBack) { nav.back() }
-    Scaffold(
+    CompositionLocalProvider(LocalNotices provides notices) { Scaffold(
         containerColor = Palette.bg,
         snackbarHost = { NoticeHost(notices) },  // en el Scaffold raíz: encima de la sesión de fuerza y de cualquier subpantalla
         bottomBar = {
@@ -289,6 +290,6 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
                 }
             } }
         }
-    }
+    } }
 }
 
