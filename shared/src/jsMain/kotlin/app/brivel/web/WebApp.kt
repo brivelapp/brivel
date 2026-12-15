@@ -54,8 +54,12 @@ import app.brivel.app.REST_DONE
 import app.brivel.app.restOverText as restOverTextOf
 import app.brivel.app.importingText as importingTextOf
 import app.brivel.app.importedText as importedTextOf
+import app.brivel.sync.SYNC_BAD_CODE
+import app.brivel.sync.SYNC_REJOIN_ACTION
+import app.brivel.sync.SYNC_UNLINKED
 import app.brivel.sync.SyncCode
 import app.brivel.sync.Syncer
+import app.brivel.sync.joining
 import kotlinx.browser.window
 import kotlin.js.Promise
 import kotlinx.browser.localStorage
@@ -140,6 +144,10 @@ class WebApp {
     /** Activada con una política anterior a la vigente: en pausa hasta que se acepte la nueva (política, apartado 13). */
     val syncNeedsConsent: Boolean get() = syncer != null && !app.syncConsentCurrent
     val syncPolicyChanged: String get() = SYNC_POLICY_CHANGED
+
+    /** El aviso de un 401 al sincronizar (P8): la web le pone la acción `syncRejoinAction`, que lleva a unirse con el código. */
+    val syncUnlinkedText: String get() = SYNC_UNLINKED
+    val syncRejoinAction: String get() = SYNC_REJOIN_ACTION
     fun acceptSyncPolicy() = app.recordSyncConsent()
 
     /** Al abrir la web: las llaves guardadas en IndexedDB (web/src/sync.ts). */
@@ -158,9 +166,9 @@ class WebApp {
 
     /** Unirse con el código de otro dispositivo: junta los datos de aquí con los de la copia. */
     fun joinSync(text: String): Promise<WebSyncKeys> = promise {
-        val code = SyncCode.parse(text) ?: throw IllegalArgumentException("El código no es válido: revisa las letras")
+        val code = SyncCode.parse(text) ?: throw IllegalArgumentException(SYNC_BAD_CODE)
         val keys = webKeys(code.secret)
-        syncerFor(keys).also { it.sync(); syncer = it }
+        joining { syncerFor(keys).also { it.sync(); syncer = it } }
         app.recordSyncConsent()
         keys
     }

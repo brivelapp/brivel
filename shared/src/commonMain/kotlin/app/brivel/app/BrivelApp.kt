@@ -22,10 +22,12 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CancellationException
+import app.brivel.sync.SYNC_BAD_CODE
 import app.brivel.sync.SyncClient
 import app.brivel.sync.SyncCode
 import app.brivel.sync.Syncer
 import app.brivel.sync.deriveKeys
+import app.brivel.sync.joining
 import app.brivel.sync.merge
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.datetime.LocalDate
@@ -1273,8 +1275,8 @@ class BrivelApp(
     /** Unirse con el código de otro dispositivo: junta los datos de aquí con los de la copia sin borrar nada. */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     suspend fun joinSync(text: String) {
-        val code = SyncCode.parse(text) ?: throw IllegalArgumentException("El código no es válido: revisa las letras")
-        syncerFor(code).sync()
+        val code = SyncCode.parse(text) ?: throw IllegalArgumentException(SYNC_BAD_CODE)
+        joining { syncerFor(code).sync() }
         startSync(code)
     }
 

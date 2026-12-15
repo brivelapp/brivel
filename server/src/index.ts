@@ -13,7 +13,7 @@ export default {
     // límites, porque los envíos de Garmin no deben chocar con el límite por IP de la web
     if (pathname.startsWith("/api/garmin/")) return env.GARMIN ? env.GARMIN.fetch(request) : error(404, "No encontrado")
     const ip = request.headers.get("CF-Connecting-IP") ?? "local"
-    if (!(await env.POR_IP.limit({ key: ip })).success) return error(429, "Demasiadas peticiones: espera un minuto")
+    if (!(await env.POR_IP.limit({ key: ip })).success) return error(429, "Muchos intentos seguidos: prueba dentro de un minuto.")
 
     if (pathname === "/api/estado") {
       const row = await env.DB.prepare("select 1 as ok").first<{ ok: number }>()
@@ -76,7 +76,7 @@ async function put(request: Request, env: Env, id: string, ip: string): Promise<
 
   const now = new Date().toISOString()
   if (request.headers.get("If-None-Match") === "*") {
-    if (!(await env.ALTAS.limit({ key: ip })).success) return error(429, "Demasiadas altas: espera un minuto")
+    if (!(await env.ALTAS.limit({ key: ip })).success) return error(429, "Muchos intentos seguidos: prueba dentro de un minuto.")
     const [created] = await env.DB.batch([
       env.DB.prepare("insert into bovedas (id, version, datos, usado, escritura) values (?, 1, x'', ?, ?) on conflict (id) do nothing")
         .bind(id, now, write),
@@ -86,7 +86,7 @@ async function put(request: Request, env: Env, id: string, ip: string): Promise<
   }
   const match = /^"(\d+)"$/.exec(request.headers.get("If-Match") ?? "")
   if (!match) return error(428, "Falta If-Match o If-None-Match")
-  if (!(await env.SUBIDAS.limit({ key: id })).success) return error(429, "Demasiadas subidas: espera un minuto")
+  if (!(await env.SUBIDAS.limit({ key: id })).success) return error(429, "Muchos intentos seguidos: prueba dentro de un minuto.")
   const version = Number(match[1])
   // Atómico (un lote es una transacción): si otro dispositivo subió antes, la versión ya no coincide, no cambia
   // ninguna fila y los trozos, que exigen la marca de esta subida, tampoco
