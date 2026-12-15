@@ -55,6 +55,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import app.brivel.app.importedText
+import app.brivel.app.readActivity
 import app.brivel.app.importingText
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.cancellation.CancellationException
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import app.brivel.app.BadgeView
 import app.brivel.app.BadgesScreen
 import app.brivel.app.BrivelApp
+import app.brivel.app.readActivity
 import app.brivel.app.Curve
 import app.brivel.app.GEAR_LABEL
 import app.brivel.app.GearRow
@@ -196,14 +198,15 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
                     busy = progress
                     if (uris.size > 1) act.show(progress)  // TalkBack oye por cuál va (R9)
                     try {
-                        // Leer el archivo, fuera del hilo principal; apuntarlo, en él: la caché del núcleo (BrivelApp.cached)
-                        // solo admite un hilo, como en iOS. El respiro deja pintar «Importando…» antes (UX-R10a-014).
-                        // shortcut: un FIT enorme aún congela un momento al apuntarlo; si pasa, que el núcleo separe leer y apuntar
-                        val bytes = withContext(Dispatchers.IO) {
-                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        } ?: throw IllegalArgumentException("No se pudo abrir el archivo")
+                        // Leer y convertir el archivo, fuera del hilo principal; apuntarlo, en él: la caché del núcleo
+                        // (BrivelApp.cached) solo admite un hilo, como en iOS. El respiro deja pintar «Importando…» antes (UX-R10a-014).
+                        val read = withContext(Dispatchers.IO) {
+                            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: throw IllegalArgumentException("No se pudo abrir el archivo")
+                            readActivity(bytes)
+                        }
                         delay(50)
-                        id = app.importFit(bytes)
+                        id = app.addRead(read)
                         ok++
                     } catch (e: CancellationException) {
                         throw e

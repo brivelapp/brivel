@@ -111,6 +111,30 @@ class ActivitiesTest {
     }
 
     @Test
+    fun `leer un archivo no toca la app y se puede hacer en otro hilo, y apuntarlo es lo unico que guarda`() {
+        val store = MemoryStore()
+        val a = app(store)
+        val before = store.map.toMap()
+        var read: ReadActivity? = null
+        var failure: Throwable? = null
+        Thread { runCatching { read = readActivity(run()) }.onFailure { failure = it } }.apply { start(); join() }
+        assertNull(failure)
+        assertTrue(a.activities().isEmpty())  // leer no apunta nada
+        assertEquals(before, store.map)
+        val id = a.addRead(read!!)
+        assertEquals(1, a.activities().size)
+        assertEquals(id, a.importFit(run()))  // lo mismo que importar de una vez
+        assertEquals("No es un archivo de actividad: Brivel lee FIT, GPX y TCX", assertFailsWith<IllegalArgumentException> { readActivity(ByteArray(40)) }.message)
+    }
+
+    @Test
+    fun `un archivo con fecha futura se rechaza al apuntarlo, con el mismo aviso`() {
+        val a = app()
+        val future = readActivity(GPX.replace("2024-", "2030-").encodeToByteArray())
+        assertTrue(assertFailsWith<IllegalArgumentException> { a.addRead(future) }.message!!.startsWith("La actividad tiene una fecha futura"))
+    }
+
+    @Test
     fun `importa GPX y TCX con la distancia calculada o la de las vueltas`() {
         val a = app()
         val gpx = a.importFit(GPX.encodeToByteArray())
