@@ -26,7 +26,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Error del servidor de sincronización con su código HTTP y el texto que manda. */
-class SyncException(val status: Int, message: String) : Exception(message)
+class SyncException(val status: Int, message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** La copia del servidor: el bloque cifrado y su versión. */
 class Remote(val blob: ByteArray, val version: Long)
@@ -54,6 +54,7 @@ class SyncClient(private val url: String, private val bearer: String, engine: Ht
     private fun HttpRequestBuilder.auth() = header(HttpHeaders.Authorization, "Bearer $bearer")
 
     /** Sin red o sin respuesta a tiempo, el fallo del sistema (en inglés) pasa a ser el de la sincronización, en llano. */
+    @Suppress("TooGenericExceptionCaught")  // cualquier fallo del motor HTTP es de red: sin conexión, DNS, TLS, corte
     private suspend fun <T> net(block: suspend () -> T): T = try {
         block()
     } catch (e: SyncException) {
@@ -61,9 +62,9 @@ class SyncClient(private val url: String, private val bearer: String, engine: Ht
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpRequestTimeoutException) {
-        throw SyncException(0, SYNC_TIMEOUT)
+        throw SyncException(0, SYNC_TIMEOUT, e)
     } catch (e: Exception) {
-        throw SyncException(0, syncErrorText(0, null))
+        throw SyncException(0, syncErrorText(0, null), e)
     }
 
     override suspend fun download(): Remote? = net {

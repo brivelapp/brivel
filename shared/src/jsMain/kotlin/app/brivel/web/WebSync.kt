@@ -95,7 +95,7 @@ internal class WebTransport(private val url: String, private val bearer: String,
             throw e
         } catch (e: Throwable) {
             // Sin red, fetch lanza un TypeError («Failed to fetch», en inglés y según el navegador): aquí pasa a llano
-            throw SyncException(0, if (e.asDynamic().name == "TimeoutError") SYNC_TIMEOUT else syncErrorText(0, null))
+            throw SyncException(0, if (e.asDynamic().name == "TimeoutError") SYNC_TIMEOUT else syncErrorText(0, null), e)
         }
         if (response.ok || response.status.toInt() == 404 || response.status.toInt() == 409) return response
         val text = response.text().await()

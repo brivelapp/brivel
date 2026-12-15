@@ -61,7 +61,7 @@ class WebSyncTest {
     /** `fetch` falso durante `block`: devuelve lo que `make` fabrique (una Response, o lanza). */
     private suspend fun withFetch(make: String, block: suspend () -> Unit) {
         val real = js("globalThis.fetch")
-        js("globalThis.fetch = new Function('u', 'init', make)")
+        js("globalThis").fetch = js("(function (body) { return new Function('u', 'init', body) })")(make)
         try { block() } finally { js("globalThis").fetch = real }
     }
 
