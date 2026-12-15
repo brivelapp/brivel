@@ -26,6 +26,9 @@ export const rejoinAction = (core: WebApp, e: unknown): NoticeData["action"] =>
     } }
     : undefined
 
+/** Las letras del código en grupos de tres mientras se escribe (como se enseña al apuntarlo). */
+const grouped = (text: string) => text.replace(/[^a-z0-9]/gi, "").toUpperCase().match(/.{1,3}/g)?.join(" ") ?? ""
+
 /**
  * Copia cifrada y otros dispositivos (docs/SINCRONIZACION.md). Opcional: sin activarla, todo sigue en este navegador.
  * Activar pide el consentimiento explícito para datos de salud (RGPD art. 9.2.a) y la edad mínima, sin marcar.
@@ -65,7 +68,7 @@ export function SyncCard({ core, onDone, joinOnly = false }:
   })
 
   const join = () => run(async () => {
-    await saveKeys(await core.joinSync(typed))
+    await saveKeys(await core.joinSync(typed.replace(/ /g, "")))
     setView("idle")
     return "Sincronizado: se han juntado los datos de este navegador con los de la copia"
   })
@@ -143,8 +146,8 @@ export function SyncCard({ core, onDone, joinOnly = false }:
       {joining && (
         <>
           <label className="field">Código del otro dispositivo
-            <input className="mono" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={typed}
-              onChange={(e) => setTyped(e.target.value)} />
+            <input className="mono" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+              inputMode="text" enterKeyHint="go" value={typed} onChange={(e) => setTyped(grouped(e.target.value))} />
           </label>
           <p className="muted small">Se juntan los datos de este navegador con los de la copia. Si solo probaste los datos de
             ejemplo, bórralos antes con «Borrar mis datos».</p>
