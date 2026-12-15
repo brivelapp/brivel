@@ -2,7 +2,7 @@
 export type Tone = "OK" | "CAUTION" | "REST"
 export interface Readiness { sleep: number; energy: number; soreness: number }
 export interface Reason { text: string; evidence: string | null }
-export interface Step { name: string; reps: number; minutes: number; intensityZone: string; target: string | null; meters: number | null; detail: string | null }
+export interface Step { name: string; reps: number; minutes: number; intensityZone: string; target: string | null; meters: number | null; detail: string | null; lengthText: string }
 export interface PlanItem { sport: string; title: string; hint: string; durationMin: number; steps: Step[]; exercises: string[]; notes: string | null; chosen: boolean; slot: string
   alternatives: PlanItem[]; movedFrom: string | null; target: string | null; targetNote: string | null; testKind: string | null
   doneMin: number | null; doneDetail: string | null }
@@ -33,7 +33,7 @@ export interface RestState { date: string; exercise: string; set: number; endsAt
 export interface MyExercise { name: string; last: string }
 // El plan entero, semana a semana (PlanOverview.kt)
 export interface PlanWeek { monday: string; title: string; phase: string | null; minutes: number; sessions: number; strengthDays: number
-  key: string | null; isCurrent: boolean; race: string | null }
+  key: string | null; isCurrent: boolean; race: string | null; time: string }
 export interface PlanOverview { title: string; subtitle: string; weeks: PlanWeek[] }
 // Sesiones propias de resistencia (OwnSessions.kt)
 export interface OwnStep { name: string; minutes: number; intensityZone: string; reps: number; restMinutes: number }

@@ -102,7 +102,7 @@ private struct ExerciseHistoryRows: View {
     var body: some View {
         Text("Tu historial").font(.section).accessibilityAddTraits(.isHeader)
         if let chart = history.chart {
-            line(chart.label, nil, oneDecimal(chart.latest?.doubleValue) + (chart.unit.isEmpty ? "" : " \(chart.unit)"))
+            line(chart.label, nil, chart.valueText)
             if chart.points.count > 1 {
                 // Con nombre, cifras y fechas: la misma línea era muda y sin ejes (R7 P3 y P4)
                 let view = ChartsKt.chartView(m: chart, days: 0)

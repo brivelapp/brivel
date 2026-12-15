@@ -96,7 +96,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         // Arriba, los cuatro que elige cada uno (decidido el 2026-11-23); debajo, cada parte plegada en una línea
         ProgressTiles(app, version, act, nav)
         if (!screen.linked) Module {
-            Secondary("Para ver tu sueño, tu VFC, tu pulso en reposo o tu VO2max, conecta Health Connect " +
+            Secondary("Para ver tu sueño, tu variabilidad del pulso, tu pulso en reposo o tu capacidad aeróbica, conecta Health Connect " +
                 "(los datos de tu reloj o tu báscula en este móvil) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
             SecondaryButton("Ir a Ajustes") { nav.open(Tab.PERFIL, "settings") }  // atrás vuelve aquí (UX-R10a-008)
         }
@@ -299,7 +299,7 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
                 r.source?.let { Source(it) }
                 Text(dateLabel(r.date), fontSize = Type.caption, color = Palette.muted)
             }
-            Text("${r.minutes}′", fontFamily = Mono, fontSize = Type.body)
+            Text("${r.minutes} min", fontFamily = Mono, fontSize = Type.body)
             RowChevron(open)
         }
         if (open) {
@@ -344,7 +344,7 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = if (first) 0.dp else Space.text)) {
             Text(m.label, fontSize = Type.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text(m.valueText + if (m.unit.isNotEmpty()) " ${m.unit}" else "", fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+            Text(m.valueText, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
             RowChevron(open)
         }
         m.source?.let { Source(it) }

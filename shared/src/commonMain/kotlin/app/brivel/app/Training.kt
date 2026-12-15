@@ -93,7 +93,7 @@ data class ExerciseDay(val date: String, val best: String, val sets: Int, val vo
 data class ExerciseHistory(val name: String, val days: List<ExerciseDay>, val chart: Metric?, val records: List<Milestone>)
 
 private fun setLabel(s: SetLog, timed: Boolean): String =
-    (s.weightKg?.takeIf { it > 0 }?.let { "${num(it)} kg × " } ?: "") + if (timed) "${s.reps}″" else "${s.reps}"
+    (s.weightKg?.takeIf { it > 0 }?.let { "${num(it)} kg × " } ?: "") + if (timed) secondsText(s.reps) else "${s.reps}"
 
 /** Solo cuentan las series de trabajo (ni calentamiento ni descendentes). `limit`: cuántos días enseña la lista. */
 fun exerciseHistory(name: String, sets: List<SetLog>, custom: List<CustomExercise> = emptyList(), limit: Int = 10): ExerciseHistory {
@@ -183,7 +183,7 @@ fun measureMetrics(measurements: List<BodyMeasure>): List<Metric> = MEASURES.map
     val change = points.takeIf { it.size > 1 }?.let {
         val d = it.last().value - it.first().value
         val sign = if (d > 0) "+" else if (d < 0) "−" else ""
-        "$sign${metricNum(key, kotlin.math.abs(d))} ${m.unit} desde el ${shortDate(it.first().date)}"
+        "$sign${metricNumber(key, kotlin.math.abs(d))} ${m.unit} desde el ${shortDate(it.first().date)}"
     }
     Metric(key, m.label, m.unit, "${m.label}, apuntado por ti.", points, points.last().value, null, null, null,
         change = change).withRange()

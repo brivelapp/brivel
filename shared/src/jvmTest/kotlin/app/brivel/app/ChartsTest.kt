@@ -43,7 +43,7 @@ class ChartsTest {
         val text = assertNotNull(m.rangeText)
         assertTrue(text.startsWith("Por debajo de tu rango ("), text)
         val low = text.substringAfter("(").substringBefore("–")
-        assertTrue(m.valueText.toInt() < low.toInt(), "la cifra $low del texto no es mayor que ${m.valueText}")
+        assertTrue(m.valueText.substringBefore(" ").toInt() < low.toInt(), "la cifra $low del texto no es mayor que ${m.valueText}")
     }
 
     @Test fun `lo que no es bueno ni malo nunca sale en aviso`() {
@@ -129,7 +129,7 @@ class ChartsTest {
         assertEquals(listOf("Cómodo · Z2", "Algo exigente · Z3", "Muy fuerte · Z5", "Máximo · Z6"), rows.map { it.label })
         assertEquals(3, rows.last().minutes)  // Z6 y Z7 juntas, en vez de pintar «Z7» con el color de Z6
         assertEquals("Algo exigente · Z3", rows.single { it.top }.label)
-        assertTrue(zonesSummary(rows).startsWith("Tiempo en zonas: Cómodo · Z2, 12 min;"), zonesSummary(rows))
+        assertTrue(zonesSummary(rows).startsWith("Tiempo en zonas: Cómodo · Z2, 12\u00A0min;"), zonesSummary(rows))
         assertEquals(emptyList(), zoneRows(listOf(0, 0, 0)))
     }
 }

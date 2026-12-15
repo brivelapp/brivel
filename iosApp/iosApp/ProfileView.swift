@@ -109,8 +109,7 @@ struct ProfileView: View {
     private func weekLine(_ days: [String: Int]) -> String {
         let on = days.values.filter { $0 > 0 }
         if on.isEmpty { return "Sin días puestos" }
-        let total = on.reduce(0, +)
-        return "\(on.count) \(on.count == 1 ? "día" : "días") · \(total / 60) h" + (total % 60 == 0 ? "" : " \(total % 60) min")
+        return "\(on.count) \(on.count == 1 ? "día" : "días") · \(TextsKt.weekTimeText(days: days.mapValues { KotlinInt(int: Int32($0)) }))"
     }
 
     private func save() {

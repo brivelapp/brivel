@@ -130,7 +130,7 @@ private fun ExerciseHistoryRows(h: ExerciseHistory) {
     }
     SectionTitle("Tu historial")
     h.chart?.let { c ->
-        Line(c.label, null, oneDecimal(c.latest) + if (c.unit.isNotEmpty()) " ${c.unit}" else "")
+        Line(c.label, null, c.valueText)
         // Con nombre, cifras y fechas: la misma línea era muda y sin ejes (R7 P3 y P4)
         val view = chartView(c, 0)
         Sparkline(c.points, null, null, Palette.ok, view.summary)

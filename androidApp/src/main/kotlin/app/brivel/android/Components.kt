@@ -298,8 +298,7 @@ fun SessionCard(item: PlanItem, done: Boolean, actions: @Composable ColumnScope.
             val big = LocalDensity.current.fontScale >= 1.5f
             Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
                 for (s in item.steps) {
-                    val reps = if (s.reps > 1) "${s.reps}×" else ""
-                    val length = @Composable { Text("$reps${s.meters?.let { "$it m" } ?: minutesText(s.minutes)}", fontFamily = Mono, fontSize = Type.secondary, color = Palette.muted) }
+                    val length = @Composable { Text(s.lengthText, fontFamily = Mono, fontSize = Type.secondary, color = Palette.muted) }
                     val name = @Composable { modifier: Modifier ->
                         Column(modifier) {
                             Text(s.name.replaceFirstChar { it.uppercase() }, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
@@ -374,12 +373,6 @@ fun ProgressLine(fraction: Float) {
     Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.chip)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.ok))
     }
-}
-
-fun minutesText(m: Double): String = when {
-    m < 1 -> "${(m * 60).toInt()}″"
-    m % 1.0 == 0.0 -> "${m.toInt()}′"
-    else -> "${m.toInt()}′${((m % 1) * 60).toInt().toString().padStart(2, '0')}″"
 }
 
 /**

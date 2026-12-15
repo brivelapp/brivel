@@ -37,7 +37,7 @@ struct ProgressTabView: View {
                 ProgressTiles()
                 if !screen.linked {
                     Module {
-                        Secondary("Para ver tu sueño, tu VFC, tu pulso en reposo o tu VO2max, conecta Apple Salud (los datos de tu reloj o tu báscula en este iPhone) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
+                        Secondary("Para ver tu sueño, tu variabilidad del pulso, tu pulso en reposo o tu capacidad aeróbica, conecta Apple Salud (los datos de tu reloj o tu báscula en este iPhone) o tu cuenta de intervals.icu (gratis) en Perfil → Ajustes.")
                         Button("Ir a Ajustes", action: openProfile).buttonStyle(SecondaryStyle())
                     }
                 }
@@ -314,7 +314,7 @@ private struct RecentRow: View {
                 }
                 Spacer()
                 RowChevron(open: open)
-                Text("\(activity.minutes)′").font(.mono(.body))
+                Text("\(activity.minutes) min").font(.mono(.body))
             }
             if open {
                 if activity.own != nil { Button("Ver la actividad") { detail = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
@@ -350,7 +350,7 @@ struct MetricRow: View {
             HStack(alignment: .bottom) {
                 Text(metric.label).font(.ui(.body, .semibold, relativeTo: .subheadline))
                 Spacer()
-                Text(metric.valueText + (metric.unit.isEmpty ? "" : " \(metric.unit)")).font(.mono(.body, .semibold))
+                Text(metric.valueText).font(.mono(.body, .semibold))
                 RowChevron(open: open)
             }
             if let source = metric.source { Source(text: source) }

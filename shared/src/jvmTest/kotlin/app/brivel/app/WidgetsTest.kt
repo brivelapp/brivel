@@ -81,13 +81,13 @@ class WidgetsTest {
         store.write("brivel.data", Json.encodeToString(AppData.serializer(),
             a.data.copy(cache = IntervalsCache(buildJsonObject {}, wellness, emptyList(), today.toString()))))
         val w = app(store).todayWidgets().associateBy { it.key }
-        assertEquals("6 h 40", w.getValue("sleep").value)
-        // El estado lo decide la tendencia de 7 días y no la noche suelta: 6 h 40 una noche no saca el sueño de tu
+        assertEquals("6\u00A0h 40\u00A0min", w.getValue("sleep").value)
+        // El estado lo decide la tendencia de 7 días y no la noche suelta: 6 h 40 min una noche no saca el sueño de tu
         // rango (R7 P1, decisión 8 del director). Antes esta misma noche salía «por debajo de tu normal»
         assertEquals("en tu rango", w.getValue("sleep").detail)
         assertEquals("ms", w.getValue("hrv").unit)
         assertEquals("72,5", w.getValue("weight").value)
-        assertEquals("9.640", w.getValue("steps").value)
+        assertEquals("9640", w.getValue("steps").value)
         assertEquals("-12", w.getValue("form").value)
         assertEquals("cargado: entrenando fuerte", w.getValue("form").detail)
     }

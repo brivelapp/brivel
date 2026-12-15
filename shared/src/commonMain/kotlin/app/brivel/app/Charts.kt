@@ -17,26 +17,8 @@ const val FRESHNESS_NOTE = "Frescura: tu carga menos tu fatiga."
 /** Dónde cae tu tendencia frente a tu rango. NONE: todavía no hay rango (menos de 7 días con dato). */
 enum class RangeState { NONE, IN, ABOVE, BELOW }
 
-/**
- * La cifra de una métrica tal y como se enseña: redondeada por encima de 20, con un decimal por debajo, y sin ceros de
- * más en las medidas apuntadas a mano. «Tu rango» se decide con esta misma cifra, para que el número y la frase no se
- * contradigan (UX-R07-002: «69 min · Por debajo de tu rango (69–91)»).
- * shortcut: aquí vive la regla de redondeo de hoy; la tabla única de formatos (decisión 9) la sustituye en su tanda.
- */
-fun metricNum(key: String, v: Double): String = when {
-    key.startsWith("measure-") -> num(v, 1)
-    abs(v) >= 20 -> pyRound(v).toString()
-    else -> fmt(v, 1).replace('.', ',')
-}
-
-/** El paso de la cifra que se enseña: 1 por encima de 20 y 0,1 por debajo. Con él se compara lo redondeado. */
-private fun step(key: String, v: Double): Double = if (!key.startsWith("measure-") && abs(v) >= 20) 1.0 else 0.1
-
-internal fun Metric.unitSuffix(): String =
-    if (unit.isEmpty()) "" else if (unit.startsWith("/") || unit == "%") unit else " $unit"
-
-/** La cifra con su unidad: «52 ms», «38 /100», «16,2 %». */
-fun Metric.valueWithUnit(v: Double): String = metricNum(key, v) + unitSuffix()
+/** La cifra con su unidad, de la tabla de formatos (Formats.kt): «52 ms», «6 h 51 min», «16,2 %». */
+fun Metric.valueWithUnit(v: Double): String = metricValueText(key, unit, v)
 
 /**
  * «Tu rango» de una métrica, calculado una vez para las tres pantallas que lo enseñan (decisión 8 del director). Juzga
@@ -53,9 +35,9 @@ internal fun Metric.withRange(): Metric {
         val upTo = if (t.date != last.date) " hasta el ${shortDate(t.date)}" else ""
         "Media de 7 días$upTo · último dato, ${valueWithUnit(last.value)}"
     }
-    val base = copy(judged = judged, valueText = judged?.let { metricNum(key, it) } ?: "—", valueNote = note)
+    val base = copy(judged = judged, valueText = metricValueText(key, unit, judged), valueNote = note)
     if (low == null || high == null || judged == null) return base
-    val s = step(key, (low + high) / 2)
+    val s = metricStep(key, (low + high) / 2)
     val need = 4 * s  // cuatro pasos: una banda más estrecha no se distingue de una raya
     val mid = (low + high) / 2
     val lo = if (high - low >= need) low else mid - need / 2
@@ -66,15 +48,15 @@ internal fun Metric.withRange(): Metric {
         shown(judged) < shown(lo) -> RangeState.BELOW
         else -> RangeState.IN
     }
-    val range = if (lo < 0) "${metricNum(key, lo)} a ${metricNum(key, hi)}" else "${metricNum(key, lo)}–${metricNum(key, hi)}"
+    val range = metricRangeText(key, lo, hi)?.let { " ($it)" }.orEmpty()
     val bad = higherIsBetter != null && state != RangeState.IN && (state == RangeState.ABOVE) != (higherIsBetter == true)
     return base.copy(
         normalLow = lo, normalHigh = hi, rangeState = state,
         // «Tu rango» y nada más (R8 P4): antes convivían «tu rango habitual», «tu rango normal», «tu normal»…
         rangeText = when (state) {
-            RangeState.IN -> "Dentro de tu rango ($range)"
-            RangeState.ABOVE -> "Por encima de tu rango ($range)"
-            RangeState.BELOW -> "Por debajo de tu rango ($range)"
+            RangeState.IN -> "Dentro de tu rango$range"
+            RangeState.ABOVE -> "Por encima de tu rango$range"
+            RangeState.BELOW -> "Por debajo de tu rango$range"
             RangeState.NONE -> null
         },
         rangeTone = if (bad) Tone.CAUTION else Tone.OK,
@@ -149,9 +131,9 @@ fun chartView(m: Metric, days: Int): ChartView {
     val parts = mutableListOf<String>()
     if (judged != null) parts += if (trend.size > 1) "tu tendencia, ${m.valueWithUnit(judged)}" else m.valueWithUnit(judged)
     when (m.rangeState) {
-        RangeState.IN -> parts += "dentro de tu rango, de ${metricNum(m.key, m.normalLow!!)} a ${m.valueWithUnit(m.normalHigh!!)}"
-        RangeState.ABOVE -> parts += "por encima de tu rango, de ${metricNum(m.key, m.normalLow!!)} a ${m.valueWithUnit(m.normalHigh!!)}"
-        RangeState.BELOW -> parts += "por debajo de tu rango, de ${metricNum(m.key, m.normalLow!!)} a ${m.valueWithUnit(m.normalHigh!!)}"
+        RangeState.IN -> parts += "dentro de tu rango, de ${metricNumber(m.key, m.normalLow!!)} a ${m.valueWithUnit(m.normalHigh!!)}"
+        RangeState.ABOVE -> parts += "por encima de tu rango, de ${metricNumber(m.key, m.normalLow!!)} a ${m.valueWithUnit(m.normalHigh!!)}"
+        RangeState.BELOW -> parts += "por debajo de tu rango, de ${metricNumber(m.key, m.normalLow!!)} a ${m.valueWithUnit(m.normalHigh!!)}"
         RangeState.NONE -> {}
     }
     m.change?.let { parts += it.lowercase() }
@@ -229,7 +211,7 @@ fun zoneRows(zoneMinutes: List<Int>): List<ZoneRow> {
     val most = merged.max()
     return HR_ZONE_NAMES.keys.toList().mapIndexedNotNull { i, zone ->
         merged[i].takeIf { it > 0 }?.let { m ->
-            ZoneRow(zone, "${HR_ZONE_NAMES.getValue(zone)} · $zone", m, "$m min", m == most)
+            ZoneRow(zone, "${HR_ZONE_NAMES.getValue(zone)} · $zone", m, hoursMinutes(m), m == most)
         }
     }
 }

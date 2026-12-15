@@ -278,7 +278,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SportBadge(alt.sport, 32.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("${alt.title} · ${alt.durationMin}′", modifier = Modifier.weight(1f), fontSize = Type.secondary)
+                    Text("${alt.title} · ${alt.durationMin} min", modifier = Modifier.weight(1f), fontSize = Type.secondary)
                     TextButton(onClick = { act.run { app.chooseAlternative(day.date, item.slot, alt.sport) } }) { LinkText("Haré esta") }
                 }
             }

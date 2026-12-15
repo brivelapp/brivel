@@ -10,7 +10,6 @@ import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
 const LETTERS = ["L", "M", "X", "J", "V", "S", "D"]
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
-const hours = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`)
 
 /**
  * El plan entero de un vistazo, debajo del día elegido; semana a semana, en su pantalla (/calendario/plan). Aquí solo su
@@ -36,7 +35,7 @@ function PlanWeeks({ plan }: { plan: PlanOverview }) {
           <div key={w.monday} className="row between">
             <span>{w.isCurrent ? <strong>Esta semana</strong> : `Semana del ${w.title}`}{w.phase && <span className="muted small"> · {w.phase}</span>}
               <br /><span className="muted small">{w.race ? `Carrera: ${w.race}` : w.key ?? "Solo fuerza"}</span></span>
-            <span className="mono nowrap">{hours(w.minutes)}</span>
+            <span className="mono nowrap">{w.time}</span>
           </div>
         ))}
         <p className="muted small">Las semanas que vienen se ajustan a lo que vayas haciendo.</p>

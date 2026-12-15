@@ -8,8 +8,6 @@ import { Choice, Fold, RowButton, SubScreen } from "./ProfileParts"
 import { ir, useRuta, volver } from "./ruta"
 
 const BODY = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps"]
-/** Con un decimal también por encima de 20: en una medida o un 1RM, medio centímetro o medio kilo cuentan. */
-export const fmt1 = (v: number | null) => v == null ? "—" : String(Math.round(v * 10) / 10).replace(".", ",")
 
 /** Línea de evolución con tu rango de fondo (SVG que escala al ancho). `label`: su nombre para el lector (R7 P3). */
 export function Sparkline({ points, low, high, label, warn = false }: { points: Point[]; low: number | null; high: number | null; label: string; warn?: boolean }) {
@@ -92,7 +90,7 @@ function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?
     <>
     <button className="metric" data-metric={m.key} aria-expanded={open} onClick={() => setOpen(!open)}>
       <span className="row between"><span className="metric-label">{m.label}</span>
-        <span className="mono metric-value">{m.valueText}{m.unit && ` ${m.unit}`}</span></span>
+        <span className="mono metric-value">{m.valueText}</span></span>
       {m.source && <span className="muted small source">{m.source}</span>}
       {/* La cifra grande es la tendencia; el dato del día va debajo, con su fecha si la media se corta (R7 P1) */}
       {m.valueNote && <span className="muted small">{m.valueNote}</span>}
@@ -122,7 +120,7 @@ function Recent({ r, core, act }: { r: RecentActivity; core: WebApp; act: Act })
       <span className="row">
         <span className="badge"><Icon src={SPORT_ICON[r.sport] ?? SPORT_ICON.strength} size={18} /></span>
         <span className="grow"><span className="metric-label">{r.title}</span><br />{r.source && <><span className="muted small source">{r.source}</span><br /></>}<span className="muted small">{core.dateLabel(r.date)}</span></span>
-        <span className="mono">{r.minutes}′</span>
+        <span className="mono">{r.minutes} min</span>
       </span>
       {open && r.detail && <span className="muted small-text">{r.detail}</span>}
       {open && <Zones rows={r.zones} />}
@@ -261,7 +259,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
       <Tiles core={core} act={act} />
       {!screen.linked && (
         <section className="module">
-          <p className="muted">El navegador no puede leer Apple Salud ni Health Connect. Para tener aquí tu sueño, tu VFC o tu pulso en
+          <p className="muted">El navegador no puede leer Apple Salud ni Health Connect. Para tener aquí tu sueño, tu variabilidad del pulso o tu pulso en
             reposo, actívalo en la app del móvil y sincroniza.</p>
           <button className="secondary" onClick={openProfile}>Ir a Ajustes</button>
         </section>

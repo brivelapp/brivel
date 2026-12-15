@@ -34,7 +34,7 @@ struct ExerciseFigure: View {
 }
 
 private func kgText(_ w: Double?) -> String { w.map { LiftsKt.kg(v: $0).replacingOccurrences(of: " kg", with: "") } ?? "Sin peso" }
-private func amount(_ reps: Int, timed: Bool) -> String { timed ? "\(reps)″" : "\(reps)" }
+private func amount(_ reps: Int, timed: Bool) -> String { timed ? FormatsKt.secondsText(seconds: Int32(reps)) : "\(reps)" }
 private func setText(_ s: LoggedSet, timed: Bool) -> String {
     (s.weightKg.map { "\(kgText($0.doubleValue)) × " } ?? "") + amount(Int(s.reps), timed: timed)
 }
@@ -565,7 +565,7 @@ private struct SessionRows: View {
             if let superset = e.superset { Source(text: "Superserie \(superset)") }
             Grid(horizontalSpacing: 6, verticalSpacing: 8) {
                 GridRow {
-                    ForEach(["SERIE", "ANTERIOR", e.timed ? "PESO" : "KG", e.timed ? "SEG" : "REPS", ""], id: \.self) {
+                    ForEach(["SERIE", "ANTERIOR", e.timed ? "PESO" : "kg", e.timed ? "s" : "REPS", ""], id: \.self) {
                         Text($0).font(.ui(11, .semibold)).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.6).gridColumnAlignment(.leading)
                     }
                 }
