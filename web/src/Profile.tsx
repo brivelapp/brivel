@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
 import type { Act } from "./Today"
 import { SyncCard } from "./Sync"
+import type { NoticeData } from "./Notice"
 import { GarminCard } from "./Garmin"
 import { IntervalsCard } from "./Intervals"
 import { GearCard } from "./Activities"
@@ -25,10 +26,11 @@ const gearLine = (core: WebApp) => {
   return n === 0 ? "Ninguna todavía" : n === 1 ? "1 en tu material" : `${n} en tu material`
 }
 
-export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced: (m: string | null) => void }) {
+export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced: (m: string | null, action?: NoticeData["action"]) => void }) {
   const profile: ProfileData = JSON.parse(core.profileJson())
   const save = (p: ProfileData) => act(() => core.saveProfileJson(JSON.stringify(p)))
   const [year, setYear] = useState<number | null>(profile.birthYear)
+  const yearBad = year != null && year >= 1000 && !core.ageOk(year)
   const [, , sub, subpage] = useRuta().split("/")  // /perfil/<sub>: semana, objetivo, material o ajustes[/<subpage>]
   const settings = sub === "ajustes"
   const page = settings ? subpage : undefined  // dentro de Ajustes: garmin, intervals, dispositivos, aviso-de-salud o sobre-brivel
@@ -154,13 +156,14 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
         </>}
         <Fold title="Año de nacimiento" line={profile.birthYear ? String(profile.birthYear) : "Sin poner"}>
           <label className="field">Para calcular tus zonas de pulso
-            <input inputMode="numeric" value={year ?? ""} onChange={(e) => {
+            <input inputMode="numeric" autoComplete="bday-year" value={year ?? ""} aria-invalid={yearBad || undefined}
+              aria-describedby={yearBad ? "anio-error" : undefined} onChange={(e) => {
               const y = parseInt(e.target.value.replace(/\D/g, "").slice(0, 4)) || null
               setYear(y)
               if (y != null && core.ageOk(y)) save({ ...profile, birthYear: y })
             }} />
           </label>
-          {year != null && year >= 1000 && !core.ageOk(year) && <p className="caution-text">Hace falta tener al menos {core.minAge} años.</p>}
+          {yearBad && <p id="anio-error" className="caution-text">Hace falta tener al menos {core.minAge} años.</p>}
         </Fold>
         {core.goalLabel && <RowButton title="Objetivo" value={core.goalLabel} onClick={() => setScreen("objetivo")} />}
         <RowButton title="Zapatillas y bicis" value={gearLine(core)} onClick={() => setScreen("material")} />

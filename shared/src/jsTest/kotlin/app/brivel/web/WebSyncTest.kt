@@ -1,5 +1,9 @@
 package app.brivel.web
 
+import app.brivel.sync.SYNC_OFFLINE
+import app.brivel.sync.SYNC_SERVER_DOWN
+import app.brivel.sync.SYNC_TOO_MANY
+import app.brivel.sync.SYNC_UNLINKED
 import app.brivel.sync.SyncCode
 import app.brivel.sync.SyncException
 import app.brivel.sync.VECTOR_ACCOUNT
@@ -52,5 +56,35 @@ class WebSyncTest {
         } finally {
             js("globalThis").fetch = real
         }
+    }
+
+    /** `fetch` falso durante `block`: devuelve lo que `make` fabrique (una Response, o lanza). */
+    private suspend fun withFetch(make: String, block: suspend () -> Unit) {
+        val real = js("globalThis.fetch")
+        js("globalThis").fetch = js("(function (body) { return new Function('u', 'init', body) })")(make)
+        try { block() } finally { js("globalThis").fetch = real }
+    }
+
+    private suspend fun status(code: Int, body: String): SyncException {
+        var caught: SyncException? = null
+        withFetch("return Promise.resolve(new Response(${JSON.stringify(body)}, { status: $code }))") {
+            caught = assertFailsWith<SyncException> { WebTransport("https://brivel.app/api/boveda", "x").download() }
+        }
+        return caught!!
+    }
+
+    @Test
+    fun noNetworkIsPlainSpanishNotAnEnglishTypeError() = runTest {
+        withFetch("return Promise.reject(new TypeError('Failed to fetch'))") {
+            val e = assertFailsWith<SyncException> { WebTransport("https://brivel.app/api/boveda", "x").download() }
+            assertEquals(0 to SYNC_OFFLINE, e.status to e.message)
+        }
+    }
+
+    @Test
+    fun serverErrorsAreTranslatedLikeInTheApps() = runTest {
+        assertEquals(SYNC_UNLINKED, status(401, """{"error":"Falta el token de sincronización o no es válido"}""").message)
+        assertEquals(SYNC_TOO_MANY, status(429, """{"error":"x"}""").message)
+        assertEquals(SYNC_SERVER_DOWN, status(502, "<html>Bad gateway</html>").message)
     }
 }

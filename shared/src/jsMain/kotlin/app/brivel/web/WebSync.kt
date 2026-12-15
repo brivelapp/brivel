@@ -10,11 +10,14 @@ import dev.whyoleg.cryptography.random.CryptographyRandom
 import app.brivel.sync.Aead
 import app.brivel.sync.KEY_LABEL
 import app.brivel.sync.Remote
+import app.brivel.sync.SYNC_TIMEOUT
 import app.brivel.sync.SyncException
 import app.brivel.sync.SyncKeys
 import app.brivel.sync.SyncTransport
 import app.brivel.sync.TOKEN_LABEL
 import app.brivel.sync.accountOf
+import app.brivel.sync.syncErrorText
+import kotlinx.coroutines.CancellationException
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 import org.w3c.fetch.Response
@@ -88,14 +91,16 @@ internal class WebTransport(private val url: String, private val bearer: String,
         // globalThis y no window: así también corre en los tests de Node
         val response = try {
             js("globalThis").fetch(url, init).unsafeCast<Promise<Response>>().await()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
-            if (e.asDynamic().name != "TimeoutError") throw e
-            throw SyncException(0, "El servidor tarda demasiado en responder: prueba más tarde")
+            // Sin red, fetch lanza un TypeError («Failed to fetch», en inglés y según el navegador): aquí pasa a llano
+            throw SyncException(0, if (e.asDynamic().name == "TimeoutError") SYNC_TIMEOUT else syncErrorText(0, null), e)
         }
         if (response.ok || response.status.toInt() == 404 || response.status.toInt() == 409) return response
         val text = response.text().await()
         val message = runCatching { JSON.parse<dynamic>(text).error as? String }.getOrNull()
-        throw SyncException(response.status.toInt(), message ?: text.take(200))
+        throw SyncException(response.status.toInt(), syncErrorText(response.status.toInt(), message))
     }
 
     private fun version(response: Response): Long = response.headers.get("ETag")?.trim('"')?.toLongOrNull()

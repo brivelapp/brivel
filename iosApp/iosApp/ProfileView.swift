@@ -3,11 +3,6 @@ import AuthenticationServices
 import Shared
 
 
-enum ReminderError: LocalizedError {
-    case denied
-    var errorDescription: String? { "Sin permiso para avisarte: actívalo en Ajustes → Notificaciones → Brivel" }
-}
-
 /// Borrador editable del perfil en tipos de Swift; se convierte al del núcleo al guardar.
 struct ProfileDraft {
     var birthYear: Int?

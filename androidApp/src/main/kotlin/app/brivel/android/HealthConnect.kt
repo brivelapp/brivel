@@ -1,6 +1,8 @@
 package app.brivel.android
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
@@ -177,3 +179,11 @@ internal fun sessionMeters(start: Instant, end: Instant, origin: String, distanc
  *  sincronizar cortaba cada «día» a esa hora y Brivel marcaba 13 918 donde Health Connect decía 9 640 (2026-11-18). */
 internal fun stepsWindow(today: LocalDate, days: Long, now: LocalDateTime): Pair<LocalDateTime, LocalDateTime> =
     today.minusDays(days).atStartOfDay() to now
+
+/** Health Connect, para dar allí el permiso que se negó (UX T6, P12). */
+fun openHealthConnect(context: Context) = context.startActivity(
+    HealthConnectClient.getHealthConnectManageDataIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+/** La ficha de Health Connect en Google Play, para el móvil que no la tiene (UX T6, P12). */
+fun installHealthConnect(context: Context) = context.startActivity(
+    Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -251,6 +251,10 @@ class TrainingTest {
         assertEquals(listOf(84.0, 82.5), waist.points.map { it.value })
         assertEquals("cm" to 82.5, waist.unit to waist.latest)
         assertFailsWith<IllegalArgumentException> { a.logMeasure("waist", 5.0) }
+        // El rango sale del núcleo, para el campo y para el error (UX T6, P10)
+        assertEquals("entre 20 y 400 kg", MEASURES.getValue("weight").rangeText)
+        assertEquals(null to "Escribe un número", MEASURES.getValue("weight").error(72.5) to MEASURES.getValue("weight").error(null))
+        assertEquals("Cintura: entre 30 y 250 cm", assertFailsWith<IllegalArgumentException> { a.logMeasure("waist", 5.0) }.message)
         assertFailsWith<IllegalArgumentException> { a.logMeasure("altura", 180.0) }
         assertFailsWith<IllegalArgumentException> { a.logMeasure("waist", 80.0, today.plusDays(1).toString()) }
         a.deleteMeasure(date, "waist")

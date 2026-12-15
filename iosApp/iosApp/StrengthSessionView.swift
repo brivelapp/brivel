@@ -73,6 +73,7 @@ struct StrengthSessionView: View {
     // Tras "Serie hecha", el descanso a pantalla; al abrir una serie de la tabla, la serie y el descanso abajo
     @State private var restView = false
     @Environment(\.scenePhase) private var phase
+    @State private var notifyDenied = false
     @State private var notifyOk = true  // se puede avisar al acabar el descanso con la app cerrada
     @State private var picking = false  // entreno libre: eligiendo un ejercicio que añadir
     @State private var confirmDiscard = false
@@ -233,8 +234,10 @@ struct StrengthSessionView: View {
         } else if inRest, let rest {
             if !notifyOk {
                 Button("Avisarme al acabar el descanso si salgo de la app") {
-                    Task { notifyOk = (try? await Reminders.requestAccess()) == true }
-                }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                    Task { notifyOk = (try? await Reminders.requestAccess()) == true
+                        notifyDenied = !notifyOk
+                    }
+                }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).notificationsDeniedAlert($notifyDenied)
             }
             // −15 s, +15 s y «Saltar» van en la barra de acción (§1.2); ±15 s es otra acción y quita el «Deshacer» de la
             // serie, que sigue teniendo «Borrar la serie» (T4 §1.2)

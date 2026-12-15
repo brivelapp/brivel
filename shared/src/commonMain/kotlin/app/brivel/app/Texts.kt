@@ -257,3 +257,14 @@ fun weekTimeText(days: Map<String, Int>): String {
 // Importar varios archivos a la vez (R3b C5, con los textos de R8 y R9): el aviso mientras importa y al acabar
 fun importingText(n: Int, of: Int): String = "Importando $n de $of…"
 fun importedText(count: Int): String = if (count == 1) "Actividad importada" else "$count actividades importadas"
+
+// Permisos denegados, con salida (UX T6, P12): cada negativa dice qué pasa y lleva a un sitio al que ir. Los textos son
+// de aquí para que Android e iOS digan lo mismo; el salto a los ajustes del sistema es de cada plataforma.
+const val PERMISSION_NOTIFICATIONS_DENIED = "Sin permiso para avisarte. Actívalo en los ajustes de notificaciones de Brivel."
+const val PERMISSION_OPEN_SETTINGS = "Abrir ajustes"
+const val PERMISSION_OPEN_SETTINGS_IOS = "Abrir Ajustes"
+const val PERMISSION_HEALTH_CONNECT_DENIED = "Brivel no tiene permiso para leer tus datos de Health Connect. Puedes darlo allí."
+const val PERMISSION_OPEN_HEALTH_CONNECT = "Abrir Health Connect"
+const val PERMISSION_HEALTH_CONNECT_MISSING = "Para leer tus datos, este móvil necesita la app Health Connect."
+const val PERMISSION_INSTALL_HEALTH_CONNECT = "Instalar Health Connect"
+const val PERMISSION_APPLE_HEALTH_EMPTY = "No llega nada: revisa en Salud → Acceso a datos que Brivel pueda leer."

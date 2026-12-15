@@ -13,6 +13,8 @@ private func grouped(_ code: String) -> String {
 struct SyncSection: View {
     @EnvironmentObject var model: AppModel
     var allowCreate = true
+    /// Abierta desde «Unirlo» (el aviso del 401): directa a la vista de unirse, aunque el dispositivo aún guarde el código viejo.
+    var joinNow = false
 
     private enum Step { case idle, create, join }
     @State private var step = Step.idle
@@ -34,7 +36,7 @@ struct SyncSection: View {
                     model.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { core.forgetSync() }
                 }.font(.small).buttonStyle(TextActionStyle())
                 Button("Borrar la copia del servidor", role: .destructive) { confirmDelete = true }.font(.small).buttonStyle(TextActionStyle())
-            } else if let code = core.syncCode {
+            } else if let code = core.syncCode, step != .join {
                 Text("Sincronización activada").font(.section)
                 Secondary(TextsKt.SYNC_ACTIVE)
                 if showCode {
@@ -60,7 +62,10 @@ struct SyncSection: View {
                 let joining = step == .join
                 Text(joining ? "Unirse con un código" : "Activar la sincronización").font(.section)
                 if joining {
-                    TextField("Código del otro dispositivo", text: $typed).textFieldStyle(.roundedBorder).font(.num(.m))
+                    // Mientras se escribe, en grupos de tres y en mayúsculas; al núcleo va sin espacios (`typed`)
+                    TextField("Código del otro dispositivo", text: Binding(get: { grouped(typed) },
+                                                                          set: { typed = $0.filter { !$0.isWhitespace }.uppercased() }))
+                        .textFieldStyle(.roundedBorder).font(.num(.m))
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     Secondary(TextsKt.SYNC_JOIN_NOTE)
                 }
@@ -86,6 +91,7 @@ struct SyncSection: View {
                 }
             }
         }
+        .onAppear { if joinNow { step = .join } }
         .confirmationDialog("¿Borrar la copia del servidor?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Borrar", role: .destructive) {
                 model.runAsync("Copia borrada del servidor. Tus datos siguen en este móvil") { try await core.deleteSync() }

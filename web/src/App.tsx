@@ -10,7 +10,7 @@ import { Progress } from "./Progress"
 import { Strength } from "./Strength"
 import { Train } from "./Train"
 import { RoutineEditor } from "./Routines"
-import { SyncCard } from "./Sync"
+import { SyncCard, errorText, rejoinAction } from "./Sync"
 import { loadKeys } from "./sync"
 import { pullGarmin } from "./garmin"
 import { cambiar, existe, ir, llegar, useRuta, volver, vueltaGarmin, vueltaIntervals } from "./ruta"
@@ -57,7 +57,7 @@ export function App() {
     clearTimeout(syncTimer.current)
     syncTimer.current = window.setTimeout(() => core.syncNow().then(
       (conflict) => { if (conflict) setMessage(conflict); refresh() },
-      (e) => setMessage(e instanceof Error && e.message ? e.message : "No se pudo sincronizar"),
+      (e) => setMessage(errorText(e), rejoinAction(core, e)),
     ), 1500)
   }
   useEffect(() => {
@@ -100,8 +100,8 @@ export function App() {
     core.forgetUndo()
     run(f, success, successors(document.activeElement))
   }
-  const synced = (m: string | null) => {
-    setMessage(m)
+  const synced = (m: string | null, action?: NoticeData["action"]) => {
+    setMessage(m, action)
     refresh()
   }
   const status = <Notice notice={notice} close={closeNotice} />

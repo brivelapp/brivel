@@ -156,7 +156,17 @@ fun platesText(totalKg: Double): String? = platesPerSide(totalKg)?.let { side ->
 // ---------------------------------------------------------------- medidas corporales
 
 /** Una medida que se puede apuntar: nombre, unidad y entre qué valores tiene sentido. */
-class Measure(val label: String, val unit: String, val range: ClosedFloatingPointRange<Double>)
+class Measure(val label: String, val unit: String, val range: ClosedFloatingPointRange<Double>) {
+    /** El rango válido, debajo del campo y en el error: «entre 20 y 400 kg» (UX T6, P10: lo escribe el núcleo, no cada app). */
+    val rangeText: String get() = "entre ${numberText(range.start)} y ${numberText(range.endInclusive)} $unit"
+
+    /** Por qué no vale lo escrito (para pintarlo junto al campo), o null si vale. Lo comparten el campo y `logMeasure`. */
+    fun error(value: Double?): String? = when {
+        value == null || value.isNaN() -> "Escribe un número"
+        value !in range -> "$label: $rangeText"
+        else -> null
+    }
+}
 
 /** Las medidas que se apuntan a mano, en el orden de la pantalla. Solo lo que mide una báscula o una cinta (VISION §2). */
 val MEASURES: Map<String, Measure> = linkedMapOf(

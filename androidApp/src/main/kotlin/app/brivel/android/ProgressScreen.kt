@@ -32,6 +32,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -240,20 +248,36 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act, nav: Nav) {
 private fun Measures(app: BrivelApp, act: Act, screen: ProgressScreen) {
     var kind by rememberSaveable { mutableStateOf(MEASURES.keys.first()) }
     var value by rememberSaveable { mutableStateOf("") }
+    var problem by rememberSaveable { mutableStateOf<String?>(null) }  // por qué no vale lo escrito, junto al campo (UX T6, P10)
+    val field = remember { FocusRequester() }
+    val measure = MEASURES.getValue(kind)
+    /** Apunta la medida; si no vale, el error del núcleo junto al campo, que TalkBack lee, y el foco vuelve a él. */
+    fun submit() {
+        val v = value.replace(',', '.').toDoubleOrNull()
+        val why = measure.error(v)
+        problem = why
+        if (why != null || v == null) { runCatching { field.requestFocus() }; return }
+        act.run("Medida apuntada") {
+            app.logMeasure(kind, v)
+            value = ""
+        }
+    }
     Module {
         ChipRow {
-            MEASURES.forEach { (k, m) -> Chip(selected = kind == k, label = { Text(m.label) }, onClick = { kind = k }) }
+            MEASURES.forEach { (k, m) -> Chip(selected = kind == k, label = { Text(m.label) }, onClick = { kind = k; problem = null }) }
         }
-        OutlinedTextField(value, { value = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
-            label = { Text("Valor (${MEASURES.getValue(kind).unit})") }, singleLine = true,
+        OutlinedTextField(value, { value = it.filter { c -> c.isDigit() || c == ',' || c == '.' }; problem = null },
+            label = { Text("Valor (${measure.unit})") }, singleLine = true, isError = problem != null,
+            supportingText = {
+                val text = problem ?: measure.rangeText
+                Text(text, color = if (problem != null) Palette.danger else Palette.muted,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            },
             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-        PrimaryButton("Apuntar", Modifier.fillMaxWidth()) {
-            act.run("Medida apuntada") {
-                app.logMeasure(kind, value.replace(',', '.').toDoubleOrNull() ?: throw IllegalArgumentException("Escribe un número"))
-                value = ""
-            }
-        }
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(field).semantics { problem?.let { error(it) } })
+        PrimaryButton("Apuntar", Modifier.fillMaxWidth()) { submit() }
         if (screen.measures.isNotEmpty()) SectionTitle("Últimas")
         screen.measures.forEachIndexed { i, m -> MetricRow(m, first = i == 0) }
     }
