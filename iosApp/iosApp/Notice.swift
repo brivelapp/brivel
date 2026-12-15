@@ -82,7 +82,8 @@ private struct NoticeView: View {
                 }
             }
         }
-        // Encima de la barra de pestañas (49 puntos; la de iOS 26 flota algo más arriba) y de la del descanso (unos 70)
-        .padding(.horizontal, Space.screenY).padding(.bottom, 72)  // fuera de la escala: la altura de esas barras
+        // Encima de la barra de pestañas (49 puntos; la de iOS 26 flota algo más arriba), de la del descanso (unos 70) y
+        // de la barra de acción de la sesión de fuerza, que dice lo que mide (`bottomBar`)
+        .padding(.horizontal, Space.screenY).padding(.bottom, 72 + model.bottomBar)  // fuera de la escala: la altura de esas barras
     }
 }

@@ -106,7 +106,7 @@ test("con un año de datos, los toques no se congelan y el descanso no ocupa la 
   await seccion("Entrenar")
   await toque("Entrenar sin rutina (abrir la sesión)", async () => {
     await page.getByRole("button", { name: "Entrenar sin rutina" }).click()
-    await expect(page.getByRole("button", { name: "Cerrar la sesión" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Cerrar", exact: true })).toBeVisible()
   })
   await page.getByRole("button", { name: "Añadir ejercicio" }).click()
   const lista = page.getByRole("dialog", { name: "Añadir ejercicio" })

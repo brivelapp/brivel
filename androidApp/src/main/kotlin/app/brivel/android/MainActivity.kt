@@ -98,7 +98,7 @@ object Core {
 }
 
 /** Ejecuta una acción, refresca las pantallas y enseña el error si lo hay. */
-class Act(val app: BrivelApp, private val scope: CoroutineScope, private val notices: Notices,
+class Act(val app: BrivelApp, private val scope: CoroutineScope, val notices: Notices,
           private val refresh: () -> Unit, val openStrength: (date: String) -> Unit = {},
           /** El editor de rutina a pantalla completa ("" la nueva), desde Rutinas y desde Hoy (decisión 6 del director). */
           val openRoutine: (id: String) -> Unit = {}) {

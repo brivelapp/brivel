@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -44,6 +45,11 @@ private const val PLAIN_MS = 4_000L
 /** Los avisos de la app: uno cada vez; el nuevo sustituye al anterior al momento, sin cola. */
 class Notices(private val scope: CoroutineScope) {
     val state = SnackbarHostState()
+    /**
+     * Lo que el aviso sube para no tapar lo que está pegado abajo fuera del Scaffold de Root: la barra de acción de la
+     * sesión de fuerza, que lo mide y lo pone aquí (R10w, conflicto 5; decisión 1 de Gabriel). 0: nada pegado abajo.
+     */
+    var liftedBy by mutableStateOf(0.dp)
     private var shown: Job? = null
 
     /** Enseña `text` (null cierra el que haya) y, con `action` («Deshacer»), su botón, que llama a `onAction`. */
@@ -58,7 +64,7 @@ class Notices(private val scope: CoroutineScope) {
 }
 
 @Composable
-fun NoticeHost(notices: Notices) = SnackbarHost(notices.state) { Notice(it) }
+fun NoticeHost(notices: Notices) = SnackbarHost(notices.state, Modifier.padding(bottom = notices.liftedBy)) { Notice(it) }
 
 @Composable
 private fun Notice(data: SnackbarData) {

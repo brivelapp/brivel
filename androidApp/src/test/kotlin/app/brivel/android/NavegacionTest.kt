@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -36,6 +37,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 // Estado y atrás de Android (auditoría UX del 2026-12-03, UX-R10a-001…011 y 021): lo que no sobrevivía a girar, al modo
 // oscuro, a la letra o a que el sistema cierre la app, y el atrás que salía de la app fuera de Hoy. Root de verdad en la
@@ -166,9 +168,15 @@ class NavegacionTest {
         app.saveRoutine(Routine("", "Pierna", listOf(RoutineExercise("Sentadilla frontal con barra", 3, 8, 12)), emptyList(), since = ""))
         val tester = abrir(app)
         pestana("Entrenar").performClick(); tocar("Rutinas de fuerza"); tocar("Empezar «Pierna» hoy")
-        repeat(2) { rule.onNodeWithContentDescription("Más kg").performClick() }
+        // El peso se escribe en la tarjeta (decisión 1 de Gabriel): su campo lleva la etiqueta «kg»
+        fun peso() = rule.onNode(hasSetTextAction() and hasContentDescription("kg")).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.EditableText)?.text
+        repeat(2) { rule.onNodeWithContentDescription("Más peso").performScrollTo().performClick() }
         rule.waitForIdle()
+        val antes = peso()
+        assertTrue(!antes.isNullOrBlank(), "con dos toques en + hay peso escrito, y no «$antes»")
         tester.girar()
+        assertEquals(antes, peso())  // lo ajustado con − y + sobrevive a girar (UX-R10a-003)
     }
 
     @Test fun unaRutinaAMedioSobreviveYNoSeDescartaSinPreguntar() {
