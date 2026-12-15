@@ -133,6 +133,50 @@ núcleo (`shared/.../app/Texts.kt`), no se repiten en cada app. Lo retirado lo v
 | La píldora de fuerza de Entrenar (`trainStrengthAction`) | Con la fuerza de hoy (del plan o de una rutina) sin empezar, **Empezar la fuerza de hoy**, y «Entrenar sin rutina» debajo con «Sustituye a la fuerza de hoy hasta que la descartes.»; empezada, **Seguir con la fuerza**, sin el enlace; sin fuerza hoy o ya hecha, **Entrenar sin rutina** | «Entrenar fuerza», que sustituía la del plan sin decirlo (UX-R03b-001) | 2026-12-09, R3b C1 con los nombres de la decisión 3 |
 | Las métricas (Hoy y Progreso) | **Variabilidad del pulso** y **Capacidad aeróbica**; la sigla (VFC, HRV, VO2max) solo en la explicación al tocar (`GLOSSARY`) | «VFC» y «VO2max» como nombre | 2026-12-10, decisión 5 de Gabriel (R8 P6) |
 
+### Verbos
+
+Un verbo por acción. Lo retirado lo vigilan `texto-vale` y `texto-toca-boton`.
+
+| Acción | Verbo | Ejemplos | Sustituye a |
+| --- | --- | --- | --- |
+| Guardar un formulario | **Guardar** | «Guardar», «Guardar objetivo» | «Guardar cambio» → «Guardar» |
+| Salir de un modo de edición (orden, elegir 4); los cambios ya están guardados | **Listo** | «Listo» | — |
+| Cerrar un aviso o una hoja sin cambiar nada | **Cerrar** | «Cerrar» | «Vale» (alerta de iOS) |
+| Confirmar una fecha en el selector nativo | **Aceptar** (lo pone Android) | — | — |
+| Echarse atrás | **Cancelar** | «Cancelar» | — |
+| Empezar algo que ya existe (rutina, sesión, grabación) | **Empezar** | «Empezar «Pierna»», «Empezar», «Empezar a grabar» | «Hacer «X» hoy», «Empezar «X» hoy» |
+| Empezar la fuerza sin rutina | **Entrenar sin rutina** (§P3) | — | «Entrenar fuerza», «Entreno libre» |
+| Seguir con lo empezado | **Seguir** | «Seguir con la fuerza» | — |
+| Acabar una sesión o una grabación | **Terminar** | «Terminar» | — |
+| Salir de la pantalla de fuerza sin terminarla | **Volver a {sitio}** | «Volver a Hoy», «Volver a Entrenar» | «Cerrar la sesión» |
+| Crear algo nuevo | **Nueva/Nuevo** en listas; **Añadir** dentro de algo | «Nueva rutina», «Añadir ejercicio» | «Crear mi rutina» → «Nueva rutina» |
+| Quitar de una lista sin borrar la cosa | **Quitar** | «Quitar de Hoy», «Quitar el paso 2» | — |
+| Borrar para siempre | **Borrar** | «Borrar rutina», «Borrar mis datos» | «Borrar todo» |
+| Tirar algo a medias | **Descartar** | «Descartar el entreno» | — |
+| Dejar de usar el material (conserva sus km) | **Retirar** | «Retirar» | — |
+| Unir o separar un servicio | **Conectar / Desconectar** | «Conectar con intervals.icu», «Desconectar» | «Vincula», «desvinculado» |
+| Traer un archivo | **Importar** | «Importar actividad», «Importar un archivo FIT, GPX o TCX» | «Subir actividad», «subir FIT…» |
+| Marcar como hecho | **La he hecho** (botón) · **Hecha** (estado) · **Serie hecha** | — | — |
+
+### Siglas
+
+Sin la versión llana delante, una sigla no sale en una pantalla; el término técnico va al tocar (`GLOSSARY`, `MoreInfo`).
+Lo vigila `texto-sigla-sola`.
+
+| Sigla | Versión llana |
+|---|---|
+| VFC, HRV | Variabilidad del pulso |
+| VO2max | Capacidad aeróbica |
+| FC | pulso («Pulso en reposo», «Pulso máximo», «Pulso umbral») |
+| FTP | Potencia umbral |
+| CSS | Ritmo umbral en el agua |
+| LTHR | Pulso umbral |
+| RPE | Esfuerzo (de 1 a 10) |
+| RM, RIR | «con un peso que no te deje hacer más», «con 2 en reserva» |
+| ATL, CTL, TSB | Fatiga, Carga acumulada, Frescura |
+
+Se quedan: OMS, REM, GPS, y FIT, GPX y TCX detrás de «Importar actividad».
+
 ## Números y unidades
 
 Una sola tabla en el núcleo (`shared/.../app/Formats.kt`), con la ortografía de la RAE; las pantallas pintan sus textos
@@ -145,6 +189,45 @@ Lo vigila la regla `formato-a-mano` (decisión 6 de Gabriel, 2026-12-09; R8 P12 
 | Sueño y tiempos largos | «6 h 51 min», «45 min», «2 h»: `sleepText`, `hoursMinutes`; entre la cifra y su unidad, espacio que no se parte (`NBSP`) | «6,8 h», «6 h 51» |
 | Minutos y segundos | «4 min», «30 s», «1 min 40 s»: `minutesText`, `secondsText` | «4′», «30″», «1′40″» |
 | Unidades | «kg», « /km», « /100 m», con espacio delante | «KG», «/100m» |
+
+## Voz y textos
+
+Brivel habla de tú, cálido y directo, como un compañero que sabe de entrenamiento y no presume de ello.
+
+1. **De tú siempre.** Brivel habla en «tu» («tu semana», «tu rango»). La primera persona solo va en lo que dice el
+   usuario: casillas («Lo he leído…»), botones en los que declara algo («La he hecho») y «Exportar/Borrar mis datos».
+2. **Corto.** Una idea por frase. Botones de 1 a 3 palabras, y empiezan por un verbo en infinitivo. Los títulos van sin
+   punto; las frases, con punto. Sin párrafos en las pantallas de uso; los textos legales, en bloques cortos.
+3. **Sin jerga.** Ninguna sigla ni término técnico sin su versión llana delante. El término técnico va al tocar
+   (glosario, `MoreInfo`). La lista está en «Siglas».
+4. **Mayúsculas.** Solo al principio de la frase y en nombres propios. Nunca se escribe un texto en mayúsculas: si un
+   título de grupo va en versalitas, lo pone el estilo y no el texto.
+5. **Un verbo por acción.** Ver «Verbos» (en «Nombres y verbos»). Botón en infinitivo («Guardar»), estado en participio («Hecha») y aviso tras
+   una acción con cosa y participio («Rutina guardada»).
+6. **Errores: qué ha pasado y qué hacer.** «No se ha podido {acción}. {Qué hacer}.» Sin culpar, sin códigos, sin
+   palabras internas (bytes, wellness, estado HTTP). Si no hay nada que hacer, dilo y di que no se ha perdido nada.
+   Sin conexión: «Sin conexión: revisa tu internet y vuelve a intentarlo. Lo que hay en este dispositivo no se pierde.»
+7. **Confirmar lo que no se puede deshacer:** título «¿Borrar {cosa}?», qué se pierde, «No se puede deshacer.» y un
+   botón con el mismo verbo («Borrar»). Nunca «Sí», «Aceptar» ni «Vale».
+8. **Vacíos:** qué irá ahí y qué ganas, más un botón que lo empiece. Que nunca pida algo que esa plataforma no puede
+   hacer.
+9. **Números y unidades:** una sola tabla en el núcleo; ver «Números y unidades» (decisión 6) y no se escriben a mano.
+10. **Fechas:** «lunes 16 de noviembre» (con mayúscula solo al empezar la frase), «16 nov.» si falta sitio. Nunca
+    AAAA-MM-DD a la vista: usa el selector de fecha del sistema.
+11. **«Pulsa» para pulsar** (vale para dedo, ratón y teclado). «Toca» solo en el sentido de «te toca» («Hoy toca»).
+12. **Dispositivo:** los textos del núcleo dicen «este dispositivo». Solo se dice «este navegador», «este móvil» o
+    «este iPhone» cuando el texto es de una plataforma y la diferencia importa.
+13. **Lo legal, en llano y exacto.** No prometas nada que no sea cierto en todos los casos (con la sincronización
+    activada, los datos de salud viajan cifrados). Enlaza siempre la política.
+14. **Salud: describe, no diagnostiques.** Di qué es el dato y qué hace Brivel con él. Lo médico, al médico.
+15. **Para el lector de pantalla,** el nombre es el texto visible más su contexto («lunes, planificada»). Ningún
+    carácter suelto («›», «✓») dentro de un nombre.
+
+Nombres fijos (glosario): Entrenar sin rutina (botón) · Fuerza sin rutina (la sesión) · Tu rango · Tu tendencia ·
+Carga acumulada · Fatiga · Frescura · Tus medidas · Tu material · Otros dispositivos · intervals.icu (en minúscula) ·
+Garmin Connect™ · Apple Salud · Health Connect.
+
+Lo vigilan `scripts/reglas.mjs` (`texto-rango-variante`, `texto-sigla-sola`, `texto-toca-boton`, `texto-vale`, `texto-etiqueta-como-clave`, `nombre-entreno-libre` y `formato-a-mano`).
 
 ## Pantallas
 

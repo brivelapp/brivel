@@ -1,4 +1,4 @@
-// Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango habitual, tu forma, la actividad semanal y lo último hecho
+// Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango, tu forma, la actividad semanal y lo último hecho
 import { useEffect, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import type { Metric, Milestone, Point, ProgressScreen, RecentActivity, WidgetChoice, WidgetView } from "./types"
@@ -81,7 +81,7 @@ function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?
     const inRange = latest >= low && latest <= high
     // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
     good = inRange || (m.higherIsBetter === true && latest > high) || (m.higherIsBetter === false && latest < low)
-    rangeText = inRange ? `Dentro de tu rango habitual (${range})` : latest > high ? `Por encima de tu rango habitual (${range})` : `Por debajo de tu rango habitual (${range})`
+    rangeText = inRange ? `Dentro de tu rango (${range})` : latest > high ? `Por encima de tu rango (${range})` : `Por debajo de tu rango (${range})`
     mark = f(latest); band = [f(low), f(high)]
   }
   return (
@@ -246,7 +246,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
   const training = screen.metrics.filter((m) => !BODY.includes(m.key))
   const last = screen.weeklyMinutes.at(-1)?.value ?? 0
   const top = Math.max(...screen.weeklyMinutes.map((p) => p.value), 180)
-  const warn = screen.status?.label === "Sobrecarga" || screen.status?.label === "Perdiendo forma"
+  const warn = screen.status?.warn === true
   return (
     <main className="wide">
       <header className="page-head"><div><p className="muted">Últimos 90 días</p><h1>Progreso</h1></div></header>

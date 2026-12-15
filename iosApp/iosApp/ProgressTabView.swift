@@ -65,7 +65,7 @@ struct ProgressTabView: View {
                          startOpen: page == "load") {
                         Module {
                             if let st = screen.status {
-                                let warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
+                                let warn = st.warn
                                 Text("Estado: \(st.label.lowercased())").font(.section)
                                 if let note = screen.garminNote { Source(text: note) }
                                 if let ctl = screen.metrics.first(where: { $0.key == "ctl" }) {
@@ -356,7 +356,7 @@ struct MetricRow: View {
                 // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
                 let good = inRange || (better == true && latest > high) || (better == false && latest < low)
                 RangeBar(value: latest, low: low, high: high, domainMin: lo - pad, domainMax: hi + pad, good: good)
-                Text(inRange ? "Dentro de tu rango habitual (\(range))" : latest > high ? "Por encima de tu rango habitual (\(range))" : "Por debajo de tu rango habitual (\(range))")
+                Text(inRange ? "Dentro de tu rango (\(range))" : latest > high ? "Por encima de tu rango (\(range))" : "Por debajo de tu rango (\(range))")
                     .font(.caption12).foregroundStyle(good ? Palette.muted : Palette.caution)
             }
             if let change = metric.change {

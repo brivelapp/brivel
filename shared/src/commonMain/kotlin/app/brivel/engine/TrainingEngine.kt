@@ -279,7 +279,7 @@ fun adjust(sessionType: String, state: DayState): Triple<String, Double, List<St
     }
     if (status == "outside_swc" && type in QUALITY) {
         type = "aerobic"
-        reasons += "Tu variabilidad del pulso de los últimos 7 días está fuera de tu rango normal: hoy sin intensidad [Verificado]"
+        reasons += "Tu variabilidad del pulso de los últimos 7 días está fuera de tu rango: hoy sin intensidad [Verificado]"
     }
     if (state.effortMismatch && type in QUALITY) {
         type = "aerobic"
@@ -297,7 +297,7 @@ fun adjust(sessionType: String, state: DayState): Triple<String, Double, List<St
         if (type in QUALITY || status == "outside_swc") type = DOWNGRADE[type]!!
         volume = 0.7
         reasons += if (sleep != null) "Sueño ${fmt(sleep, 0)}/100: -30 % de carga y sin calidad [Inferencia]"
-        else "Has dormido ${fmt(hours!!, 1)} h, menos de lo normal en ti (${fmt(usual!!, 1)} h): -30 % de carga y sin intensidad [Inferencia]"
+        else "Has dormido ${fmt(hours!!, 1)} h, menos de lo que sueles dormir (${fmt(usual!!, 1)} h): -30 % de carga y sin intensidad [Inferencia]"
     }
     // Tras una parada se reconstruye la base antes de la intensidad [Práctica: Garmin; 7 días: Inferencia]
     val idle = state.daysSinceActivity

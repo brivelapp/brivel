@@ -44,7 +44,7 @@ test("sueño en horas y minutos, miles con espacio fino y la variabilidad del pu
   await expect(page.getByText(/En siglas, VFC/)).toBeVisible()  // la sigla, solo en la explicación al abrirla
   const sleep = page.locator('[data-metric="sleep"]')
   await expect(sleep.locator(".metric-value")).toHaveText("6 h 51 min")
-  await expect(page.locator('[data-metric="steps"]')).toContainText("rango habitual")
+  await expect(page.locator('[data-metric="steps"]')).toContainText("tu rango")
   await expect(page.locator('[data-metric="steps"] .metric-value')).not.toContainText(".")
   await page.screenshot({ path: "test-results/formatos-progreso-320.png", fullPage: true })
 })

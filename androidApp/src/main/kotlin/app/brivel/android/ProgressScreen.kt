@@ -107,7 +107,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
             screen.status?.label ?: training.take(3).joinToString(", ") { it.label }, startOpen = page == "load") {
             Module {
                 screen.status?.let { st ->
-                    val warn = st.label == "Sobrecarga" || st.label == "Perdiendo forma"
+                    val warn = st.warn
                     SectionTitle("Estado: ${st.label.lowercase()}")
                     screen.garminNote?.let { Source(it) }
                     screen.metrics.firstOrNull { it.key == "ctl" }?.let { Sparkline(it.points, null, null, if (warn) Palette.caution else Palette.ok) }
@@ -317,9 +317,9 @@ private fun MetricRow(m: Metric, first: Boolean, start: Boolean = false) {
             RangeBar(latest, low, high, lo - pad, hi + pad, good)
             Text(
                 when {
-                    inRange -> "Dentro de tu rango habitual ($range)"
-                    latest > high -> "Por encima de tu rango habitual ($range)"
-                    else -> "Por debajo de tu rango habitual ($range)"
+                    inRange -> "Dentro de tu rango ($range)"
+                    latest > high -> "Por encima de tu rango ($range)"
+                    else -> "Por debajo de tu rango ($range)"
                 },
                 fontSize = Type.caption, color = if (good) Palette.muted else Palette.caution,
             )

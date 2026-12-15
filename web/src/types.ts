@@ -53,7 +53,7 @@ export interface Metric { key: string; label: string; unit: string; explanation:
   trend: Point[]; change: string | null; changeGood: boolean | null; valueText: string; rangeText: string | null }
 export interface RecentActivity { date: string; title: string; sport: string; minutes: number; detail: string | null; zoneMinutes: number[]; source: string | null
   own: string | null; zonesText: string }
-export interface ProgressScreen { linked: boolean; metrics: Metric[]; weeklyMinutes: Point[]; weeklyTarget: number; weeklyTargetNote: string; status: { label: string; text: string } | null
+export interface ProgressScreen { linked: boolean; metrics: Metric[]; weeklyMinutes: Point[]; weeklyTarget: number; weeklyTargetNote: string; status: { label: string; text: string; warn: boolean } | null
   predictions: { distance: string; time: string }[]; predictionSource: string | null; recent: RecentActivity[]; garminNote: string | null
   milestones: Milestone[]; strengthRecords: Milestone[]; thresholds: { label: string; value: string; explanation: string }[]
   measures: Metric[]; curves: Curve[]; badges: BadgesScreen | null }

@@ -410,9 +410,9 @@ fun trendChange(key: String, unit: String, trend: List<Point>, better: Boolean?)
     return text.replace("  ", " ") to better?.let { it == (d > 0) }
 }
 
-/** Estado de entrenamiento: una palabra y qué significa. */
+/** Estado de entrenamiento: una palabra y qué significa; `warn` lo decide el núcleo, las pantallas no comparan el texto. */
 @Serializable
-data class StatusView(val label: String, val text: String)
+data class StatusView(val label: String, val text: String, val warn: Boolean)
 
 /** Tiempo previsto en una distancia, y de dónde sale. */
 @Serializable
@@ -529,7 +529,7 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         series("deepSleep", "Sueño profundo", "min", "Minutos de sueño profundo cada noche, según tu reloj.", true) { it["brivel_deep"].num() },
         series("remSleep", "Sueño REM", "min", "Minutos de sueño REM cada noche, según tu reloj.", true) { it["brivel_rem"].num() },
         series("hrv", "Variabilidad del pulso", "ms", GLOSSARY["Variabilidad del pulso"]!!, true) { it["hrv"].num() },
-        series("restingHR", "FC en reposo", "ppm", GLOSSARY["FC en reposo"]!!, false) { it["restingHR"].num() },
+        series("restingHR", "Pulso en reposo", "ppm", GLOSSARY["Pulso en reposo"]!!, false) { it["restingHR"].num() },
         series("vo2max", "Capacidad aeróbica", "", GLOSSARY["Capacidad aeróbica"]!!, true) { it["vo2max"].num() },
         series("spo2", "Oxígeno en sangre", "%", "Saturación de oxígeno que estima tu reloj, normalmente mientras duermes. No es una medición médica.", null) { it["spO2"].num() },
         series("respiration", "Respiración", "rpm", "Respiraciones por minuto, según tu reloj.", null) { it["respiration"].num() },
@@ -558,7 +558,7 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         val vo2 = wellness.mapNotNull { w -> w["vo2max"].num()?.takeIf { it > 0 }?.let { w["id"].str()!! to it } }
         val vo2Trend = vo2.lastOrNull()?.let { (_, now) -> vo2.lastOrNull { it.first <= ago }?.second?.let { now - it } }
         val (label, text) = trainingStatus(last["ctl"].num()!!, ctl28, last["atl"].num() ?: 0.0, vo2Trend)
-        StatusView(label, text)
+        StatusView(label, text, warn = label == "Sobrecarga" || label == "Perdiendo forma")
     }
 
     // Tiempos previstos (Daniels y Gilbert 1979): con el VO2max del reloj de los últimos 30 días; si no, con el VDOT de tu
