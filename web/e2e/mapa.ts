@@ -22,7 +22,8 @@ const seccion = (page: Page, nombre: string) =>
   page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: nombre, exact: true }).click()
 const titulo = (page: Page, texto: string) =>
   expect(page.getByRole("heading", { level: 1, name: texto, exact: true })).toBeVisible()
-const fila = (page: Page, texto: string) => page.getByRole("button", { name: new RegExp(`^${texto}`) }).click()
+// Por la clase y no por el nombre: desde T5 las teselas de Progreso también son botones y «Medallas» salía dos veces
+const fila = (page: Page, texto: string) => page.locator("button.row-button", { hasText: new RegExp(`^${texto}`) }).click()
 const ajustes = async (page: Page) => { await seccion(page, "Perfil"); await page.getByRole("button", { name: "Ajustes" }).click() }
 
 /** Una pantalla: `tocar` la abre desde una página recién cargada y `ver` comprueba que está. */

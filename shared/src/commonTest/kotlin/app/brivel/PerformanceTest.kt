@@ -1,6 +1,7 @@
 package app.brivel
 
 import app.brivel.engine.danielsTime
+import app.brivel.engine.TrainingState
 import app.brivel.engine.trainingStatus
 import app.brivel.engine.vdot
 import kotlin.math.abs
@@ -20,11 +21,11 @@ class PerformanceTest {
 
     @Test
     fun statusFollowsLoad() {
-        assertEquals("Sobrecarga", trainingStatus(40.0, 38.0, 65.0, null).first)
-        assertEquals("Mejorando", trainingStatus(45.0, 40.0, 48.0, 1.0).first)
-        assertEquals("Perdiendo forma", trainingStatus(30.0, 40.0, 15.0, null).first)
-        assertEquals("Recuperando", trainingStatus(40.0, 39.0, 28.0, null).first)
-        assertEquals("Manteniendo", trainingStatus(40.0, 39.5, 42.0, null).first)
-        assertEquals("Sin entrenamiento reciente", trainingStatus(2.0, 3.0, 1.0, null).first)
+        assertEquals(TrainingState.OVERLOAD, trainingStatus(40.0, 38.0, 65.0, null).first)
+        assertEquals(TrainingState.IMPROVING, trainingStatus(45.0, 40.0, 48.0, 1.0).first)
+        assertEquals(TrainingState.DETRAINING, trainingStatus(30.0, 40.0, 15.0, null).first)
+        assertEquals(TrainingState.RECOVERING, trainingStatus(40.0, 39.0, 28.0, null).first)
+        assertEquals(TrainingState.STEADY, trainingStatus(40.0, 39.5, 42.0, null).first)
+        assertEquals(TrainingState.NONE, trainingStatus(2.0, 3.0, 1.0, null).first)
     }
 }

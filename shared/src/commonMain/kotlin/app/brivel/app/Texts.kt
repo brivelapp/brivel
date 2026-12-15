@@ -112,14 +112,16 @@ val GLOSSARY: Map<String, String> = mapOf(
     "Carga acumulada" to "Cuánto has entrenado en las últimas 6 semanas, contando más lo reciente. Sube despacio si " +
         "entrenas con constancia y baja si lo dejas. Cuanto más alta, más entrenamiento aguanta tu cuerpo.",
     "Fatiga" to "Lo entrenado en la última semana (ATL). Sube rápido tras días duros y baja al descansar.",
-    "Frescura" to "Tu carga acumulada menos el cansancio de estos últimos días. Por debajo de 0: estás cargando, lo " +
-        "normal en semanas de entrenamiento. Por encima de 0: estás descansado, buen momento para una carrera o un test.",
+    // Los mismos umbrales que la tarjeta y el widget (freshnessText en Widgets.kt): antes el glosario decía 0 y la
+    // tarjeta −10 y +5 para lo mismo (crítica de R8 a R7 P4)
+    "Frescura" to "Tu carga acumulada menos tu fatiga. Por debajo de −10: estás cargando, lo normal en semanas de " +
+        "entrenamiento. Por encima de +5: estás fresco, buen momento para una carrera o un test.",
     // Describen el dato y lo que hace Brivel con él, sin interpretar la salud (docs/CUMPLIMIENTO.md, UX-R08-020)
     // Decisión 5 de Gabriel (2026-12-09, R8 P6): el nombre llano se ve y la sigla queda aquí, al tocar
     "Variabilidad del pulso" to "Cuánto cambia el tiempo entre un latido y el siguiente, según tu reloj. En siglas, VFC " +
-        "(en inglés, HRV). Si la media de tus últimos 7 días se sale de tu rango normal, Brivel quita la intensidad ese " +
+        "(en inglés, HRV). Si la media de tus últimos 7 días se sale de tu rango, Brivel quita la intensidad ese " +
         "día. $NOT_MEDICAL",
-    "FC en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a lo normal en ti. $NOT_MEDICAL",
+    "FC en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a tu rango. $NOT_MEDICAL",
     "Capacidad aeróbica" to "El oxígeno máximo que puedes usar (en siglas, VO2max). Es una estimación de tu reloj; sube " +
         "con el entrenamiento.",
 )

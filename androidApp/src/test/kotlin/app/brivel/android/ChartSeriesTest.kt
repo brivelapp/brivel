@@ -1,6 +1,8 @@
 package app.brivel.android
 
+import app.brivel.app.Metric
 import app.brivel.app.Point
+import app.brivel.app.chartView
 import app.brivel.app.lastDays
 import app.brivel.app.trendOf
 import kotlinx.datetime.LocalDate
@@ -21,8 +23,9 @@ class ChartSeriesTest {
         val window = lastDays(points, 7).map { it.date }.toSet()
         assertTrue(lastDays(trend, 7).any { it.date !in window })  // lo de antes: días de tendencia sin punto → se cerraba
 
-        val (shown, line) = chartSeries(points, trend, 7)
-        assertEquals(window, shown.map { it.date }.toSet())
-        assertTrue(line.isNotEmpty() && line.all { it.date in window })
+        // Desde T5 la ventana la calcula el núcleo y la tendencia sale solo en los días con punto (R7 P2 y P3)
+        val view = chartView(Metric("hrv", "VFC", "ms", "", points, points.last().value, null, null, true, trend = trend), 7)
+        assertEquals(window, view.points.map { it.date }.toSet())
+        assertTrue(view.trend.isNotEmpty() && view.trend.all { it.date in window })
     }
 }

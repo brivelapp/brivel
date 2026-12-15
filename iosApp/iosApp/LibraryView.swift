@@ -104,7 +104,14 @@ private struct ExerciseHistoryRows: View {
         if let chart = history.chart {
             line(chart.label, nil, chart.valueText)
             if chart.points.count > 1 {
-                Sparkline(values: chart.points.map { $0.value }, low: nil, high: nil, color: Palette.ok).frame(height: 56)
+                // Con nombre, cifras y fechas: la misma línea era muda y sin ejes (R7 P3 y P4)
+                let view = ChartsKt.chartView(m: chart, days: 0)
+                Sparkline(values: chart.points.map { $0.value }, low: nil, high: nil, color: Palette.ok, label: view.summary).frame(height: 56)
+                HStack {
+                    Text(view.fromLabel)
+                    Spacer()
+                    Text(view.toLabel)
+                }.font(.mono(.caption, relativeTo: .caption)).foregroundStyle(Palette.muted)
             }
             Source(text: chart.explanation)
         }

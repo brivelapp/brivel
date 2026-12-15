@@ -58,7 +58,7 @@ class WidgetsTest {
         assertEquals(DEFAULT_WIDGETS, app(store).widgetSlots)
     }
 
-    @Test fun `sin reloj dicen cómo tener el dato y con datos dan el valor frente a tu normal`() {
+    @Test fun `sin reloj dicen cómo tener el dato y con datos dan el valor frente a tu rango`() {
         val store = MemoryStore()
         val a = app(store)
         listOf("sleep", "hrv", "restingHR", "steps", "weight", "form", "nextRace", "badge").forEach { a.addWidget(it, false) }
@@ -82,7 +82,9 @@ class WidgetsTest {
             a.data.copy(cache = IntervalsCache(buildJsonObject {}, wellness, emptyList(), today.toString()))))
         val w = app(store).todayWidgets().associateBy { it.key }
         assertEquals("6\u00A0h 40\u00A0min", w.getValue("sleep").value)
-        assertEquals("por debajo de tu normal", w.getValue("sleep").detail)
+        // El estado lo decide la tendencia de 7 días y no la noche suelta: 6 h 40 min una noche no saca el sueño de tu
+        // rango (R7 P1, decisión 8 del director). Antes esta misma noche salía «por debajo de tu normal»
+        assertEquals("en tu rango", w.getValue("sleep").detail)
         assertEquals("ms", w.getValue("hrv").unit)
         assertEquals("72,5", w.getValue("weight").value)
         assertEquals("9640", w.getValue("steps").value)

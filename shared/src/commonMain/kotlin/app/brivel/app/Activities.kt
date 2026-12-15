@@ -166,12 +166,16 @@ private fun autoLaps(samples: List<FitSample>, every: Double): List<Lap> {
 private fun detail(samples: List<FitSample>): ActivityDetail? {
     if (samples.size < 2) return null
     val size = min(samples.size, DETAIL_POINTS)
-    val groups = (0 until size).map { samples.subList(it * samples.size / size, (it + 1) * samples.size / size) }
+    // Los grupos van por tiempo y no por número de muestras: si no, una pausa larga con pocas muestras se comprime y
+    // los minutos en marcha se estiran (UX-R07-016). Los grupos vacíos se quedan: son el hueco de la pausa
+    val t0 = samples.first().time
+    val span = (samples.last().time - t0).takeIf { it > 0 } ?: return null
+    val groups = List(size) { mutableListOf<FitSample>() }
+    for (s in samples) groups[min(((s.time - t0) * size / span).toInt(), size - 1)] += s
     fun channel(decimals: Int, value: (FitSample) -> Double?): List<Double?> =
         groups.map { g -> g.mapNotNull(value).takeIf { it.isNotEmpty() }?.average()?.let { round(it, decimals) } }
             .takeIf { c -> c.any { it != null } } ?: emptyList()
-    val t0 = samples.first().time
-    return ActivityDetail(groups.map { (it.first().time - t0).toDouble() }, channel(0) { it.hr }, channel(2) { it.speed },
+    return ActivityDetail(List(size) { (span * it / size).toDouble() }, channel(0) { it.hr }, channel(2) { it.speed },
         channel(1) { it.altitude }, channel(0) { it.power }, channel(5) { it.lat }, channel(5) { it.lon })
 }
 
@@ -209,15 +213,22 @@ internal fun buildActivity(file: FitFile, startLocal: String, bounds: List<Doubl
 @Serializable
 data class Stat(val label: String, val value: String)
 
+/** `label`: la fila entera con su cabecera, para el lector de pantalla («Vuelta 2: 5:12, 1,00 km, 5:12 /km, 148 ppm»). */
 @Serializable
-data class LapRow(val n: Int, val time: String, val distance: String, val pace: String, val hr: String)
+data class LapRow(val n: Int, val time: String, val distance: String, val pace: String, val hr: String, val label: String = "")
 
 /** Un punto de una línea dentro de un cuadrado de lado 1 (x a la derecha, y hacia abajo): las apps solo la pintan. */
 @Serializable
 data class XY(val x: Double, val y: Double)
 
+/**
+ * Una gráfica de una actividad. `lines`: un tramo por trozo en marcha, porque una pausa corta la línea en vez de
+ * arrastrar el último valor (R7 P10). `constant`: una serie que no cambia se escribe y no se dibuja. `summary`: el
+ * nombre que lee el lector de pantalla.
+ */
 @Serializable
-data class Chart(val label: String, val low: String, val high: String, val line: List<XY>)
+data class Chart(val label: String, val low: String, val high: String, val lines: List<List<XY>>,
+                 val summary: String, val constant: String? = null, val from: String = "", val to: String = "")
 
 @Serializable
 data class ActivityRow(val id: String, val date: String, val title: String, val sport: String, val detail: String?)
@@ -236,7 +247,7 @@ data class ActivityScreen(
     val track: List<XY>,  // el recorrido, sin mapa de fondo; vacío sin GPS
     val source: String,
     val gear: String? = null,  // el material con el que se hizo (Gear.kt)
-    val zonesText: String = zoneMinutesText(zoneMinutes),  // «Z2 30 min · Z3 12 min» (Formats.kt)
+    val zones: List<ZoneRow> = emptyList(),  // los minutos por zona como filas con su nombre llano (R7 P7)
 )
 
 private fun km(meters: Double) = "${fmt(meters / 1000, if (meters < 100000) 2 else 1).replace('.', ',')} km"
@@ -261,16 +272,28 @@ internal fun activityRows(activities: List<OwnActivity>): List<ActivityRow> = ac
     ActivityRow(it.id, it.start.take(10), it.title(), it.sport, activityDetail(it.sport, it.meters, it.seconds, it.avgHr, null))
 }
 
-/** Una serie como línea dentro del cuadrado: los huecos toman el valor anterior. */
-private fun line(values: List<Double?>): List<XY> {
+/**
+ * Una serie como tramos de línea dentro del cuadrado, con el eje X en tiempo. Un tramo sin dato (la pausa, que deja su
+ * grupo vacío) corta la línea en vez de arrastrar el valor anterior: antes la gráfica inventaba lo que no se midió y
+ * comprimía las pausas (UX-R07-016).
+ */
+private fun line(values: List<Double?>, seconds: List<Double>): List<List<XY>> {
     val known = values.filterNotNull()
     if (known.size < 2) return emptyList()
     val (low, high) = known.min() to known.max()
-    var last = known.first()
-    return values.mapIndexed { i, v ->
-        last = v ?: last
-        XY(round(i.toDouble() / (values.size - 1), 4), round(if (high > low) 1 - (last - low) / (high - low) else 0.5, 4))
+    val total = (seconds.lastOrNull() ?: 0.0).takeIf { it > 0 } ?: return emptyList()
+    val out = mutableListOf<List<XY>>()
+    var run = mutableListOf<XY>()
+    values.forEachIndexed { i, v ->
+        if (v == null) {
+            if (run.size > 1) out += run.toList()
+            run = mutableListOf()
+        } else {
+            run += XY(round(seconds[i] / total, 4), round(if (high > low) 1 - (v - low) / (high - low) else 0.5, 4))
+        }
     }
+    if (run.size > 1) out += run.toList()
+    return out
 }
 
 /** El recorrido dentro del cuadrado, con el norte arriba y sin deformar (un grado de longitud mide cos(latitud) del de latitud). */
@@ -296,15 +319,25 @@ internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: Strin
         a.avgPower?.let { Stat("Potencia media", "${pyRound(it)} W") },
     )
     val laps = if (a.laps.size < 2) emptyList() else a.laps.mapIndexed { i, l ->
-        LapRow(i + 1, raceTime(l.seconds / 60), l.meters?.let { km(it) } ?: "–",
+        val row = LapRow(i + 1, raceTime(l.seconds / 60), l.meters?.let { km(it) } ?: "–",
             l.meters?.takeIf { it > 0 && l.seconds > 0 }?.let { speedText(a.sport, it / l.seconds) } ?: "–", l.avgHr?.let { "${pyRound(it)}" } ?: "–")
+        // Una fila de Text suelta sonaba «5:12, 1,00 km, 148» sin decir de qué (UX-R07-017)
+        row.copy(label = "Vuelta ${row.n}: ${row.time}, ${row.distance}, ${row.pace}, ${row.hr} ppm")
     }
     val bests = a.power.map { (d, w) -> Stat(durationLabel(d), "${pyRound(w)} W") } +
         a.speed.map { (d, v) -> Stat(durationLabel(d), speedText(a.sport, v)) }
+    val duration = raceTime(a.seconds / 60)
     fun chart(label: String, values: List<Double?>, text: (Double) -> String): Chart? {
-        val points = line(values).takeIf { it.isNotEmpty() } ?: return null
         val known = values.filterNotNull()
-        return Chart(label, text(known.min()), text(known.max()), points)
+        if (known.size < 2) return null
+        val (low, high) = known.min() to known.max()
+        // Una serie que no cambia se dice; dibujarla daba cuatro líneas planas sin información (UX-R07-016)
+        if (low == high) return Chart(label, text(low), text(high), emptyList(), "$label: ${text(low)} todo el rato",
+            "$label: ${text(low)} todo el rato", "0:00", duration)
+        val lines = line(values, detail!!.seconds).takeIf { it.isNotEmpty() } ?: return null
+        // Antes el nombre era «Pulso: de 140 ppm a 140 ppm», que suena a evolución y no a mínimo y máximo
+        val summary = "$label: entre ${text(low)} y ${text(high)}, media ${text(known.average())}"
+        return Chart(label, text(low), text(high), lines, summary, null, "0:00", duration)
     }
     val charts = if (detail == null) emptyList() else listOfNotNull(
         chart("Pulso", detail.hr) { "${pyRound(it)} ppm" },
@@ -312,9 +345,11 @@ internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: Strin
         chart("Altitud", detail.altitude) { "${pyRound(it)} m" },
         chart("Potencia", detail.power) { "${pyRound(it)} W" },
     )
+    val zoneMinutes = a.zoneSeconds?.map { pyRound(it / 60) } ?: emptyList()
     return ActivityScreen(a.id, a.title(), dateLabel(a.start.take(10)) + ", " + a.start.substring(11, 16), a.sport, stats,
-        a.zoneSeconds?.map { pyRound(it / 60) } ?: emptyList(), laps, bests, charts, detail?.let { track(it) } ?: emptyList(),
-        if (a.source == "gps") "Grabada con este móvil" else "Importada de un archivo ${a.source.uppercase()}", gear)
+        zoneMinutes, laps, bests, charts, detail?.let { track(it) } ?: emptyList(),
+        if (a.source == "gps") "Grabada con este móvil" else "Importada de un archivo ${a.source.uppercase()}", gear,
+        zones = zoneRows(zoneMinutes))
 }
 
 // ---------------------------------------------------------------- curvas (Progreso)

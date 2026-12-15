@@ -4,14 +4,34 @@ import { useEffect, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import { Icon, SPORT_ICON, type Act } from "./Today"
 import { Choice } from "./ProfileParts"
-import type { ActivityRow, ActivityScreen, BadgeView, BadgesScreen, Curve, GearRow, GearScreen, XY } from "./types"
+import type { ActivityRow, ActivityScreen, BadgeView, BadgesScreen, Curve, GearRow, GearScreen, XY, ZoneRow } from "./types"
 
 /** Una línea del núcleo (puntos dentro de un cuadrado de lado 1) como SVG; `height`: alto del dibujo sobre 100 de ancho. */
-function Line({ points, height, label }: { points: XY[]; height: number; label: string }) {
+/** «Tiempo en zonas» como filas con su nombre llano y su cifra: la barra sola no se leía (R7 P7). */
+export function Zones({ rows }: { rows: ZoneRow[] }) {
+  if (rows.length === 0) return null
+  const top = Math.max(...rows.map((r) => r.minutes))
+  return (
+    <span className="zones">
+      {rows.map((r) => (
+        <span key={r.zone} className="zone-row">
+          <span className={`zone-name${r.top ? " top" : ""}`}>{r.label}</span>
+          <span className="zone-bar"><span style={{ width: `${(r.minutes / top) * 100}%`, background: `var(--${r.zone.toLowerCase()})` }} /></span>
+          <span className="mono small nowrap">{r.text}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** Una línea en tramos: cada tramo es un trozo en marcha, y la pausa queda en blanco (R7 P10). */
+function Line({ lines, height, label }: { lines: XY[][]; height: number; label: string }) {
   return (
     <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
-      <polyline points={points.map((p) => `${(p.x * 100).toFixed(2)},${(p.y * height).toFixed(2)}`).join(" ")}
-        fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      {lines.map((points, i) => (
+        <polyline key={i} points={points.map((p) => `${(p.x * 100).toFixed(2)},${(p.y * height).toFixed(2)}`).join(" ")}
+          fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      ))}
     </svg>
   )
 }
@@ -24,7 +44,6 @@ export function ActivityDialog({ core, act, id, onClose }: { core: WebApp; act: 
   const json = core.activityJson(id)
   if (!json) return null
   const a: ActivityScreen = JSON.parse(json)
-  const total = a.zoneMinutes.reduce((x, y) => x + y, 0)
   return (
     <dialog ref={dialog} className="sheet activity" onClose={onClose} aria-label={a.title}>
       <div><h2>{a.title}</h2><p className="muted small-text">{a.dateLabel} · {a.source}</p></div>
@@ -32,26 +51,23 @@ export function ActivityDialog({ core, act, id, onClose }: { core: WebApp; act: 
         {a.stats.map((s) => <div key={s.label}><span className="muted small">{s.label}</span><br /><span className="mono">{s.value}</span></div>)}
       </div>
       {a.track.length > 0 && (
-        <div className="track"><Line points={a.track} height={100} label="Recorrido" />
+        <div className="track"><Line lines={[a.track]} height={100} label="Recorrido" />
           <p className="muted small">El recorrido, sin mapa de fondo. Solo está en este dispositivo.</p></div>
       )}
       {a.charts.map((c) => (
         <div key={c.label} className="chart">
           <div className="row between"><span>{c.label}</span><span className="muted small mono">{c.low} – {c.high}</span></div>
-          <Line points={c.line} height={24} label={`${c.label}: de ${c.low} a ${c.high}`} />
+          {/* Una serie que no cambia se escribe; las pausas cortan la línea en vez de inventarla (R7 P10) */}
+          {c.constant ? <p className="muted small-text">{c.constant}</p> : <Line lines={c.lines} height={24} label={c.summary} />}
+          {!c.constant && <div className="row between mono muted small"><span>{c.from}</span><span>{c.to}</span></div>}
         </div>
       ))}
       {a.charts.length === 0 && <p className="muted small-text">Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.</p>}
-      {total > 0 && (
-        <div>
-          <span className="zones-bar">{a.zoneMinutes.map((m, i) => m > 0 && <span key={i} style={{ flex: m, background: `var(--z${Math.min(i + 1, 6)})` }} />)}</span>
-          <span className="muted small">{a.zonesText}</span>
-        </div>
-      )}
+      {a.zones.length > 0 && <div><h3>Tiempo en zonas</h3><Zones rows={a.zones} /></div>}
       {a.laps.length > 0 && (
         <table className="laps">
           <thead><tr><th>Vuelta</th><th>Tiempo</th><th>Distancia</th><th>{a.sport === "cycling" ? "Velocidad" : "Ritmo"}</th><th>Pulso</th></tr></thead>
-          <tbody>{a.laps.map((l) => <tr key={l.n}><td>{l.n}</td><td>{l.time}</td><td>{l.distance}</td><td>{l.pace}</td><td>{l.hr}</td></tr>)}</tbody>
+          <tbody>{a.laps.map((l) => <tr key={l.n} aria-label={l.label}><td>{l.n}</td><td>{l.time}</td><td>{l.distance}</td><td>{l.pace}</td><td>{l.hr}</td></tr>)}</tbody>
         </table>
       )}
       {a.bests.length > 0 && (

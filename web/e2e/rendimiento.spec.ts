@@ -123,6 +123,20 @@ test("con un año de datos, los toques no se congelan y el descanso no ocupa la 
   const cpu = (await script() - antes) / 3
   await toque("Descanso: +15 s", () => page.getByRole("button", { name: "+15 s" }).click())
 
+  // Con CAPTURAS, Progreso entero con un año de datos a 320 y 1280 px: hasta T5 no había ni una captura de las
+  // gráficas con datos de verdad (R7, «Sin comprobar»)
+  if (process.env.CAPTURAS) {
+    await page.goto("/progreso")  // por la dirección: desde la sesión de fuerza no están las secciones
+    for (const abrir of ["Tu cuerpo", "Carga y frescura", "Minutos por semana", "Actividades recientes"]) {
+      await page.getByRole("strong").filter({ hasText: abrir }).click()
+    }
+    await page.getByRole("button", { name: /^Rodaje|^Bici|^Carrera/ }).first().click().catch(() => {})
+    for (const ancho of [320, 1280]) {
+      await page.setViewportSize({ width: ancho, height: 1200 })
+      await page.screenshot({ path: `${process.env.CAPTURAS}/progreso-lleno-${ancho}.png`, fullPage: true })
+    }
+  }
+
   console.log(`Rendimiento con un año de datos (ms): ${JSON.stringify(medido)}; CPU en el descanso: ${cpu.toFixed(3)}`)
   for (const [nombre, tope] of Object.entries(TOPE_MS)) expect.soft(medido[nombre], nombre).toBeLessThanOrEqual(tope)
   expect(cpu, "fracción de CPU con el descanso en marcha").toBeLessThanOrEqual(DESCANSO_CPU)

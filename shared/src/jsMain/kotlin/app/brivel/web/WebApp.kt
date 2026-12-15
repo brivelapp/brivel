@@ -5,6 +5,11 @@ package app.brivel.web
 // Puente de la versión web: el mismo controlador que las apps, con los datos en el navegador. Las pantallas salen en
 // JSON para que la interfaz (web/) reciba objetos planos de JavaScript.
 
+import app.brivel.app.CHART_DAYS
+import app.brivel.app.MEASURE_DAYS
+import app.brivel.app.Metric
+import app.brivel.app.chartPeriodLabel
+import app.brivel.app.chartView
 import app.brivel.app.CONNECT_ACTION
 import app.brivel.app.CONNECT_LINE
 import app.brivel.app.CONNECT_TEXT
@@ -208,6 +213,12 @@ class WebApp {
     fun dateLabel(date: String): String = dateLabelCore(date)
     /** La fecha corta del pie de una gráfica: «6 oct». */
     fun chartDate(date: String): String = chartDateCore(date)
+    /** La ventana de una gráfica y su resumen para el lector (Charts.kt): la web no filtra ni resume por su cuenta. */
+    fun chartViewJson(metricJson: String, days: Int): String =
+        json.encodeToString(chartView(json.decodeFromString(Metric.serializer(), metricJson), days))
+    /** Los periodos de una gráfica con su nombre: 7/30/90, o 30/90/«Todo» en las medidas apuntadas a mano (R7 P8). */
+    fun chartPeriodsJson(key: String): String = json.encodeToString(
+        (if (key.startsWith("measure-")) MEASURE_DAYS else CHART_DAYS).map { listOf(it.toString(), chartPeriodLabel(it)) })
     /** Qué datos pide Brivel a intervals.icu y para qué, antes de conectar. */
     val intervalsAccess: String get() = INTERVALS_ACCESS
 

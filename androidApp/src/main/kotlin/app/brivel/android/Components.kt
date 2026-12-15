@@ -109,7 +109,7 @@ fun ScreenTitle(text: String, subtitle: String? = null, trailing: @Composable Ro
 }
 
 @Composable
-fun SectionTitle(text: String) = Text(text, fontSize = Type.body, fontWeight = FontWeight.Bold)
+fun SectionTitle(text: String, color: Color = Palette.text) = Text(text, color = color, fontSize = Type.body, fontWeight = FontWeight.Bold)
 
 @Composable
 fun Secondary(text: String, color: Color = Palette.muted) = Text(text, color = color, fontSize = Type.secondary, lineHeight = 20.sp)
@@ -354,7 +354,7 @@ fun WeekDots(days: List<WeekDot>) {
     }
 }
 
-/** Un valor frente a tu rango normal: banda verde = tu rango, marca = el valor (ámbar si se sale hacia el lado malo). */
+/** Un valor frente a tu rango: banda verde = tu rango, marca = el valor (ámbar si se sale hacia el lado malo). */
 @Composable
 fun RangeBar(value: Double, low: Double, high: Double, domainMin: Double, domainMax: Double, good: Boolean) {
     val span = (domainMax - domainMin).takeIf { it > 0 } ?: 1.0

@@ -149,7 +149,7 @@ núcleo (`shared/.../app/Texts.kt`), no se repiten en cada app. Lo retirado lo v
 ## Números y unidades
 
 Una sola tabla en el núcleo (`shared/.../app/Formats.kt`), con la ortografía de la RAE; las pantallas pintan sus textos
-(`valueText` y `rangeText` de `Metric`, `lengthText` de `Step`, `zonesText`, `time` de `PlanWeek`) y no formatean a mano.
+(`valueText` y `rangeText` de `Metric`, `lengthText` de `Step`, `text` de `ZoneRow`, `time` de `PlanWeek`) y no formatean a mano.
 Lo vigila la regla `formato-a-mano` (decisión 6 de Gabriel, 2026-12-09; R8 P12 y R7 P9).
 
 | Qué | Se escribe | No |

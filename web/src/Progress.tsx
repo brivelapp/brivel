@@ -1,16 +1,16 @@
-// Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango habitual, tu forma, la actividad semanal y lo último hecho
+// Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango, tu forma, la actividad semanal y lo último hecho
 import { useEffect, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
-import type { Metric, Milestone, Point, ProgressScreen, RecentActivity, WidgetChoice, WidgetView } from "./types"
+import type { ChartView, Metric, Milestone, Point, ProgressScreen, RecentActivity, WeeklyChart, WidgetChoice, WidgetView } from "./types"
 import { Icon, SPORT_ICON, type Act } from "./Today"
-import { ActivityDialog, BadgesCard, Curves } from "./Activities"
+import { ActivityDialog, BadgesCard, Curves, Zones } from "./Activities"
 import { Choice, Fold, RowButton, SubScreen } from "./ProfileParts"
 import { ir, useRuta, volver } from "./ruta"
 
 const BODY = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps"]
 
-/** Línea de evolución con tu rango de fondo (SVG que escala al ancho). */
-export function Sparkline({ points, low, high, warn = false }: { points: Point[]; low: number | null; high: number | null; warn?: boolean }) {
+/** Línea de evolución con tu rango de fondo (SVG que escala al ancho). `label`: su nombre para el lector (R7 P3). */
+export function Sparkline({ points, low, high, label, warn = false }: { points: Point[]; low: number | null; high: number | null; label: string; warn?: boolean }) {
   if (points.length < 2) return null
   const values = points.map((p) => p.value)
   const min = Math.min(...values, low ?? Infinity)
@@ -19,27 +19,30 @@ export function Sparkline({ points, low, high, warn = false }: { points: Point[]
   const y = (v: number) => 60 * (1 - (v - min) / span) + 2
   const path = values.map((v, i) => `${i ? "L" : "M"}${(i / (values.length - 1)) * 100},${y(v)}`).join(" ")
   return (
-    <svg className="spark" viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="spark" viewBox="0 0 100 64" preserveAspectRatio="none" role="img" aria-label={label}>
       {low != null && high != null && <rect x="0" y={y(high)} width="100" height={y(low) - y(high)} className="spark-band" />}
       <path d={path} className={warn ? "spark-line warn" : "spark-line"} vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }
 
-/** «Tu tendencia» (2026-12-01): cada día en gris, la media de 7 días encima y lo habitual en ti de fondo. */
+/**
+ * «Tu tendencia»: cada día en gris, la media de 7 días encima y tu rango de fondo. La ventana, el resumen para el
+ * lector y los pies los da el núcleo (chartView en Charts.kt, R7 P2 y P3): aquí solo se pinta.
+ */
 function TrendChart({ m, core }: { m: Metric; core: WebApp }) {
-  const [days, setDays] = useState(30)  // 7, 30 o 90; empieza en 30 (CHART_DAYS en Screens.kt)
+  const [days, setDays] = useState(30)  // empieza en 30 en las dos listas (CHART_DAYS y MEASURE_DAYS en el núcleo)
   const { normalLow: low, normalHigh: high } = m
-  // Los últimos `days` días hasta el último con dato, como lastDays del núcleo
-  const lastDate = m.points[m.points.length - 1]?.date ?? ""
-  const from = (() => { const d = new Date(`${lastDate}T12:00:00`); d.setDate(d.getDate() - (days - 1)); return d.toISOString().slice(0, 10) })()
-  const points = m.points.filter((p) => p.date >= from), trend = m.trend.filter((p) => p.date >= from)
+  const periodList: [string, string][] = JSON.parse(core.chartPeriodsJson(m.key))
+  const view: ChartView = JSON.parse(core.chartViewJson(JSON.stringify(m), days))
+  const points = view.points, trend = view.trend
   const periods = (
     <span className="row wrap" role="group" aria-label={`Periodo de ${m.label}`}>
-      {[7, 30, 90].map((n) => <button key={n} className="chip" aria-pressed={days === n} onClick={() => setDays(n)}>{n} días</button>)}
+      {periodList.map(([n, label]) => <button key={n} className="chip" aria-pressed={days === Number(n)} onClick={() => setDays(Number(n))}>{label}</button>)}
     </span>
   )
-  if (points.length < 2) return periods
+  // Nadie se queda delante de una gráfica en blanco: se dice por qué y qué hacer (UX-R07-018)
+  if (view.empty) return <>{periods}<span className="muted small-text" aria-live="polite">{view.empty}</span></>
   const values = [...points.map((p) => p.value), ...trend.map((p) => p.value)]
   const min = Math.min(...values, low ?? Infinity), max = Math.max(...values, high ?? -Infinity)
   const pad = (max - min) * 0.08 || 1
@@ -52,13 +55,15 @@ function TrendChart({ m, core }: { m: Metric; core: WebApp }) {
   return (
     <>
       {periods}
-      <svg className="trend" viewBox="0 0 100 96" preserveAspectRatio="none" aria-hidden="true">
+      {/* El resumen es el nombre de la gráfica y se vuelve a anunciar al cambiar de periodo (R7 P3) */}
+      <svg className="trend" viewBox="0 0 100 96" preserveAspectRatio="none" role="img" aria-label={view.summary} aria-live="polite">
         {low != null && high != null && <rect x="0" y={y(high)} width="100" height={y(low) - y(high)} rx="1" className="spark-band" />}
         {points.map((p, i) => <ellipse key={p.date} cx={x(i)} cy={y(p.value)} rx={r * 0.7} ry={r * 1.6} className="trend-dot" />)}
         {trend.length > 1 && <polyline points={line} className="trend-line" vectorEffect="non-scaling-stroke" />}
         {last && <ellipse cx={x(index.get(last.date)!)} cy={y(last.value)} rx="1.4" ry="3.2" className="trend-end" vectorEffect="non-scaling-stroke" />}
       </svg>
-      <span className="trend-dates"><span>{core.chartDate(points[0].date)}</span><span>{core.chartDate(points[points.length - 1].date)}</span></span>
+      {/* Con la cifra, no solo la fecha: antes no había ni un número en el eje */}
+      <span className="trend-dates"><span>{view.fromLabel}</span><span>{view.toLabel}</span></span>
       <span className="trend-legend">
         {trend.length > 1 && <span><i className="trend-key line" />Tu tendencia</span>}
         <span><i className="trend-key dot" />Cada día</span>
@@ -68,35 +73,34 @@ function TrendChart({ m, core }: { m: Metric; core: WebApp }) {
   )
 }
 
+/** Una métrica frente a tu rango. El estado, la frase y el color salen del núcleo (decisión 8 del director). */
 function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?: boolean }) {
   const [open, setOpen] = useState(start)
-  const { normalLow: low, normalHigh: high, latest } = m
-  const range = m.rangeText  // escrito en el núcleo (Formats.kt)
-  const ranged = low != null && high != null && latest != null && range != null
-  let rangeText = "", good = true, mark = 0, band: [number, number] = [0, 0]
+  const { normalLow: low, normalHigh: high, judged } = m
+  const ranged = low != null && high != null && judged != null && m.rangeState !== "NONE"
+  let mark = 0, band: [number, number] = [0, 0]
   if (ranged) {
     const values = m.points.map((p) => p.value)
     const lo = Math.min(low, ...values), hi = Math.max(high, ...values), pad = (hi - lo) * 0.15
     const f = (v: number) => Math.min(1, Math.max(0, (v - (lo - pad)) / (hi - lo + 2 * pad || 1))) * 100
-    const inRange = latest >= low && latest <= high
-    // Fuera de rango hacia el lado bueno (más VO2max, menos pulso en reposo) no es un aviso
-    good = inRange || (m.higherIsBetter === true && latest > high) || (m.higherIsBetter === false && latest < low)
-    rangeText = inRange ? `Dentro de tu rango habitual (${range})` : latest > high ? `Por encima de tu rango habitual (${range})` : `Por debajo de tu rango habitual (${range})`
-    mark = f(latest); band = [f(low), f(high)]
+    mark = f(judged); band = [f(low), f(high)]
   }
+  const warn = m.rangeTone === "CAUTION"
   return (
     <>
     <button className="metric" data-metric={m.key} aria-expanded={open} onClick={() => setOpen(!open)}>
       <span className="row between"><span className="metric-label">{m.label}</span>
         <span className="mono metric-value">{m.valueText}</span></span>
       {m.source && <span className="muted small source">{m.source}</span>}
+      {/* La cifra grande es la tendencia; el dato del día va debajo, con su fecha si la media se corta (R7 P1) */}
+      {m.valueNote && <span className="muted small">{m.valueNote}</span>}
       {ranged && (
         <>
           <span className="range" aria-hidden="true">
             <span className="range-band" style={{ left: `${band[0]}%`, width: `${band[1] - band[0]}%` }} />
-            <span className={`range-mark${good ? "" : " warn"}`} style={{ left: `${mark}%` }} />
+            <span className={`range-mark${warn ? " warn" : ""}`} style={{ left: `${mark}%` }} />
           </span>
-          <span className={`small${good ? " muted" : " caution-text"}`}>{rangeText}</span>
+          <span className={`small${warn ? " caution-text" : " muted"}`}>{m.rangeText}</span>
         </>
       )}
       {m.change && <span className={`small trend-change${m.changeGood === true ? " good" : m.changeGood === false ? " bad" : " muted"}`}>{m.change}</span>}
@@ -110,7 +114,6 @@ function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?
 function Recent({ r, core, act }: { r: RecentActivity; core: WebApp; act: Act }) {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState(false)
-  const total = r.zoneMinutes.reduce((a, b) => a + b, 0)
   return (
     <>
     <button className="metric" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -120,12 +123,7 @@ function Recent({ r, core, act }: { r: RecentActivity; core: WebApp; act: Act })
         <span className="mono">{r.minutes} min</span>
       </span>
       {open && r.detail && <span className="muted small-text">{r.detail}</span>}
-      {open && total > 0 && (
-        <>
-          <span className="zones-bar">{r.zoneMinutes.map((m, i) => m > 0 && <span key={i} style={{ flex: m, background: `var(--z${Math.min(i + 1, 6)})` }} />)}</span>
-          <span className="muted small">{r.zonesText}</span>
-        </>
-      )}
+      {open && <Zones rows={r.zones} />}
     </button>
     {open && r.own && <button className="link" onClick={() => setDetail(true)}>Ver la actividad</button>}
     {detail && r.own && <ActivityDialog core={core} act={act} id={r.own} onClose={() => setDetail(false)} />}
@@ -196,17 +194,24 @@ function Tiles({ core, act }: { core: WebApp; act: Act }) {
     <>
       <div className="row"><span className="grow" /><button className="text" onClick={() => setEditing(tiles.map((t) => t.key))}>Editar</button></div>
       <div className="widgets">
-        {tiles.map((t) => (
-          <section key={t.key} className="module widget" aria-label={t.title}>
-            <h3>{t.title}</h3>
-            {t.value == null ? <p className="muted small-text">{t.empty}</p> : (
-              <>
-                <p><span className="mono widget-value">{t.value}</span>{t.unit && <span className="mono muted">&nbsp;{t.unit}</span>}</p>
-                {t.detail && <p className="muted small-text">{t.detail}</p>}
-              </>
-            )}
-          </section>
-        ))}
+        {tiles.map((t) => {
+          const inside = (
+            <>
+              <h3>{t.title}</h3>
+              {t.value == null ? <p className="muted small-text">{t.empty}</p> : (
+                <>
+                  <p><span className="mono widget-value">{t.value}</span>{t.unit && <span className="mono muted">&nbsp;{t.unit}</span>}</p>
+                  {t.detail && <p className="muted small-text">{t.detail}</p>}
+                </>
+              )}
+            </>
+          )
+          // La tesela abre su métrica, con «Tu cuerpo» y la fila ya desplegadas: la VFC a 90 días baja de 4 toques a 2
+          // (R3c P5, UX-R03c-004). El destino lo da el núcleo (widgetTarget en Widgets.kt)
+          return t.target
+            ? <button key={t.key} className="module widget tile-link" onClick={() => ir(t.target!)}>{inside}</button>
+            : <section key={t.key} className="module widget" aria-label={t.title}>{inside}</section>
+        })}
       </div>
       {editing && (
         <dialog className="sheet" ref={ref} onClose={() => setEditing(null)} aria-label="Elige 4">
@@ -244,9 +249,10 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
   )
   const body = screen.metrics.filter((m) => BODY.includes(m.key))
   const training = screen.metrics.filter((m) => !BODY.includes(m.key))
-  const last = screen.weeklyMinutes.at(-1)?.value ?? 0
-  const top = Math.max(...screen.weeklyMinutes.map((p) => p.value), 180)
-  const warn = screen.status?.label === "Sobrecarga" || screen.status?.label === "Perdiendo forma"
+  const weekly: WeeklyChart | null = screen.weeklyChart
+  const last = weekly?.bars.at(-1)?.minutes ?? 0
+  // El color sale del tono del núcleo y no de comparar la etiqueta, que se rompía en cada renombrado (R8 P5)
+  const warn = screen.status?.tone === "CAUTION"
   return (
     <main className="wide">
       <header className="page-head"><div><p className="muted">Últimos 90 días</p><h1>Progreso</h1></div></header>
@@ -265,7 +271,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
         {screen.linked && body.length > 0 && (
           <Fold id="cuerpo" open={page === "cuerpo" || undefined} title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
             <section className="module">
-              <div className="row between"><h3>Tu cuerpo</h3><span className="muted small">último dato · banda = tu rango</span></div>
+              <div className="row between"><h3>Tu cuerpo</h3><span className="muted small">tu tendencia · la banda es tu rango</span></div>
               {body.map((m) => <MetricRow key={m.key} m={m} core={core} start={m.key === metric} />)}
             </section>
           </Fold>
@@ -275,25 +281,46 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
             <section className="module">
               {screen.status && (
                 <>
-                  <h3>Estado: {screen.status.label.toLowerCase()}</h3>
+                  <h3 className={warn ? "caution-text" : undefined}>Estado: {screen.status.label.toLowerCase()}</h3>
                   {screen.garminNote && <p className="muted small source">{screen.garminNote}</p>}
-                  {(() => { const ctl = screen.metrics.find((m) => m.key === "ctl"); return ctl && <Sparkline points={ctl.points} low={null} high={null} warn={warn} /> })()}
                   <p className="muted">{screen.status.text}</p>
+                </>
+              )}
+              {/* Las tres cifras en llano, sin la línea que hacía de 1,5 puntos un sismógrafo (R7 P4) */}
+              {screen.load.length > 0 && (
+                <>
+                  <div className="load-rows">
+                    {screen.load.map((l) => (
+                      <div key={l.label}><span className="muted small">{l.label}</span><br />
+                        <span className="mono widget-value">{l.value}</span><br /><span className="muted small">{l.detail}</span></div>
+                    ))}
+                  </div>
+                  <p className="muted small-text">{screen.loadNote}</p>
                 </>
               )}
               {training.map((m) => <MetricRow key={m.key} m={m} core={core} />)}
             </section>
           </Fold>
         )}
-        {screen.linked && (
-          <Fold title="Minutos por semana" line={`Esta semana, ${Math.round(last)} de ${screen.weeklyTarget}`}>
+        {screen.linked && weekly && (
+          <Fold title="Minutos por semana" line={`Esta semana, ${last} de ${screen.weeklyTarget}`}>
             <section className="module">
-              <div className="row between"><h3>Actividad semanal</h3><span className="mono">{Math.round(last)} / {screen.weeklyTarget} min</span></div>
+              <div className="row between"><h3>Actividad semanal</h3><span className="mono">{last} / {screen.weeklyTarget} min</span></div>
+              {/* La frase ya contesta; la gráfica es el detalle (R7 P5) */}
+              <p>{weekly.summary}</p>
               <p className="muted small-text">{screen.weeklyTargetNote}</p>
-              <div className="week-bars" role="img" aria-label={`Minutos por semana; esta semana, ${Math.round(last)}`}>
-                <span className="target" style={{ bottom: `${(screen.weeklyTarget / top) * 100}%` }} />
-                {screen.weeklyMinutes.map((p) => <span key={p.date} className={p.value >= screen.weeklyTarget ? "on" : ""} style={{ height: `${(p.value / top) * 100}%` }} />)}
+              <div className="week-bars" role="img" aria-label={weekly.summary}>
+                <span className="target" style={{ bottom: `${(weekly.target / weekly.top) * 100}%` }}><span className="mono">{weekly.target}</span></span>
+                {weekly.bars.map((b) => (
+                  <span key={b.date} className={`week-bar ${b.state.toLowerCase()}`} style={{ height: `${(b.minutes / weekly.top) * 100}%` }} />
+                ))}
               </div>
+              <span className="trend-dates">{weekly.labels.map((l, i) => <span key={i}>{l}</span>)}</span>
+              <span className="trend-legend">
+                <span><i className="week-key done" />Cumplida</span>
+                <span><i className="week-key under" />Por debajo</span>
+                <span><i className="week-key current" />En curso</span>
+              </span>
             </section>
           </Fold>
         )}

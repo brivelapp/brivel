@@ -60,10 +60,17 @@ fun zoneMinutesText(zoneMinutes: List<Int>): String =
 /** Las que se apuntan a mano o salen de la fuerza: con un decimal también por encima de 20 (medio kilo cuenta). */
 private fun oneDecimal(key: String) = key.startsWith("measure-") || key == "e1rm" || key == "best"
 
-private fun metricNumber(key: String, v: Double): String = when {
+internal fun metricNumber(key: String, v: Double): String = when {
     key == "sleep" -> sleepText(v)
     oneDecimal(key) || v < 20 -> numberText(v, 1)
     else -> integerText(pyRound(v).toLong())
+}
+
+/** El paso de la cifra que se enseña (un minuto en el sueño, 0,1 o 1): con él se compara lo redondeado en «Tu rango». */
+internal fun metricStep(key: String, v: Double): Double = when {
+    key == "sleep" -> 1.0 / 60
+    oneDecimal(key) || v < 20 -> 0.1
+    else -> 1.0
 }
 
 /** El valor de una métrica con su unidad: «6 h 51 min», «6146», «58 ms», «76,5 kg»; «—» sin dato. */

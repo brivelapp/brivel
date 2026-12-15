@@ -5,6 +5,7 @@ import app.brivel.app.RestState
 import app.brivel.app.OwnSession
 import app.brivel.app.OwnStep
 import app.brivel.app.GoalKind
+import app.brivel.app.chartView
 import app.brivel.app.library
 import app.brivel.app.Routine
 import app.brivel.app.RoutineExercise
@@ -98,6 +99,7 @@ class WebTypesTest {
             json.encodeToString(NextSet(0, 1)), json.encodeToString(RestState(today.toString(), "Flexiones", 1, 0, 90)),
             json.encodeToString(app.myExercises()),
             json.encodeToString(app.planOverview()), json.encodeToString(app.activities()), json.encodeToString(app.activity(own)),
+            json.encodeToString(chartView(app.progress().metrics.first(), 30)),  // la ventana de una gráfica (Charts.kt)
             json.encodeToString(app.gear()), json.encodeToString(app.todayWidgets()), json.encodeToString(app.widgetChoices()), json.encodeToString(app.progressTiles()), json.encodeToString(app.tileChoices()),
             json.encodeToString(app.saveOwnSession(OwnSession("", "Series", "running", listOf(OwnStep("Rápido", 3.0, "Z4", 5, 2.0)), listOf("TUE"), since = ""))))
         val all = sent + screens.flatMap { keys(Json.parseToJsonElement(it)) }

@@ -10,6 +10,7 @@ import app.brivel.engine.RACE_DISTANCES
 import app.brivel.engine.danielsTime
 import app.brivel.engine.fmt
 import app.brivel.engine.pyRound
+import app.brivel.engine.TrainingState
 import app.brivel.engine.trainingStatus
 import app.brivel.engine.vdot
 import app.brivel.engine.weekday
@@ -356,15 +357,20 @@ data class Metric(
     val explanation: String,
     val points: List<Point>,
     val latest: Double?,
-    val normalLow: Double?,  // tu rango normal: media ± 1 DT de los últimos 60 días con dato
+    val normalLow: Double?,  // tu rango: media ± 1 DT de los últimos 60 días con dato, con el ancho mínimo de withRange
     val normalHigh: Double?,
     val higherIsBetter: Boolean?,
     val source: String? = null,  // «Garmin» o «Garmin y Apple Salud» si sus datos salen de ahí (atribución obligatoria)
     val trend: List<Point> = emptyList(),  // «Tu tendencia»: la media de los 7 días que acaban en cada día (trendOf)
     val change: String? = null,  // la tendencia de hoy frente a la de hace 4 semanas, en una frase (trendChange)
     val changeGood: Boolean? = null,  // si ese cambio es bueno; null: ni bueno ni malo, o igual
-    val valueText: String = metricValueText(key, unit, latest),  // «6 h 51 min», «12 500», «58 ms» (Formats.kt)
-    val rangeText: String? = metricRangeText(key, normalLow, normalHigh),  // «6823–11 117»; null: sin rango que enseñar
+    // «Tu rango», del núcleo y solo de aquí (decisión 8 del director, Charts.kt): lo que se juzga es la tendencia
+    val judged: Double? = null,  // la cifra grande: la tendencia de 7 días, o el último dato si no hay tendencia
+    val valueText: String = metricValueText(key, unit, latest),  // esa cifra con su unidad, de Formats.kt: «6 h 51 min», «58 ms»
+    val valueNote: String? = null,  // «Media de 7 días hasta el 28 nov · último dato, 48 ms»
+    val rangeState: RangeState = RangeState.NONE,
+    val rangeText: String? = null,  // «Dentro de tu rango (48–62)»
+    val rangeTone: Tone = Tone.OK,  // CAUTION solo si se sale hacia el lado malo de una métrica con lado malo
 )
 
 /** Periodos de las gráficas de salud: 7, 30 y 90 días; empieza en 30 (decidido el 2026-12-01). */
@@ -410,9 +416,20 @@ fun trendChange(key: String, unit: String, trend: List<Point>, better: Boolean?)
     return text.replace("  ", " ") to better?.let { it == (d > 0) }
 }
 
-/** Estado de entrenamiento: una palabra y qué significa. */
+/** El tono de cada estado de entrenamiento: el color sale de aquí y no de comparar la etiqueta (R8 P5). */
+val TrainingState.tone: Tone get() = when (this) {
+    TrainingState.NONE -> Tone.REST
+    TrainingState.OVERLOAD, TrainingState.DETRAINING -> Tone.CAUTION
+    else -> Tone.OK
+}
+
+/** Estado de entrenamiento: su clave, una palabra, qué significa y su color. */
 @Serializable
-data class StatusView(val label: String, val text: String)
+data class StatusView(val state: TrainingState, val label: String, val text: String, val tone: Tone)
+
+/** Una cifra llana de «Carga y frescura»: «Carga acumulada · 37 · 6 semanas» (R7 P4). */
+@Serializable
+data class LoadRow(val label: String, val value: String, val detail: String)
 
 /** Tiempo previsto en una distancia, y de dónde sale. */
 @Serializable
@@ -427,9 +444,9 @@ data class RecentActivity(
     val load: Int?,
     val detail: String? = null,  // "10,2 km · 5:12 /km · 148 ppm · carga 62"
     val zoneMinutes: List<Int> = emptyList(),  // minutos en Z1–Z7 (de intervals.icu o del móvil)
+    val zones: List<ZoneRow> = emptyList(),  // los mismos minutos como filas con su nombre llano (R7 P7)
     val source: String? = null,  // «Garmin [modelo]» si llegó de Garmin
     val own: String? = null,  // id de la actividad propia: abre su detalle (Activities.kt)
-    val zonesText: String = zoneMinutesText(zoneMinutes),  // «Z2 30 min · Z3 12 min» (Formats.kt)
 )
 
 /** Una línea con lo medido: distancia, ritmo (a pie, /km) o velocidad (bici, km/h), pulso medio y carga. */
@@ -466,6 +483,9 @@ data class ProgressScreen(
     val badges: BadgesScreen? = null,  // medallas, puntos y nivel (Badges.kt)
     val weeklyTarget: Int = FLOOR_AEROBIC,  // la meta de «Minutos por semana» (weeklyTarget) y su explicación
     val weeklyTargetNote: String = weeklyTargetNote(FLOOR_AEROBIC),
+    val weeklyChart: WeeklyChart? = null,  // las barras de la semana con fechas, estados y su frase (R7 P5)
+    val load: List<LoadRow> = emptyList(),  // carga acumulada, fatiga y frescura en llano, sin la línea de arriba (R7 P4)
+    val loadNote: String = FRESHNESS_NOTE,
 )
 
 /**
@@ -516,12 +536,13 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         val recent = points.takeLast(60).map { it.value }
         val mean = recent.average()
         val sd = if (recent.size > 1) sqrt(recent.sumOf { (it - mean) * (it - mean) } / (recent.size - 1)) else 0.0
-        // La carga y la frescura ya son medias: sin tendencia encima
-        val trend = if (key == "ctl" || key == "tsb") emptyList() else trendOf(points)
+        // La carga y la frescura ya son medias: sin tendencia encima y sin «Tu rango», que no dice nada (UX-R07-019)
+        val own = key != "ctl" && key != "tsb"
+        val trend = if (own) trendOf(points) else emptyList()
         val change = trendChange(key, unit, trend, better)
         return Metric(key, label, unit, explanation, points, points.last().value,
-            if (recent.size >= 7) mean - sd else null, if (recent.size >= 7) mean + sd else null, better, data.sourceOf(key, since),
-            trend, change?.first, change?.second)
+            if (own && recent.size >= 7) mean - sd else null, if (own && recent.size >= 7) mean + sd else null, better,
+            data.sourceOf(key, since), trend, change?.first, change?.second).withRange()
     }
     val metrics = listOfNotNull(
         series("sleep", "Sueño", "h", "Horas dormidas cada noche, según tu reloj.", true) { w -> w["sleepSecs"].num()?.let { it / 3600 } },
@@ -557,9 +578,22 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         val ctl28 = withLoad.lastOrNull { (it["id"].str() ?: "") <= ago }?.get("ctl").num()
         val vo2 = wellness.mapNotNull { w -> w["vo2max"].num()?.takeIf { it > 0 }?.let { w["id"].str()!! to it } }
         val vo2Trend = vo2.lastOrNull()?.let { (_, now) -> vo2.lastOrNull { it.first <= ago }?.second?.let { now - it } }
-        val (label, text) = trainingStatus(last["ctl"].num()!!, ctl28, last["atl"].num() ?: 0.0, vo2Trend)
-        StatusView(label, text)
+        val (state, text) = trainingStatus(last["ctl"].num()!!, ctl28, last["atl"].num() ?: 0.0, vo2Trend)
+        StatusView(state, state.label, text, state.tone)
     }
+    // Las tres cifras de la carga en llano, sin la línea que exageraba 1,5 puntos (UX-R07-005). La fatiga ya estaba en
+    // el glosario y no se enseñaba (UX-R07-019)
+    val load = withLoad.lastOrNull()?.let { last ->
+        val ctl = last["ctl"].num() ?: 0.0
+        val atl = last["atl"].num() ?: 0.0
+        val tsb = ctl - atl
+        // Las mismas cifras que las filas de debajo: dos redondeos distintos de lo mismo es lo que señaló UX-R07-012
+        listOf(
+            LoadRow("Carga acumulada", metricNumber("ctl", ctl), "últimas 6 semanas"),
+            LoadRow("Fatiga", metricNumber("atl", atl), "última semana"),
+            LoadRow("Frescura", (if (tsb > 0) "+" else "") + metricNumber("tsb", tsb), freshnessText(tsb)),
+        )
+    } ?: emptyList()
 
     // Tiempos previstos (Daniels y Gilbert 1979): con el VO2max del reloj de los últimos 30 días; si no, con el VDOT de tu
     // mejor carrera de 3 km o más en 90 días (un entrenamiento no es a tope: la previsión queda por lo alto)
@@ -583,12 +617,13 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
                 sport, pyRound((a["moving_time"].num() ?: 0.0) / 60), a["icu_training_load"].num()?.let { pyRound(it) },
                 activityDetail(sport, a["distance"].num(), a["moving_time"].num(), a["average_heartrate"].num(), a["icu_training_load"].num()),
                 a["icu_hr_zone_times"].nums().takeIf { it.sum() > 0 }?.map { pyRound(it / 60) } ?: emptyList(),
-                a["brivel_source"].str(), a["id"].str()?.takeIf { it.startsWith(OWN_ID) })
-        }
+                source = a["brivel_source"].str(), own = a["id"].str()?.takeIf { it.startsWith(OWN_ID) })
+        }.map { it.copy(zones = zoneRows(it.zoneMinutes)) }
     return ProgressScreen(true, metrics, weekly, status, predictions, source, recent, GARMIN_DERIVED.takeIf { data.usesGarmin() },
         milestones = listOfNotNull(whoStreak(weekly, target)) + longest(cache.activities), strengthRecords = records,
         thresholds = data.cache?.let { thresholds(it.athlete) } ?: emptyList(), measures = measures,
-        curves = curves(data.activities, since), badges = badges, weeklyTarget = target, weeklyTargetNote = weeklyTargetNote(target))
+        curves = curves(data.activities, since), badges = badges, weeklyTarget = target, weeklyTargetNote = weeklyTargetNote(target),
+        weeklyChart = weeklyChart(weekly, target, today), load = load)
 }
 
 /** De dónde salen los puntos de una métrica: Garmin, sola o con el móvil; null si Garmin no aporta ninguno. */
