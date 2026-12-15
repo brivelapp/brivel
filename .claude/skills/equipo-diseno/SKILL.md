@@ -86,11 +86,18 @@ dice cómo trabaja cada rol. R12 va como `juez`, con otro modelo, y devuelve su 
 Lanza en paralelo los subagentes que no dependen entre sí (ver las olas de cada fase). Cada uno entrega en su carpeta y
 devuelve un resumen de 15 líneas como máximo. Tú lees los entregables, no solo los resúmenes.
 
-**Si un subagente se para por el límite de uso** (el aviso trae «resets HH:MM»): en ese mismo momento programa un
-`CronCreate` de una sola vez (`recurring: false`) para HH:MM + 3 min. Su prompt retoma cada agente parado con
-`SendMessage` («continúa desde donde te cortó el límite»), y anotas sus IDs en `decisiones.md`. Nada te despierta solo
-cuando vuelve el límite. El 2026-12-03, los 9 agentes de la ola 1 se quedaron una hora parados hasta que Gabriel
-preguntó.
+**Los constructores de plataforma van con `model: "sonnet"`;** el director se queda en opus. Su trabajo es mecánico
+(seguir una especificación ya escrita) y en la tanda del 2026-12-10 cada uno gastó entre 280.000 y 430.000 tokens.
+
+**Si un subagente se para por el límite de uso** (el aviso trae «resets HH:MM»): no programes nada. Los ajustes de
+Gabriel ya lo resuelven: `autoContinueAtUsageLimit: true` retoma la sesión principal cuando vuelve el límite, y
+`CLAUDE_CODE_RETRY_WATCHDOG=1` hace que los subagentes esperen en vez de morirse. Lo único tuyo: no cerrar el turno
+mientras esperas (el hook `seguir-trabajando`) y, al volver, retomar con `SendMessage` a cada agente parado.
+
+**Si lo que se cierra es la sesión entera** (el proceso de Claude Code), no sobrevive nada: ni subagentes, ni esperas,
+ni monitores. Pasó el 2026-12-11 y se perdieron cuatro días. Por eso, al retomar, lo primero es **mirar los worktrees y
+las ramas de los agentes parados** (`git status`, `git log`) antes de relanzar: el 2026-12-15, dos de ellos tenían el
+trabajo hecho y sin subir, y uno no había escrito nada.
 
 ---
 
