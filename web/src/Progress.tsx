@@ -1,5 +1,5 @@
 // Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango habitual, tu forma, la actividad semanal y lo último hecho
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { WebApp } from "brivel-shared"
 import type { Metric, Milestone, Point, ProgressScreen, RecentActivity, WidgetChoice, WidgetView } from "./types"
 import { Icon, SPORT_ICON, type Act } from "./Today"
@@ -167,17 +167,33 @@ function Milestones({ core, screen }: { core: WebApp; screen: ProgressScreen }) 
 
 /** Medidas corporales apuntadas a mano (Training.kt): su evolución y el formulario para apuntar la de hoy. */
 function Measures({ core, act, screen }: { core: WebApp; act: Act; screen: ProgressScreen }) {
-  const kinds: [string, string, string][] = JSON.parse(core.measuresJson())
+  const kinds: [string, string, string, string][] = JSON.parse(core.measuresJson())
   const [kind, setKind] = useState(kinds[0][0])
   const [value, setValue] = useState("")
-  const unit = kinds.find(([k]) => k === kind)?.[2] ?? ""
+  const [error, setError] = useState<string | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const [, , unit, range] = kinds.find(([k]) => k === kind) ?? kinds[0]
+  // Intro o «Apuntar»: si no vale, el motivo queda junto al campo (el rango sale del núcleo, igual en las tres apps)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const bad = core.measureError(kind, value) ?? null
+    setError(bad)
+    if (bad) return field.current?.focus()
+    act(() => { core.logMeasure(kind, value); setValue("") }, "Medida apuntada")
+  }
   return (
     <section className="module">
-      <Choice label="Medida" options={kinds.map(([k, label]): [string, string] => [k, label])} value={kind} onChange={setKind} />
-      <label className="field">Valor ({unit})
-        <input className="big-input" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ""))} />
-      </label>
-      <button className="primary" onClick={() => { act(() => { core.logMeasure(kind, value); setValue("") }, "Medida apuntada") }}>Apuntar</button>
+      <form className="stack" onSubmit={submit} noValidate>
+        <Choice label="Medida" options={kinds.map(([k, label]): [string, string] => [k, label])} value={kind} onChange={(k) => { setKind(k); setError(null) }} />
+        <label className="field">Valor ({unit})
+          <input ref={field} className="big-input" inputMode="decimal" enterKeyHint="done" value={value}
+            aria-invalid={error ? true : undefined} aria-describedby={error ? "medida-error medida-rango" : "medida-rango"}
+            onChange={(e) => { setValue(e.target.value.replace(/[^\d.,]/g, "")); setError(null) }} />
+        </label>
+        <p id="medida-rango" className="muted small-text">Válido: {range}</p>
+        {error && <p id="medida-error" className="caution-text">{error}</p>}
+        <button className="primary" type="submit">Apuntar</button>
+      </form>
       {screen.measures.length > 0 && <h3>Últimas</h3>}
       {screen.measures.map((m) => <MetricRow key={m.key} m={m} core={core} />)}
     </section>

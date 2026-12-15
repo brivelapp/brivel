@@ -373,7 +373,7 @@ test("Progreso guarda las medidas corporales y rechaza las imposibles", async ({
   await expect(measures.getByRole("button", { name: /Cintura.*82,5 cm/ })).toBeVisible()
   await measures.getByLabel("Valor (cm)").fill("5")
   await measures.getByRole("button", { name: "Apuntar" }).click()
-  await expect(page.getByRole("status")).toHaveText("Cintura: entre 30 y 250 cm")
+  await expect(measures.locator("#medida-error")).toHaveText("Cintura: entre 30 y 250 cm")  // junto al campo, no en el aviso
   await page.reload()
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Progreso" }).click()
   await expect(page.getByRole("region", { name: "Peso" })).toBeVisible()  // los cuatro de arriba, de serie
