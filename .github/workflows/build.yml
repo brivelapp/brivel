@@ -198,6 +198,11 @@ jobs:
             # El aviso con «Deshacer» (`-notice`) encima de Hoy y de una hoja con el teclado abierto: no queda debajo de nada
             # (UX-R10i-004). A los 15 s ya no está: con acción dura 10 s
             shoot "$1" "$2-aviso" -tab 0 -notice "Fuerza: hecha"
+            # T6: el aviso del 401 al sincronizar, con «Unirlo»; la vista de unirse con el código en grupos de tres, y el error
+            # de «Tus medidas» junto al campo (`-measureError YES`, un peso de 5 kg con el teclado abierto)
+            shoot "$1" "$2-aviso-unirlo" -tab 0 -noticeAction YES
+            shoot "$1" "$2-unirse" -tab 4 -settings YES -settingsPage sync
+            shoot "$1" "$2-medidas-error" -tab 3 -page measures -measureError YES -focus YES
             shoot "$1" "$2-aviso-hoja" -tab 2 -page sessions -sheet new -focus YES -notice "Fuerza: hecha"
             # «Tu cuerpo hoy» con las tres preguntas abiertas (`-checkin YES`) y «¿Tienes reloj?» ya cerrada; con letra de
             # accesibilidad, bajo la sesión (R3a P1 y P7). Y la hoja «Mover» de la próxima sesión, en el Calendario (P4)

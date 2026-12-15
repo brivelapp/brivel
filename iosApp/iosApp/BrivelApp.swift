@@ -42,9 +42,9 @@ final class AppModel: ObservableObject {
 
     /// Enseña el aviso en lugar del que hubiera, y VoiceOver lo lee: el texto y después la acción (WCAG 4.1.3). Con
     /// prioridad alta, que el foco pase al control siguiente no lo corta.
-    func show(_ text: String, undo: Bool = false) {
-        notice = Notice(text: text, undo: undo)
-        var spoken = AttributedString(undo ? "\(text). Deshacer" : text)
+    func show(_ text: String, undo: Bool = false, action: (title: String, run: () -> Void)? = nil) {
+        notice = Notice(text: text, undo: undo, action: action)
+        var spoken = AttributedString(undo ? "\(text). Deshacer" : action.map { "\(text). \($0.title)" } ?? text)
         spoken.accessibilitySpeechAnnouncementPriority = .high
         AccessibilityNotification.Announcement(spoken).post()
     }
@@ -110,16 +110,27 @@ final class AppModel: ObservableObject {
                 if let success { show(success) }
                 syncSoon()
             } catch {
-                show(readable(error))
+                showSyncError(error)
             }
             refresh()
         }
     }
 
-    /// El error para enseñarlo; los de red llegan de Ktor como un volcado de NSError.
+    /// El error para enseñarlo; los de red llegan de Ktor como un volcado de NSError. Los de la sincronización ya vienen en
+    /// llano del núcleo (SyncErrors.kt): se pintan tal cual.
     private func readable(_ error: Error) -> String {
         let text = error.localizedDescription
-        return text.contains("NSURLErrorDomain") ? "Se ha cortado la conexión: inténtalo de nuevo" : text
+        return text.contains("NSURLErrorDomain") ? SyncErrorsKt.SYNC_OFFLINE : text
+    }
+
+    /// Un fallo al sincronizar. Si el dispositivo ya no está unido (401), el aviso lleva «Unirlo» y abre la vista de unirse.
+    func showSyncError(_ error: Error) {
+        let kotlin = (error as NSError).userInfo["KotlinException"] as? KotlinThrowable
+        if SyncErrorsKt.isSyncUnlinked(e: kotlin) {
+            show(readable(error), action: (SyncErrorsKt.SYNC_REJOIN_ACTION, { [weak self] in self?.open("/perfil/ajustes/sync") }))
+        } else {
+            show(readable(error))
+        }
     }
 
     private var pending: Task<Void, Never>?
@@ -136,7 +147,7 @@ final class AppModel: ObservableObject {
                 if let conflict = try await core.syncDevices() { show(conflict) }
             } catch {
                 // Solo lo que responde el servidor (copia borrada, otra versión); sin conexión se sube más tarde
-                if (error as NSError).userInfo["KotlinException"] is SyncException { show(error.localizedDescription) }
+                if (error as NSError).userInfo["KotlinException"] is SyncException { showSyncError(error) }
             }
             refresh()
         }
@@ -162,7 +173,7 @@ final class AppModel: ObservableObject {
             do {
                 show(try await core.syncDevices() ?? "Sincronizado")
             } catch {
-                show(readable(error))
+                showSyncError(error)
             }
             refresh()
         }
@@ -314,6 +325,7 @@ struct RootView: View {
                 let page = launch.string(forKey: "page")
                 tab = launch.integer(forKey: "tab")
                 settings = launch.bool(forKey: "settings")
+                settingsPage = launch.string(forKey: "settingsPage")  // `-settingsPage sync`: la vista de unirse con el código
                 detail = nil
                 trainPage = page
                 progressPage = page
@@ -343,6 +355,10 @@ struct RootView: View {
             }
             // `-notice "Fuerza: hecha"` al lanzar: el aviso con «Deshacer», para ver en las capturas del CI que queda encima
             if let text = launch.string(forKey: "notice") { model.show(text, undo: true) }
+            // `-noticeAction YES`: el aviso del 401 al sincronizar, con «Unirlo» (UX T6, P8)
+            if launch.bool(forKey: "noticeAction") {
+                model.show(SyncErrorsKt.SYNC_UNLINKED, action: (SyncErrorsKt.SYNC_REJOIN_ACTION, { model.open("/perfil/ajustes/sync") }))
+            }
             // `-move auto` al lanzar: el Calendario en el próximo día con sesión, con su hoja «Mover» abierta (SessionItem),
             // para las capturas del CI (R3a P4)
             if launch.string(forKey: "move") == "auto" {

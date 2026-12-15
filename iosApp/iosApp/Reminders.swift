@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import UserNotifications
 import Shared
 
@@ -85,5 +86,17 @@ final class RestOpener: NSObject, UNUserNotificationCenterDelegate {
             if let open { open(date) } else { pending = date }
         }
         completionHandler()
+    }
+}
+
+extension View {
+    /// Notificaciones denegadas (UX T6, P12): el texto sale del núcleo y la alerta lleva a los ajustes de notificaciones de Brivel.
+    func notificationsDeniedAlert(_ isPresented: Binding<Bool>) -> some View {
+        alert(TextsKt.PERMISSION_NOTIFICATIONS_DENIED, isPresented: isPresented) {
+            Button(TextsKt.PERMISSION_OPEN_SETTINGS_IOS) {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button("Ahora no", role: .cancel) {}
+        }
     }
 }

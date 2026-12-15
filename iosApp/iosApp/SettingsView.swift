@@ -57,6 +57,9 @@ struct SettingsView: View {
         .navigationDestination(isPresented: Binding(get: { page == "health" }, set: { if !$0 { page = nil } })) {
             HealthPage().todayBack(back)
         }
+        .navigationDestination(isPresented: Binding(get: { page == "sync" }, set: { if !$0 { page = nil } })) {
+            ScrollPage(title: "Otros dispositivos") { SyncSection(joinNow: true) }.todayBack(back)  // «Unirlo» del aviso del 401
+        }
         .navigationDestination(isPresented: Binding(get: { page == "intervals" }, set: { if !$0 { page = nil } })) {
             IntervalsPage().todayBack(back)
         }
@@ -116,19 +119,20 @@ private struct ScrollPage<Content: View>: View {
 /// Recordatorio: interruptor y hora en la misma fila.
 private struct ReminderRow: View {
     @EnvironmentObject var model: AppModel
+    @State private var denied = false
     var body: some View {
         let core = model.core
         Toggle(isOn: Binding(get: { core.data.reminderHour != nil }, set: { on in
             if on {
-                model.runAsync {
-                    guard try await Reminders.requestAccess() else { throw ReminderError.denied }
-                    try core.setReminder(hour: KotlinInt(int: 8))
+                Task { let ok = (try? await Reminders.requestAccess()) == true
+                    if ok { model.run { try core.setReminder(hour: KotlinInt(int: 8)) } } else { denied = true }
                 }
             } else {
                 model.run { try core.setReminder(hour: nil) }
             }
         })) { Text("Recordatorio diario").font(.ui(.body, .semibold)) }
         .tint(Palette.ok)
+        .notificationsDeniedAlert($denied)
         if let hour = core.data.reminderHour?.intValue {
             Stepper(String(format: "A las %02d:00", hour), value: Binding(get: { hour }, set: { h in
                 model.run { try core.setReminder(hour: KotlinInt(int: Int32((h + 24) % 24))) }
@@ -150,6 +154,7 @@ private struct HealthPage: View {
                     StateLine(label: "Estado", value: "Conectado", ok: true)
                     StateLine(label: "Leído", value: "\(health.days.count) días · \(health.workouts.count) entrenos")
                     StateLine(label: "Al día", value: health.syncedAt)
+                    if health.days.count == 0 && health.workouts.count == 0 { Secondary(TextsKt.PERMISSION_APPLE_HEALTH_EMPTY) }  // §P12
                 } else {
                     Text(TextsKt.healthReadNote(source: "Apple Salud", device: "iPhone")).font(.body15)
                 }

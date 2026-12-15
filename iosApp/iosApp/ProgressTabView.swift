@@ -219,22 +219,46 @@ private struct MeasuresSection: View {
     let screen: ProgressScreen
     @State private var kind = TrainingKt.MEASURE_KINDS.first ?? "weight"
     @State private var value = ""
+    @State private var error: String?  // por qué no vale lo escrito, junto al campo (UX T6, P10)
+    @FocusState private var focused: Bool
+
+    /// Apunta la medida; si no vale, el error del núcleo junto al campo y el foco vuelve a él.
+    private func submit() {
+        let v = Double(value.replacingOccurrences(of: ",", with: "."))
+        if let text = TrainingKt.MEASURES[kind]?.error(value: v.map { KotlinDouble(double: $0) }) {
+            error = text
+            focused = true
+            model.announce(text)
+            return
+        }
+        guard let v else { return }  // el núcleo ya dio error si no era un número
+        error = nil
+        model.run("Medida apuntada") {
+            try model.core.logMeasure(kind: kind, value: v)
+            value = ""
+        }
+    }
 
     var body: some View {
+        let measure = TrainingKt.MEASURES[kind]
         Module {
             ChipChoice(title: "Medida", options: TrainingKt.MEASURE_KINDS.map { ($0, TrainingKt.MEASURES[$0]?.label ?? $0) }, selection: $kind)
-            TextField("Valor (\(TrainingKt.MEASURES[kind]?.unit ?? ""))", text: $value).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                .font(.num(.m, .semibold))
-            Button {
-                guard let v = Double(value.replacingOccurrences(of: ",", with: ".")) else { model.show("Escribe un número"); return }
-                model.run("Medida apuntada") {
-                    try model.core.logMeasure(kind: kind, value: v)
-                    value = ""
-                }
-            } label: { Text("Apuntar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
+            TextField("Valor (\(measure?.unit ?? ""))", text: $value).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+                .font(.num(.m, .semibold)).focused($focused).submitLabel(.done).onSubmit(submit)
+                .onChange(of: value) { _, _ in error = nil }
+                .onChange(of: kind) { _, _ in error = nil }
+                .accessibilityHint(measure?.rangeText ?? "")
+            if let error {
+                Secondary(error, color: Palette.danger)
+            } else if let measure {
+                Secondary(measure.rangeText)
+            }
+            Button(action: submit) { Text("Apuntar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
             if !screen.measures.isEmpty { Text("Últimas").font(.section) }
             ForEach(Array(screen.measures.enumerated()), id: \.offset) { i, m in MetricRow(metric: m, first: i == 0) }
         }
+        // `-measureError YES` al lanzar: un peso de 5 kg ya apuntado, para ver el error junto al campo en las capturas del CI
+        .onAppear { if UserDefaults.standard.bool(forKey: "measureError") { value = "5"; submit() } }
     }
 }
 

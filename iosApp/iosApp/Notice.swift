@@ -11,6 +11,11 @@ struct Notice: Equatable {
     let id = UUID()  // el mismo texto dos veces seguidas es otro aviso y vuelve a contar
     let text: String
     var undo = false
+    /// Otra acción del aviso (T6 P8: «Unirlo»): su nombre y qué hace. Como «Deshacer», hace que dure 10 s.
+    var action: (title: String, run: () -> Void)?
+    var hasAction: Bool { undo || action != nil }
+
+    static func == (a: Notice, b: Notice) -> Bool { a.id == b.id }
 }
 
 /// El aviso va en su propia ventana, encima de las hojas y de la fuerza a pantalla completa (crítica de R10i a R4 P-01):
@@ -59,9 +64,9 @@ private struct NoticeView: View {
                     Text(notice.text).font(.small).foregroundStyle(Palette.bg)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Space.inCard)
                         .accessibilityFocused($spoken, equals: .text)
-                    if notice.undo {
-                        Button { model.undo() } label: {
-                            Text("Deshacer").font(.ui(.secondary, .bold, relativeTo: .subheadline)).fixedSize()
+                    if notice.undo || notice.action != nil {
+                        Button { if let action = notice.action { model.notice = nil; action.run() } else { model.undo() } } label: {
+                            Text(notice.action?.title ?? "Deshacer").font(.ui(.secondary, .bold, relativeTo: .subheadline)).fixedSize()
                                 .padding(.horizontal, Space.inCard).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(TextActionStyle(color: Palette.inverseOk))
@@ -76,8 +81,8 @@ private struct NoticeView: View {
                 // Con el foco dentro no cuenta; al salir, vuelve a contar el tiempo entero
                 .task(id: "\(notice.id) \(spoken != nil || typed)") {
                     guard spoken == nil, !typed else { return }
-                    if notice.undo && (UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning) { return }
-                    try? await Task.sleep(for: .seconds(notice.undo ? 10 : 4))
+                    if notice.hasAction && (UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning) { return }
+                    try? await Task.sleep(for: .seconds(notice.hasAction ? 10 : 4))
                     if !Task.isCancelled && model.notice?.id == notice.id { model.notice = nil }
                 }
             }
