@@ -451,7 +451,7 @@ fun Sheet(close: () -> Unit, changed: Boolean = false, full: Boolean = true, con
     ModalBottomSheet(onDismissRequest = { if (dirty) asking = true else close() }, sheetState = state,
         containerColor = Palette.surface) {
         // Encima y abajo del todo de la hoja, no tras su contenido: con la hoja alta caería fuera de la vista
-        Box { Column(content = content); if (notices != null) NoticeHost(notices, inSheet = true, Modifier.align(Alignment.BottomCenter)) }
+        Box(Modifier.fillMaxWidth()) { Column(content = content); if (notices != null) NoticeHost(notices, inSheet = true, Modifier.align(Alignment.BottomCenter)) }
     }
     if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = Palette.surface,
         title = { Text("¿Descartar los cambios?") },
