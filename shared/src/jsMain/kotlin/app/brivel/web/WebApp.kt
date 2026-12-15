@@ -387,7 +387,7 @@ class WebApp {
     fun moveGearUse(activity: String, gearId: String) = app.moveGearUse(activity, gearId)
 
     // Medidas corporales (Training.kt): [clave, nombre, unidad]
-    fun measuresJson(): String = json.encodeToString(MEASURES.map { (k, m) -> listOf(k, m.label, m.unit) })
+    fun measuresJson(): String = json.encodeToString(MEASURES.map { (k, m) -> listOf(k, m.label, m.unit, m.rangeText) })
     /** Las dos etiquetas del resultado de un test (TEST_FIELDS): [dato principal, pulso o null]. */
     fun testFields(kind: String): Array<String?> = TEST_FIELDS.getValue(kind).let { arrayOf(it.first, it.second) }
     fun saveTestResult(date: String, kind: String, main: String, hr: String?) = app.saveTestResult(date, kind, main, hr)
@@ -395,8 +395,12 @@ class WebApp {
     fun effortLabel(effort: String): String = EFFORT_LABEL.getValue(effort)
     fun rateRun(id: String, effort: String): String = app.rateRun(id, effort)
 
-    fun logMeasure(kind: String, value: String) =
-        app.logMeasure(kind, value.replace(',', '.').toDoubleOrNull() ?: throw IllegalArgumentException("Escribe un número"))
+    private fun measureValue(value: String) = value.replace(',', '.').toDoubleOrNull()
+    fun logMeasure(kind: String, value: String) = app.logMeasure(kind, measureValue(value) ?: Double.NaN)  // NaN: el núcleo dice «Escribe un número»
+
+    /** Por qué no vale la medida (el rango, del núcleo), o null si vale: el error va junto al campo, no en un aviso. */
+    fun measureError(kind: String, value: String): String? =
+        MEASURES[kind]?.let { it.error(measureValue(value)) } ?: if (kind in MEASURES) null else "Medida no válida"
     fun deleteMeasure(date: String, kind: String) = app.deleteMeasure(date, kind)
 
     // intervals.icu por OAuth con PKCE desde el navegador (cliente público, sin secreto); vuelve a brivel.app/intervals.

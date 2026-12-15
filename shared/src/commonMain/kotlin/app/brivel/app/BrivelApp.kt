@@ -1084,7 +1084,7 @@ class BrivelApp(
     fun logMeasure(kind: String, value: Double, date: String) {
         val m = MEASURES[kind] ?: throw IllegalArgumentException("Medida no válida")
         require(date <= today().toString()) { "No se puede apuntar una medida futura" }
-        require(value in m.range) { "${m.label}: entre ${num(m.range.start)} y ${num(m.range.endInclusive)} ${m.unit}" }
+        m.error(value)?.let { throw IllegalArgumentException(it) }
         save(data.copy(measurements = data.measurements.filterNot { it.date == date && it.kind == kind } + BodyMeasure(date, kind, value)))
     }
 
