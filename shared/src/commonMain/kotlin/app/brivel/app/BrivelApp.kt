@@ -1312,14 +1312,19 @@ class BrivelApp(
     fun activity(id: String): ActivityScreen? =
         data.activities.firstOrNull { it.id == id }?.let { activityScreen(it, detailOf(id), gearOf(data, id)) }
 
-    /** Importa un archivo FIT, GPX o TCX; devuelve el id de la actividad. Importar otra vez el mismo archivo la sustituye. */
+    /**
+     * Importa un archivo FIT, GPX o TCX; devuelve el id de la actividad. Importar otra vez el mismo archivo la sustituye.
+     * Son dos fases: [readActivity] (lenta, pura, vale en cualquier hilo) y [addRead] (toca la caché y el almacén: solo
+     * en el hilo de la interfaz). Quien pueda, que lea fuera del hilo principal y apunte en él.
+     */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
-    fun importFit(bytes: ByteArray): String {
-        val (file, format) = runCatching { parseActivityFile(bytes) }.getOrElse {
-            throw IllegalArgumentException(if (it is IllegalArgumentException) it.message else "No se pudo leer el archivo: no parece un FIT, GPX o TCX de actividad")
-        }
-        require(localStart(file.start).take(10) <= today().toString()) { "La actividad tiene una fecha futura: revisa la hora del dispositivo que la grabó" }
-        return addActivity(file, format)
+    fun importFit(bytes: ByteArray): String = addRead(readActivity(bytes))
+
+    /** Apunta lo que leyó [readActivity]. */
+    @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
+    fun addRead(read: ReadActivity): String {
+        require(localStart(read.file.start).take(10) <= today().toString()) { "La actividad tiene una fecha futura: revisa la hora del dispositivo que la grabó" }
+        return addActivity(read.file, read.format)
     }
 
     /** Lo mismo con el archivo en base64 (Swift no tiene un ByteArray de Kotlin a mano). */

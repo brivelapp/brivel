@@ -102,3 +102,18 @@ fun parseActivityFile(bytes: ByteArray): Pair<FitFile, String> {
         else -> throw IllegalArgumentException("No es un archivo de actividad: Brivel lee FIT, GPX y TCX")
     }
 }
+
+/** Un archivo de actividad ya leído y convertido (FIT, GPX o TCX), a falta de apuntarlo con `BrivelApp.addRead`. */
+class ReadActivity internal constructor(internal val file: FitFile, internal val format: String)
+
+/**
+ * Primera fase de importar: lee y convierte el archivo sin tocar ningún estado, así que puede ir en un hilo de fondo.
+ * Un archivo ilegible da el mismo error en llano que antes.
+ */
+@Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
+fun readActivity(bytes: ByteArray): ReadActivity {
+    val (file, format) = runCatching { parseActivityFile(bytes) }.getOrElse {
+        throw IllegalArgumentException(if (it is IllegalArgumentException) it.message else "No se pudo leer el archivo: no parece un FIT, GPX o TCX de actividad")
+    }
+    return ReadActivity(file, format)
+}
