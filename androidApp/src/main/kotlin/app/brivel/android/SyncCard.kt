@@ -23,7 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import app.brivel.app.SYNC_ACTIVE
 import app.brivel.app.SYNC_AGE
 import app.brivel.app.SYNC_ACCEPT
@@ -37,7 +41,18 @@ import app.brivel.app.BrivelApp
 private enum class SyncView { IDLE, CREATE, JOIN }
 
 /** El código en grupos de 3 para leerlo y copiarlo sin errores. */
-private fun grouped(code: String) = code.chunked(3).joinToString(" ")
+internal fun grouped(code: String) = code.chunked(3).joinToString(" ")
+
+/** Lo que se escribe en el campo del código: en mayúsculas y sin espacios, que es lo que va al núcleo (UX T6, P9). */
+internal fun typedCode(input: String) = input.filter { !it.isWhitespace() }.uppercase()
+
+/** Enseña lo escrito en grupos de tres, con el cursor donde estaba: lo guardado va sin espacios. */
+private object GroupedCode : VisualTransformation {
+    override fun filter(text: AnnotatedString) = TransformedText(AnnotatedString(grouped(text.text)), object : OffsetMapping {
+        override fun originalToTransformed(offset: Int) = if (offset == 0) 0 else offset + (offset - 1) / 3
+        override fun transformedToOriginal(offset: Int) = (offset - offset / 4).coerceIn(0, text.length)
+    })
+}
 
 @Composable
 internal fun Consent(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -54,8 +69,9 @@ internal fun Consent(text: String, checked: Boolean, onChange: (Boolean) -> Unit
  * solo tiene sentido unirse a una copia que ya existe.
  */
 @Composable
-fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int, allowCreate: Boolean = true) {
-    var view by rememberSaveable { mutableStateOf(SyncView.IDLE) }
+fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int, allowCreate: Boolean = true, joinNow: Boolean = false) {
+    // `joinNow`: abierta desde «Unirlo» del aviso del 401, directa a unirse aunque el móvil aún guarde el código viejo
+    var view by rememberSaveable { mutableStateOf(if (joinNow) SyncView.JOIN else SyncView.IDLE) }
     var consent by rememberSaveable { mutableStateOf(false) }
     var adult by rememberSaveable { mutableStateOf(false) }
     var typed by rememberSaveable { mutableStateOf("") }
@@ -65,7 +81,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
     Module {
         val code = app.syncCode
         when {
-            code != null && app.syncNeedsConsent -> {
+            code != null && view != SyncView.JOIN && app.syncNeedsConsent -> {
                 SectionTitle("Sincronización en pausa")
                 Secondary(SYNC_POLICY_CHANGED)
                 Button(onClick = { app.acceptSyncPolicy(); act.syncNow() }) { Text(SYNC_ACCEPT) }
@@ -74,7 +90,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 }
                 TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar la copia del servidor", color = Palette.danger) }
             }
-            code != null -> {
+            code != null && view != SyncView.JOIN -> {
                 SectionTitle("Sincronización activada")
                 Secondary(SYNC_ACTIVE)
                 if (showCode) {
@@ -102,10 +118,10 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 val joining = view == SyncView.JOIN
                 SectionTitle(if (joining) "Unirse con un código" else "Activar la sincronización")
                 if (joining) {
-                    OutlinedTextField(typed, { typed = it }, label = { Text("Código del otro dispositivo") }, singleLine = true,
+                    OutlinedTextField(typed, { typed = typedCode(it) }, label = { Text("Código del otro dispositivo") }, singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Mono, fontSize = Num.M),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
-                        modifier = Modifier.fillMaxWidth())
+                        visualTransformation = GroupedCode, modifier = Modifier.fillMaxWidth())
                     Secondary(SYNC_JOIN_NOTE)
                 }
                 Consent(SYNC_CONSENT, consent) { consent = it }

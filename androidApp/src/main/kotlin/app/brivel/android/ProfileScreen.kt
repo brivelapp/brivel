@@ -66,6 +66,12 @@ import app.brivel.app.SOURCE_URL
 import app.brivel.app.TERMS_URL
 import androidx.compose.ui.platform.LocalUriHandler
 import app.brivel.app.BrivelApp
+import app.brivel.app.PERMISSION_HEALTH_CONNECT_DENIED
+import app.brivel.app.PERMISSION_HEALTH_CONNECT_MISSING
+import app.brivel.app.PERMISSION_INSTALL_HEALTH_CONNECT
+import app.brivel.app.PERMISSION_NOTIFICATIONS_DENIED
+import app.brivel.app.PERMISSION_OPEN_HEALTH_CONNECT
+import app.brivel.app.PERMISSION_OPEN_SETTINGS
 import app.brivel.app.healthReadNote
 import app.brivel.app.UserProfile
 import app.brivel.app.MIN_AGE
@@ -174,7 +180,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
         }
         val title = when (page) {
             "health" -> "Health Connect"; "intervals" -> "intervals.icu"; "garmin" -> "Garmin Connect™"
-            "sync" -> "Otros dispositivos"; "notice" -> "Aviso de salud"; "about" -> "Sobre Brivel"; else -> "Ajustes"
+            "sync", "join" -> "Otros dispositivos"; "notice" -> "Aviso de salud"; "about" -> "Sobre Brivel"; else -> "Ajustes"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Abierto desde otra pestaña (Progreso › «Ir a Ajustes», un widget de Hoy › Health Connect), vuelve a ella
@@ -200,6 +206,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
             }
             "garmin" -> GarminCard(app, act, version)
             "sync" -> SyncCard(app, act, version)
+            "join" -> SyncCard(app, act, version, joinNow = true)  // «Unirlo», del aviso del 401
             "notice" -> Module { Secondary(HEALTH_NOTICE) }
             "about" -> Module {
                 Text("Gratis y de código abierto (AGPL-3.0). Sin pagos, sin anuncios.", fontSize = Type.body)
@@ -278,7 +285,7 @@ private fun ReminderCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER")
     val context = LocalContext.current
     fun set(hour: Int?) = act.run { app.setReminder(hour); scheduleReminder(context, hour) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) set(8) else act.run("Sin permiso para avisarte: actívalo en Ajustes → Notificaciones") {}
+        if (granted) set(8) else act.show(PERMISSION_NOTIFICATIONS_DENIED, PERMISSION_OPEN_SETTINGS) { openNotificationSettings(context) }
     }
     val hour = app.data.reminderHour
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.screenY, vertical = Space.text)) {  // fila dentro del grupo «Avisos»
@@ -310,7 +317,9 @@ private fun HealthCard(app: BrivelApp, act: Act, version: Int) {  // version: re
     // Permisos que faltan: los de los datos añadidos después de conectar (oxígeno, respiración, grasa corporal…)
     var missing by remember { mutableStateOf(emptySet<String>()) }  // no se guarda: se lee de Health Connect
     LaunchedEffect(version) { missing = if (reader.available) reader.permissions - reader.granted() else emptySet() }
+    var denied by rememberSaveable { mutableStateOf(false) }  // negó todo: el mensaje con salida a Health Connect (UX T6, P12)
     val request = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        denied = granted.isEmpty()
         if (granted.isNotEmpty()) act.suspend("Datos de Health Connect leídos") { reader.sync(app) }
     }
     Module {
@@ -333,8 +342,12 @@ private fun HealthCard(app: BrivelApp, act: Act, version: Int) {  // version: re
             MoreInfo("¿Qué lee exactamente?", HEALTH_READS)
             Button(onClick = { request.launch(reader.permissions) }) { Text("Conectar Health Connect") }
         } else {
-            Secondary("Health Connect no está en este móvil. Viene con Android 14 o posterior; en versiones anteriores " +
-                "se instala desde Google Play.")
+            Secondary(PERMISSION_HEALTH_CONNECT_MISSING)
+            Button(onClick = { installHealthConnect(context) }) { Text(PERMISSION_INSTALL_HEALTH_CONNECT) }
+        }
+        if (denied && reader.available) {
+            Secondary(PERMISSION_HEALTH_CONNECT_DENIED, Palette.caution)
+            TonalButton(onClick = { openHealthConnect(context) }) { Text(PERMISSION_OPEN_HEALTH_CONNECT) }
         }
     }
 }

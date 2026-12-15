@@ -44,7 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import app.brivel.app.BrivelApp
 import app.brivel.app.GarminException
 import app.brivel.app.systemToday
+import app.brivel.sync.SYNC_REJOIN_ACTION
 import app.brivel.sync.SyncException
+import app.brivel.sync.isSyncUnlinked
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -100,9 +102,16 @@ object Core {
 /** Ejecuta una acción, refresca las pantallas y enseña el error si lo hay. */
 class Act(val app: BrivelApp, private val scope: CoroutineScope, private val notices: Notices,
           private val refresh: () -> Unit, val openStrength: (date: String) -> Unit = {},
+          /** La pantalla de unirse con el código (Ajustes › Otros dispositivos), que abre «Unirlo» del aviso del 401 (UX T6, P8). */
+          private val openJoin: () -> Unit = {},
           /** El editor de rutina a pantalla completa ("" la nueva), desde Rutinas y desde Hoy (decisión 6 del director). */
           val openRoutine: (id: String) -> Unit = {}) {
-    fun show(text: String?) = notices.show(text ?: "No se pudo completar")
+    fun show(text: String?, action: String? = null, onAction: () -> Unit = {}) =
+        notices.show(text ?: "No se pudo completar", action, onAction)
+
+    /** Un fallo: su texto ya viene en llano del núcleo. Si el dispositivo ya no está unido (401), con «Unirlo» (UX T6, P8). */
+    fun fail(e: Exception) =
+        if (isSyncUnlinked(e)) show(e.message, SYNC_REJOIN_ACTION, openJoin) else show(e.message)
 
     /**
      * Una acción del usuario. Si el núcleo la puede deshacer, el aviso es el suyo con «Deshacer» (UX T2, R4 P-02); si
@@ -126,7 +135,7 @@ class Act(val app: BrivelApp, private val scope: CoroutineScope, private val not
             block()
             syncSoon()
         } catch (e: Exception) {
-            show(e.message)
+            fail(e)
         }
         refresh()
         // Tras pintar, cuando ya está lo nuevo («No la hice» en lugar de «La he hecho»). Solo con teclado o D-pad: al
@@ -144,7 +153,7 @@ class Act(val app: BrivelApp, private val scope: CoroutineScope, private val not
                 success?.let { show(it) }
                 syncSoon()
             } catch (e: Exception) {
-                show(e.message)
+                fail(e)
             }
             refresh()
         }
@@ -162,7 +171,7 @@ class Act(val app: BrivelApp, private val scope: CoroutineScope, private val not
             try {
                 app.syncDevices()?.let { show(it) }
             } catch (e: SyncException) {
-                show(e.message)
+                fail(e)
             } catch (_: Exception) {
                 // sin conexión: se sube en el próximo cambio o al abrir la app
             }
@@ -173,7 +182,7 @@ class Act(val app: BrivelApp, private val scope: CoroutineScope, private val not
     fun syncNow() {
         pending?.cancel()
         scope.launch {
-            show(try { app.syncDevices() ?: "Sincronizado" } catch (e: Exception) { e.message })
+            try { show(app.syncDevices() ?: "Sincronizado") } catch (e: Exception) { fail(e) }
             refresh()
         }
     }
@@ -203,7 +212,8 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     val tabs = rememberSaveableStateHolder()  // cada pestaña guarda su desplazamiento y lo abierto al cambiar a otra
     val scope = rememberCoroutineScope()
     val notices = remember { Notices(scope) }
-    val act = remember { Act(app, scope, notices, { version += 1 }, { strengthDate = it }) { editingRoutine = it } }
+    val act = remember { Act(app, scope, notices, { version += 1 }, { strengthDate = it },
+        { nav.open(Tab.PERFIL, "settings/join") }) { editingRoutine = it } }
     val context = LocalContext.current
 
     // Datos frescos sin pulsar nada: intervals.icu, Health Connect y Garmin si están conectados, y después lo que
