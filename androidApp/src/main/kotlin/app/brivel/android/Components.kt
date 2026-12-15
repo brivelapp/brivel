@@ -23,6 +23,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.widthIn
@@ -444,8 +445,14 @@ fun Sheet(close: () -> Unit, changed: Boolean = false, full: Boolean = true, con
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = full, confirmValueChange = confirm)
     val scope = rememberCoroutineScope()
     // El atrás puede cerrarla sin pasar por confirmValueChange: también se pregunta aquí, y «Seguir editando» la vuelve a abrir
+    // El aviso va dentro de la hoja: es otra ventana y el del Scaffold raíz quedaría debajo (y del teclado)
+    val notices = LocalNotices.current
+    if (notices != null) DisposableEffect(notices) { notices.sheets++; onDispose { notices.sheets-- } }
     ModalBottomSheet(onDismissRequest = { if (dirty) asking = true else close() }, sheetState = state,
-        containerColor = Palette.surface, content = content)
+        containerColor = Palette.surface) {
+        // Encima y abajo del todo de la hoja, no tras su contenido: con la hoja alta caería fuera de la vista
+        Box { Column(content = content); if (notices != null) NoticeHost(notices, inSheet = true, Modifier.align(Alignment.BottomCenter)) }
+    }
     if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = Palette.surface,
         title = { Text("¿Descartar los cambios?") },
         confirmButton = { TextButton(onClick = { asking = false; close() }) { Text("Descartar") } },

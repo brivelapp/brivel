@@ -7,6 +7,7 @@ package app.brivel.android
 // 2.2.1). El SnackbarHost de Material ya lo hace región viva (WCAG 4.1.3): TalkBack lee el texto y después la acción.
 
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -22,9 +23,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -50,6 +53,8 @@ class Notices(private val scope: CoroutineScope) {
      * sesión de fuerza, que lo mide y lo pone aquí (R10w, conflicto 5; decisión 1 de Gabriel). 0: nada pegado abajo.
      */
     var liftedBy by mutableStateOf(0.dp)
+    /** Hojas abiertas: cada una pinta su propio aviso (otra ventana, el del Scaffold quedaría debajo) y el raíz se aparta. */
+    var sheets by mutableIntStateOf(0)
     private var shown: Job? = null
 
     /** Enseña `text` (null cierra el que haya) y, con `action` («Deshacer»), su botón, que llama a `onAction`. */
@@ -63,8 +68,18 @@ class Notices(private val scope: CoroutineScope) {
     }
 }
 
+/** Los avisos de la app para quien se pinta en otra ventana (la hoja de abajo). */
+val LocalNotices = staticCompositionLocalOf<Notices?> { null }
+
+/**
+ * [inSheet]: el de dentro de una hoja (la hoja de Material ya sube entera con el teclado); el del Scaffold raíz calla
+ * mientras haya una abierta y, fuera de ellas, sube con el teclado él mismo.
+ */
 @Composable
-fun NoticeHost(notices: Notices) = SnackbarHost(notices.state, Modifier.padding(bottom = notices.liftedBy)) { Notice(it) }
+fun NoticeHost(notices: Notices, inSheet: Boolean = false, modifier: Modifier = Modifier) {
+    if (inSheet) SnackbarHost(notices.state, modifier) { Notice(it) }
+    else if (notices.sheets == 0) SnackbarHost(notices.state, Modifier.padding(bottom = notices.liftedBy).imePadding()) { Notice(it) }
+}
 
 @Composable
 private fun Notice(data: SnackbarData) {
