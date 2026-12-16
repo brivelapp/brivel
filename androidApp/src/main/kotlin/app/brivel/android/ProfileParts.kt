@@ -161,17 +161,20 @@ fun CheckList(options: List<Triple<String, String, String?>>, selected: Collecti
 
 /**
  * Una pantalla propia dentro de una pestaña: título una vez, arriba, con «‹» para volver (y el atrás del sistema). Con el
- * gesto de atrás, la pantalla se encoge un poco mientras se desliza y vuelve al soltar (atrás predictivo, UX-R10a-011).
+ * gesto de atrás, la pantalla se encoge un poco siguiendo al dedo (atrás predictivo, UX-R10a-011); al soltar, la
+ * transición de [Screens] (Motion.kt) la lleva hasta fuera. El gesto sigue al dedo también con «reducir movimiento»: es
+ * suyo, no una animación.
  */
 @Composable
 fun SubScreen(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     var gesture by remember { mutableFloatStateOf(0f) }  // no se guarda: dura lo que el gesto
-    androidx.activity.compose.PredictiveBackHandler { progress ->
+    androidx.activity.compose.PredictiveBackHandler(enabled = LocalScreenActive.current) { progress ->
         try {
             progress.collect { gesture = it.progress }
-            back()
-        } finally {
-            gesture = 0f  // también si se cancela el gesto
+            back()  // sin volver a 0: la pantalla sale con la escala que lleva, sin un salto
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            gesture = 0f  // gesto cancelado: vuelve a su sitio
+            throw e
         }
     }
     Column(Modifier.fillMaxSize().graphicsLayer { scaleX = 1f - gesture / 10; scaleY = scaleX }

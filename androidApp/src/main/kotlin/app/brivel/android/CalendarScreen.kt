@@ -51,7 +51,7 @@ import kotlinx.datetime.number
  */
 @Composable
 fun CalendarTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
-    val page = nav.page(Tab.CALENDARIO)
+    val page = nav.shownPage(Tab.CALENDARIO)
     if (page == "plan") return PlanWeeks(app, version, nav::back)
     val keep = rememberSaveableStateHolder()  // el mes sigue igual al volver del plan entero (UX-R10a-002)
     keep.SaveableStateProvider("month") { key(page) { Month(app, version, act, nav, page) } }

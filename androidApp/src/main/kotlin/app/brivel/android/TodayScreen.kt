@@ -83,7 +83,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
     val screen = remember(version) { app.todayScreen() }
     val day = screen.day
     // «Detalles ›» abre la sesión entera en su pantalla (la ruta, en Root: Nav.kt); atrás vuelve a Hoy
-    val opened = nav.page(Tab.HOY)?.let { slot -> day.items.firstOrNull { it.slot == slot } }
+    val opened = nav.shownPage(Tab.HOY)?.let { slot -> day.items.firstOrNull { it.slot == slot } }
     var editing by rememberSaveable { mutableStateOf(false) }  // «Editar Hoy»: sobrevive a girar la pantalla
     val editButton = remember { FocusRequester() }
     BackHandler(editing) { editing = false }  // el atrás cierra el modo, nunca la app (d2, UX-R10a-010)

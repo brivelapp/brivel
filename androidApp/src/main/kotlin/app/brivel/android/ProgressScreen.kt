@@ -92,7 +92,7 @@ private val BODY = listOf("sleep", "sleepScore", "deepSleep", "remSleep", "hrv",
 fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val screen = remember(version) { app.progress() }
     var openActivity by rememberSaveable { mutableStateOf<String?>(null) }
-    val page = nav.page(Tab.PROGRESO)  // Medallas y Tus medidas tienen su pantalla (2026-11-23); la ruta, en Root (Nav.kt)
+    val page = nav.shownPage(Tab.PROGRESO)  // Medallas y Tus medidas tienen su pantalla (2026-11-23); la ruta, en Root (Nav.kt)
     val keep = rememberSaveableStateHolder()  // la raíz sigue igual al volver de una subpantalla (UX-R10a-002)
     when (page) {
         "medals" -> screen.badges?.let { b -> return SubScreen("Medallas", nav::back) { BadgesCard(b) } }
