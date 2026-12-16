@@ -189,6 +189,7 @@ jobs:
           }
           sizes() {  # dispositivo, prefijo
             shoot "$1" "$2-hoy" -tab 0
+            shoot "$1" "$2-hoy-editar" -tab 0 -edit YES  # «Editar Hoy» abierto (d2)
             shoot "$1" "$2-plan" -tab 1 -plan YES
             shoot "$1" "$2-progreso" -tab 3
             shoot "$1" "$2-perfil" -tab 4
