@@ -23,5 +23,6 @@ iosApp/iosApp.xcodeproj/
 # Playwright CLI (capturas locales)
 .playwright-cli/
 iosApp/Info.plist
+iosApp/RestWidget-Info.plist
 mantenimiento/
 ios-capturas/

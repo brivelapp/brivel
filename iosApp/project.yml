@@ -8,7 +8,9 @@ targets:
   iosApp:
     type: application
     platform: iOS
-    sources: [iosApp]  # con PrivacyInfo.xcprivacy, que XcodeGen copia como recurso
+    sources: [iosApp, RestShared]  # con PrivacyInfo.xcprivacy, que XcodeGen copia como recurso; RestShared también va en la extensión
+    dependencies:
+      - target: RestWidget  # la Actividad en vivo del descanso (UX T8.1); XcodeGen la incrusta en PlugIns
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.brivel
@@ -39,6 +41,7 @@ targets:
       path: Info.plist
       properties:
         UIBackgroundModes: [location]
+        NSSupportsLiveActivities: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     entitlements:
@@ -50,3 +53,28 @@ targets:
       - name: Compilar el núcleo compartido (Kotlin)
         script: cd "$SRCROOT/.." && ./gradlew :shared:embedAndSignAppleFrameworkForXcode
         basedOnDependencyAnalysis: false
+  # La Actividad en vivo del descanso (UX T8.1): pantalla de bloqueo e Isla dinámica. No enlaza el núcleo (los botones son
+  # App Intents que se ejecutan en la app). Bundle app.brivel.RestWidget: pide su propio App ID y su perfil de App Store
+  RestWidget:
+    type: app-extension
+    platform: iOS
+    sources: [RestWidget, RestShared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.brivel.RestWidget
+        DEVELOPMENT_TEAM: 5FGYHF6J6N
+        CODE_SIGN_STYLE: Automatic
+        PRODUCT_NAME: RestWidget
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.2.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: RestWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Descanso
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
