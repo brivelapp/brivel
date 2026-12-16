@@ -39,7 +39,7 @@ class LibraryRulesTest {
     /** La descripción solo dice qué es el movimiento y su variante: lo que la ficha ya enseña aparte (material, medida, músculos) no se repite. */
     private fun checkDescription(c: ExerciseCard) {
         val d = c.description
-        if (d.isEmpty()) return  // un ejercicio sin frase de patrón ni nota de variante: la ficha no deja hueco (ver `descriptionsHaveNoGapsOrRepeats`)
+        assertTrue(d.isNotEmpty(), "${c.name} se queda sin descripción")  // ni los de la lista de excepciones de su patrón: llevan su propia frase (ODD_WHAT)
         assertTrue(d.first().isUpperCase() && d.endsWith(".") && ".." !in d && ". ." !in d && "null" !in d && "  " !in d && d == d.trim(), "${c.name}: $d")
         assertTrue(d.length in 30..420, "${c.name}: ${d.length} caracteres")
         for (repeated in listOf("Se mide por", "Material", "No necesita material", "Trabaja sobre todo") + c.equipment.filter { it != "peso corporal" } + listOfNotNull(c.muscles.takeIf { it.size > 1 }?.joinToString(", "))) {  // una nota de variante sí puede nombrar un músculo
@@ -49,7 +49,7 @@ class LibraryRulesTest {
 
     @Test fun descriptionsHaveNoGapsOrRepeats() {
         assertEquals("", describeExercise("Curl con barra", "no existe"))  // sin trozos: ni punto suelto
-        assertTrue(cards.all { it.description.isEmpty() || it.description.count { ch -> ch == '.' } <= 3 })
+        assertTrue(cards.all { it.description.count { ch -> ch == '.' } <= 3 })
     }
 
     @Test fun musclesFollowTheNameWhereThePatternIsNotEnough() {
