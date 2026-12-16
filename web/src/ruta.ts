@@ -15,7 +15,7 @@ const RUTAS = new RegExp(`^/(${[
   // El editor de rutina, nueva o la de ese id (decisión 6 del director)
   "entrenar/rutinas/[a-z0-9]+",
   // El detalle de una actividad hecha (la abren Calendario, Hoy, Progreso y Entrenar)
-  "entrenar/actividades/[^/]+",
+  "entrenar/actividades/[^/]+", "entrenar/actividades/[^/]+/recorrido",  // y su recorrido a pantalla completa (AC-3)
   // «Tu cuerpo» con una métrica abierta y «Carga y frescura»: adonde llevan los widgets de Hoy (R3a P2, R2 §4)
   "progreso", "progreso/(medallas|medidas|carga|cuerpo)", "progreso/cuerpo/[A-Za-z]+",
   // El objetivo vive en Perfil, con enlace desde Hoy (decisión 7 de Gabriel, 2026-12-09); cambiarlo, su pregunta encima (R3c P1)

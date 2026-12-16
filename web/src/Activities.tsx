@@ -1,12 +1,13 @@
 // Actividades propias (importar un archivo FIT, GPX o TCX y ver su detalle), material con sus kilómetros y medallas: lo que calcula el
 // núcleo (Activities.kt, Gear.kt, Badges.kt) y aquí solo se pinta
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import { Icon, SPORT_ICON, type Act } from "./Today"
 import { Choice } from "./ProfileParts"
 import { ir, rutaActividad, volver } from "./ruta"
+import { Cursor, ElegirColor, Lector, Recorrido, useModo } from "./Recorrido"
 import { chevronLeft } from "./icons"
-import type { ActivityRow, ActivityScreen, BadgeView, BadgesScreen, Curve, GearRow, GearScreen, XY, ZoneRow } from "./types"
+import type { ActivityRow, ActivityScreen, BadgeView, BadgesScreen, Curve, GearRow, GearScreen, TrackView, XY, ZoneRow } from "./types"
 
 /** Una línea del núcleo (puntos dentro de un cuadrado de lado 1) como SVG; `height`: alto del dibujo sobre 100 de ancho. */
 /** «Tiempo en zonas» como filas con su nombre llano y su cifra: la barra sola no se leía (R7 P7). */
@@ -48,7 +49,30 @@ export function ActivityPage({ core, act, id }: { core: WebApp; act: Act; id: st
       <p className="muted">Esta actividad no está en este dispositivo: puede que la hayas borrado o que se haya importado en otro.</p>
     </main>
   )
-  const a: ActivityScreen = JSON.parse(json)
+  return <Detalle core={core} act={act} id={id} a={JSON.parse(json)} />
+}
+
+/** Una gráfica con su cursor: tocarla, arrastrarla o usar las flechas elige un punto que leen todas las gráficas y el recorrido. */
+function Grafica({ a, c, punto, onPunto }: { a: ActivityScreen; c: ActivityScreen["charts"][number]; punto: number | null; onPunto: (i: number | null) => void }) {
+  const buscar = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    let mejor = 0
+    a.readings.forEach((l, i) => { if (Math.abs(l.x - x) < Math.abs(a.readings[mejor].x - x)) mejor = i })
+    return a.readings.length ? mejor : null
+  }
+  return (
+    <Cursor readings={a.readings} punto={punto} onPunto={onPunto} buscar={buscar} nombre={c.summary} className="cursor-area">
+      <Line lines={c.lines} height={24} label={c.summary} />
+      {punto != null && <span className="cursor-linea" style={{ left: `${a.readings[punto].x * 100}%` }} />}
+    </Cursor>
+  )
+}
+
+function Detalle({ core, act, id, a }: { core: WebApp; act: Act; id: string; a: ActivityScreen }) {
+  const [punto, setPunto] = useState<number | null>(null)
+  const [modo, setModo] = useModo(a.route ?? { colorings: [] } as unknown as TrackView)
+  const cursor = a.readings.length > 0 && a.charts.some((c) => !c.constant)
   // Orden de la pantalla (decisión C, 2026-12-16): cifras → vueltas o zonas → gráficas → recorrido → mejores marcas
   return (
     <main>
@@ -72,18 +96,24 @@ export function ActivityPage({ core, act, id }: { core: WebApp; act: Act; id: st
         </table>
       )}
       {a.zones.length > 0 && <div><h3>{a.zonesTitle}</h3><Zones rows={a.zones} meanings /></div>}
+      {cursor && <div><Lector a={a} punto={punto} /><p className="muted small">Pulsa o arrastra una gráfica para leer un punto; con el teclado, usa las flechas.</p></div>}
       {a.charts.map((c) => (
         <div key={c.label} className="chart">
           {/* Una serie constante se dice una sola vez, sin rango; las pausas cortan la línea en vez de inventarla (R7 P10, AC-715) */}
           <div className="row between"><span>{c.label}</span>{!c.constant && <span className="muted small mono">{c.low} – {c.high}</span>}</div>
-          {c.constant ? <p className="muted small-text">{c.constant}</p> : <Line lines={c.lines} height={24} label={c.summary} />}
+          {c.constant ? <p className="muted small-text">{c.constant}</p> : cursor ? <Grafica a={a} c={c} punto={punto} onPunto={setPunto} /> : <Line lines={c.lines} height={24} label={c.summary} />}
           {!c.constant && <div className="row between mono muted small"><span>{c.from}</span><span>{c.to}</span></div>}
         </div>
       ))}
       {a.charts.length === 0 && <p className="muted small-text">{a.note ?? "Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen."}</p>}
-      {a.track.length > 0 && (
-        <div className="track"><Line lines={[a.track]} height={100} label={a.trackSummary || "Recorrido"} />
-          <p className="muted small">El recorrido, sin mapa de fondo. Solo está en este dispositivo.</p></div>
+      {a.route && (
+        <div className="track">
+          <div className="row between wrap"><h3>Recorrido</h3>
+            <button className="link ampliar" onClick={() => ir(rutaActividad(id) + "/recorrido")}>Ampliar el recorrido</button></div>
+          <ElegirColor v={a.route} modo={modo} onModo={setModo} />
+          <Recorrido a={a} modo={modo} punto={punto} ampliar={() => ir(rutaActividad(id) + "/recorrido")} />
+          <p className="muted small">El recorrido, sin mapa de fondo. Solo está en este dispositivo.</p>
+        </div>
       )}
       {a.bests.length > 0 && (
         <div>
@@ -94,6 +124,36 @@ export function ActivityPage({ core, act, id }: { core: WebApp; act: Act; id: st
       {a.gear && <p className="muted small-text">Material: {a.gear}</p>}
       {/* Sin confirmación: se borra y el aviso, con «Deshacer», dice todo lo que se lleva (decisión D, 2026-12-16) */}
       {a.deletable && <button className="link borrar" onClick={() => act(() => { core.deleteActivity(id); volver("/entrenar/actividades") })}>Borrar la actividad</button>}
+    </main>
+  )
+}
+
+/** El recorrido a pantalla completa, con su dirección (atrás del navegador, «Cerrar» y Esc vuelven al detalle). */
+export function RecorridoPage({ core, id }: { core: WebApp; id: string }) {
+  const json = core.activityJson(id)
+  const a: ActivityScreen | null = json ? JSON.parse(json) : null
+  const cerrar = () => volver(rutaActividad(id))
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar() }
+    addEventListener("keydown", esc)
+    return () => removeEventListener("keydown", esc)
+  })
+  const [punto, setPunto] = useState<number | null>(null)
+  const [modo, setModo] = useModo(a?.route ?? { colorings: [] } as unknown as TrackView)
+  return (
+    <main className="zoom">
+      <div className="row">
+        <h1 className="grow">{a?.route ? `Recorrido · ${a.title}` : "Recorrido no encontrado"}</h1>
+        <button className="cerrar" onClick={cerrar}>Cerrar</button>
+      </div>
+      {a?.route ? (
+        <>
+          <ElegirColor v={a.route} modo={modo} onModo={setModo} />
+          <Lector a={a} punto={punto} />
+          <Recorrido a={a} modo={modo} punto={punto} onPunto={setPunto} grande />
+          <p className="muted small">Pulsa o arrastra sobre el recorrido para leer un punto; con el teclado, enfócalo y usa las flechas. Sin mapa de fondo: no sale nada de este dispositivo.</p>
+        </>
+      ) : <p className="muted">Esta actividad no tiene recorrido en este dispositivo.</p>}
     </main>
   )
 }

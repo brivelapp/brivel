@@ -39,6 +39,22 @@ const REGLAS = [
     mal: `color = Color(0xFFFFFFFF)`, bien: `color = Pulse.surface`,
   },
   {
+    id: "recorrido-sin-mapa-de-fondo",
+    origen: "Decisión de Gabriel del 2026-12-16 (AC-3): el recorrido se dibuja sin mapa de fondo; nada sale del móvil, ni una tesela pedida a un servidor",
+    archivos: /^(web\/src|androidApp\/src\/main|iosApp\/iosApp)\/.*\.(tsx?|kt|swift)$/,
+    patron: /openstreetmap|mapbox|maplibre|leaflet|MapKit|MKMapView|osmdroid|\{z\}\/\{x\}\/\{y\}|maps\.googleapis|GoogleMap\(/i,
+    mensaje: "Mapa de fondo o teselas: el recorrido de Brivel no pide imágenes a ningún servidor (el núcleo da el dibujo, con inicio, fin, kilómetros y escala).",
+    mal: `const url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"`, bien: `<Recorrido a={a} modo={modo} punto={punto} />`,
+  },
+  {
+    id: "recorrido-linea-suelta",
+    origen: "AC-3 (2026-12-16): el recorrido era una línea de un solo color sin inicio, fin, kilómetros ni escala; el dibujo completo es <Recorrido>",
+    archivos: /^web\/src\/.*\.tsx$/, excepto: /\/Recorrido\.tsx$/,
+    patron: /<Line\b[^>]*lines=\{\[\w+\.track\]\}/,
+    mensaje: "El recorrido como una línea suelta. Pinta <Recorrido> de Recorrido.tsx: color por ritmo o pulso con leyenda, inicio y fin, kilómetros, norte y escala.",
+    mal: `<Line lines={[a.track]} height={100} label="Recorrido" />`, bien: `<Recorrido a={a} modo={modo} punto={punto} />`,
+  },
+  {
     id: "hoja-sin-sheet",
     origen: "Aviso con «Deshacer» bajo la hoja y el teclado en Android (tarjeta m-aviso-android, T2, 2026-12-15): la hoja es otra ventana",
     archivos: /^androidApp\/src\/main\/.*\.kt$/, excepto: /\/Components\.kt$/,

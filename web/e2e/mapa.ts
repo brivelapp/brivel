@@ -99,6 +99,15 @@ export const DESPUES: Pantalla[] = [
       await seccion(p, "Entrenar"); await fila(p, "Actividades")
       await p.getByLabel("Archivo de actividad").setInputFiles({ name: "carrera.gpx", mimeType: "application/gpx+xml", buffer: gpx("running", SALIDA.toISOString().replace(".000", ""), 40) })
     }),
+  // Su recorrido a pantalla completa, con el cursor (AC-3, decisión B de Gabriel del 2026-12-16)
+  pantalla("entrenar-actividad-recorrido", "Entrenar → Actividades → una actividad → Recorrido (pantalla completa)", "Activities.tsx, Recorrido.tsx", `${RUTA_ACTIVIDAD}/recorrido`,
+    (p) => expect(p.getByRole("heading", { level: 1, name: "Recorrido · Carrera", exact: true })).toBeVisible(),
+    async (p) => {
+      await p.goto("/hoy")  // el detalle de antes va sin las secciones
+      await seccion(p, "Entrenar"); await fila(p, "Actividades")
+      await p.getByLabel("Archivo de actividad").setInputFiles({ name: "carrera.gpx", mimeType: "application/gpx+xml", buffer: gpx("running", SALIDA.toISOString().replace(".000", ""), 40) })
+      await p.getByRole("button", { name: "Ampliar el recorrido", exact: true }).click()
+    }),
   // Al final: empezar un entreno cambia Entrenar («Seguir con la fuerza») para lo que venga detrás
   // Con un ejercicio ya añadido, para ver la serie: las cifras a un metro y la barra de acción (decisión 1 de Gabriel)
   pantalla("fuerza-sin-rutina", "Sesión de fuerza (Fuerza sin rutina, con la serie)", "Strength.tsx", "/entrenar/fuerza/2026-11-16",

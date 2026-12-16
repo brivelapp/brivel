@@ -83,7 +83,7 @@ test("las vueltas caben a 320 px con la letra al 200 % y no parten las palabras"
 })
 
 test("el recorrido se lee con palabras, y los números no parten su unidad", async ({ page }) => {
-  await expect(page.locator(".track").getByRole("img", { name: /^Recorrido de \d+,\d\d km, dibujado sin mapa\./ })).toBeVisible()
+  await expect(page.locator(".track").getByRole("img", { name: /^Recorrido de \d+,\d\d\skm, con \d+\sm de desnivel, dibujado sin mapa\./ })).toBeVisible()
   const texto = await page.locator("main").innerText()
   expect(texto, "una unidad con espacio normal se parte al final de la línea").not.toMatch(/\d [/]?(km|ppm|W|m)\b/)
   await expect(page.getByText(/Grabada con este móvil/)).toHaveCount(0)

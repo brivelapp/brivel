@@ -72,12 +72,17 @@ export interface Curve { title: string; note: string | null; rows: { duration: s
 export interface BadgeView { id: string; title: string; text: string; group: string; points: number; earned: string | null; progress: string | null; fraction: number }
 export interface BadgesScreen { level: number; points: number; nextLevel: string | null; earned: BadgeView[]; next: BadgeView[]; garminNote: string | null }
 export interface XY { x: number; y: number }
+export interface TrackColoring { key: string; label: string; runs: { zone: string; points: XY[] }[]; legend: { zone: string; text: string }[] }
+export interface TrackView { box: { x: number; y: number; w: number; h: number }; start: XY; end: XY; markEvery: number; marks: { km: number; at: XY }[]
+  scaleLength: number; scaleLabel: string; colorings: TrackColoring[] }
+export interface Reading { x: number; time: string; label: string; at: XY | null; km: string; speed: string; hr: string; altitude: string }
 export interface ActivityRow { id: string; date: string; title: string; sport: string; detail: string | null }
 export interface ActivityScreen { id: string; title: string; dateLabel: string; sport: string; stats: { label: string; value: string }[]; zoneMinutes: number[]
   laps: { n: number; time: string; distance: string; pace: string; hr: string; label: string }[]; bests: { label: string; value: string }[]
   charts: { label: string; low: string; high: string; lines: XY[][]; summary: string; constant: string | null; from: string; to: string }[]
   track: XY[]; source: string; gear: string | null; zones: ZoneRow[]
-  deletable: boolean; note: string | null; bestsTitle: string; zonesTitle: string; trackSummary: string }
+  deletable: boolean; note: string | null; bestsTitle: string; zonesTitle: string; trackSummary: string
+  route: TrackView | null; readings: Reading[] }
 export interface GearRow { id: string; name: string; sport: string; label: string; km: string; detail: string; warning: string | null; inUse: boolean; retired: boolean
   uses: { activity: string; text: string }[]; since: string; startKm: number; limitKm: number | null }
 export interface GearScreen { rows: GearRow[]; garminNote: string | null }

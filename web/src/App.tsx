@@ -10,7 +10,7 @@ import { Progress } from "./Progress"
 import { Strength } from "./Strength"
 import { Train } from "./Train"
 import { RoutineEditor } from "./Routines"
-import { ActivityPage } from "./Activities"
+import { ActivityPage, RecorridoPage } from "./Activities"
 import { SyncCard, errorText, rejoinAction } from "./Sync"
 import { loadKeys } from "./sync"
 import { pullGarmin } from "./garmin"
@@ -162,6 +162,15 @@ export function App() {
     )
   }
 
+  const zoomRoute = existe(ruta) ? /^\/entrenar\/actividades\/([^/]+)\/recorrido$/.exec(ruta) : null
+  if (zoomRoute && !core.needsOnboarding) {
+    return (
+      <>
+        <RecorridoPage core={core} id={decodeURIComponent(zoomRoute[1])} />
+        {status}
+      </>
+    )
+  }
   if (activityRoute && !core.needsOnboarding) {
     return (
       <>
