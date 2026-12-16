@@ -167,8 +167,8 @@ class ActivitiesTest {
         assertEquals(300, detail.lat.size)
         assertTrue(detail.power.isEmpty())
         val screen = activityScreen(a, detail, null)
-        assertEquals("5:33 /km", screen.stats.first { it.label == "Ritmo medio" }.value)
-        assertEquals("4,50 km", screen.stats.first { it.label == "Distancia" }.value)
+        assertEquals("5:33 /km", screen.stats.first { it.label == "Ritmo medio" }.value)
+        assertEquals("4,50 km", screen.stats.first { it.label == "Distancia" }.value)
         assertEquals(listOf("Pulso", "Ritmo", "Altitud"), screen.charts.map { it.label })
         assertTrue(screen.track.all { it.x in 0.0..1.0 && it.y in 0.0..1.0 })
         assertEquals(1.0, screen.track.first().y)  // empieza al sur: abajo
@@ -223,7 +223,7 @@ class ActivitiesTest {
         a.importFit(run(sport = 2, power = 200))
         val curve = a.progress().curves.single()
         assertEquals("Curva de potencia (bici)", curve.title)
-        assertEquals("200 W", curve.rows.first { it.duration == "20 min" }.best)
+        assertEquals("200 W", curve.rows.first { it.duration == "20 min" }.best)
         assertEquals("–", curve.rows.first().recent)  // la actividad es de 2024: fuera de los últimos 90 días
         assertNull(curve.note)
         assertEquals(190.0, estimatedFtp(a.data.activities, "2024-01-01"))
@@ -255,11 +255,11 @@ class ActivitiesTest {
         a.recordPoint(t0 + 122, 38.5 + 120 * 4 / 111195.0 + 0.00001, -0.1, 50.0, 8.0)  // 1 m: es el temblor del GPS
         val view = a.recordingView(t0 + 122)!!
         assertEquals("2:02", view.time)
-        assertEquals("0,48 km", view.distance)
-        assertEquals("4:10 /km", view.pace)
+        assertEquals("0,48 km", view.distance)
+        assertEquals("4:10 /km", view.pace)
         // La app se cierra y vuelve: la grabación sigue (se guarda cada 20 puntos)
         val again = BrivelApp(store, MemoryStore(), { today })
-        assertEquals("0,48 km", again.recordingView(t0 + 122)!!.distance)
+        assertEquals("0,48 km", again.recordingView(t0 + 122)!!.distance)
         // Terminar va en dos pasos: en marcha no se guarda (decisión 5 del director, R4 P-06)
         assertEquals(PAUSE_FIRST, assertFailsWith<IllegalArgumentException> { a.finishRecording() }.message)
         assertNotNull(a.recordingView(t0 + 122))
@@ -281,7 +281,7 @@ class ActivitiesTest {
         a.startRecording("running", t0)
         a.recordPoint(t0, 37.42, -122.08, 0.0, 5.0)  // lo que da el emulador (o una posición guardada) antes del primer punto bueno
         for (t in 1..60) a.recordPoint(t0 + t, 38.5 + t * 4 / 111195.0, -0.1, 0.0, 5.0)
-        assertEquals("0,24 km", a.recordingView(t0 + 60)!!.distance)
+        assertEquals("0,24 km", a.recordingView(t0 + 60)!!.distance)
         a.pauseRecording(t0 + 60)
         val id = a.finishRecording()
         val activity = a.data.activities.single { it.id == id }
@@ -302,7 +302,7 @@ class ActivitiesTest {
         a.resumeRecording(t0 + 100)
         a.recordPoint(t0 + 101, 38.6, -0.1, null, 5.0)  // el salto tras la pausa no suma distancia
         assertEquals("0:11", a.recordingView(t0 + 101)!!.time)
-        assertEquals("0,08 km", a.recordingView(t0 + 101)!!.distance)
+        assertEquals("0,08 km", a.recordingView(t0 + 101)!!.distance)
         a.discardRecording()
         assertNull(a.recordingView(t0 + 102))
         assertTrue(a.data.activities.isEmpty())
@@ -320,12 +320,25 @@ class ActivitiesTest {
         val screen = activityScreen(a, detail, null)
         val hr = screen.charts.single { it.label == "Pulso" }
         assertEquals(2, hr.lines.size)  // antes se arrastraba el valor anterior y la pausa no se veía
-        assertEquals("Pulso: entre 140 ppm y 160 ppm, media 151 ppm", hr.summary)  // antes «de 140 ppm a 155 ppm»
+        assertEquals("Pulso: entre 140 ppm y 160 ppm, media 151 ppm", hr.summary)  // antes «de 140 ppm a 155 ppm»
         assertEquals("0:00", hr.from)
         assertEquals("10:00", hr.to)
         val power = screen.charts.single { it.label == "Potencia" }
-        assertEquals("Potencia: 210 W todo el rato", power.constant)
+        assertEquals("210 W todo el rato", power.constant)
         assertTrue(power.lines.isEmpty())  // una línea plana no dice nada
-        assertEquals("Vuelta 1: 5:00, 1,00 km, 5:00 /km, 148 ppm", screen.laps.first().label)
+        assertEquals("" to "", power.low to power.high)  // el dato sale una sola vez: sin «210 W – 210 W» encima
+        assertEquals("Vuelta 1: 5:00, 1,00 km, 5:00 /km, 148 ppm", screen.laps.first().label)
+    }
+
+    @Test
+    fun `el detalle dice de que son las mejores medias, que zonas son y como es el recorrido`() {
+        assertEquals("La potencia media más alta de esta actividad, por duración", bestsTitle("cycling", true))
+        assertEquals("El ritmo medio más rápido de esta actividad, por duración", bestsTitle("running", false))
+        val loop = listOf(XY(0.1, 0.1), XY(0.9, 0.5), XY(0.1, 0.12))
+        assertEquals("Recorrido de 6,00\u00a0km, dibujado sin mapa. Sale y vuelve al mismo punto.", trackSummary(loop, 6000.0))
+        assertEquals("Recorrido, dibujado sin mapa.", trackSummary(loop.take(2), null))
+        assertEquals("", trackSummary(emptyList(), 1000.0))
+        assertEquals("Tiempo en cada zona de pulso", ZONES_TITLE)
+        assertTrue(zoneRows(listOf(5, 10, 0, 0, 0, 3)).all { it.meaning.isNotBlank() })
     }
 }

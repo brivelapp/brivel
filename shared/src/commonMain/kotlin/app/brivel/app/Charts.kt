@@ -198,7 +198,16 @@ val HR_ZONE_NAMES: Map<String, String> = OWN_ZONES + ("Z6" to "Máximo")
 
 /** Una fila de «Tiempo en zonas»: se lee sin color y el lector la recorre fila a fila (UX-R07-011). */
 @Serializable
-data class ZoneRow(val zone: String, val label: String, val minutes: Int, val text: String, val top: Boolean)
+data class ZoneRow(val zone: String, val label: String, val minutes: Int, val text: String, val top: Boolean, val meaning: String = "")
+
+/** Qué se siente en cada zona de pulso, en llano (VISION §4.2: el número lleva su frase). */
+val HR_ZONE_MEANINGS: Map<String, String> = mapOf(
+    "Z1" to "Respiras con facilidad, puedes charlar sin pausas",
+    "Z2" to "Ritmo de charla: el que aguantas horas",
+    "Z3" to "Notas el esfuerzo, hablas con frases cortas",
+    "Z4" to "Duro: cuesta hablar, se aguanta unos minutos",
+    "Z5" to "Casi al límite: solo un rato corto",
+    "Z6" to "Lo máximo que da tu pulso")
 
 /**
  * «Tiempo en zonas» como filas con su nombre llano y su cifra. Solo salen las zonas con minutos y la de más tiempo va
@@ -211,7 +220,7 @@ fun zoneRows(zoneMinutes: List<Int>): List<ZoneRow> {
     val most = merged.max()
     return HR_ZONE_NAMES.keys.toList().mapIndexedNotNull { i, zone ->
         merged[i].takeIf { it > 0 }?.let { m ->
-            ZoneRow(zone, "${HR_ZONE_NAMES.getValue(zone)} · $zone", m, hoursMinutes(m), m == most)
+            ZoneRow(zone, "${HR_ZONE_NAMES.getValue(zone)} · $zone", m, hoursMinutes(m), m == most, HR_ZONE_MEANINGS.getValue(zone))
         }
     }
 }

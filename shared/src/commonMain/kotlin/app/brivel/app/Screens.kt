@@ -477,14 +477,14 @@ data class RecentActivity(
 internal fun activityDetail(sport: String, meters: Double?, seconds: Double?, avgHr: Double?, load: Double?): String? {
     val parts = mutableListOf<String>()
     if (meters != null && meters > 0) {
-        parts += "${fmt(meters / 1000, 1).replace('.', ',')} km"
+        parts += unitText(fmt(meters / 1000, 1).replace('.', ','), "km")
         if (seconds != null && seconds > 0) {
-            parts += if (sport == "cycling") "${fmt(meters / seconds * 3.6, 1).replace('.', ',')} km/h"
-            else if (sport == "swimming_pool" || sport == "swimming_open") "${raceTime(seconds / 60 / (meters / 100))} /100 m"
-            else "${raceTime(seconds / 60 / (meters / 1000))} /km"
+            parts += if (sport == "cycling") unitText(fmt(meters / seconds * 3.6, 1).replace('.', ','), "km/h")
+            else if (sport == "swimming_pool" || sport == "swimming_open") unitText(raceTime(seconds / 60 / (meters / 100)), "/100${NBSP}m")
+            else unitText(raceTime(seconds / 60 / (meters / 1000)), "/km")
         }
     }
-    avgHr?.let { parts += "${pyRound(it)} ppm" }
+    avgHr?.let { parts += unitText("${pyRound(it)}", "ppm") }
     load?.let { parts += "carga ${pyRound(it)}" }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }

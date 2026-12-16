@@ -130,6 +130,13 @@ class GearBadgesTest {
         a.deleteActivity(bad)
         assertEquals(setOf("first-1", "run-5"), a.data.badges.keys)  // las del reloj se quedan
         assertEquals("5 km", a.gear().rows.single().km)
+        // El aviso dice todo lo que se llevó y se puede deshacer: vuelven la actividad, sus kilómetros, las medallas y sus series
+        assertEquals("Actividad borrada: ya no cuenta en tu plan ni en Progreso, se le quitan los kilómetros al material y pierdes 1 medalla.", a.undoText)
+        a.undo()
+        assertEquals(bad, a.activities().single { it.id == bad }.id)
+        assertEquals(2, a.data.gearUses.size)
+        assertTrue("run-10" in a.data.badges)
+        assertTrue(a.activity(bad)!!.charts.isNotEmpty())  // las series, que no están en AppData, también vuelven
     }
 
     @Test

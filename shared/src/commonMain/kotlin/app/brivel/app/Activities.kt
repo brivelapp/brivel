@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -255,22 +256,40 @@ data class ActivityScreen(
     val zones: List<ZoneRow> = emptyList(),  // los minutos por zona como filas con su nombre llano (R7 P7)
     val deletable: Boolean = true,  // una del reloj no se borra aquí
     val note: String? = null,  // en lugar del aviso de siempre cuando no hay gráficas ni recorrido
+    val bestsTitle: String = BESTS_TITLE_DEVICE,  // de qué son las mejores medias: de esta actividad, no de siempre (AC-701)
+    val zonesTitle: String = ZONES_TITLE,  // las zonas son de pulso (AC-010)
+    val trackSummary: String = "",  // el recorrido dicho con palabras para el lector de pantalla (AC-004, AC-710)
 )
 
-private fun km(meters: Double) = "${fmt(meters / 1000, if (meters < 100000) 2 else 1).replace('.', ',')} km"
+const val ZONES_TITLE = "Tiempo en cada zona de pulso"
+private const val BESTS_TITLE_DEVICE = "Tu mejor media en cada duración"
+
+/** «La potencia media más alta de esta actividad, por duración»: no es un récord de siempre (el de Progreso, sí). */
+internal fun bestsTitle(sport: String, power: Boolean): String =
+    "${if (power) "La potencia media más alta" else if (sport == "cycling") "La velocidad media más alta" else "El ritmo medio más rápido"} de esta actividad, por duración"
+
+/** «Recorrido de 6,00 km, dibujado sin mapa. Sale y vuelve al mismo punto.»: lo que el dibujo cuenta a quien no lo ve. */
+internal fun trackSummary(track: List<XY>, meters: Double?): String {
+    if (track.size < 2) return ""
+    val (first, last) = track.first() to track.last()
+    val loop = hypot(first.x - last.x, first.y - last.y) < 0.05  // el dibujo mide 1 de lado
+    return "Recorrido" + (meters?.let { " de ${km(it)}" } ?: "") + ", dibujado sin mapa." + if (loop) " Sale y vuelve al mismo punto." else ""
+}
+
+private fun km(meters: Double) = unitText(fmt(meters / 1000, if (meters < 100000) 2 else 1).replace('.', ','), "km")
 
 /** Ritmo a pie (/km), en el agua (/100 m) o velocidad en bici (km/h). */
 internal fun speedText(sport: String, mps: Double): String = when {
     mps <= 0 -> "–"
-    sport == "cycling" -> "${fmt(mps * 3.6, 1).replace('.', ',')} km/h"
-    sport == "swimming_pool" -> "${raceTime(100 / mps / 60)} /100 m"
-    else -> "${raceTime(1000 / mps / 60)} /km"
+    sport == "cycling" -> unitText(fmt(mps * 3.6, 1).replace('.', ','), "km/h")
+    sport == "swimming_pool" -> unitText(raceTime(100 / mps / 60), "/100${NBSP}m")
+    else -> unitText(raceTime(1000 / mps / 60), "/km")
 }
 
 internal fun durationLabel(seconds: Int): String = when {
-    seconds < 60 -> "$seconds s"
-    seconds < 3600 -> "${seconds / 60} min"
-    else -> "${seconds / 3600} h"
+    seconds < 60 -> unitText("$seconds", "s")
+    seconds < 3600 -> unitText("${seconds / 60}", "min")
+    else -> unitText("${seconds / 3600}", "h")
 }
 
 fun OwnActivity.title(): String = SPORT_LABEL[sport] ?: "Actividad"
@@ -324,43 +343,46 @@ internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: Strin
         Stat("Tiempo", raceTime(a.seconds / 60)),
         a.meters?.let { Stat("Distancia", km(it)) },
         a.meters?.let { Stat(if (a.sport == "cycling") "Velocidad media" else "Ritmo medio", speedText(a.sport, it / a.seconds)) },
-        a.avgHr?.let { Stat("Pulso medio", "${pyRound(it)} ppm") },
-        a.maxHr?.let { Stat("Pulso máximo", "${pyRound(it)} ppm") },
-        a.ascent?.takeIf { it > 0 }?.let { Stat("Desnivel", "${pyRound(it)} m") },
-        a.avgPower?.let { Stat("Potencia media", "${pyRound(it)} W") },
+        a.avgHr?.let { Stat("Pulso medio", unitText("${pyRound(it)}", "ppm")) },
+        a.maxHr?.let { Stat("Pulso máximo", unitText("${pyRound(it)}", "ppm")) },
+        a.ascent?.takeIf { it > 0 }?.let { Stat("Desnivel", unitText("${pyRound(it)}", "m")) },
+        a.avgPower?.let { Stat("Potencia media", unitText("${pyRound(it)}", "W")) },
     )
     val laps = if (a.laps.size < 2) emptyList() else a.laps.mapIndexed { i, l ->
         val row = LapRow(i + 1, raceTime(l.seconds / 60), l.meters?.let { km(it) } ?: "–",
             l.meters?.takeIf { it > 0 && l.seconds > 0 }?.let { speedText(a.sport, it / l.seconds) } ?: "–", l.avgHr?.let { "${pyRound(it)}" } ?: "–")
         // Una fila de Text suelta sonaba «5:12, 1,00 km, 148» sin decir de qué (UX-R07-017)
-        row.copy(label = "Vuelta ${row.n}: ${row.time}, ${row.distance}, ${row.pace}, ${row.hr} ppm")
+        row.copy(label = "Vuelta ${row.n}: ${row.time}, ${row.distance}, ${row.pace}, ${if (row.hr == "–") "sin pulso" else unitText(row.hr, "ppm")}")
     }
-    val bests = a.power.map { (d, w) -> Stat(durationLabel(d), "${pyRound(w)} W") } +
+    val bests = a.power.map { (d, w) -> Stat(durationLabel(d), unitText("${pyRound(w)}", "W")) } +
         a.speed.map { (d, v) -> Stat(durationLabel(d), speedText(a.sport, v)) }
     val duration = raceTime(a.seconds / 60)
     fun chart(label: String, values: List<Double?>, text: (Double) -> String): Chart? {
         val known = values.filterNotNull()
         if (known.size < 2) return null
         val (low, high) = known.min() to known.max()
-        // Una serie que no cambia se dice; dibujarla daba cuatro líneas planas sin información (UX-R07-016)
-        if (low == high) return Chart(label, text(low), text(high), emptyList(), "$label: ${text(low)} todo el rato",
-            "$label: ${text(low)} todo el rato", "0:00", duration)
+        // Una serie que no cambia se dice una sola vez («140 ppm todo el rato») y sin rango; dibujarla daba cuatro líneas planas
+        // (UX-R07-016). También si el redondeo las deja iguales: «139,6 – 140,4» se lee «140 – 140» (AC-715)
+        if (text(low) == text(high)) return Chart(label, "", "", emptyList(), "$label: ${text(low)} todo el rato",
+            "${text(low)} todo el rato", "", "")
         val lines = line(values, detail!!.seconds).takeIf { it.isNotEmpty() } ?: return null
         // Antes el nombre era «Pulso: de 140 ppm a 140 ppm», que suena a evolución y no a mínimo y máximo
         val summary = "$label: entre ${text(low)} y ${text(high)}, media ${text(known.average())}"
         return Chart(label, text(low), text(high), lines, summary, null, "0:00", duration)
     }
     val charts = if (detail == null) emptyList() else listOfNotNull(
-        chart("Pulso", detail.hr) { "${pyRound(it)} ppm" },
+        chart("Pulso", detail.hr) { unitText("${pyRound(it)}", "ppm") },
         chart(if (a.sport == "cycling") "Velocidad" else "Ritmo", detail.speed) { speedText(a.sport, it) },
-        chart("Altitud", detail.altitude) { "${pyRound(it)} m" },
-        chart("Potencia", detail.power) { "${pyRound(it)} W" },
+        chart("Altitud", detail.altitude) { unitText("${pyRound(it)}", "m") },
+        chart("Potencia", detail.power) { unitText("${pyRound(it)}", "W") },
     )
     val zoneMinutes = a.zoneSeconds?.map { pyRound(it / 60) } ?: emptyList()
+    val route = detail?.let { track(it) } ?: emptyList()
     return ActivityScreen(a.id, a.title(), dateLabel(a.start.take(10)) + ", " + a.start.substring(11, 16), a.sport, stats,
-        zoneMinutes, laps, bests, charts, detail?.let { track(it) } ?: emptyList(),
-        if (a.source == "gps") "Grabada con este móvil" else "Importada de un archivo ${a.source.uppercase()}", gear,
-        zones = zoneRows(zoneMinutes))
+        zoneMinutes, laps, bests, charts, route,
+        // «este móvil» era falso al verla en la web o en otro móvil (AC-008)
+        if (a.source == "gps") "Grabada con Brivel" else "Importada de un archivo ${a.source.uppercase()}", gear,
+        zones = zoneRows(zoneMinutes), bestsTitle = bestsTitle(a.sport, a.power.isNotEmpty()), trackSummary = trackSummary(route, a.meters))
 }
 
 /** Qué hay y qué no de una actividad que no se importó: Brivel solo recibe su resumen, nunca el recorrido ni las series. */
@@ -382,10 +404,10 @@ internal fun deviceActivityScreen(a: JsonObject, title: String, athleteSource: S
         Stat("Tiempo", raceTime(seconds / 60)),
         meters?.let { Stat("Distancia", km(it)) },
         meters?.let { Stat(if (sport == "cycling") "Velocidad media" else "Ritmo medio", speedText(sport, it / seconds)) },
-        avgHr?.let { Stat("Pulso medio", "${pyRound(it)} ppm") },
-        a["max_heartrate"].num()?.takeIf { it > 0 }?.let { Stat("Pulso máximo", "${pyRound(it)} ppm") },
-        a["total_elevation_gain"].num()?.takeIf { it > 0 }?.let { Stat("Desnivel", "${pyRound(it)} m") },
-        (a["icu_average_watts"].num() ?: a["average_watts"].num())?.takeIf { it > 0 }?.let { Stat("Potencia media", "${pyRound(it)} W") },
+        avgHr?.let { Stat("Pulso medio", unitText("${pyRound(it)}", "ppm")) },
+        a["max_heartrate"].num()?.takeIf { it > 0 }?.let { Stat("Pulso máximo", unitText("${pyRound(it)}", "ppm")) },
+        a["total_elevation_gain"].num()?.takeIf { it > 0 }?.let { Stat("Desnivel", unitText("${pyRound(it)}", "m")) },
+        (a["icu_average_watts"].num() ?: a["average_watts"].num())?.takeIf { it > 0 }?.let { Stat("Potencia media", unitText("${pyRound(it)}", "W")) },
     )
     val zoneMinutes = a["icu_hr_zone_times"].nums().takeIf { it.sum() > 0 }?.map { pyRound(it / 60) } ?: emptyList()
     return ActivityScreen(id, title, dateLabel(start.take(10)) + if (start.length >= 16) ", " + start.substring(11, 16) else "", sport, stats,
@@ -421,10 +443,10 @@ internal fun curves(activities: List<OwnActivity>, since: String): List<Curve> {
         return rows.takeIf { it.isNotEmpty() }?.let { Curve(title, note, it) }
     }
     val ftp = estimatedFtp(activities, since)?.let {
-        "Potencia umbral estimada (FTP): ${pyRound(it)} W, el 95 % de tu mejor potencia de 20 minutos. Si esa sesión no fue a tope, el real es más alto."
+        "Potencia umbral estimada (FTP): ${unitText(pyRound(it).toString(), "W")}, el 95 % de tu mejor potencia de 20 minutos. Si esa sesión no fue a tope, el real es más alto."
     }
     return listOfNotNull(
-        curve("Curva de potencia (bici)", ftp, { it.power }) { "${pyRound(it)} W" },
+        curve("Curva de potencia (bici)", ftp, { it.power }) { unitText("${pyRound(it)}", "W") },
         curve("Curva de ritmo (carrera)", null, { it.speed }) { speedText("running", it) },
     )
 }

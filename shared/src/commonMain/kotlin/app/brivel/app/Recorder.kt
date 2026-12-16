@@ -56,7 +56,7 @@ internal class Recording(val sport: String, val startedAt: Long, val points: Mut
         val recent = points.filter { it.t >= time - 60 }
         val speed = if (recent.size >= 2 && recent.last().t > recent.first().t)
             recent.zipWithNext { a, b -> metersBetween(a.lat, a.lon, b.lat, b.lon) }.sum() / (recent.last().t - recent.first().t) else 0.0
-        return RecordingView(sport, raceTime(seconds / 60.0), "${app.brivel.engine.fmt(meters / 1000, 2).replace('.', ',')} km",
+        return RecordingView(sport, raceTime(seconds / 60.0), unitText(app.brivel.engine.fmt(meters / 1000, 2).replace('.', ','), "km"),
             if (pausedAt == null) speedText(sport, speed) else "–", pausedAt != null, points.isNotEmpty())
     }
 

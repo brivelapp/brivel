@@ -124,7 +124,7 @@ class BrivelApp(
     // ------------------------------------------------------------ deshacer (UX T2; decisión 1 del director, R4 P-02)
 
     /** La última acción que se puede deshacer: su aviso, los datos de antes y de después, y lo de UNDO_KEYS antes y después. */
-    private class Undo(val text: String, val before: AppData, val after: AppData, val deviceBefore: List<String?>, val deviceAfter: List<String?>)
+    private class Undo(val text: String, val before: AppData, val after: AppData, val keys: List<String>, val deviceBefore: List<String?>, val deviceAfter: List<String?>)
     private var lastUndo: Undo? = null
 
     /** El aviso de la última acción que se puede deshacer («Fuerza: hecha»), o null si no hay ninguna. */
@@ -151,15 +151,16 @@ class BrivelApp(
             save(back.copy(cache = data.cache, badges = back.badges.filterKeys { it in u.before.badges || it !in u.after.badges }))
         }
         // Lo de este dispositivo vuelve si nada lo ha cambiado después (otro descanso, otro orden de widgets)
-        UNDO_KEYS.forEachIndexed { i, key -> if (store.read(key) == u.deviceAfter[i]) store.write(key, u.deviceBefore[i]) }
+        u.keys.forEachIndexed { i, key -> if (store.read(key) == u.deviceAfter[i]) store.write(key, u.deviceBefore[i]) }
         return UNDONE_TEXT
     }
 
     /** Hace `action` y la deja lista para deshacer, con el aviso que da `text` ya hecha (puede contar lo que cambió). */
-    private inline fun <T> undoable(text: () -> String, action: () -> T): T {
+    private inline fun <T> undoable(text: () -> String, extraKeys: List<String> = emptyList(), action: () -> T): T {
         val before = data
-        val device = UNDO_KEYS.map(store::read)
-        return action().also { lastUndo = Undo(text(), before, data, device, UNDO_KEYS.map(store::read)) }
+        val keys = UNDO_KEYS + extraKeys
+        val device = keys.map(store::read)
+        return action().also { lastUndo = Undo(text(), before, data, keys, device, keys.map(store::read)) }
     }
 
     /** Los datos combinados con los de otro dispositivo (sync/Syncer.kt). */
@@ -499,7 +500,7 @@ class BrivelApp(
             changeWorkout { w -> w.with(name) { it }.copy(exercises = w.exercises.filter { it.name != name }) }
             save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise == name }))
         }
-        if (data.sets.any { it.date == date && it.exercise == name }) remove() else undoable({ "$name: quitado del entreno" }, remove)
+        if (data.sets.any { it.date == date && it.exercise == name }) remove() else undoable({ "$name: quitado del entreno" }, action = remove)
     }
 
     /** Una serie más (`delta` 1) o una menos (−1) en un ejercicio del entreno libre de hoy; entre 1 y 10. */
@@ -1384,9 +1385,14 @@ class BrivelApp(
     /** Borra la actividad, sus kilómetros en el material y las medallas que solo se cumplían con ella (una actividad mal grabada no deja nada). */
     fun deleteActivity(id: String) {
         val gone = data.activities.firstOrNull { it.id == id } ?: return
-        store.write(DETAIL_KEY + id, null)
-        val rest = data.copy(activities = data.activities.filterNot { it.id == id }, gearUses = data.gearUses.filterNot { it.activity == id })
-        save(rest.copy(badges = revokeBadges(rest, gone.start.take(10), today())))
+        val onGear = data.gearUses.any { it.activity == id }
+        val medals = data.badges.size
+        // Con «Deshacer»: vuelven la actividad, sus kilómetros en el material, las medallas y sus series (que están fuera de AppData)
+        undoable({ activityDeletedText(onGear, medals - data.badges.size) }, listOf(DETAIL_KEY + id)) {
+            store.write(DETAIL_KEY + id, null)
+            val rest = data.copy(activities = data.activities.filterNot { it.id == id }, gearUses = data.gearUses.filterNot { it.activity == id })
+            save(rest.copy(badges = revokeBadges(rest, gone.start.take(10), today())))
+        }
     }
 
     // ------------------------------------------------------------ material (Gear.kt)

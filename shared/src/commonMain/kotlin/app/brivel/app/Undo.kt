@@ -45,3 +45,9 @@ internal fun dayChangeLines(date: String, minutes: Int, today: String, before: W
     }
     return listOf("$day no entrenas") + moved
 }
+
+/** El aviso de borrar una actividad: todo lo que se lleva con ella (AC-2, decisión D de Gabriel del 2026-12-16). */
+internal fun activityDeletedText(onGear: Boolean, medals: Int): String {
+    val also = listOfNotNull("se le quitan los kilómetros al material".takeIf { onGear }, "pierdes ${if (medals == 1) "1 medalla" else "$medals medallas"}".takeIf { medals > 0 })
+    return "Actividad borrada: ya no cuenta en tu plan ni en Progreso" + (if (also.isEmpty()) "" else ", " + also.joinToString(" y ")) + "."
+}

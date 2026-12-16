@@ -79,7 +79,7 @@ class ActividadesTest {
         for (d in shown) {
             val screen = assertNotNull(app.activity(d.id!!), "sin pantalla para ${d.id}")
             assertEquals(d.title, screen.title)
-            assertTrue(screen.stats.any { it.label == "Pulso máximo" && it.value == "171 ppm" })
+            assertTrue(screen.stats.any { it.label == "Pulso máximo" && it.value == "171 ppm" })
         }
         assertEquals(shown.map { it.id }, app.progress().recent.map { it.own })  // Progreso abre las mismas
     }

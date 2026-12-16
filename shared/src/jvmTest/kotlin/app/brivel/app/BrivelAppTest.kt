@@ -306,8 +306,8 @@ class BrivelAppTest {
         for (item in listOf(b.day(today.toString()).items, b.todayScreen().day.items, b.month(2026, 10).weeks.flatten()
             .first { it.date == today.toString() }.planned).map { items -> items.first { it.slot == planned.slot } }) {
             assertEquals(planned.durationMin + 20, item.doneMin)
-            assertTrue(item.doneDetail!!.startsWith("15,0 km · "), item.doneDetail)
-            assertTrue(item.doneDetail!!.endsWith("142 ppm"), item.doneDetail)
+            assertTrue(item.doneDetail!!.startsWith("15,0 km · "), item.doneDetail)
+            assertTrue(item.doneDetail!!.endsWith("142 ppm"), item.doneDetail)
         }
         // Lo que aún no se ha hecho sigue con lo planificado
         assertTrue(b.day(today.plusDays(2).toString()).items.all { it.doneMin == null && it.doneDetail == null })

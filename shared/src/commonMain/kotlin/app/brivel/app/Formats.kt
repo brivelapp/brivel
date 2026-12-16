@@ -13,6 +13,9 @@ const val THIN_SPACE = "\u202F"
 /** Espacio que no se parte entre la cifra y su unidad: «51 min» no se separa al cambiar de línea (RAE). */
 const val NBSP = "\u00A0"
 
+/** Una cifra con su unidad, sin que se separen al cambiar de línea: «38,47 km», «140 ppm», «5:12 /km». */
+fun unitText(value: String, unit: String): String = "$value$NBSP$unit"
+
 /** Un entero con los miles de la RAE: 6146 → «6146», 12500 → «12 500». */
 fun integerText(n: Long): String {
     val digits = abs(n).toString()
