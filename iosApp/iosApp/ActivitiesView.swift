@@ -52,13 +52,13 @@ struct Zones: View {
     var body: some View {
         let most = max(rows.map { Int($0.minutes) }.max() ?? 1, 1)
         VStack(alignment: .leading, spacing: Space.text) {
-            ForEach(rows, id: \.zone) { r in
+            ForEach(rows, id: \.label) { r in
                 HStack(spacing: Space.inCard) {
                     Text(r.label).font(.ui(.caption, r.top ? .semibold : .regular, relativeTo: .caption)).frame(maxWidth: .infinity, alignment: .leading)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Palette.chip)
-                            Capsule().fill(Palette.zones[r.zone] ?? Palette.ok)
+                            Capsule().fill(Palette.zones[r.zone()] ?? Palette.ok)
                                 .frame(width: geo.size.width * CGFloat(Int(r.minutes)) / CGFloat(most))
                         }
                     }.frame(height: 10).frame(maxWidth: .infinity)
