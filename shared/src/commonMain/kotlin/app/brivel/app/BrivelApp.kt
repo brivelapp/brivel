@@ -1033,8 +1033,15 @@ class BrivelApp(
         val exercises = strengthScreen(date)?.exercises ?: emptyList()
         val i = exercises.indexOfFirst { it.name == exercise }
         val seconds = exercises.getOrNull(i)?.restSeconds ?: 0
-        saveRest(RestState(date, exercise, set, nowMillis() + seconds * 1000L, seconds).takeIf { seconds > 0 && nextSet(exercises, i) != null })
+        if (seconds > 0 && nextSet(exercises, i) != null) startRest(date, seconds, exercise, set) else saveRest(null)
     }
+
+    /** Empieza un descanso de `seconds` s en la sesión de `date` (tras la serie `set` de `exercise`) y lo guarda con los datos. */
+    fun startRest(date: String, seconds: Int, exercise: String = "", set: Int = 0) =
+        saveRest(RestState(date, exercise, set, nowMillis() + seconds * 1000L, seconds))
+
+    /** Cuándo acaba el descanso de esa sesión, en milisegundos desde 1970 (pasado si ya acabó); null si no hay. */
+    fun restEnd(date: String): Long? = rest(date)?.endsAt
 
     /** −15 s o +15 s al descanso en marcha. Si con eso ya habría acabado, acaba ahora. */
     fun adjustRest(seconds: Int) {

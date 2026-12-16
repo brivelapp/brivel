@@ -39,6 +39,20 @@ class EntrenarTest {
         return undoText
     }
 
+    @Test fun `startRest y restEnd empiezan el descanso a mano, que sobrevive a recargar y se ajusta y se salta`() {
+        val store = MemoryStore()
+        val a = app(store)
+        assertNull(a.restEnd(date))
+        a.startRest(date, 90)
+        assertEquals(now + 90_000L, a.restEnd(date))
+        assertNull(a.restEnd("2026-10-20"))
+        assertEquals(now + 90_000L, app(store).restEnd(date))  // cerrar y abrir la app
+        a.adjustRest(15)
+        assertEquals(now + 105_000L, a.restEnd(date))
+        a.skipRest()
+        assertNull(app(store).restEnd(date))
+    }
+
     @Test fun `«Serie hecha» empieza el descanso, que sobrevive a cerrar la app y se ajusta`() {
         val store = MemoryStore()
         val a = app(store)
