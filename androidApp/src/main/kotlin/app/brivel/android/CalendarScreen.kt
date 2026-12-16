@@ -92,13 +92,8 @@ private fun Month(app: BrivelApp, version: Int, act: Act, nav: Nav, entry: Strin
         }
         val day = remember(version, selected) { app.day(selected) }
         Text(dateLabel(selected), fontSize = Type.title, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = Space.row))
-        screen.weeks.flatten().firstOrNull { it.date == selected }?.done?.forEach { a ->
-            Module(background = Palette.okSoft) {
-                SectionTitle(a.title)
-                a.source?.let { Source(it) }
-                Secondary(listOfNotNull("${a.minutes} min", a.start?.let { "a las $it" }).joinToString(" "))
-            }
-        }
+        // Lo hecho que no cuenta por ninguna sesión del plan: la misma tarjeta que la planificada, y se abre
+        screen.weeks.flatten().firstOrNull { it.date == selected }?.done?.filter { it.outside }?.forEach { DoneCard(app, act, it) }
         key(selected) { DayContent(app, day, act, nav, today = day.isToday) }  // sin arrastrar lo abierto de otro día
         WholePlan(app, version) { nav.open(Tab.CALENDARIO, "plan") }
         Spacer(Modifier.height(24.dp))

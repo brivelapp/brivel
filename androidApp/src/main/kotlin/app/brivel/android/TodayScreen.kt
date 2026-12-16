@@ -133,6 +133,8 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
         if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act)
         if (day.items.isEmpty()) DayContent(app, day, act, nav, today = true)
         else day.items.forEach { CompactSession(app, day, it, act) { nav.open(Tab.HOY, it.slot) } }
+        // Lo hecho hoy que no cuenta por ninguna sesión: la misma tarjeta que la planificada, con su detalle
+        screen.outside.forEach { DoneCard(app, act, it, compact = true) }
         if (big && screen.stateTitle.isNotEmpty()) CheckIn(act, screen, below = true)
         // La única invitación a conectar de Hoy, debajo de la sesión para no moverla; cerrada, no vuelve (decisión 7)
         if (invite) Callout(CONNECT_TITLE, CONNECT_TEXT, CONNECT_ACTION, onAction = { nav.openWeb(app.connectRoute) },
@@ -275,7 +277,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
     }
     for (item in day.items.filter { only == null || it.slot == only }) {
         val done = item.slot in day.doneSports || item.sport in day.doneSports
-        SessionCard(item, done) {
+        SessionCard(app, act, item, done) {
             var open by rememberSaveable { mutableStateOf(false) }
             val swap = remember { FocusRequester() }  // «La he hecho» y «No la hice», en el mismo sitio: el foco pasa de uno al otro
             val canChange = !done && !day.isPast && item.alternatives.isNotEmpty()
@@ -365,17 +367,11 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
     val done = item.slot in day.doneSports || item.sport in day.doneSports
     val details = remember { FocusRequester() }  // «La he hecho» desaparece al pulsarlo: el foco pasa a «Detalles ›» (R4 P-08)
     Module(accent = if (done) Palette.ok else null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SportBadge(item.sport)
-            Spacer(Modifier.width(10.dp))
-            Text(if (item.chosen) "${SPORT_LABEL[item.sport]} · elegida por ti" else SPORT_LABEL[item.sport] ?: "",
-                fontSize = Type.label, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
-            if (done) Text("Hecha", fontSize = Type.label, fontWeight = FontWeight.Bold, color = Palette.ok, modifier = Modifier.padding(end = Space.inCard))
-            Text("${item.doneMin ?: item.durationMin}", fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
-            Text(" min", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
-        }
+        CardHead(item.sport, if (item.chosen) "${SPORT_LABEL[item.sport]} · elegida por ti" else SPORT_LABEL[item.sport] ?: "", done,
+            item.doneMin ?: item.durationMin, check = false)
         Text(item.title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
         Secondary(if (item.isStrength) item.exercises.joinToString(" · ") { it.substringBefore(":") } else item.doneDetail ?: item.target ?: item.hint)
+        item.doneNote?.let { Secondary(it) }
         if (item.isStrength) PrimaryButton(app.strengthAction(day.date), Modifier.fillMaxWidth()) { act.openStrength(day.date) }  // a medias, «Seguir · 1 de 5 series» (R3b C7)
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

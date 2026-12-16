@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
@@ -328,7 +329,12 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
             RowChevron(open)
         }
         if (open) {
-            r.own?.let { id -> TextButton(onClick = { openActivity(id) }) { LinkText("Ver la actividad") } }
+            r.own?.let { id ->
+                TextButton(onClick = { openActivity(id) }, Modifier.heightIn(min = Target.min).semantics { contentDescription = "Ver la actividad: ${r.title}" }) {
+                    LinkText("Ver la actividad")
+                    Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.ok)
+                }
+            }
             r.detail?.let { Secondary(it) }
             Zones(r.zones)
         }

@@ -131,7 +131,7 @@ struct ActivitySheet: View {
                 }
             }
             if a.charts.isEmpty {
-                Secondary("Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
+                Secondary(a.note ?? "Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
             }
             if !a.zones.isEmpty {
                 Text("Tiempo en zonas").font(.section)
@@ -153,7 +153,7 @@ struct ActivitySheet: View {
             }
             if let gear = a.gear { Secondary("Material: \(gear)") }
             Button { dismiss() } label: { Text("Cerrar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-            Button("Borrar la actividad") { confirmDelete = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+            if a.deletable { Button("Borrar la actividad") { confirmDelete = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
         }.padding(Space.screenX)
     }
 }
