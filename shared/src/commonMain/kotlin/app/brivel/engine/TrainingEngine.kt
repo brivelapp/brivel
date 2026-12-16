@@ -461,11 +461,14 @@ private fun blocksTss(blocks: List<Block>): Double {
     return total / 60 * 100
 }
 
+/** El catálogo por deporte y tipo, ya ordenado (las de un evento primero): se pide cientos de veces al planificar una semana. */
+private val CATALOG_BY_SLOT: Map<Pair<String, String>, List<CatalogEntry>> by lazy {
+    CATALOG.groupBy { it.sport to it.category }.mapValues { (_, v) -> v.sortedBy { it.events.isEmpty() } }
+}
+
 /** Sesión del catálogo para el hueco; rota cada semana entre las válidas. Las de trail solo salen en trail. */
 fun pickSession(kind: String, sport: String, phase: String, week: Int, event: String? = null): CatalogEntry? {
-    val options = CATALOG.filter {
-        it.sport == sport && it.category == kind && phase in it.phases && (it.events.isEmpty() || event in it.events)
-    }.sortedBy { it.events.isEmpty() }
+    val options = CATALOG_BY_SLOT[sport to kind].orEmpty().filter { phase in it.phases && (it.events.isEmpty() || event in it.events) }
     return if (options.isEmpty()) null else options[week % options.size]
 }
 

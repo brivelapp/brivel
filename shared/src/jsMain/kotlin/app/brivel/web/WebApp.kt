@@ -92,6 +92,7 @@ import kotlin.js.Promise
 import kotlinx.browser.localStorage
 import kotlinx.browser.sessionStorage
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -243,6 +244,13 @@ class WebApp {
     fun planOverviewJson(): String? = app.planOverview()?.let { plan -> cachedJson("plan") { plan } }
     /** La línea de «El plan entero» sin calcular el plan (R3a P8): el mes no pide planOverviewJson. */
     fun planSubtitle(): String? = app.planSubtitle()
+    /**
+     * Deja calculado el Calendario de hoy (el mes, el día y la línea del plan) para cuando se abra: cuesta cientos de ms en
+     * un móvil lento y se hace con la pantalla quieta, no con el toque. Un fallo aquí no debe cerrar nada.
+     */
+    fun warmCalendar() {
+        runCatching { browserToday().let { monthJson(it.year, it.month.number); dayJson(it.toString()); planSubtitle() } }
+    }
     fun dateLabel(date: String): String = dateLabelCore(date)
     /** La fecha corta del pie de una gráfica: «6 oct». */
     fun chartDate(date: String): String = chartDateCore(date)

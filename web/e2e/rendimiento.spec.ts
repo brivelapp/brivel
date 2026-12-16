@@ -169,3 +169,44 @@ test("con un año de datos, mover una sesión en el Calendario responde al momen
   console.log(`Mover con un año de datos (ms): ${JSON.stringify(medido)}`)
   for (const [nombre, tope] of Object.entries(TOPE_MOVER_MS)) expect.soft(medido[nombre], nombre).toBeLessThanOrEqual(tope)
 })
+
+// m-calendario: «Calendario por debajo de 200 ms también con el móvil lento». Con la CPU frenada ×4 (como un móvil
+// corriente), abrir el Calendario, cambiar de mes, tocar otro día y mover una sesión. Antes, en esta misma máquina,
+// frenada ×4: abrir 232 ms, mes siguiente 96, otro día 24, mover 272. Ahora: ~110, ~90, ~30 y ~150. Lo que lo bajó:
+// planes de semana y estado de hoy que sobreviven a un cambio de datos, una pasada (no una por día) sobre las series y
+// las actividades del año, no recalcular medallas al mover, y calcular el Calendario de hoy con la pantalla quieta
+// (App.tsx, `warmCalendar`). Sin ese cálculo previo, abrir sigue siendo ~200 ms: lo que queda es planificar 6 semanas.
+const TOPE_FRENADO_MS: Record<string, number> = {
+  "Calendario (pestaña), CPU ×4": 200,
+  "Calendario: mes siguiente, CPU ×4": 200,
+  "Calendario: tocar otro día, CPU ×4": 200,
+  "Calendario: mover a otro día, CPU ×4": 200,
+}
+
+test("con un año de datos y la CPU frenada ×4, el Calendario responde en menos de 200 ms (m-calendario)", async ({ page }) => {
+  test.setTimeout(180_000)
+  await preparar(page)
+  await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 })
+  await page.reload()  // el arranque ya va frenado: el cálculo previo del Calendario también
+  await expect(page.getByRole("navigation", { name: "Secciones" })).toBeVisible()
+  await page.waitForTimeout(3000)
+  const medido: Record<string, number> = {}
+  medido["Calendario (pestaña), CPU ×4"] = await medir(page, async () => {
+    await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Calendario", exact: true }).click()
+    await expect(page.getByRole("button", { name: "Mes siguiente" })).toBeVisible()
+  })
+  await page.getByRole("gridcell", { name: /^Miércoles 18 de noviembre/ }).click()
+  await page.getByRole("button", { name: "Moverla a otro día" }).click()
+  await expect(page.getByRole("dialog", { name: /^Mover «/ })).toBeVisible()
+  medido["Calendario: mover a otro día, CPU ×4"] = await medir(page, async () => {
+    await page.getByRole("dialog", { name: /^Mover «/ }).getByRole("button", { name: /^Mover aquí/ }).first().click()
+    await expect(page.getByRole("status")).toHaveText(/: movida al /)
+  })
+  medido["Calendario: mes siguiente, CPU ×4"] = await medir(page, () => page.getByRole("button", { name: "Mes siguiente" }).click())
+  medido["Calendario: tocar otro día, CPU ×4"] = await medir(page, async () => {
+    await page.getByRole("gridcell", { name: /^Jueves 10 de diciembre/ }).click()
+    await expect(page.getByRole("heading", { level: 2, name: "Jueves 10 de diciembre" })).toBeVisible()
+  })
+  console.log(`Calendario con la CPU frenada ×4 (ms): ${JSON.stringify(medido)}`)
+  for (const [nombre, tope] of Object.entries(TOPE_FRENADO_MS)) expect.soft(medido[nombre], nombre).toBeLessThanOrEqual(tope)
+})

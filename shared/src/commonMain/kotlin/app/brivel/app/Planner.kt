@@ -20,6 +20,7 @@ import app.brivel.engine.Session
 import app.brivel.engine.WEEKDAYS
 import app.brivel.engine.ScreeningResult
 import app.brivel.engine.screen
+import app.brivel.engine.WeekPlan
 import app.brivel.engine.WeekStep
 import app.brivel.engine.adjustDay
 import app.brivel.engine.alternatives
@@ -152,7 +153,9 @@ private fun pastWatchReadiness(c: IntervalsCache, d: LocalDate): String? {
     }
 }
 
-class Planner(private val data: AppData, private val today: LocalDate) {
+class Planner(private val data: AppData, private val today: LocalDate,
+              /** Planes de semana ya calculados, que `BrivelApp` conserva entre cambios de datos: mover una sesión no cambia el plan. */
+              private val plans: MutableMap<Any, Any> = HashMap()) {
     private val profile = data.profile ?: UserProfile()
     private val goal = data.goal
 
@@ -217,19 +220,22 @@ class Planner(private val data: AppData, private val today: LocalDate) {
     }
 
     /** Estado de hoy (carga, HRV, sueño) si hay datos de intervals.icu. */
-    val state: DayState? = cache?.let { runCatching { dayState(it.wellness, it.activities, today) }.getOrNull() }
+    val state: DayState? by lazy { remembered("state", cache, today) { cache?.let { runCatching { dayState(it.wellness, it.activities, today) }.getOrNull() } } }
 
     /** Hay señales de recuperación de hoy (VFC o sueño): si no, se preguntan las tres cosas aunque haya datos del móvil. */
-    val hasRecoverySignals: Boolean = state?.let { s ->
+    val hasRecoverySignals: Boolean by lazy { state?.let { s ->
         hrvStatus(s.hrvHistory) != null || s.sleepScore != null || (s.sleepHours != null && s.usualSleepHours != null)
-    } == true
+    } == true }
 
     private val feltToday: String? = data.readiness[today.toString()]?.let { readiness(it.sleep, it.energy, it.soreness) }
         ?.takeIf { it != "normal" }
 
-    private val strengthFromSets = mutableSetOf<String>()  // días cuya fuerza hecha sale solo de las series apuntadas
+    /** Series que cuentan por día, de las últimas versiones de cada serie; una vez por Planner (antes, una por día de la semana). */
+    private val countedSetsByDay: Map<String, Int> by lazy { latestSets(data.sets).filter { it.counts() }.groupingBy { it.date }.eachCount() }
 
-    private val done: Map<String, List<Done>> = run {
+    // Lo hecho por día y los días cuya fuerza hecha sale solo de las series apuntadas; solo se calcula al pedir una semana
+    private val doneAndSetDays: Pair<Map<String, List<Done>>, Set<String>> by lazy {
+        val strengthFromSets = mutableSetOf<String>()
         val all = (cache?.let { watchSessions(it.activities) } ?: emptyMap()).mapValues { it.value.toMutableList() }
             .toMutableMap()
         for (m in data.manualDone) all.getOrPut(m.date) { mutableListOf() } += Done(m.sport, "manual")
@@ -241,8 +247,10 @@ class Planner(private val data: AppData, private val today: LocalDate) {
                 strengthFromSets += date
             }
         }
-        all
+        all to strengthFromSets
     }
+    private val done: Map<String, List<Done>> get() = doneAndSetDays.first
+    private val strengthFromSets: Set<String> get() = doneAndSetDays.second
 
     fun raceGoal(): Goal? = goal?.race?.takeIf { goal.kind == GoalKind.RACE }?.let {
         val main = LocalDate.parse(it.date)
@@ -274,7 +282,25 @@ class Planner(private val data: AppData, private val today: LocalDate) {
 
     // Las semanas terminadas se reconstruyen una vez (bloques flexibles, §4): la última es la de hoy
     private val history: List<WeekStep> by lazy {
-        stepHistory(healthProfile, blockStart, done, weeksSince(blockStart, mondayOf(today)), changes, ::softDays)
+        remembered("history", healthProfile, blockStart, done, today, changes, data.readiness, cache) {
+            stepHistory(healthProfile, blockStart, done, weeksSince(blockStart, mondayOf(today)), changes, plan = ::weekPlanOf, softDays = ::softDays)
+        }
+    }
+
+    /** `weekWithHistory` solo depende de su perfil, su semana, su paso y sus cambios (nunca de lo hecho): se calcula una vez. */
+    private fun weekPlanOf(monday: LocalDate, step: WeekStep, steps: List<Pair<Map<String, Int>, LocalDate>>): WeekPlan =
+        plans.getOrPut(listOf(healthProfile, monday, step, steps)) { weekWithHistory(healthProfile, monday, step, steps) } as WeekPlan
+
+    /**
+     * Lo que dan `inputs` tal como lo dejó el Planner anterior si son iguales (la última vez, sin hash: se compara con
+     * `==`, que con los mismos datos es una comparación de referencias). Mover una sesión o marcarla no cambia el estado
+     * de hoy ni las semanas ya terminadas, y rehacerlos con todo el historial cuesta decenas de ms en un móvil lento.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> remembered(name: String, vararg inputs: Any?, compute: () -> T): T {
+        val key = inputs.toList()
+        (plans[name] as? Pair<List<Any?>, T>)?.takeIf { it.first == key }?.let { return it.second }
+        return compute().also { plans[name] = key to it }
     }
 
     /** La semana de ese lunes; las futuras, previstas como si se cumpliera todo y sin días suaves. */
@@ -303,7 +329,7 @@ class Planner(private val data: AppData, private val today: LocalDate) {
         val p = healthProfile
         val step = stepFor(monday)
         val change = data.weekChanges[monday.toString()]
-        val plan = weekWithHistory(p, monday, step, change?.steps() ?: emptyList())
+        val plan = weekPlanOf(monday, step, change?.steps() ?: emptyList())
         val rotate = rotates(p.level, p.age, p.intensityCap)
         var slot = 0  // orden de la sesión de fuerza en la semana, según el plan (antes de los ajustes de hoy)
         val days = plan.days.map { d ->
@@ -606,7 +632,7 @@ class Planner(private val data: AppData, private val today: LocalDate) {
         // En pantalla, hecha con todas las series o con «La he hecho»: a medias, Hoy dice «Seguir · 1 de 4 series» (R3b C7).
         // La adherencia sí cuenta el trabajo parcial [Inferencia]
         val due = items.filter { it.isStrength }.sumOf { i -> i.exercises.sumOf { prescription(it, i.raceStrength?.dose, data.customExercises)?.sets ?: 0 } }
-        val unfinished = date in strengthFromSets && latestSets(data.sets).count { it.date == date && it.counts() } < due
+        val unfinished = date in strengthFromSets && (countedSetsByDay[date] ?: 0) < due
         val matches = matchDay(planned, (done[date] ?: emptyList()).filterNot { unfinished && it.sport == "strength" })
         // Lo hecho sustituye a lo planificado en la tarjeta: cada actividad, en la sesión por la que cuenta
         val left = items.toMutableList()

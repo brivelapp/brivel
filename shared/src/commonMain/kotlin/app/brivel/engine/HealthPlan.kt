@@ -636,11 +636,12 @@ fun matchDay(sessions: List<Planned>, done: List<Done>): List<Match> {
  */
 fun stepHistory(p: HealthProfile, blockStart: LocalDate, done: Map<String, List<Done>>, weeks: Int,
                 changes: Map<String, List<Pair<Map<String, Int>, LocalDate>>> = emptyMap(),
+                plan: (LocalDate, WeekStep, List<Pair<Map<String, Int>, LocalDate>>) -> WeekPlan = { m, st, c -> weekWithHistory(p, m, st, c) },
                 softDays: (LocalDate) -> Int = { 0 }): List<WeekStep> {
     val out = mutableListOf(firstStep(p))
     for (w in 0 until weeks) {
         val monday = blockStart.plusDays(7 * w)
-        val week = weekWithHistory(p, monday, out.last(), changes[monday.toString()] ?: emptyList())
+        val week = plan(monday, out.last(), changes[monday.toString()] ?: emptyList())
         val planned = week.days.sumOf { it.sessions.size }
         val completed = week.days.sumOf { day -> matchDay(day.sessions, done[day.date] ?: emptyList()).count { it.matched != null } }
         val adherence = if (planned != 0) pyRound(completed.toDouble() / planned, 3) else 1.0

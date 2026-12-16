@@ -37,6 +37,8 @@ export function App() {
   // Con datos, la portada y la entrada llevan a Hoy; sin ellos, lo de dentro lleva a la portada (R2 §5.1)
   const canonical = core.needsOnboarding ? (core.hasProfile || entrada || !existe(ruta) ? null : "/") : entrada ? "/hoy" : null
   useEffect(() => { if (canonical) cambiar(canonical) }, [canonical])
+  // Con la pantalla quieta, el Calendario de hoy queda calculado: abrirlo ya no espera al núcleo (m-calendario)
+  useEffect(() => { const t = window.setTimeout(() => core.warmCalendar(), 400); return () => window.clearTimeout(t) }, [core])
   // Sesión de fuerza abierta, a pantalla completa
   const strengthDate = existe(ruta) ? /^\/entrenar\/fuerza\/(.+)$/.exec(ruta)?.[1] ?? null : null
   const openStrength = useCallback((date: string) => ir(`/entrenar/fuerza/${date}`), [])

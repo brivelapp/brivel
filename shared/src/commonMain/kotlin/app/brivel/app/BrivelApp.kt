@@ -87,8 +87,8 @@ class BrivelApp(
         private set
 
     /** Guarda, y antes apunta lo que sale de los datos nuevos: los kilómetros del material y las medallas ganadas. */
-    private fun save(new: AppData) {
-        data = derived(new)
+    private fun save(new: AppData, derive: Boolean = true) {
+        data = if (derive) derived(new) else new
         store.write(DATA_KEY, json.encodeToString(data))
     }
 
@@ -119,7 +119,13 @@ class BrivelApp(
         return if (k in memo) memo[k] as T else compute().also { memo[k] = it }
     }
 
-    private fun planner(): Planner = cached("planner") { Planner(data, today()) }
+    /** Los planes de semana que no dependen de lo hecho sobreviven a los cambios de datos (mover una sesión, marcar hecha). */
+    private val planMemo = HashMap<Any, Any>()
+
+    private fun planner(): Planner = cached("planner") {
+        planMemo.takeIf { it.size > 400 }?.clear()
+        Planner(data, today(), planMemo)
+    }
 
     // ------------------------------------------------------------ deshacer (UX T2; decisión 1 del director, R4 P-02)
 
@@ -356,7 +362,7 @@ class BrivelApp(
             val moves = data.moves.toMutableList()
             moves.put(origin, to)
             if (otherOrigin != null) moves.put(otherOrigin, date)
-            save(data.copy(moves = moves))
+            save(data.copy(moves = moves), derive = false)  // mover no cambia medallas ni material: no se recalculan
         }
     }
 

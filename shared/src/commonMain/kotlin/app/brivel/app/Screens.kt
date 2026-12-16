@@ -306,6 +306,7 @@ fun buildMonth(data: AppData, today: LocalDate, year: Int, month: Int, planner: 
     var monday = mondayOf(first)
     val device = data.deviceData(today)
     val activities = device?.activities ?: emptyList()
+    val byDate = activities.groupBy { it.date() }  // una vez, no una pasada por las actividades del año por cada día
     val weeks = mutableListOf<List<CalendarDay>>()
     while (monday.month.number == month || monday < first) {
         val week = planner.week(monday)
@@ -315,10 +316,10 @@ fun buildMonth(data: AppData, today: LocalDate, year: Int, month: Int, planner: 
                 date = d.date, dayOfMonth = date.day, inMonth = date.month.number == month, isToday = d.isToday,
                 // Antes de elegir el objetivo no había plan: solo se muestra lo que hiciste
                 planned = if (d.date < (data.goal?.since ?: "")) emptyList() else d.items, doneSports = d.doneSports,
-                done = doneActivities(device, d, data.hasPlanOn(d.date)),
+                done = doneActivities(device, d, data.hasPlanOn(d.date), byDate[d.date] ?: emptyList()),
                 // La fuerza terminada apuntando series también lleva su marca en el mes
                 manual = (data.manualDone.filter { it.date == d.date }.map { it.sport } +
-                    listOfNotNull("strength".takeIf { s -> s in d.doneSports && activities.none { it.date() == d.date && HEALTH_ACTIVITY_SPORTS[it["type"].str()] == s } })).distinct(),
+                    listOfNotNull("strength".takeIf { s -> s in d.doneSports && (byDate[d.date] ?: emptyList()).none { HEALTH_ACTIVITY_SPORTS[it["type"].str()] == s } })).distinct(),
             )
         }
         monday = monday.plusDays(7)
@@ -332,10 +333,11 @@ internal fun doneTitle(a: JsonObject, device: IntervalsCache): String = activity
 internal fun AppData.hasPlanOn(date: String): Boolean = goal != null && goal.kind != GoalKind.OWN && date >= goal.since
 
 /** Las actividades hechas ese día. `hasPlan`: ese día había plan, así que lo que no cuenta por él es «fuera del plan». */
-internal fun doneActivities(device: IntervalsCache?, day: DayView, hasPlan: Boolean): List<DoneActivity> {
+internal fun doneActivities(device: IntervalsCache?, day: DayView, hasPlan: Boolean,
+                            ofDay: List<JsonObject>? = device?.activities?.filter { it.date() == day.date }): List<DoneActivity> {
     device ?: return emptyList()
     val counted = day.items.mapNotNull { it.doneId }.toSet()
-    return device.activities.filter { it.date() == day.date && HEALTH_ACTIVITY_SPORTS[it["type"].str()] != null }.map { a ->
+    return (ofDay ?: emptyList()).filter { HEALTH_ACTIVITY_SPORTS[it["type"].str()] != null }.map { a ->
         val id = a["id"].str()
         val start = a["start_date_local"].str()?.drop(11)?.take(5)
         val outside = id == null || id !in counted

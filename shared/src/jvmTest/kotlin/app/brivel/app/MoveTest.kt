@@ -49,4 +49,14 @@ class MoveTest {
         assertFailsWith<IllegalArgumentException> { a.moveSession(from, slot, past) }
         assertFailsWith<IllegalArgumentException> { a.moveSession(from, slot, "2026-10-26") }
     }
+
+    // m-calendario: los planes y el estado que el núcleo conserva entre cambios de datos no cambian lo que se pinta
+    @Test fun monthAfterMovingEqualsAFreshOne() {
+        val a = app()
+        a.month(2026, 10)  // lo calcula y lo guarda
+        val from = (0..3).map { today.plusDays(it).toString() }.first { a.day(it).items.isNotEmpty() }
+        val slot = a.day(from).items.first().slot
+        a.moveSession(from, slot, a.moveTargets(from, slot).first())
+        assertEquals(buildMonth(a.data, today, 2026, 10), a.month(2026, 10))
+    }
 }
