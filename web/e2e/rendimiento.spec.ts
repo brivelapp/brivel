@@ -30,7 +30,7 @@ async function llenar(page: Page) {
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Entrenar" }).click()
   await page.getByRole("button", { name: /^Actividades/ }).click()
   await page.getByLabel("Archivo de actividad").setInputFiles("e2e/fixtures/salida.fit")  // la base de las 120 actividades
-  await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click()
+  await page.getByRole("button", { name: "Volver", exact: true }).click()  // el detalle es una pantalla con su ruta (AC-2), no un diálogo
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("brivel.data")!)
     const hoy = new Date(); hoy.setHours(12, 0, 0, 0)
