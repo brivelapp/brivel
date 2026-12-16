@@ -548,7 +548,7 @@ test("Hoy a gusto: se añade un widget eligiendo su tamaño, cambia de tamaño d
   await sheet.getByRole("button", { name: /^Variabilidad del pulso/ }).click()
   await sheet.getByRole("button", { name: /Medio · dos por fila/ }).click()
   const hrv = page.getByRole("region", { name: "Variabilidad del pulso" })
-  await expect(hrv).toContainText("Conecta tu reloj")
+  await expect(hrv).toContainText("Conecta intervals.icu para verlo aquí")  // lo que esta plataforma puede conectar (R8 §P8)
   await expect(hrv).not.toHaveClass(/wide/)
   await hrv.getByRole("button", { name: "Opciones de Variabilidad del pulso" }).click()
   await page.getByRole("menuitemradio", { name: /Ancho/ }).click()
@@ -564,4 +564,23 @@ test("Hoy a gusto: se añade un widget eligiendo su tamaño, cambia de tamaño d
   await page.getByRole("button", { name: "Opciones de Variabilidad del pulso" }).click()
   await page.getByRole("menuitem", { name: "Quitar de Hoy" }).click()
   await expect(page.locator(".widget h3")).toHaveText(["Esta semana"])
+})
+
+test("Los vacíos de los widgets se pulsan y llevan a donde se arreglan: el peso, a «Tus medidas» en un toque", async ({ page }) => {
+  await signUp(page)
+  await page.getByRole("button", { name: "Añadir a Hoy" }).click()
+  const sheet = page.getByRole("dialog", { name: "Añadir a Hoy" })
+  await sheet.getByRole("button", { name: /^Peso/ }).click()
+  await sheet.getByRole("button", { name: /Medio · dos por fila/ }).click()
+  const weight = page.getByRole("region", { name: "Peso" })
+  await expect(weight).not.toContainText("en Progreso")
+  await weight.getByRole("button", { name: "Apunta tu peso" }).click()  // un toque, no tres
+  await expect(page.getByRole("heading", { name: "Tus medidas" })).toBeVisible()
+  await page.goBack()
+  // El del reloj abre su conexión: en la web, Garmin
+  await page.getByRole("button", { name: "Añadir a Hoy" }).click()
+  await page.getByRole("dialog", { name: "Añadir a Hoy" }).getByRole("button", { name: /^Sueño/ }).click()
+  await page.getByRole("button", { name: /Medio · dos por fila/ }).click()
+  await page.getByRole("region", { name: "Sueño" }).getByRole("button", { name: "Conecta intervals.icu para verlo aquí" }).click()
+  await expect(page).toHaveURL(/ajustes\/garmin/)
 })

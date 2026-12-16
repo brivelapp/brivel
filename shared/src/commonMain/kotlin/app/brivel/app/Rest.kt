@@ -23,6 +23,10 @@ const val REST_KEEP_SECONDS = 15 * 60
 /** El aviso cuando acaba el descanso con la sesión a la vista (R4 P-04 B; R9: también en texto, no solo el color). */
 const val REST_DONE = "Descanso terminado"
 
+/** El cuerpo del aviso de fin del descanso fuera de la app: qué serie viene, o un empujón si no se sabe (R8 §P10). */
+fun restNextText(exercise: String?, set: Int) =
+    if (exercise.isNullOrEmpty() || set < 1) "A por la siguiente serie." else "Siguiente: serie $set de $exercise"
+
 /** «Descanso terminado hace 1:40», para quien vuelve a la sesión con el descanso ya pasado (R4 P-04); null pasado el tope. */
 fun restOverText(secondsAgo: Int): String? =
     if (secondsAgo !in 0 until REST_KEEP_SECONDS) null else "$REST_DONE hace ${secondsAgo / 60}:${(secondsAgo % 60).toString().padStart(2, '0')}"

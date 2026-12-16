@@ -45,14 +45,14 @@ enum Reminders {
 enum RestAlert {
     private static let id = "rest"
 
-    /// `date`: la sesión que abre al tocarlo (RestOpener).
-    static func schedule(at end: Date, date: String) {
+    /// `date`: la sesión que abre al tocarlo (RestOpener). `exercise` y `set`: la serie que viene, para decirlo en el aviso.
+    static func schedule(at end: Date, date: String, exercise: String?, set: Int) {
         cancel()
         let left = end.timeIntervalSinceNow
         guard left > 1 else { return }
         let content = UNMutableNotificationContent()
         content.title = RestKt.REST_DONE
-        content.body = "Pulsa para seguir con la siguiente serie."
+        content.body = RestKt.restNextText(exercise: exercise, set: Int32(set))  // «Siguiente: serie 3 de Sentadilla», del núcleo
         content.sound = .default
         content.userInfo = ["date": date]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content,

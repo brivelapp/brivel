@@ -275,8 +275,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
       <Tiles core={core} act={act} />
       {!screen.linked && (
         <section className="module">
-          <p className="muted">El navegador no puede leer Apple Salud ni Health Connect. Para tener aquí tu sueño, tu variabilidad del pulso o tu pulso en
-            reposo, actívalo en la app del móvil y sincroniza.</p>
+          <p className="muted">{core.emptyWebHealth}</p>
           <button className="secondary" onClick={openProfile}>Ir a Ajustes</button>
         </section>
       )}
@@ -366,7 +365,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
         <RowButton title="Tus medidas" value={screen.measures.length ? screen.measures.map((m) => m.label).join(", ") : "Apunta tu peso o tus perímetros"} onClick={() => setPage("medidas")} />
         {screen.strengthRecords.length + screen.milestones.length > 0
           ? <Fold title="Récords y marcas" line={screen.strengthRecords[0]?.title ?? screen.milestones[0]?.title ?? null}><Milestones core={core} screen={screen} /></Fold>
-          : <div className="module row-button static"><span className="grow"><strong>Récords y marcas</strong><br /><span className="muted small-text">Saldrán al entrenar</span></span></div>}
+          : <div className="module row-button static"><span className="grow"><strong>Récords y marcas</strong><br /><span className="muted small-text">{core.emptyRecords}</span></span></div>}
       </div>
     </main>
   )

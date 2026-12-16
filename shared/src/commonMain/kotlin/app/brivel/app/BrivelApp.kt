@@ -237,7 +237,10 @@ class BrivelApp(
      */
     var connectRoute: String = CONNECT_ROUTE
 
-    fun todayWidgets(): List<WidgetView> = widgetSlots.let { slots -> cached("widgets", slots) { widgetViews(slots, data, today(), ::progress, connectRoute) } }
+    /** Lo que dice un widget del reloj sin datos: lo que esa plataforma puede conectar (Texts.kt, R8 §P8). */
+    var connectEmpty: String = CONNECT_EMPTY_ANDROID
+
+    fun todayWidgets(): List<WidgetView> = widgetSlots.let { slots -> cached("widgets", slots) { widgetViews(slots, data, today(), ::progress, connectRoute, connectEmpty) } }
     fun widgetChoices(): List<WidgetChoice> = WIDGETS.map { (key, title, text) -> WidgetChoice(key, title, text, widgetSlots.any { it.key == key }) }
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
@@ -254,7 +257,7 @@ class BrivelApp(
         get() = store.read(TILES_KEY)?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }
             ?.let(::cleanTiles) ?: DEFAULT_TILES
 
-    fun progressTiles(): List<WidgetView> = progressTileKeys.let { keys -> cached("tiles", keys) { tileViews(keys, data, today(), ::progress, connectRoute) } }
+    fun progressTiles(): List<WidgetView> = progressTileKeys.let { keys -> cached("tiles", keys) { tileViews(keys, data, today(), ::progress, connectRoute, connectEmpty) } }
     fun tileChoices(): List<WidgetChoice> = PROGRESS_TILES.map { (key, title, text) -> WidgetChoice(key, title, text, key in progressTileKeys) }
 
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app

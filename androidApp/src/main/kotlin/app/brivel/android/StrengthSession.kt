@@ -110,6 +110,7 @@ import app.brivel.app.BrivelApp
 import app.brivel.app.FIGURES
 import app.brivel.app.LoggedSet
 import app.brivel.app.REST_DONE
+import app.brivel.app.restNextText
 import app.brivel.app.RestState
 import app.brivel.app.restOverText
 import app.brivel.app.SET_KINDS
@@ -226,9 +227,10 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     // Fuera de la app, la cuenta atrás en una notificación y el aviso al acabar (RestAlert.kt); al volver, se quitan
     val context = LocalContext.current
     val next = exercises.getOrNull(current)?.let { "Después: ${it.name} · serie $setNo" }.orEmpty()
+    val done = restNextText(exercises.getOrNull(current)?.name, setNo)
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         // Al girar también se para la actividad: ahí no sale de la app y no hay nada que avisar
-        if ((context as? android.app.Activity)?.isChangingConfigurations != true) scheduleRest(context, app.rest(date), next, app.nowMillis())
+        if ((context as? android.app.Activity)?.isChangingConfigurations != true) scheduleRest(context, app.rest(date), next, app.nowMillis(), done)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { scheduleRest(context, null, next) }
     DisposableEffect(Unit) { onDispose { scheduleRest(context, null, "") } }

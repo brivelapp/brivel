@@ -345,7 +345,7 @@ struct GearSection: View {
             Button { adding = true } label: { Text("Añadir zapatillas o bici").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
             if let note = screen.garminNote { Source(text: note) }
             ForEach(screen.rows, id: \.id) { g in row(g, others: screen.rows.filter { $0.id != g.id && $0.sport == g.sport }) }
-            Secondary(screen.rows.isEmpty ? "Aún no tienes ninguno." : "Brivel suma los km de cada actividad al material en uso de ese deporte.")
+            Secondary(screen.rows.isEmpty ? TextsKt.EMPTY_GEAR : "Brivel suma los km de cada actividad al material en uso de ese deporte.")
         }
         .sheet(isPresented: $adding) { GearEditor(old: nil) }
         .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) { GearEditor(old: editing) }

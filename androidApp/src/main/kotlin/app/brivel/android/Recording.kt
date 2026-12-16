@@ -59,7 +59,7 @@ class RecordService : Service(), LocationListener {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).setData(android.net.Uri.parse("brivel://entrenar/record")),
             PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, CHANNEL).setContentTitle("Brivel está grabando tu actividad")
-            .setContentText("Usa el GPS hasta que la termines o la descartes.").setSmallIcon(R.drawable.ic_sport_running)
+            .setContentText("El GPS sigue activo hasta que la termines. Pulsa para volver.").setSmallIcon(R.drawable.ic_sport_running)
             .setOngoing(true).setContentIntent(open).build()
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)

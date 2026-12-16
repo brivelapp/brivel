@@ -64,9 +64,11 @@ class WidgetsTest {
         listOf("sleep", "hrv", "restingHR", "steps", "weight", "form", "nextRace", "badge").forEach { a.addWidget(it, false) }
         val empty = a.todayWidgets().associateBy { it.key }
         assertNull(empty.getValue("hrv").value)
-        assertEquals("Conecta tu reloj, Health Connect o Apple Salud", empty.getValue("hrv").empty)
-        assertEquals("Apúntalo en «Tus medidas», en Progreso", empty.getValue("weight").empty)
-        assertEquals("Sin carrera en tu objetivo", empty.getValue("nextRace").empty)
+        assertEquals("Conecta Health Connect o tu reloj", empty.getValue("hrv").empty)
+        assertEquals("Apunta tu peso", empty.getValue("weight").empty)
+        assertEquals("/progreso/medidas", empty.getValue("weight").target)  // pulsarlo abre «Tus medidas»: de 3 toques a 1
+        assertEquals("Sin carrera a la vista · Añadir una en Objetivo", empty.getValue("nextRace").empty)
+        assertEquals("Conecta intervals.icu", empty.getValue("form").empty)
         assertTrue(empty.getValue("badge").value != null)  // la medalla más cerca siempre hay
 
         a.logMeasure("weight", 72.5)
@@ -119,4 +121,25 @@ class WidgetsTest {
     }
 
     private fun LocalDate.minusDays(d: Int) = LocalDate.fromEpochDays(toEpochDays() - d)
+
+    @Test fun `el widget sin datos del reloj dice lo que cada plataforma puede conectar y al pulsarlo abre esa conexión`() {
+        val cases = listOf(
+            Triple("/perfil/ajustes/garmin", CONNECT_EMPTY_WEB, "Conecta intervals.icu para verlo aquí"),
+            Triple("/perfil/ajustes/salud", CONNECT_EMPTY_ANDROID, "Conecta Health Connect o tu reloj"),
+            Triple("/perfil/ajustes/salud", CONNECT_EMPTY_IOS, "Conecta Apple Salud o tu reloj"))
+        for ((route, text, expected) in cases) {
+            val a = app(MemoryStore()).apply { connectRoute = route; connectEmpty = text; addWidget("sleep", false) }
+            val sleep = a.todayWidgets().single { it.key == "sleep" }
+            assertEquals(expected, sleep.empty)
+            assertEquals(route, sleep.target)
+            assertEquals(expected, a.progressTiles().first { it.key == "sleep" }.empty)  // Progreso dice lo mismo
+        }
+    }
+
+    @Test fun `el aviso de fin del descanso dice qué serie viene y, sin datos, empuja a la siguiente`() {
+        assertEquals("Siguiente: serie 3 de Sentadilla con mancuernas", restNextText("Sentadilla con mancuernas", 3))
+        assertEquals("A por la siguiente serie.", restNextText(null, 3))
+        assertEquals("A por la siguiente serie.", restNextText("", 3))
+        assertEquals("A por la siguiente serie.", restNextText("Press de banca", 0))
+    }
 }

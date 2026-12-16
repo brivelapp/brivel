@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -290,6 +291,7 @@ class EntrenarTest {
         val alarma = shadowOf(contexto.getSystemService(AlarmManager::class.java)).scheduledAlarms
             .single { shadowOf(it.operation).savedIntent.component?.className == RestReceiver::class.java.name }
         assertEquals(rest.endsAt, alarma.triggerAtMs)
+        val alarmaIntent = Intent(shadowOf(alarma.operation).savedIntent)  // copia: «Saltar» cancela y repisa los extras del original
 
         // «+15 s» desde la notificación: el núcleo lo apunta y la cuenta atrás se repinta
         RestReceiver().onReceive(contexto, shadowOf(n.actions[0].actionIntent).savedIntent)
@@ -301,8 +303,13 @@ class EntrenarTest {
         assertTrue(avisos.allNotifications.none { it.channelId == "rest-live" })
 
         // Al volver, nada que quitar; y el aviso de fin (de una alarma anterior) dice «Descanso terminado»
-        RestReceiver().onReceive(contexto, shadowOf(alarma.operation).savedIntent)
+        RestReceiver().onReceive(contexto, alarmaIntent)
         assertEquals(REST_DONE, avisos.allNotifications.single().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        // Con la serie que viene, del núcleo (R8 §P10); sin ella (una alarma sin extras), el empujón
+        val ejercicio = app.strengthScreen(hoy)!!.exercises[sigue.exercise].name
+        assertEquals("Siguiente: serie ${sigue.set} de $ejercicio", avisos.allNotifications.single().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        RestReceiver().onReceive(contexto, Intent(contexto, RestReceiver::class.java))
+        assertEquals("A por la siguiente serie.", avisos.allNotifications.single().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         rule.waitForIdle()
         assertTrue(avisos.allNotifications.isEmpty())

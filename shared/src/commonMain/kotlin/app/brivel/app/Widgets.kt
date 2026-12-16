@@ -25,7 +25,7 @@ data class WidgetView(
     val value: String? = null,  // «6 h 40 min», «58», «9640», «12 500» (Formats.kt)
     val unit: String = "",
     val detail: String? = null,  // «en tu rango», «en 26 días»
-    val empty: String? = null,  // «Conecta tu reloj o Apple Salud»
+    val empty: String? = null,  // «Conecta Health Connect o tu reloj»
     // Adónde lleva tocarlo, como dirección de la web (src/ruta.ts) que las apps traducen a su pantalla (R3a P2, R4 P-11,
     // regla K9 de R2: se abre en su sección y el atrás vuelve aquí). Sin datos, a la conexión que los trae
     val target: String? = null,
@@ -100,12 +100,14 @@ internal fun moveSlot(slots: List<WidgetSlot>, key: String, to: Int): List<Widge
 /** `progress`: Progreso ya calculado, si lo hay (BrivelApp lo guarda); si no, se calcula solo si algún widget lo necesita. */
 /** `connect`: la dirección de la conexión que trae los datos del reloj en esta plataforma (BrivelApp.connectRoute). */
 internal fun widgetViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate,
-                         progress: () -> ProgressScreen = { buildProgress(data, today) }, connect: String = CONNECT_ROUTE): List<WidgetView> =
-    slotViews(cleanSlots(slots), data, today, progress, connect)
+                         progress: () -> ProgressScreen = { buildProgress(data, today) }, connect: String = CONNECT_ROUTE,
+                         noWatch: String = CONNECT_EMPTY_ANDROID): List<WidgetView> =
+    slotViews(cleanSlots(slots), data, today, progress, connect, noWatch)
 
 internal fun tileViews(keys: List<String>, data: AppData, today: LocalDate,
-                       progress: () -> ProgressScreen = { buildProgress(data, today) }, connect: String = CONNECT_ROUTE): List<WidgetView> =
-    slotViews(cleanTiles(keys).map { WidgetSlot(it, false) }, data, today, progress, connect)
+                       progress: () -> ProgressScreen = { buildProgress(data, today) }, connect: String = CONNECT_ROUTE,
+                         noWatch: String = CONNECT_EMPTY_ANDROID): List<WidgetView> =
+    slotViews(cleanTiles(keys).map { WidgetSlot(it, false) }, data, today, progress, connect, noWatch)
 
 /** La conexión de los datos del reloj en las apps: Health Connect en Android y Apple Salud en iOS (R2 §4). */
 const val CONNECT_ROUTE = "/perfil/ajustes/salud"
@@ -124,13 +126,12 @@ private fun widgetTarget(key: String, today: LocalDate, hasValue: Boolean, conne
 }
 
 private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, build: () -> ProgressScreen,
-                      connect: String): List<WidgetView> {
+                      connect: String, noWatch: String): List<WidgetView> {
     val progress by lazy(build)
     fun metric(key: String) = progress.metrics.firstOrNull { it.key == key }
     // «en tu rango» sale del mismo rangeState que Progreso, así que el widget y la fila no pueden decir cosas
     // distintas del mismo dato (decisión 8 del director; antes aquí se juzgaba el dato de un día)
     fun normal(m: Metric): String? = m.rangeShort()
-    val noWatch = "Conecta tu reloj, Health Connect o Apple Salud"
     return slots.map { s ->
         val title = TITLES.getValue(s.key)
         val base = WidgetView(s.key, title, s.wide)
@@ -148,18 +149,18 @@ private fun slotViews(slots: List<WidgetSlot>, data: AppData, today: LocalDate, 
             } ?: base.copy(empty = noWatch)
             "weight" -> (data.measurements.filter { it.kind == "weight" }.maxByOrNull { it.date }?.value ?: metric("weight")?.latest)
                 ?.let { base.copy(value = fmt(it, 1).replace('.', ','), unit = "kg") }
-                ?: base.copy(empty = "Apúntalo en «Tus medidas», en Progreso")
+                ?: base.copy(empty = "Apunta tu peso")
             "form" -> metric("tsb")?.let { m -> base.copy(value = pyRound(m.latest ?: 0.0).toString(), detail = freshnessText(m.latest ?: 0.0)) }
-                ?: base.copy(empty = "Vincula intervals.icu")
+                ?: base.copy(empty = "Conecta intervals.icu")
             "nextRace" -> nextRace(data, today)?.let { (name, days) ->
                 base.copy(value = if (days == 0) "Hoy" else "$days", unit = if (days == 0) "" else if (days == 1) "día" else "días", detail = name)
-            } ?: base.copy(empty = "Sin carrera en tu objetivo")
+            } ?: base.copy(empty = "Sin carrera a la vista · Añadir una en Objetivo")
             "badge" -> progress.badges?.next?.firstOrNull()?.let { b -> base.copy(value = b.title, detail = b.progress ?: b.text) }
                 ?: base.copy(empty = "Ya las tienes todas")
             "vo2max" -> metric("vo2max")?.let { m -> base.copy(value = pyRound(m.latest ?: 0.0).toString(), detail = normal(m)) }
                 ?: base.copy(empty = noWatch)
             "waist" -> data.measurements.filter { it.kind == "waist" }.maxByOrNull { it.date }
-                ?.let { base.copy(value = fmt(it.value, 1).replace('.', ','), unit = "cm") } ?: base.copy(empty = "Apúntala en «Tus medidas», en Progreso")
+                ?.let { base.copy(value = fmt(it.value, 1).replace('.', ','), unit = "cm") } ?: base.copy(empty = "Apunta tu cintura")
             "activity" -> progress.weeklyMinutes.lastOrNull()?.let { p -> base.copy(value = pyRound(p.value).toString(), unit = "min", detail = "de ${progress.weeklyTarget} esta semana") }
                 ?: base.copy(empty = noWatch)
             "medals" -> progress.badges?.let { b -> base.copy(value = "Nivel ${b.level}", detail = b.nextLevel) } ?: base

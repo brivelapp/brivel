@@ -11,6 +11,12 @@ import app.brivel.app.Metric
 import app.brivel.app.chartPeriodLabel
 import app.brivel.app.chartView
 import app.brivel.app.CONNECT_ACTION
+import app.brivel.app.CONNECT_EMPTY_WEB
+import app.brivel.app.EMPTY_GEAR
+import app.brivel.app.EMPTY_RECORDS
+import app.brivel.app.EMPTY_ROUTINES
+import app.brivel.app.EMPTY_SESSIONS
+import app.brivel.app.EMPTY_WEB_HEALTH
 import app.brivel.app.CONNECT_LINE
 import app.brivel.app.CONNECT_TEXT
 import app.brivel.app.CONNECT_TITLE
@@ -114,6 +120,7 @@ class WebApp {
         utcOffsetSeconds = { epoch -> -Date(epoch * 1000.0).getTimezoneOffset() * 60 }
         // El navegador no lee Health Connect ni Apple Salud: los datos del reloj y «Enviar al reloj» llegan por Garmin
         connectRoute = "/perfil/ajustes/garmin"
+        connectEmpty = CONNECT_EMPTY_WEB
     }
     private val json = Json { encodeDefaults = true }
 
@@ -440,6 +447,11 @@ class WebApp {
     val connectLine: String get() = CONNECT_LINE
     val connectAction: String get() = CONNECT_ACTION
     val connectRoute: String get() = app.connectRoute
+    val emptyRoutines: String get() = EMPTY_ROUTINES
+    val emptySessions: String get() = EMPTY_SESSIONS
+    val emptyGear: String get() = EMPTY_GEAR
+    val emptyRecords: String get() = EMPTY_RECORDS
+    val emptyWebHealth: String get() = EMPTY_WEB_HEALTH
     val watchSentText: String get() = app.watchSentText
     fun setGarminLink(privateKey: String, publicKey: String, token: String) = app.setGarminLink(privateKey, publicKey, token)
     fun clearGarminLink() = app.clearGarminLink()

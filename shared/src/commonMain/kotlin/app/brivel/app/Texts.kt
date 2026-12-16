@@ -24,6 +24,18 @@ const val CONNECT_TEXT = "Conéctalo para enviarle la sesión del día y que Bri
 const val CONNECT_LINE = "¿Tienes reloj? Conéctalo para enviarle la sesión."
 const val CONNECT_ACTION = "Conectar"
 
+// Los vacíos dicen qué irá ahí y piden solo lo que esa plataforma puede conectar (R8 §P8, UX-R08-018). La app elige cuál en
+// BrivelApp.connectEmpty; al pulsarlos abren su conexión (WidgetView.target)
+const val CONNECT_EMPTY_WEB = "Conecta intervals.icu para verlo aquí"
+const val CONNECT_EMPTY_ANDROID = "Conecta Health Connect o tu reloj"
+const val CONNECT_EMPTY_IOS = "Conecta Apple Salud o tu reloj"
+
+const val EMPTY_ROUTINES = "Aún no tienes ninguna. Los días que elijas, tu rutina ocupa el lugar de la fuerza del plan."
+const val EMPTY_SESSIONS = "Aún no tienes ninguna. Móntala paso a paso: irá al calendario y al reloj como las del plan."
+const val EMPTY_GEAR = "Aún no tienes zapatillas ni bicis. Añádelas para saber cuántos kilómetros llevan."
+const val EMPTY_RECORDS = "Aparecerán cuando entrenes"
+const val EMPTY_WEB_HEALTH = "Este navegador no puede leer Apple Salud ni Health Connect. Para ver aquí tu sueño y tu pulso, conéctalos en la app del móvil y activa «Otros dispositivos»."
+
 // La fuerza sin rutina (decisión 3 de Gabriel, 2026-12-09; R8 P3): un botón y un nombre, iguales en Hoy, Entrenar, el
 // título de la sesión y el Calendario. «Entreno libre» no se entendía solo (2026-11-23) y scripts/reglas.mjs lo veta.
 // En Entrenar, los días con fuerza del plan o de una rutina, la píldora abre esa y «Entrenar sin rutina» va debajo (R3b C1)

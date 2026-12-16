@@ -278,7 +278,7 @@ struct RoutinesSection: View {
             if let draftNew {
                 row(draftNew.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Rutina nueva" : draftNew.name, "Borrador sin guardar") { editing = "" }
             }
-            if routines.isEmpty && draftNew == nil { Secondary("Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.") }
+            if routines.isEmpty && draftNew == nil { Secondary(TextsKt.EMPTY_ROUTINES) }
             ForEach(routines, id: \.id) { r in
                 row(r.name, "\(count(r.exercises.count)) · \(daysText(r.days))" + (drafts.contains { $0.id == r.id } ? " · cambios sin guardar" : "")) {
                     editing = r.id

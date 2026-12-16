@@ -48,6 +48,9 @@ fun openNotificationSettings(context: Context) = context.startActivity(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
+/** Lo que ve el usuario en los ajustes del sistema bajo el canal (R8 §P10). */
+internal const val REMINDER_CHANNEL_TEXT = "Un aviso al día con la sesión que te toca. No avisa los días de descanso."
+
 /** Suena la alarma: avisa solo si hoy queda algo por hacer. Al reiniciar el móvil, vuelve a programarla. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -57,7 +60,8 @@ class ReminderReceiver : BroadcastReceiver() {
         if (app.data.reminderHour == null || !canNotify(context)) return
         val text = runCatching { app.reminderText(systemToday().toString()) }.getOrNull() ?: return
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Recordatorio diario", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Recordatorio diario", NotificationManager.IMPORTANCE_DEFAULT)
+            .apply { description = REMINDER_CHANNEL_TEXT })
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
         manager.notify(1, android.app.Notification.Builder(context, CHANNEL)

@@ -39,8 +39,11 @@ function Week({ screen, wide }: { screen: TodayScreen; wide: boolean }) {
 }
 
 /** Un dato con su valor grande, o cómo tenerlo si aún no hay. */
-function Value({ w }: { w: WidgetView }) {
-  if (w.value == null) return <p className="muted small-text">{w.empty}</p>
+function Value({ w, go }: { w: WidgetView; go: boolean }) {
+  // Sin dato, el texto es el botón que lo arregla: abre la conexión o «Tus medidas» (R8 §P8, UX-R02-012)
+  if (w.value == null) return w.target && go
+    ? <button className="text widget-empty" onClick={() => ir(w.target!)}>{w.empty}</button>
+    : <p className="muted small-text">{w.empty}</p>
   return (
     <>
       <p><span className="mono widget-value">{w.value}</span>{w.unit && <span className="mono muted">&nbsp;{w.unit}</span>}</p>
@@ -80,7 +83,7 @@ function Widget({ w, index, count, core, act, screen, reordering, setReordering 
   const press = () => { pressed.current = false; timer.current = window.setTimeout(() => { pressed.current = true; setMenu(true) }, LONG_PRESS_MS) }
   const release = () => window.clearTimeout(timer.current)
   const open = () => { if (pressed.current) pressed.current = false; else if (w.target) ir(w.target) }
-  const body = w.key === "week" ? <Week screen={screen} wide={w.wide} /> : <Value w={w} />
+  const body = w.key === "week" ? <Week screen={screen} wide={w.wide} /> : <Value w={w} go={!reordering} />
   return (
     <section className={`module widget${w.wide ? " wide" : ""}${reordering ? " reordering" : ""}`} aria-label={w.title}
       onContextMenu={(e) => { e.preventDefault(); setMenu(true) }}

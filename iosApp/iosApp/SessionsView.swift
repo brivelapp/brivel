@@ -156,7 +156,7 @@ struct SessionsSection: View {
     var body: some View {
         Module {
             Button { creating = true } label: { Text("Nueva sesión").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-            if model.core.ownSessions.isEmpty { Secondary("Aún no tienes ninguna. Móntala paso a paso y va al calendario y al reloj como las del plan.") }
+            if model.core.ownSessions.isEmpty { Secondary(TextsKt.EMPTY_SESSIONS) }
             ForEach(model.core.ownSessions, id: \.id) { s in
                 HStack {
                     Button { editing = s } label: {

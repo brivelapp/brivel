@@ -457,6 +457,8 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 .widget-title { display: inline-flex; align-items: center; gap: var(--space-hair); max-width: 100%; min-height: 44px; padding: 0; border-radius: var(--radius-cell);
   background: none; color: inherit; font: inherit; text-align: left; }
 .widget-title .icon { color: var(--muted); }
+/* El vacío que se pulsa: el texto que dice qué conectar o apuntar es el botón, en varias líneas si hace falta */
+button.text.widget-empty { padding: 0; text-align: left; font-size: var(--type-secondary); }
 /* «Tu cuerpo hoy»: las acciones de texto, en el color del texto (con el verde sobre la tarjeta teñida no llegaban a 4,5:1, R9) */
 .state button.text { color: var(--text); }
 .state button.secondary { background: var(--surface); align-self: flex-start; }

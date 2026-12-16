@@ -150,7 +150,7 @@ export function RoutinesCard({ core, act }: { core: WebApp; act: Act }) {
           <span className="grow">{draftNew.name.trim() || "Rutina nueva"}<span className="muted small"> · borrador sin guardar</span></span>
         </button>
       )}
-      {routines.length === 0 && !draftNew && <p className="muted small-text">Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.</p>}
+      {routines.length === 0 && !draftNew && <p className="muted small-text">{core.emptyRoutines}</p>}
       {routines.map((r) => (
         <button key={r.id} className="row option" onClick={() => ir(`/entrenar/rutinas/${r.id}`)}>
           <span className="grow">{r.name}<span className="muted small"> · {r.exercises.length === 1 ? "1 ejercicio" : `${r.exercises.length} ejercicios`} · {daysText(r.days)}

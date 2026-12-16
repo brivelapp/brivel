@@ -106,7 +106,7 @@ private struct WidgetCard: View {
             }
             switch widget.key {
             case "week": WeekWidget(screen: screen, wide: widget.wide)
-            default: ValueWidget(widget: widget)
+            default: ValueWidget(widget: widget, open: (reordering || widget.target == nil) ? nil : { model.open(widget.target!) })
             }
         }
         .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(reordering ? Palette.muted : .clear, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
@@ -118,13 +118,17 @@ private struct WidgetCard: View {
 
 private struct ValueWidget: View {
     let widget: WidgetView
+    let open: (() -> Void)?  // sin dato, el texto es el botón que lo arregla (R8 §P8, UX-R02-012)
     var body: some View {
         if let value = widget.value {
             (Text(value).font(.num(.m, .semibold, relativeTo: .title2))
                 + Text(widget.unit.isEmpty ? "" : " \(widget.unit)").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
             if let detail = widget.detail { Secondary(detail) }
         } else {
-            Secondary(widget.empty ?? "")
+            if let open {
+                Button(action: open) { Secondary(widget.empty ?? "", color: Palette.text).underline().frame(minHeight: 44, alignment: .leading) }
+                    .buttonStyle(.plain)
+            } else { Secondary(widget.empty ?? "") }
         }
     }
 }

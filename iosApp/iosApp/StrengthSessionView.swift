@@ -170,7 +170,8 @@ struct StrengthSessionView: View {
                 if p == .active {
                     RestAlert.cancel()
                 } else if let r = model.core.rest(date: date), Double(r.endsAt) / 1000 > Date().timeIntervalSince1970 {
-                    RestAlert.schedule(at: Date(timeIntervalSince1970: Double(r.endsAt) / 1000), date: date)
+                    RestAlert.schedule(at: Date(timeIntervalSince1970: Double(r.endsAt) / 1000), date: date,
+                                       exercise: exercises.indices.contains(current) ? exercises[current].name : nil, set: setNo)
                 }
             }
             // «Deshacer» de «Serie hecha» (o una sincronización) quitó la serie apuntada: se vuelve a ella, sin descanso (R4 P-02)

@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import app.brivel.app.EMPTY_GEAR
 import app.brivel.app.importedText
 import app.brivel.app.readActivity
 import app.brivel.app.importingText
@@ -295,7 +296,7 @@ fun GearCard(app: BrivelApp, act: Act, version: Int) {
                 }
             }
         }
-        Secondary(if (screen.rows.isEmpty()) "Aún no tienes ninguno." else "Brivel suma los km de cada actividad al material en uso de ese deporte.")
+        Secondary(if (screen.rows.isEmpty()) EMPTY_GEAR else "Brivel suma los km de cada actividad al material en uso de ese deporte.")
     }
     if (adding || editing != null) GearEditor(app, act, editing) { adding = false; editing = null }
     deleting?.let { g ->

@@ -133,7 +133,7 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, 
             }
             when (w.key) {
                 "week" -> WeekWidget(screen, w.wide)
-                else -> ValueWidget(w)
+                else -> ValueWidget(w, if (reordering) null else w.target?.let { t -> { nav.openWeb(t) } })
             }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Palette.surface,
@@ -158,8 +158,15 @@ private fun SizeShape(wide: Boolean, color: androidx.compose.ui.graphics.Color) 
     Box(Modifier.width(if (wide) 30.dp else 14.dp).height(12.dp).border(2.dp, color, RoundedCornerShape(Radius.mark)))
 
 @Composable
-private fun ColumnScope.ValueWidget(w: WidgetView) {
-    if (w.value == null) { Secondary(w.empty ?: ""); return }
+private fun ColumnScope.ValueWidget(w: WidgetView, open: (() -> Unit)?) {
+    // Sin dato, el texto es el botón que lo arregla: abre la conexión o «Tus medidas» (R8 §P8, UX-R02-012)
+    if (w.value == null) {
+        if (open == null) Secondary(w.empty ?: "")
+        else Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = open), contentAlignment = Alignment.CenterStart) {
+            LinkText(w.empty ?: "", Palette.text, Type.secondary)
+        }
+        return
+    }
     Row(verticalAlignment = Alignment.Bottom) {
         Text(w.value!!, fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
         if (w.unit.isNotEmpty()) Text(" ${w.unit}", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)

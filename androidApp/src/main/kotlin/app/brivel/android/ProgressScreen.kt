@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import app.brivel.app.EMPTY_RECORDS
 import app.brivel.app.Metric
 import app.brivel.app.CHART_DAYS
 import app.brivel.app.CHART_DEFAULT_DAYS
@@ -188,7 +189,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         // Sin récords no se abre una pantalla vacía: la fila lo dice y no lleva flecha
         if (screen.strengthRecords.isEmpty() && screen.milestones.isEmpty()) Module {
             Text("Récords y marcas", fontSize = Type.body, fontWeight = FontWeight.Bold)
-            Secondary("Saldrán al entrenar")
+            Secondary(EMPTY_RECORDS)
         } else Fold("Récords y marcas", screen.strengthRecords.firstOrNull()?.title ?: screen.milestones.firstOrNull()?.title) { Milestones(screen) }
         Spacer(Modifier.height(24.dp))
     } }

@@ -87,7 +87,7 @@ export function SessionsCard({ core, act }: { core: WebApp; act: Act }) {
   return (
     <section className="module">
       <button className="primary" onClick={() => setEditing(EMPTY)}>Nueva sesión</button>
-      {sessions.length === 0 && <p className="muted small-text">Aún no tienes ninguna. Móntala paso a paso y va al calendario y al reloj como las del plan.</p>}
+      {sessions.length === 0 && <p className="muted small-text">{core.emptySessions}</p>}
       {sessions.map((s) => (
         <div key={s.id} className="row">
           <button className="row option grow" onClick={() => setEditing(s)}>

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.brivel.app.EMPTY_ROUTINES
 import app.brivel.app.BrivelApp
 import app.brivel.app.CustomExercise
 import app.brivel.app.PATTERN_LABEL
@@ -227,7 +228,7 @@ fun RoutinesCard(app: BrivelApp, act: Act, version: Int) {
         PrimaryButton("Nueva rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }
         // Lo escrito y sin guardar se ve y se retoma (R2 sobre R3b C3)
         draftNew?.let { row(it.name.trim().ifEmpty { "Rutina nueva" }, "borrador sin guardar", "") }
-        if (app.routines.isEmpty() && draftNew == null) Secondary("Aún no tienes ninguna. Los días que elijas, sustituye a la fuerza del plan.")
+        if (app.routines.isEmpty() && draftNew == null) Secondary(EMPTY_ROUTINES)
         app.routines.forEach { r ->
             val count = if (r.exercises.size == 1) "1 ejercicio" else "${r.exercises.size} ejercicios"
             row(r.name, "$count · ${daysText(r.days)}" + if (drafts.any { it.id == r.id }) " · cambios sin guardar" else "", r.id)

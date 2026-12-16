@@ -332,6 +332,24 @@ class NavegacionTest {
         assertEquals(Tab.PROGRESO, ajustes.tab)
     }
 
+    /** Los vacíos de los widgets de Hoy se pulsan (R8 §P8, UX-R02-012): el peso abre «Tus medidas» y el reloj, su conexión. */
+    @Test fun elVacioDelPesoAbreTusMedidasYElDelRelojSuConexion() {
+        val app = cuenta().apply { addWidget("weight", false); addWidget("sleep", false) }
+        abrir(app)
+        existe("Apunta tu peso")
+        existe("Conecta Health Connect o tu reloj")
+        assertEquals(0, rule.onAllNodesWithText("en Progreso", substring = true).fetchSemanticsNodes().size)
+        tocar("Conecta Health Connect o tu reloj")
+        existe("Health Connect")
+        atras()
+        pestana("Hoy").assertIsSelected()
+        tocar("Apunta tu peso")
+        pestana("Progreso").assertIsSelected()
+        existe("Tus medidas")
+        atras()
+        pestana("Hoy").assertIsSelected()
+    }
+
     @Test fun laNotificacionDeGrabarAbreGrabar() {
         abrir(cuenta(), Opening("entrenar/record"))
         pestana("Entrenar").assertIsSelected()

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import app.brivel.app.EMPTY_SESSIONS
 import app.brivel.app.BrivelApp
 import app.brivel.app.OWN_SPORTS
 import app.brivel.app.OWN_ZONES
@@ -118,7 +119,7 @@ fun SessionsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version
     var editing by rememberSaveable(stateSaver = jsonSaver<OwnSession?>()) { mutableStateOf<OwnSession?>(null) }
     Module {
         PrimaryButton("Nueva sesión", Modifier.fillMaxWidth()) { editing = OwnSession("", "", "running", listOf(OwnStep("", 30.0, "Z2")), since = "") }
-        if (app.ownSessions.isEmpty()) Secondary("Aún no tienes ninguna. Móntala paso a paso y va al calendario y al reloj como las del plan.")
+        if (app.ownSessions.isEmpty()) Secondary(EMPTY_SESSIONS)
         app.ownSessions.forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clickable { editing = s }.padding(vertical = Space.text)) {

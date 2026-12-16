@@ -141,7 +141,7 @@ struct ProgressTabView: View {
                 if screen.strengthRecords.isEmpty && screen.milestones.isEmpty {
                     Module {
                         Text("Récords y marcas").font(.section)
-                        Secondary("Saldrán al entrenar")
+                        Secondary(TextsKt.EMPTY_RECORDS)
                     }
                 } else {
                     Fold(title: "Récords y marcas", line: screen.strengthRecords.first?.title ?? screen.milestones.first?.title) { MilestonesSection(screen: screen) }

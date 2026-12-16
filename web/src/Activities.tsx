@@ -193,7 +193,7 @@ export function GearCard({ core, act }: { core: WebApp; act: Act }) {
             <button className="link" onClick={() => setForm(null)}>Cancelar</button>
           </div>
         </>
-      ) : <p className="muted small-text">{screen.rows.length ? "Brivel suma los km de cada actividad al material en uso de ese deporte." : "Aún no tienes ninguno."}</p>}
+      ) : <p className="muted small-text">{screen.rows.length ? "Brivel suma los km de cada actividad al material en uso de ese deporte." : core.emptyGear}</p>}
     </section>
   )
 }
