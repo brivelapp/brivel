@@ -47,6 +47,8 @@ el aire de la portada web; los caracteres que hacen de icono hasta que sean SVG;
 de «Sesión», que encogen desde `caption`). La sesión de fuerza ya está pasada a la escala en las tres plataformas
 (decisión 1, 2026-12-10): sus `tope` de `reglas.mjs` están en cero y el trinquete solo puede bajar.
 
+**Cabecera «título primero» (T7.4, R5 §P1).** El título de 26 va siempre en el mismo sitio, en una caja de 44 (48 dp en Android); debajo, el subtítulo de 14 (la fecha, «Por tu cuenta», «Últimos 90 días»); la acción de la pestaña, a la derecha en 44 × 44. La subpantalla lleva el mismo título y un `chevron_left` SVG de 24 dentro de 44. Ningún carácter hace de icono (`caracter-como-icono`).
+
 **La letra crece; el espacio y el radio, no.** La letra va en `sp` (Android), con `relativeTo` (iOS) y en `rem` (web), y
 crece con la del sistema o el navegador (letra 2,0, accesibilidad máxima, 200 %). El espacio y el radio van en `dp`, `pt`
 y `px`: en la web, en `rem` los márgenes se doblarían al 200 % y a 320 px quedaría la mitad de ancho para el texto. Alto

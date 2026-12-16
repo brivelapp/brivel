@@ -129,7 +129,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
 
   return (
     <main className="wide">
-      <div className="row between">
+      <header className="page-head">
         <h1>Perfil</h1>
         <button className="settings-button" aria-label="Ajustes" onClick={() => ir("/perfil/ajustes")}>
           {/* Rueda: trazo de Lucide «settings» (ISC), el mismo que ic_settings.xml en Android */}
@@ -138,7 +138,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
             <circle cx="12" cy="12" r="3" />
           </svg>
         </button>
-      </div>
+      </header>
       {/* Por secciones (2026-11-23): Tu semana, Objetivo y el material, en su pantalla; lo demás se elige aquí mismo */}
       <div className="stack tight">
         {/* Sin plan, deportes, semana, fuerza y nivel no cambian nada: se preguntan si un día pide un plan */}

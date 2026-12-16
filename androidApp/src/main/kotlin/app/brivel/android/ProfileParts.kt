@@ -177,10 +177,7 @@ fun SubScreen(title: String, back: () -> Unit, content: @Composable ColumnScope.
     Column(Modifier.fillMaxSize().graphicsLayer { scaleX = 1f - gesture / 10; scaleY = scaleX }
         .verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
         verticalArrangement = Arrangement.spacedBy(Space.cards)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) { Glyph(R.drawable.ic_chevron_left, 24.dp) }
-            Text(title, fontSize = Type.screenTitle, fontWeight = FontWeight.Bold)
-        }
+        ScreenTitle(title, leading = { BackButton("Volver", back) })
         content()
         Spacer(Modifier.height(24.dp))
     }

@@ -206,7 +206,9 @@ body:has(.rest-bar) .notice { bottom: 84px; }
 
 /* Ordenador y tableta: más ancho, la semana en una columna al lado y las sesiones en rejilla */
 .layout, .col, .sessions { display: flex; flex-direction: column; gap: var(--space-cards); }
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-tight) var(--space-section); }
+/* Título primero (R5 §P1): el título siempre en el mismo sitio, con 44 px de alto como la acción de la pestaña; el subtítulo, debajo */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-tight) var(--space-section); }
+.page-head h1 { min-height: 44px; display: flex; align-items: center; }
 /* La línea del objetivo lleva a Perfil → Objetivo (decisión 7): se ve como antes, con › y 44 px de toque */
 button.goal-link { min-height: 44px; padding: 0; background: none; color: var(--muted); text-align: left; }
 @media (min-width: 600px) and (max-width: 899px) { main.wide { max-width: 760px; padding: var(--space-section) var(--space-screen-x); } }
@@ -322,7 +324,7 @@ button.option:hover .grow { text-decoration: underline; }
 
 /* Calendario (Calendar.tsx) */
 .month-head { justify-content: space-between; }
-.month-title { flex: 1; text-align: center; }
+.month-title { flex: 1; text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-tight); }
 .month-letter { padding-left: var(--space-text); }
 .day-cell { min-height: 52px; padding: var(--space-tight); border-radius: var(--radius-badge); background: var(--surface); color: var(--text);
@@ -423,7 +425,7 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 .progress > span { display: block; height: 100%; background: var(--ok); }
 
 /* Ajustes (2026-11-17): la rueda del Perfil y una lista corta por grupos, como en las apps */
-.settings-button { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--chip); color: var(--text); display: grid; place-items: center; }
+.settings-button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--chip); color: var(--text); display: grid; place-items: center; }
 .settings { display: flex; flex-direction: column; gap: var(--space-cards); max-width: 560px; }
 .settings-group { display: flex; flex-direction: column; gap: var(--space-text); }
 .settings-title { font-size: var(--type-caption); line-height: 1.3; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-left: 4px; }

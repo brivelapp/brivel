@@ -39,7 +39,7 @@ export function Train({ core, act, openStrength }: { core: WebApp; act: Act; ope
   if (page === "biblioteca") return <SubScreen title="Biblioteca de ejercicios" back={back} backLabel="Volver a Entrenar"><LibraryCard core={core} act={act} /></SubScreen>
   return (
     <main className="wide">
-      <header className="page-head"><div><p className="muted">Por tu cuenta</p><h1>Entrenar</h1></div></header>
+      <header className="page-head"><div><h1>Entrenar</h1><p className="muted">Por tu cuenta</p></div></header>
       <div className="row pills">
         <button className="primary grow" onClick={() => act(() => openStrength(core.openTrainStrength()))}>{action}</button>
         <button className="secondary grow" onClick={() => setPage("actividades")}>Subir actividad</button>

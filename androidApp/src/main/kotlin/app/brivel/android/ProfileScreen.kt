@@ -142,11 +142,10 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
     }
     keep.SaveableStateProvider(route.orEmpty()) { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY), verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         if (!settings) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Perfil", fontSize = Type.screenTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            ScreenTitle("Perfil", trailing = {
                 IconButton(onClick = { go("settings") }, modifier = Modifier.size(48.dp).clip(CircleShape).background(Palette.chip)
                     .semantics { contentDescription = "Ajustes" }) { Glyph(R.drawable.ic_settings, 22.dp) }
-            }
+            })
             // Por secciones (2026-11-23): una fila por dato con su valor; al tocarla se cambia ahí mismo y se guarda solo.
             // Sin plan, deportes, semana, fuerza y nivel no cambian nada: se preguntan si un día pide un plan
             if (app.data.goal?.kind != GoalKind.OWN) {
@@ -182,14 +181,9 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
             "health" -> "Health Connect"; "intervals" -> "intervals.icu"; "garmin" -> "Garmin Connect™"
             "sync", "join" -> "Otros dispositivos"; "notice" -> "Aviso de salud"; "about" -> "Sobre Brivel"; else -> "Ajustes"
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Abierto desde otra pestaña (Progreso › «Ir a Ajustes», un widget de Hoy › Health Connect), vuelve a ella
-            val up = if (page != null && route != nav.entry) "Ajustes" else (nav.from ?: Tab.PERFIL).name.lowercase().replaceFirstChar { it.uppercase() }
-            IconButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a $up" }) {
-                Glyph(R.drawable.ic_chevron_left, 24.dp)
-            }
-            Text(title, fontSize = Type.screenTitle, fontWeight = FontWeight.Bold)
-        }
+        // Abierto desde otra pestaña (Progreso › «Ir a Ajustes», un widget de Hoy › Health Connect), vuelve a ella
+        val up = if (page != null && route != nav.entry) "Ajustes" else (nav.from ?: Tab.PERFIL).name.lowercase().replaceFirstChar { it.uppercase() }
+        ScreenTitle(title, leading = { BackButton("Volver a $up", nav::back) })
         when (page) {
             "health" -> HealthCard(app, act, version)
             "intervals" -> {

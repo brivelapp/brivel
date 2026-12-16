@@ -31,6 +31,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -96,17 +97,28 @@ fun Module(modifier: Modifier = Modifier, accent: Color? = null, background: Col
     )
 }
 
-/** Título de pantalla, con algo a la derecha si hace falta (selector, botón). */
+/**
+ * Cabecera de pantalla, «título primero» (R5 §P1): el título de 26 siempre en el mismo sitio (en una caja de 48 dp, como la
+ * acción de la derecha y el «volver» de la izquierda) y, debajo, el subtítulo de 14.
+ */
 @Composable
-fun ScreenTitle(text: String, subtitle: String? = null, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = Space.row)) {
+fun ScreenTitle(text: String, subtitle: String? = null, leading: @Composable RowScope.() -> Unit = {}, trailing: @Composable RowScope.() -> Unit = {}) {
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(top = Space.row)) {
+        leading()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.hair)) {
+            Box(Modifier.heightIn(min = Target.min), contentAlignment = Alignment.CenterStart) {
+                Text(text, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
+            }
             subtitle?.let { Text(it, color = Palette.muted, fontSize = Type.secondary, fontWeight = FontWeight.Medium) }
-            Text(text, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold)
         }
         trailing()
     }
 }
+
+/** El «volver» de una subpantalla: chevron de 24 dentro de 48 dp. */
+@Composable
+fun BackButton(label: String, onClick: () -> Unit) =
+    IconButton(onClick, Modifier.semantics { contentDescription = label }) { Glyph(R.drawable.ic_chevron_left, 24.dp) }
 
 @Composable
 fun SectionTitle(text: String, color: Color = Palette.text) = Text(text, color = color, fontSize = Type.body, fontWeight = FontWeight.Bold)

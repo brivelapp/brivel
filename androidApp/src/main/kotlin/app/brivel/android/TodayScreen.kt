@@ -79,10 +79,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
     if (opened != null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
             verticalArrangement = Arrangement.spacedBy(Space.cards)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a Hoy" }) { Glyph(R.drawable.ic_chevron_left, 24.dp) }
-                Text(opened.title, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold)
-            }
+            ScreenTitle(opened.title, leading = { BackButton("Volver a Hoy", nav::back) })
             DayContent(app, day, act, nav, today = true, only = opened.slot)
             Spacer(Modifier.height(24.dp))
         }

@@ -19,11 +19,7 @@ struct TodayView: View {
             // La sesión entera en su pantalla; el botón de volver deja Hoy como estaba
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.cards) {
-                    HStack(spacing: Space.tight) {
-                        Button { detail = nil } label: { Glyph(name: "chevron_left", size: 24) }
-                            .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Volver a Hoy")
-                        Text(opened.title).font(.screenTitle)
-                    }
+                    ScreenTitle(text: opened.title, leading: { BackButton(label: "Volver a Hoy") { detail = nil } }, trailing: { EmptyView() })
                     DayContent(day: day, today: true, only: opened.slot)
                 }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
             }.background(Palette.bg)

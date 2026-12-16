@@ -271,7 +271,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
   const warn = screen.status?.tone === "CAUTION"
   return (
     <main className="wide">
-      <header className="page-head"><div><p className="muted">Últimos 90 días</p><h1>Progreso</h1></div></header>
+      <header className="page-head"><div><h1>Progreso</h1><p className="muted">Últimos 90 días</p></div></header>
       <Tiles core={core} act={act} />
       {!screen.linked && (
         <section className="module">

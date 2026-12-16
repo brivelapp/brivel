@@ -146,14 +146,39 @@ struct Module<Content: View>: View {
 }
 
 /// Título de pantalla con su subtítulo (fecha, periodo).
-struct ScreenTitle: View {
+/// Cabecera «título primero» (R5 §P1): el título de 26 siempre en el mismo sitio, en una caja de 44 como la acción de la
+/// derecha y el «volver» de la izquierda; debajo, el subtítulo de 14.
+struct ScreenTitle<Leading: View, Trailing: View>: View {
     let text: String
-    var subtitle: String? = nil
+    var subtitle: String?
+    let leading: Leading
+    let trailing: Trailing
+    init(text: String, subtitle: String? = nil, @ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing) {
+        self.text = text; self.subtitle = subtitle; self.leading = leading(); self.trailing = trailing()
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.hair) {
-            if let subtitle { Text(subtitle).font(.ui(.secondary, .medium, relativeTo: .subheadline)).foregroundStyle(Palette.muted) }
-            Text(text).font(.screenTitle)
+        HStack(alignment: .top, spacing: Space.tight) {
+            leading
+            VStack(alignment: .leading, spacing: Space.hair) {
+                Text(text).font(.screenTitle).frame(minHeight: 44, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if let subtitle { Text(subtitle).font(.ui(.secondary, .medium, relativeTo: .subheadline)).foregroundStyle(Palette.muted) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            trailing
         }.padding(.top, Space.row)
+    }
+}
+
+extension ScreenTitle where Leading == EmptyView, Trailing == EmptyView {
+    init(text: String, subtitle: String? = nil) { self.init(text: text, subtitle: subtitle, leading: { EmptyView() }, trailing: { EmptyView() }) }
+}
+
+/// El «volver» de una subpantalla: chevron de 24 dentro de 44.
+struct BackButton: View {
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) { Glyph(name: "chevron_left", size: 24).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+            .buttonStyle(.plain).accessibilityLabel(label)
     }
 }
 
@@ -637,11 +662,7 @@ struct SubScreen<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.cards) {
-                HStack(spacing: Space.tight) {
-                    Button(action: back) { Glyph(name: "chevron_left", size: 24) }
-                        .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Volver")
-                    Text(title).font(.screenTitle)
-                }
+                ScreenTitle(text: title, leading: { BackButton(label: "Volver", action: back) }, trailing: { EmptyView() })
                 content
             }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }.background(Palette.bg)
