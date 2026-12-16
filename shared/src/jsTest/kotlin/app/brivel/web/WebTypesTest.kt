@@ -84,7 +84,7 @@ class WebTypesTest {
         app.saveGear(null, "Zapatillas", "running", today.plusDays(-30).toString(), 100.0, 50.0)
         val t0 = 1_793_260_800L  // 2026-10-29T08:00:00Z
         app.startRecording("running", t0)
-        for (t in 0..400) app.recordPoint(t0 + t, 38.5 + t * 4 / 111195.0, -0.1 + t * 0.00001, 50.0 + t % 30, 8.0)
+        for (t in 0..400) app.recordPoint(t0 + t, 38.5 + (t * 4 + 80 * kotlin.math.sin(t / 30.0)) / 111195.0, -0.1 + t * 0.00001, 50.0 + t % 30, 8.0)  // el ritmo cambia: así sale el color por tramos
         app.pauseRecording(t0 + 400)
         val own = app.finishRecording()
         // Hoy a gusto: un widget con dato (sueño de Salud) y otro sin él (peso sin apuntar)

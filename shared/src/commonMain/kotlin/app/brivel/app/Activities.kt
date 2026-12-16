@@ -259,6 +259,8 @@ data class ActivityScreen(
     val bestsTitle: String = BESTS_TITLE_DEVICE,  // de qué son las mejores medias: de esta actividad, no de siempre (AC-701)
     val zonesTitle: String = ZONES_TITLE,  // las zonas son de pulso (AC-010)
     val trackSummary: String = "",  // el recorrido dicho con palabras para el lector de pantalla (AC-004, AC-710)
+    val route: TrackView? = null,  // el recorrido legible y con color (Track.kt); `track` es solo su línea, para quien aún no lo pinte
+    val readings: List<Reading> = emptyList(),  // lo que dice cada punto: el cursor del recorrido y de las gráficas
 )
 
 const val ZONES_TITLE = "Tiempo en cada zona de pulso"
@@ -269,14 +271,16 @@ internal fun bestsTitle(sport: String, power: Boolean): String =
     "${if (power) "La potencia media más alta" else if (sport == "cycling") "La velocidad media más alta" else "El ritmo medio más rápido"} de esta actividad, por duración"
 
 /** «Recorrido de 6,00 km, dibujado sin mapa. Sale y vuelve al mismo punto.»: lo que el dibujo cuenta a quien no lo ve. */
-internal fun trackSummary(track: List<XY>, meters: Double?): String {
+internal fun trackSummary(track: List<XY>, meters: Double?, ascent: Double? = null, markEvery: Int = 0): String {
     if (track.size < 2) return ""
     val (first, last) = track.first() to track.last()
     val loop = hypot(first.x - last.x, first.y - last.y) < 0.05  // el dibujo mide 1 de lado
-    return "Recorrido" + (meters?.let { " de ${km(it)}" } ?: "") + ", dibujado sin mapa." + if (loop) " Sale y vuelve al mismo punto." else ""
+    return "Recorrido" + (meters?.let { " de ${km(it)}" } ?: "") + (ascent?.takeIf { it > 0 }?.let { ", con ${unitText("${pyRound(it)}", "m")} de desnivel" } ?: "") +
+        ", dibujado sin mapa." + (if (loop) " Sale y vuelve al mismo punto." else "") +
+        (if (markEvery > 0) " Lleva el inicio, el fin y una marca cada $markEvery ${if (markEvery == 1) "kilómetro" else "kilómetros"}." else "")
 }
 
-private fun km(meters: Double) = unitText(fmt(meters / 1000, if (meters < 100000) 2 else 1).replace('.', ','), "km")
+internal fun km(meters: Double) = unitText(fmt(meters / 1000, if (meters < 100000) 2 else 1).replace('.', ','), "km")
 
 /** Ritmo a pie (/km), en el agua (/100 m) o velocidad en bici (km/h). */
 internal fun speedText(sport: String, mps: Double): String = when {
@@ -322,23 +326,11 @@ private fun line(values: List<Double?>, seconds: List<Double>): List<List<XY>> {
     return out
 }
 
-/** El recorrido dentro del cuadrado, con el norte arriba y sin deformar (un grado de longitud mide cos(latitud) del de latitud). */
-private fun track(detail: ActivityDetail): List<XY> {
-    val points = detail.lat.zip(detail.lon).mapNotNull { (a, b) -> if (a != null && b != null) a to b else null }
-    if (points.size < 2) return emptyList()
-    val k = cos(points.map { it.first }.average() * PI / 180)
-    val xs = points.map { it.second * k }
-    val ys = points.map { -it.first }
-    val side = max(xs.max() - xs.min(), ys.max() - ys.min()).takeIf { it > 0 } ?: return emptyList()
-    val (dx, dy) = (side - (xs.max() - xs.min())) / 2 to (side - (ys.max() - ys.min())) / 2
-    return xs.indices.map { XY(round((xs[it] - xs.min() + dx) / side, 4), round((ys[it] - ys.min() + dy) / side, 4)) }
-}
-
 /** Debajo del título: «Fuera del plan · a las 08:30 · Garmin Forerunner». Igual en la tarjeta de lo planificado y de lo que no lo era. */
 fun doneSubtitle(outside: Boolean, start: String?, origin: String?): String? =
     listOfNotNull("Fuera del plan".takeIf { outside }, start?.let { "a las $it" }, origin).joinToString(" · ").ifEmpty { null }
 
-internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: String?): ActivityScreen {
+internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: String?, zoneBounds: List<Double> = emptyList()): ActivityScreen {
     val stats = listOfNotNull(
         Stat("Tiempo", raceTime(a.seconds / 60)),
         a.meters?.let { Stat("Distancia", km(it)) },
@@ -377,12 +369,15 @@ internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: Strin
         chart("Potencia", detail.power) { unitText("${pyRound(it)}", "W") },
     )
     val zoneMinutes = a.zoneSeconds?.map { pyRound(it / 60) } ?: emptyList()
-    val route = detail?.let { track(it) } ?: emptyList()
+    val projected = detail?.let { project(it) }
+    val route = projected?.points ?: emptyList()
+    val view = detail?.let { trackView(a.sport, it, a.meters, zoneBounds) }
     return ActivityScreen(a.id, a.title(), dateLabel(a.start.take(10)) + ", " + a.start.substring(11, 16), a.sport, stats,
         zoneMinutes, laps, bests, charts, route,
         // «este móvil» era falso al verla en la web o en otro móvil (AC-008)
         if (a.source == "gps") "Grabada con Brivel" else "Importada de un archivo ${a.source.uppercase()}", gear,
-        zones = zoneRows(zoneMinutes), bestsTitle = bestsTitle(a.sport, a.power.isNotEmpty()), trackSummary = trackSummary(route, a.meters))
+        zones = zoneRows(zoneMinutes), bestsTitle = bestsTitle(a.sport, a.power.isNotEmpty()), trackSummary = trackSummary(route, a.meters, a.ascent, view?.markEvery ?: 0),
+        route = view, readings = detail?.let { readings(a.sport, it, a.meters, projected) } ?: emptyList())
 }
 
 /** Qué hay y qué no de una actividad que no se importó: Brivel solo recibe su resumen, nunca el recorrido ni las series. */

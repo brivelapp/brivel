@@ -1333,7 +1333,7 @@ class BrivelApp(
 
     /** El detalle de una actividad propia; las gráficas y el recorrido, solo en el dispositivo que la importó o grabó. */
     fun activity(id: String): ActivityScreen? =
-        data.activities.firstOrNull { it.id == id }?.let { activityScreen(it, detailOf(id), gearOf(data, id)) }
+        data.activities.firstOrNull { it.id == id }?.let { activityScreen(it, detailOf(id), gearOf(data, id), zoneBounds()) }
             ?: deviceActivity(id)
 
     /** Una actividad del reloj o de Salud: su resumen, sin series. */
