@@ -1,5 +1,5 @@
 // Piezas del perfil (lienzo de Pulso, opción B), las mismas que ProfileParts.kt y ProfileParts.swift de las apps
-import type { ReactNode } from "react"
+import { useSyncExternalStore, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
 import { Icon, SPORT_ICON } from "./Today"
 import { check, chevronLeft, chevronRight, minus, plus } from "./icons"
@@ -93,6 +93,30 @@ export function CheckList({ options, selected, onToggle, label }:
 }
 
 /** Una pantalla propia dentro de una pestaña: título una vez, arriba, con un chevron para volver. */
+// Corte único del ordenador y la tableta (T8.2): el mismo 900 que en styles.css
+const ANCHO = typeof matchMedia === "function" ? matchMedia("(min-width: 900px)") : null
+/** Lista y detalle a la vez: ≥ 900 px de ancho. */
+export const useAncho = () => useSyncExternalStore(
+  (f) => { ANCHO?.addEventListener("change", f); return () => ANCHO?.removeEventListener("change", f) }, () => !!ANCHO?.matches)
+
+/**
+ * Lista a la izquierda y la subpantalla (una ruta, no un estado aparte) a la derecha, en un `aside` (T8.2, R5 §P2 B).
+ * Sin subpantalla, el `aside` invita a elegir una fila.
+ */
+export function Split({ top, list, title, children, className = "" }: { className?: string; top?: ReactNode; list: ReactNode; title?: string; children?: ReactNode }) {
+  return (
+    <main className={`wide ${className}`.trim()}>
+      {top}
+      <div className="layout split">
+        <div className="col">{list}</div>
+        <aside aria-label={title ?? "Detalle"} data-detalle={title ? "" : undefined}>
+          {title ? <><h2 tabIndex={-1}>{title}</h2><div className="stack">{children}</div></> : <p className="muted">Elige una fila para verla aquí.</p>}
+        </aside>
+      </div>
+    </main>
+  )
+}
+
 export function SubScreen({ title, back, backLabel, children }: { title: string; back: () => void; backLabel: string; children: ReactNode }) {
   return (
     <main className="wide">
@@ -176,9 +200,9 @@ export function Callout({ title, text, action, onAction, onClose }:
 }
 
 /** Una fila que abre su propia pantalla: título, valor y ›. */
-export function RowButton({ title, value, onClick }: { title: string; value: string; onClick: () => void }) {
+export function RowButton({ title, value, onClick, current }: { title: string; value: string; onClick: () => void; current?: boolean }) {
   return (
-    <button className="module row-button" onClick={onClick}>
+    <button className="module row-button" aria-current={current ? "page" : undefined} onClick={onClick}>
       <span className="grow"><strong>{title}</strong><br /><span className="muted small-text">{value}</span></span>
       <span className="chev" aria-hidden><Icon src={chevronRight} size={22} /></span>
     </button>

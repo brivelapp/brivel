@@ -71,13 +71,15 @@ export const volver = (padre: string) => (history.state?.desde ? history.back() 
 
 /** Tras pintar otra dirección (App): el título de la pestaña y, si cambió la pantalla, dónde empieza y el foco. */
 export function llegar() {
-  const titulo = document.querySelector("main h1")?.textContent
+  // En el ordenador, la subpantalla abierta a la derecha (Split) es la que da título y foco
+  const encabezado = () => document.querySelector<HTMLElement>("main aside[data-detalle] > h2") ?? document.querySelector<HTMLElement>("main h1")
+  const titulo = encabezado()?.textContent
   document.title = titulo ? `${titulo} · Brivel` : TITULO
   const l = llegada
   llegada = null
   if (l === "nueva") {
     scrollTo(0, 0)
-    const h1 = document.querySelector<HTMLElement>("main h1")
+    const h1 = encabezado()
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }  // el lector de pantalla anuncia la pantalla nueva
   } else if (l) {
     document.querySelectorAll<HTMLDetailsElement>("details.fold").forEach((d, i) => { if (l.pliegues?.[i]) d.open = true })

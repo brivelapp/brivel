@@ -1,10 +1,10 @@
 // Progreso, como ProgressScreen.kt: tu cuerpo frente a tu rango, tu forma, la actividad semanal y lo último hecho
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
 import type { ChartView, Metric, Milestone, Point, ProgressScreen, RecentActivity, WeeklyChart, WidgetChoice, WidgetView } from "./types"
 import { Icon, SPORT_ICON, type Act } from "./Today"
 import { ActivityDialog, BadgesCard, Curves, Zones } from "./Activities"
-import { Choice, Fold, RowButton, SubScreen } from "./ProfileParts"
+import { Choice, Fold, RowButton, Split, SubScreen, useAncho } from "./ProfileParts"
 import { ir, useRuta, volver } from "./ruta"
 
 const BODY = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps"]
@@ -257,20 +257,18 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
     el?.scrollIntoView({ block: "start" })
     el?.focus({ preventScroll: true })  // después del título que pone llegar(): el lector sigue desde lo que se abrió
   }, [ruta])
-  if (page === "medallas" && screen.badges) return (
-    <SubScreen title="Medallas" back={() => volver("/progreso")} backLabel="Volver a Progreso"><BadgesCard badges={screen.badges} /></SubScreen>
-  )
-  if (page === "medidas") return (
-    <SubScreen title="Tus medidas" back={() => volver("/progreso")} backLabel="Volver a Progreso"><Measures core={core} act={act} screen={screen} /></SubScreen>
-  )
+  const wide = useAncho()
+  const open: [string, ReactNode] | undefined = page === "medallas" && screen.badges ? ["Medallas", <BadgesCard badges={screen.badges} />]
+    : page === "medidas" ? ["Tus medidas", <Measures core={core} act={act} screen={screen} />] : undefined
+  if (open && !wide) return <SubScreen title={open[0]} back={() => volver("/progreso")} backLabel="Volver a Progreso">{open[1]}</SubScreen>
   const body = screen.metrics.filter((m) => BODY.includes(m.key))
   const training = screen.metrics.filter((m) => !BODY.includes(m.key))
   const weekly: WeeklyChart | null = screen.weeklyChart
   const last = weekly?.bars.at(-1)?.minutes ?? 0
   // El color sale del tono del núcleo y no de comparar la etiqueta, que se rompía en cada renombrado (R8 P5)
   const warn = screen.status?.tone === "CAUTION"
-  return (
-    <main className="wide">
+  // En el ordenador los 4 widgets van en una fila y la lista, con su detalle a la derecha (T8.2)
+  const top = <>
       <header className="page-head"><div><h1>Progreso</h1><p className="muted">Últimos 90 días</p></div></header>
       <Tiles core={core} act={act} />
       {!screen.linked && (
@@ -279,9 +277,10 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
           <button className="secondary" onClick={openProfile}>Ir a Ajustes</button>
         </section>
       )}
-      <div className="stack tight">
+  </>
+  const list = <div className="stack tight">
         {screen.badges && (
-          <RowButton title="Medallas" value={screen.badges.next[0] ? `La más cerca: ${screen.badges.next[0].title}` : screen.badges.nextLevel ?? ""} onClick={() => setPage("medallas")} />
+          <RowButton title="Medallas" value={screen.badges.next[0] ? `La más cerca: ${screen.badges.next[0].title}` : screen.badges.nextLevel ?? ""} current={page === "medallas"} onClick={() => setPage("medallas")} />
         )}
         {screen.linked && body.length > 0 && (
           <Fold id="cuerpo" open={page === "cuerpo" || undefined} title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
@@ -362,11 +361,10 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
             <Curves curves={screen.curves} />
           </Fold>
         )}
-        <RowButton title="Tus medidas" value={screen.measures.length ? screen.measures.map((m) => m.label).join(", ") : "Apunta tu peso o tus perímetros"} onClick={() => setPage("medidas")} />
+        <RowButton title="Tus medidas" value={screen.measures.length ? screen.measures.map((m) => m.label).join(", ") : "Apunta tu peso o tus perímetros"} current={page === "medidas"} onClick={() => setPage("medidas")} />
         {screen.strengthRecords.length + screen.milestones.length > 0
           ? <Fold title="Récords y marcas" line={screen.strengthRecords[0]?.title ?? screen.milestones[0]?.title ?? null}><Milestones core={core} screen={screen} /></Fold>
           : <div className="module row-button static"><span className="grow"><strong>Récords y marcas</strong><br /><span className="muted small-text">{core.emptyRecords}</span></span></div>}
       </div>
-    </main>
-  )
+  return wide ? <Split className="progreso" top={top} list={list} title={open?.[0]}>{open?.[1]}</Split> : <main className="wide">{top}{list}</main>
 }

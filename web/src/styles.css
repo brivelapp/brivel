@@ -217,6 +217,12 @@ button.goal-link { min-height: 44px; padding: 0; background: none; color: var(--
   h1 { font-size: var(--type-screen-title-wide); }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-section); align-items: start; }
   .side { position: sticky; top: 24px; }
+  /* Lista a la izquierda y subpantalla a la derecha (T8.2, R5 §P2 B): la fila elegida en ok-soft, el detalle en su aside */
+  .layout.split { grid-template-columns: 380px minmax(0, 1fr); }
+  .split > aside { position: sticky; top: 24px; display: flex; flex-direction: column; gap: var(--space-cards); }
+  .split > aside > h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--type-screen-title-wide); }
+  .progreso .widgets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .progreso .widget.wide { grid-column: auto; }
   .sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--space-section); align-items: start; }
   .module > button.secondary { align-self: flex-start; }
   .notice { position: fixed; left: 16px; right: 16px; bottom: 24px; width: auto; max-width: 480px; }
@@ -535,4 +541,5 @@ th { overflow-wrap: anywhere; }
   background: var(--bg); color: var(--text); font-size: var(--type-label); font-weight: 600; line-height: 1.2; text-align: center; }
 .medal-cell.on { box-shadow: inset 0 0 0 2px var(--ok); }
 .big-input { min-height: 56px !important; font: 600 var(--num-m) "IBM Plex Mono", monospace !important; }
+.row-button[aria-current], .settings-row[aria-current] { background: var(--ok-soft); }
 .row-button.static { cursor: default; }

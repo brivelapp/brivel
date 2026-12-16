@@ -7,7 +7,7 @@ import type { NoticeData } from "./Notice"
 import { GarminCard } from "./Garmin"
 import { IntervalsCard } from "./Intervals"
 import { GearCard } from "./Activities"
-import { CheckList, Fold, LEVEL_CHOICES, RowButton, SPORT_NAME, STRENGTH_CHOICES, SubScreen, WeekBars, type Profile as ProfileData } from "./ProfileParts"
+import { CheckList, Fold, LEVEL_CHOICES, RowButton, SPORT_NAME, STRENGTH_CHOICES, Split, SubScreen, useAncho, WeekBars, type Profile as ProfileData } from "./ProfileParts"
 import { changeGoal, OtherRaces, Icon } from "./Today"
 import { ir, useRuta, volver } from "./ruta"
 import { clearKeys } from "./sync"
@@ -36,6 +36,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
   const settings = sub === "ajustes"
   const page = settings ? subpage : undefined  // dentro de Ajustes: garmin, intervals, dispositivos, aviso-de-salud o sobre-brivel
   const screen = settings ? undefined : sub  // pantalla propia de Perfil: semana, objetivo o material
+  const wide = useAncho()
   const setPage = (p: string) => ir(`/perfil/ajustes/${p}`)
   const setScreen = (p: string) => ir(`/perfil/${p}`)
 
@@ -63,12 +64,13 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
     const back = () => volver(page ? "/perfil/ajustes" : "/perfil")
     // Abierto desde Progreso («Ir a Ajustes»), «‹» vuelve allí (volver) y lo dice, como ProfileScreen.kt
     const up = page ? "Ajustes" : history.state?.desde?.startsWith("/progreso") ? "Progreso" : "Perfil"
-    return (
-      <main className="wide">
-        <div className="row">
-          <button className="back" aria-label={`Volver a ${up}`} onClick={back}><Icon src={chevronLeft} size={24} /></button>
-          <h1>{page ? titles[page] : "Ajustes"}</h1>
-        </div>
+    const head = (
+      <div className="row">
+        <button className="back" aria-label={`Volver a ${up}`} onClick={back}><Icon src={chevronLeft} size={24} /></button>
+        <h1>{page && !wide ? titles[page] : "Ajustes"}</h1>
+      </div>
+    )
+    const detail = page && <>
         {page === "garmin" && <GarminCard core={core} onDone={synced} />}
         {page === "intervals" && <>
           <IntervalsCard core={core} onDone={synced} />
@@ -87,48 +89,46 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
           <a href="/terminos">Términos</a>
           <a href="https://github.com/brivelapp/brivel">Código fuente</a>
         </section>}
-        {!page && <div className="settings">
+    </>
+    const groups = (
+        <div className="settings">
           <SettingsGroup title="Conexiones">
-            <SettingsRow name="Garmin Connect™" state={core.garminConnected ? "Conectado" : "Sin conectar"} on={core.garminConnected} onClick={() => setPage("garmin")} />
-            <SettingsRow name="intervals.icu" state={core.intervalsAthlete ? "Conectado" : "Sin conectar"} on={!!core.intervalsAthlete} onClick={() => setPage("intervals")} />
+            <SettingsRow name="Garmin Connect™" state={core.garminConnected ? "Conectado" : "Sin conectar"} on={core.garminConnected} current={page === "garmin"} onClick={() => setPage("garmin")} />
+            <SettingsRow name="intervals.icu" state={core.intervalsAthlete ? "Conectado" : "Sin conectar"} on={!!core.intervalsAthlete} current={page === "intervals"} onClick={() => setPage("intervals")} />
           </SettingsGroup>
           <SettingsGroup title="Tus datos">
             <SettingsRow name="Otros dispositivos" state={core.syncNeedsConsent ? "En pausa" : core.syncActive ? "Sincronizado" : "Solo aquí"}
-              on={core.syncActive && !core.syncNeedsConsent} onClick={() => setPage("dispositivos")} />
+              on={core.syncActive && !core.syncNeedsConsent} current={page === "dispositivos"} onClick={() => setPage("dispositivos")} />
             <SettingsRow name="Exportar mis datos" onClick={exportData} />
             <SettingsRow name="Borrar mis datos" danger onClick={erase} />
           </SettingsGroup>
           <SettingsGroup title="Sobre Brivel">
-            <SettingsRow name="Aviso de salud" onClick={() => setPage("aviso-de-salud")} />
-            <SettingsRow name="Privacidad, términos y código" onClick={() => setPage("sobre-brivel")} />
+            <SettingsRow name="Aviso de salud" current={page === "aviso-de-salud"} onClick={() => setPage("aviso-de-salud")} />
+            <SettingsRow name="Privacidad, términos y código" current={page === "sobre-brivel"} onClick={() => setPage("sobre-brivel")} />
           </SettingsGroup>
           <p className="muted small-text">Brivel {__APP_VERSION__}</p>
-        </div>}
-      </main>
+        </div>
     )
+    if (wide) return <Split list={<>{head}{groups}</>} title={page ? titles[page] : undefined}>{detail}</Split>
+    return <main className="wide">{head}{page ? detail : groups}</main>
   }
 
-  if (screen === "semana") return (
-    <SubScreen title="Tu semana" back={() => volver("/perfil")} backLabel="Volver a Perfil">
+  const detail: Record<string, [string, ReactNode]> = {
+    semana: ["Tu semana", <>
       <WeekBars core={core} days={profile.days} onCommit={(days) => save({ ...profile, days })} />
       <p className="muted small-text">Sin minutos, ese día es de descanso.</p>
-    </SubScreen>
-  )
-  if (screen === "objetivo") return (
-    <SubScreen title="Objetivo" back={() => volver("/perfil")} backLabel="Volver a Perfil">
+    </>],
+    objetivo: ["Objetivo", <>
       <section className="module"><h2>{core.goalLabel}</h2><p className="muted small-text">El plan se rehace al momento si lo cambias.</p></section>
       <button className="secondary" onClick={changeGoal}>Cambiar objetivo</button>
       <OtherRaces core={core} act={act} />
-    </SubScreen>
-  )
-  if (screen === "material") return (
-    <SubScreen title="Zapatillas y bicis" back={() => volver("/perfil")} backLabel="Volver a Perfil">
-      <GearCard core={core} act={act} />
-    </SubScreen>
-  )
+    </>],
+    material: ["Zapatillas y bicis", <GearCard core={core} act={act} />],
+  }
+  const open = screen ? detail[screen] : undefined
+  if (open && !wide) return <SubScreen title={open[0]} back={() => volver("/perfil")} backLabel="Volver a Perfil">{open[1]}</SubScreen>
 
-  return (
-    <main className="wide">
+  const list = <>
       <header className="page-head">
         <h1>Perfil</h1>
         <button className="settings-button" aria-label="Ajustes" onClick={() => ir("/perfil/ajustes")}>
@@ -147,7 +147,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
           <CheckList label="Deportes" options={core.pickableCardio.map((c) => [c, SPORT_NAME[c]] as [string, string])} selected={profile.cardio}
             onToggle={(c) => save({ ...profile, cardio: [...core.toggleCardio(profile.cardio, c)] })} />
         </Fold>
-        <RowButton title="Tu semana" value={weekLine(core, profile.days)} onClick={() => setScreen("semana")} />
+        <RowButton title="Tu semana" value={weekLine(core, profile.days)} current={screen === "semana"} onClick={() => setScreen("semana")} />
         <Fold title="Fuerza" line={STRENGTH_CHOICES.find(([k]) => k === profile.strength)?.[1] ?? null}>
           <CheckList label="Fuerza" options={STRENGTH_CHOICES} selected={[profile.strength]} onToggle={(strength) => save({ ...profile, strength })} />
         </Fold>
@@ -166,11 +166,11 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
           </label>
           {yearBad && <p id="anio-error" className="caution-text">Hace falta tener al menos {core.minAge} años.</p>}
         </Fold>
-        {core.goalLabel && <RowButton title="Objetivo" value={core.goalLabel} onClick={() => setScreen("objetivo")} />}
-        <RowButton title="Zapatillas y bicis" value={gearLine(core)} onClick={() => setScreen("material")} />
+        {core.goalLabel && <RowButton title="Objetivo" value={core.goalLabel} current={screen === "objetivo"} onClick={() => setScreen("objetivo")} />}
+        <RowButton title="Zapatillas y bicis" value={gearLine(core)} current={screen === "material"} onClick={() => setScreen("material")} />
       </div>
-    </main>
-  )
+  </>
+  return wide ? <Split list={list} title={open?.[0]}>{open?.[1]}</Split> : <main className="wide">{list}</main>
 }
 
 /** Un grupo de Ajustes: título pequeño y una tarjeta con sus filas. */
@@ -184,9 +184,9 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
 }
 
 /** Una fila de Ajustes: punto de estado, nombre y estado en una palabra; se toca entera. */
-function SettingsRow({ name, state, on = false, danger = false, onClick }: { name: string; state?: string; on?: boolean; danger?: boolean; onClick: () => void }) {
+function SettingsRow({ name, state, on = false, danger = false, current = false, onClick }: { name: string; state?: string; on?: boolean; danger?: boolean; current?: boolean; onClick: () => void }) {
   return (
-    <button className={`settings-row${danger ? " danger" : ""}`} onClick={onClick}>
+    <button className={`settings-row${danger ? " danger" : ""}`} aria-current={current ? "page" : undefined} onClick={onClick}>
       {state !== undefined && <span className={`dot${on ? " on" : ""}`} aria-hidden="true" />}
       <span className="settings-name">{name}</span>
       {state !== undefined && <span className={`settings-state${on ? " on" : ""}`}>{state}</span>}

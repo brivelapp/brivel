@@ -22,6 +22,10 @@ const seccion = (page: Page, nombre: string) =>
   page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: nombre, exact: true }).click()
 const titulo = (page: Page, texto: string) =>
   expect(page.getByRole("heading", { level: 1, name: texto, exact: true })).toBeVisible()
+// Una subpantalla: pantalla propia con su h1 por debajo de 900 px; a partir de ahí (T8.2) va a la derecha, en un aside con su nombre
+const subtitulo = (page: Page, texto: string) => (page.viewportSize()?.width ?? 0) >= 900
+  ? expect(page.getByRole("complementary", { name: texto, exact: true }).getByRole("heading", { level: 2, name: texto, exact: true })).toBeVisible()
+  : titulo(page, texto)
 // Por la clase y no por el nombre: desde T5 las teselas de Progreso también son botones y «Medallas» salía dos veces
 const fila = (page: Page, texto: string) => page.locator("button.row-button", { hasText: new RegExp(`^${texto}`) }).click()
 const ajustes = async (page: Page) => { await seccion(page, "Perfil"); await page.getByRole("button", { name: "Ajustes" }).click() }
@@ -57,11 +61,11 @@ export const DESPUES: Pantalla[] = [
     async (p) => { await seccion(p, "Calendario"); await p.getByRole("button", { name: "Ver semana a semana" }).click() }),
   pantalla("entrenar", "Entrenar", "Train.tsx", "/entrenar", (p) => titulo(p, "Entrenar"), (p) => seccion(p, "Entrenar")),
   ...([["sesiones", "Sesiones"], ["rutinas", "Rutinas de fuerza"], ["actividades", "Actividades"], ["biblioteca", "Biblioteca de ejercicios"]] as const)
-    .map(([id, nombre]) => pantalla(`entrenar-${id}`, `Entrenar → ${nombre}`, "Train.tsx", `/entrenar/${id}`, (p) => titulo(p, nombre),
+    .map(([id, nombre]) => pantalla(`entrenar-${id}`, `Entrenar → ${nombre}`, "Train.tsx", `/entrenar/${id}`, (p) => subtitulo(p, nombre),
       async (p) => { await seccion(p, "Entrenar"); await fila(p, nombre) })),
   pantalla("progreso", "Progreso", "Progress.tsx", "/progreso", (p) => titulo(p, "Progreso"), (p) => seccion(p, "Progreso")),
   ...([["medallas", "Medallas"], ["medidas", "Tus medidas"]] as const)
-    .map(([id, nombre]) => pantalla(`progreso-${id}`, `Progreso → ${nombre}`, "Progress.tsx", `/progreso/${id}`, (p) => titulo(p, nombre),
+    .map(([id, nombre]) => pantalla(`progreso-${id}`, `Progreso → ${nombre}`, "Progress.tsx", `/progreso/${id}`, (p) => subtitulo(p, nombre),
       async (p) => { await seccion(p, "Progreso"); await fila(p, nombre) })),
   // Adonde llevan los widgets de Hoy con datos (R3a P2): Progreso con «Tu cuerpo» y la métrica abiertos, o con «Carga y
   // frescura»; sin datos del reloj (el alta) es Progreso sin más. Solo se llega desde un widget con datos: aquí, por la dirección
@@ -71,13 +75,13 @@ export const DESPUES: Pantalla[] = [
   pantalla("perfil", "Perfil", "Profile.tsx", "/perfil", (p) => titulo(p, "Perfil"), (p) => seccion(p, "Perfil")),
   // El objetivo vive en Perfil; la línea del objetivo en Hoy lleva allí (decisión 7 de Gabriel, 2026-12-09)
   ...([["semana", "Tu semana"], ["objetivo", "Objetivo"], ["material", "Zapatillas y bicis"]] as const)
-    .map(([id, nombre]) => pantalla(`perfil-${id}`, `Perfil → ${nombre}`, "Profile.tsx", `/perfil/${id}`, (p) => titulo(p, nombre),
+    .map(([id, nombre]) => pantalla(`perfil-${id}`, `Perfil → ${nombre}`, "Profile.tsx", `/perfil/${id}`, (p) => subtitulo(p, nombre),
       async (p) => { await seccion(p, "Perfil"); await fila(p, nombre) })),
   pantalla("ajustes", "Ajustes (la rueda de Perfil)", "Profile.tsx", "/perfil/ajustes", (p) => titulo(p, "Ajustes"), ajustes),
   ...([["garmin", "garmin", "Garmin Connect™"], ["intervals", "intervals", "intervals.icu"], ["dispositivos", "dispositivos", "Otros dispositivos"],
     ["aviso", "aviso-de-salud", "Aviso de salud"], ["sobre-brivel", "sobre-brivel", "Sobre Brivel", "Privacidad, términos y código"]] as const)
     .map(([id, ruta, nombre, fila = nombre]) => pantalla(`ajustes-${id}`, `Ajustes → ${nombre}`, "Profile.tsx, Garmin.tsx, Intervals.tsx, Sync.tsx",
-      `/perfil/ajustes/${ruta}`, (p) => titulo(p, nombre),
+      `/perfil/ajustes/${ruta}`, (p) => subtitulo(p, nombre),
       async (p) => { await ajustes(p); await p.locator("button.settings-row", { hasText: fila }).click() })),
   pantalla("no-encontrado", "No encontrado (dirección que no existe)", "App.tsx", "/no-existe", (p) => titulo(p, "No encontrado"),
     (p) => p.goto("/no-existe")),
