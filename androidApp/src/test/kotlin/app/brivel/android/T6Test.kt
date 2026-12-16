@@ -97,6 +97,8 @@ class T6Test {
         rule.onNodeWithContentDescription("Ajustes").performClick()
         tocar("Otros dispositivos")
         tocar("Sincronizar ahora")
+        // La sincronización es asíncrona: el aviso llega cuando responde el servidor, no al soltar el botón
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(SYNC_UNLINKED).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(SYNC_UNLINKED).assertIsDisplayed()
         rule.onNodeWithText(SYNC_REJOIN_ACTION).assertIsDisplayed()
         captura(tamano, "aviso-unirlo")
