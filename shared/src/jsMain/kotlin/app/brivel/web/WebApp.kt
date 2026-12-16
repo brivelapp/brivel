@@ -6,6 +6,16 @@ package app.brivel.web
 // JSON para que la interfaz (web/) reciba objetos planos de JavaScript.
 
 import app.brivel.app.CHART_DAYS
+import app.brivel.app.FailedAction
+import app.brivel.app.GARMIN_DOWN
+import app.brivel.app.GARMIN_EXPIRED
+import app.brivel.app.GARMIN_NEWER
+import app.brivel.app.GARMIN_NOT_LINKED
+import app.brivel.app.GARMIN_SLOW
+import app.brivel.app.GARMIN_UNLINKED
+import app.brivel.app.NETWORK_TEXT
+import app.brivel.app.UNEXPECTED_TEXT
+import app.brivel.app.userMessage
 import app.brivel.app.MEASURE_DAYS
 import app.brivel.app.Metric
 import app.brivel.app.chartPeriodLabel
@@ -418,7 +428,7 @@ class WebApp {
 
     /** Por qué no vale la medida (el rango, del núcleo), o null si vale: el error va junto al campo, no en un aviso. */
     fun measureError(kind: String, value: String): String? =
-        MEASURES[kind]?.let { it.error(measureValue(value)) } ?: if (kind in MEASURES) null else "Medida no válida"
+        MEASURES[kind]?.let { it.error(measureValue(value)) } ?: if (kind in MEASURES) null else UNEXPECTED_TEXT
     fun deleteMeasure(date: String, kind: String) = app.deleteMeasure(date, kind)
 
     // intervals.icu por OAuth con PKCE desde el navegador (cliente público, sin secreto); vuelve a brivel.app/intervals.
@@ -453,6 +463,23 @@ class WebApp {
     val emptyRecords: String get() = EMPTY_RECORDS
     val emptyWebHealth: String get() = EMPTY_WEB_HEALTH
     val watchSentText: String get() = app.watchSentText
+    // Errores en llano (T7.3): la web solo pinta; los fetch propios fallan con TypeError, que aquí es «sin conexión»
+    val garminDownText: String get() = GARMIN_DOWN
+    val garminSlowText: String get() = GARMIN_SLOW
+    val garminExpiredText: String get() = GARMIN_EXPIRED
+    val garminUnlinkedText: String get() = GARMIN_UNLINKED
+    val garminNewerText: String get() = GARMIN_NEWER
+    val garminNotLinkedText: String get() = GARMIN_NOT_LINKED
+    /** `action`: sync, intervals, garmin, watch, import; sin acción, el texto de lo imprevisto. */
+    fun errorText(e: dynamic, action: String?): String {
+        val failed = FailedAction.entries.firstOrNull { it.name.lowercase() == action }
+        return when {
+            e == null -> failed?.text ?: UNEXPECTED_TEXT
+            e.name == "TypeError" -> NETWORK_TEXT
+            e.name != "Error" && e is Throwable -> userMessage(e, failed)  // los de Kotlin; un Error de JS ya trae su texto
+            else -> (e.message as? String)?.takeIf { it.isNotBlank() } ?: failed?.text ?: UNEXPECTED_TEXT
+        }
+    }
     fun setGarminLink(privateKey: String, publicKey: String, token: String) = app.setGarminLink(privateKey, publicKey, token)
     fun clearGarminLink() = app.clearGarminLink()
 }

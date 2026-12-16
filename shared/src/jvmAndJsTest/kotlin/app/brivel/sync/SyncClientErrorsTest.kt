@@ -43,6 +43,6 @@ class SyncClientErrorsTest {
 
     @Test fun aSuccessfulWriteWithoutVersionIsAnError() = runTest {
         val e = assertFailsWith<SyncException> { client("", HttpStatusCode.OK).create(byteArrayOf(1)) }
-        assertTrue("versión" in e.message!!)
+        assertEquals(SYNC_COPY_UNREADABLE, e.message)
     }
 }

@@ -65,7 +65,7 @@ export function Onboarding({ core, onExit, onDone }: { core: WebApp; onExit?: ()
       }
       onDone()
     } catch (e) {
-      onDone(e instanceof Error && e.message ? e.message : "No se pudo guardar")
+      onDone(core.errorText(e, null))
     }
   }
 

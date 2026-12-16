@@ -86,7 +86,7 @@ internal fun cleanSlots(slots: List<WidgetSlot>): List<WidgetSlot> =
     slots.filter { it.key in WIDGET_KEYS }.distinctBy { it.key }
 
 internal fun addSlot(slots: List<WidgetSlot>, key: String, wide: Boolean): List<WidgetSlot> {
-    require(key in WIDGET_KEYS) { "No existe el widget $key" }
+    requireInternal(key in WIDGET_KEYS) { "No existe el widget $key" }
     return if (slots.any { it.key == key }) slots else slots + WidgetSlot(key, wide)
 }
 

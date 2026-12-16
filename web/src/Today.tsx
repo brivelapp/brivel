@@ -112,7 +112,7 @@ function SendToWatch({ core, sport, synced }: { core: WebApp; sport: string; syn
   const send = () => {
     if (sending) return
     setSending(true)
-    sendToWatch(core, sport).then(() => synced(core.watchSentText), (e) => synced(e instanceof Error && e.message ? e.message : "No se pudo enviar"))
+    sendToWatch(core, sport).then(() => synced(core.watchSentText), (e) => synced(core.errorText(e, "watch")))
       .finally(() => setSending(false))
   }
   return <button className="text" aria-disabled={sending} onClick={send}>{sending ? "Enviando…" : "Enviar al reloj"}</button>

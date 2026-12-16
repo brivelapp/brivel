@@ -106,7 +106,7 @@ class ActivitiesTest {
         val cut = run().copyOf(4000)  // cortado a mitad de los puntos: se lee lo que hay
         assertTrue(parseFit(cut).samples.size in 100..200)
         val a = app()
-        assertEquals("No es un archivo de actividad: Brivel lee FIT, GPX y TCX", assertFailsWith<IllegalArgumentException> { a.importFit(ByteArray(40)) }.message)
+        assertEquals("No se ha podido leer el archivo. Brivel importa actividades en FIT, GPX o TCX: expórtala en uno de esos formatos desde tu reloj o app.", assertFailsWith<IllegalArgumentException> { a.importFit(ByteArray(40)) }.message)
         assertTrue(a.activities().isEmpty())
     }
 
@@ -124,7 +124,7 @@ class ActivitiesTest {
         val id = a.addRead(read!!)
         assertEquals(1, a.activities().size)
         assertEquals(id, a.importFit(run()))  // lo mismo que importar de una vez
-        assertEquals("No es un archivo de actividad: Brivel lee FIT, GPX y TCX", assertFailsWith<IllegalArgumentException> { readActivity(ByteArray(40)) }.message)
+        assertEquals("No se ha podido leer el archivo. Brivel importa actividades en FIT, GPX o TCX: expórtala en uno de esos formatos desde tu reloj o app.", assertFailsWith<IllegalArgumentException> { readActivity(ByteArray(40)) }.message)
     }
 
     @Test

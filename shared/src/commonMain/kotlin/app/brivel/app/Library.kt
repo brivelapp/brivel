@@ -139,7 +139,7 @@ fun validCustomExercise(e: CustomExercise, custom: List<CustomExercise>): Custom
     require(name.length in 2..60) { "El nombre va de 2 a 60 letras" }
     require(':' !in name) { "El nombre no puede llevar dos puntos" }
     require((LIBRARY.keys + custom.map { it.name }).none { plain(it) == plain(name) }) { "Ya hay un ejercicio con ese nombre" }
-    require(e.pattern in PATTERN_LABEL) { "Tipo de ejercicio no válido" }
+    requireInternal(e.pattern in PATTERN_LABEL) { "Tipo de ejercicio no válido" }
     return e.copy(name = name)
 }
 

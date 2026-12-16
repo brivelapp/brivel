@@ -10,6 +10,9 @@ const val SYNC_SERVER_DOWN = "El servidor no responde ahora mismo: prueba dentro
 const val SYNC_TIMEOUT = "El servidor tarda demasiado en responder: prueba más tarde"
 const val SYNC_BAD_CODE = "El código no es válido: revisa las letras"
 
+/** La copia no se abre: dañada, alterada o sin versión. Los datos de aquí no se tocan. */
+const val SYNC_COPY_UNREADABLE = "No se ha podido abrir la copia del servidor: puede estar dañada. Tus datos de aquí siguen intactos. Si se repite, bórrala en Ajustes → Otros dispositivos y actívala de nuevo."
+
 /** La acción del aviso de `SYNC_UNLINKED`: abre la pantalla de unirse con el código. */
 const val SYNC_REJOIN_ACTION = "Unirlo"
 

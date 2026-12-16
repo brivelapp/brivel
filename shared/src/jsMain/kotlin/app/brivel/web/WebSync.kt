@@ -16,6 +16,7 @@ import app.brivel.sync.SyncKeys
 import app.brivel.sync.SyncTransport
 import app.brivel.sync.TOKEN_LABEL
 import app.brivel.sync.accountOf
+import app.brivel.sync.SYNC_COPY_UNREADABLE
 import app.brivel.sync.syncErrorText
 import kotlinx.coroutines.CancellationException
 import org.khronos.webgl.ArrayBuffer
@@ -104,7 +105,7 @@ internal class WebTransport(private val url: String, private val bearer: String,
     }
 
     private fun version(response: Response): Long = response.headers.get("ETag")?.trim('"')?.toLongOrNull()
-        ?: throw SyncException(response.status.toInt(), "El servidor no mandó la versión")
+        ?: throw SyncException(response.status.toInt(), SYNC_COPY_UNREADABLE)
 
     override suspend fun download(): Remote? {
         val response = send("GET")

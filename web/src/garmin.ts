@@ -20,18 +20,18 @@ const clearPending = () => request("readwrite", (s) => s.delete("garmin-pending"
 // La conexión de la primera versión (2026-11-03) guardaba una clave no exportable aquí: no se puede pasar a la sesión
 const clearOld = () => request("readwrite", (s) => s.delete("garmin")).catch(() => undefined)
 
-async function fail(res: Response): Promise<never> {
+async function fail(core: WebApp, res: Response): Promise<never> {
   const body = await res.json().catch(() => null) as { error?: string } | null
-  throw new Error(body?.error ?? "Garmin no responde: prueba más tarde")
+  throw new Error(body?.error ?? core.garminDownText)
 }
 
 /** Crea las claves, pide la dirección de Garmin y la abre; al volver, `finishGarmin` recoge el buzón. */
-export async function startGarmin(): Promise<void> {
+export async function startGarmin(core: WebApp): Promise<void> {
   const keys = (await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"])) as CryptoKeyPair
   const publicKey = b64url(new Uint8Array(await crypto.subtle.exportKey("raw", keys.publicKey)))
   const privateKey = b64url(new Uint8Array(await crypto.subtle.exportKey("pkcs8", keys.privateKey)).slice(-32))
   const res = await fetch(`${API}/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: publicKey, back: "web" }) })
-  if (!res.ok) await fail(res)
+  if (!res.ok) await fail(core, res)
   const { url, state } = await res.json() as { url: string; state: string }
   await savePending({ state, privateKey, publicKey })
   location.assign(url)
@@ -40,18 +40,18 @@ export async function startGarmin(): Promise<void> {
 /** Tras volver de Garmin (brivel.app/#garmin): recoge una sola vez el token del buzón y lo guarda en la conexión. */
 export async function finishGarmin(core: WebApp): Promise<void> {
   const p = await loadPending()
-  if (!p) throw new Error("La conexión con Garmin caducó: vuelve a empezar")
+  if (!p) throw new Error(core.garminExpiredText)
   try {
     for (let i = 0; i < 10; i++) {
       const res = await fetch(`${API}/claim`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: p.state }) })
       if (res.status === 202) { await new Promise((r) => setTimeout(r, 1000)); continue }
-      if (!res.ok) await fail(res)
+      if (!res.ok) await fail(core, res)
       const { token } = await res.json() as { token: string }
       core.setGarminLink(p.privateKey, p.publicKey, token)
       await clearOld()
       return
     }
-    throw new Error("Garmin tarda en responder: vuelve a intentarlo")
+    throw new Error(core.garminSlowText)
   } finally {
     await clearPending()
   }
@@ -71,14 +71,14 @@ export async function pullGarmin(core: WebApp): Promise<number> {
   let count = 0
   for (;;) {
     const res = await fetch(`${API}/inbox`, { headers: auth })
-    if (res.status === 401) { core.clearGarminLink(); throw new Error("Garmin se desconectó: vuelve a conectar si quieres seguir") }
-    if (!res.ok) await fail(res)
+    if (res.status === 401) { core.clearGarminLink(); throw new Error(core.garminUnlinkedText) }
+    if (!res.ok) await fail(core, res)
     const { items, more } = await res.json() as { items: { id: number; data: string }[]; more: boolean }
     if (!items.length) return count
-    for (const item of items) core.importGarmin(await open(fromB64url(item.data), key, pub))
+    for (const item of items) core.importGarmin(await open(core, fromB64url(item.data), key, pub))
     const ack = await fetch(`${API}/inbox/ack`, { method: "POST", headers: { ...auth, "Content-Type": "application/json" },
       body: JSON.stringify({ upTo: items[items.length - 1].id }) })
-    if (!ack.ok) await fail(ack)
+    if (!ack.ok) await fail(core, ack)
     count += items.length
     if (!more) return count
   }
@@ -87,11 +87,11 @@ export async function pullGarmin(core: WebApp): Promise<number> {
 /** Manda al calendario de Garmin Connect las sesiones de hoy (o la de ese deporte); el relevo no las guarda. */
 export async function sendToWatch(core: WebApp, sport: string): Promise<void> {
   const json = core.garminLinkJson()
-  if (!json) throw new Error("Conecta Garmin en Perfil → Ajustes para enviar sesiones al reloj")
+  if (!json) throw new Error(core.garminNotLinkedText)
   const res = await fetch(`${API}/workouts`, { method: "POST", body: core.watchWorkoutsJson(sport),
     headers: { Authorization: `Bearer ${(JSON.parse(json) as Link).token}`, "Content-Type": "application/json" } })
-  if (res.status === 401) { core.clearGarminLink(); throw new Error("Garmin se desconectó: vuelve a conectar si quieres seguir") }
-  if (!res.ok) await fail(res)
+  if (res.status === 401) { core.clearGarminLink(); throw new Error(core.garminUnlinkedText) }
+  if (!res.ok) await fail(core, res)
 }
 
 /** Desconecta en Garmin y en el servidor, para todos los dispositivos de la sesión; lo descargado se queda. */
@@ -99,15 +99,15 @@ export async function disconnectGarmin(core: WebApp): Promise<void> {
   const json = core.garminLinkJson()
   if (json) {
     const res = await fetch(`${API}/disconnect`, { method: "POST", headers: { Authorization: `Bearer ${(JSON.parse(json) as Link).token}` } })
-    if (!res.ok && res.status !== 401) await fail(res)
+    if (!res.ok && res.status !== 401) await fail(core, res)
   }
   core.clearGarminLink()
   await clearOld()
 }
 
 // 0x01 | clave efímera (32) | nonce (12) | cifrado: X25519, HKDF-SHA256 y AES-256-GCM (brivel-garmin/src/seal.ts)
-async function open(sealed: Uint8Array<ArrayBuffer>, key: CryptoKey, pub: Uint8Array<ArrayBuffer>): Promise<string> {
-  if (sealed[0] !== 1) throw new Error("Este envío de Garmin es de una versión más nueva: actualiza Brivel")
+async function open(core: WebApp, sealed: Uint8Array<ArrayBuffer>, key: CryptoKey, pub: Uint8Array<ArrayBuffer>): Promise<string> {
+  if (sealed[0] !== 1) throw new Error(core.garminNewerText)
   const epk = sealed.slice(1, 33)
   const peer = await crypto.subtle.importKey("raw", epk, { name: "X25519" }, false, [])
   const shared = await crypto.subtle.deriveBits({ name: "X25519", public: peer }, key, 256)

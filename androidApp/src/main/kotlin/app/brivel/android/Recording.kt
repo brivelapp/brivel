@@ -121,7 +121,7 @@ fun RecordCard(app: BrivelApp, act: Act, version: Int) {
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) begin()
-        else act.run { throw IllegalArgumentException("Sin el permiso de ubicación precisa no se puede grabar el recorrido") }
+        else act.run { throw IllegalArgumentException("Para grabar el recorrido hace falta la ubicación precisa. Actívala en los ajustes del móvil: Aplicaciones → Brivel → Permisos → Ubicación.") }
     }
     // Mientras se graba: el tiempo corre cada segundo y el servicio sigue en marcha aunque la app se hubiera cerrado
     LaunchedEffect(view != null) {

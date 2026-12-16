@@ -47,7 +47,7 @@ class Syncer(
             val state = state()
             val remote = client.download()
             if (remote == null) {
-                if (state != null) throw SyncException(404, "La copia ya no está en el servidor: el código cambió o se borró. Tus datos siguen en este dispositivo.")
+                if (state != null) throw SyncException(404, "La copia ya no está en el servidor: el código cambió o se borró. Tus datos siguen en este dispositivo. Para volver a sincronizar, únete con el código del otro dispositivo o activa una copia nueva.")
                 if (!create) throw SyncException(404, "No hay ninguna copia con ese código: revísalo en el otro dispositivo")
                 val payload = syncPayload(app.data)
                 val version = client.create(seal(keys, encode(payload), 1)) ?: return@repeat  // otro se adelantó
@@ -55,10 +55,10 @@ class Syncer(
                 return SyncResult(version, emptySet())
             }
             if (state != null && remote.version < state.version) {
-                throw SyncException(409, "El servidor devolvió una copia más vieja que la última que vio este dispositivo")
+                throw SyncException(409, "La copia del servidor va por detrás de este dispositivo y no se ha cambiado nada. Vuelve a sincronizar dentro de un rato.")
             }
             val plain = runCatching { open(keys, remote.blob, remote.version) }.getOrElse {
-                throw SyncException(0, "No se pudo descifrar la copia del servidor: puede que la hayan alterado. Tus datos siguen aquí.")
+                throw SyncException(0, SYNC_COPY_UNREADABLE)
             }
             val theirs = migrate(json.decodeFromString<AppData>(plain.decodeToString()))
             val merged = merge(state?.base ?: AppData(), app.data, theirs)

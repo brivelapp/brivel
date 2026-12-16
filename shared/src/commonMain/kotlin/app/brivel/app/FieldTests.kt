@@ -32,7 +32,7 @@ val FIELD_TEST_KINDS = mapOf("running" to setOf("threshold"), "cycling" to setOf
 
 /** Lo que se apunta tiene que poder ser de una persona: si no, se rechaza antes de cambiar los ritmos de todo el plan. */
 fun FieldTest.check() {
-    require(kind in (FIELD_TEST_KINDS[sport] ?: emptySet())) { "Ese test no es de ese deporte" }
+    requireInternal(kind in (FIELD_TEST_KINDS[sport] ?: emptySet())) { "Ese test no es de ese deporte" }
     // 2:30 a 20:00 min/km: de un corredor de élite a caminar despacio
     paceSecKm?.let { require(it in 150.0..1200.0) { "Ese ritmo no parece real: revisa la distancia" } }
     hr?.let { require(it in 80.0..220.0) { "Ese pulso no parece real" } }
@@ -119,6 +119,6 @@ fun parseTestResult(date: String, kind: String, main: String, hr: String?): Fiel
         }
         "ftp" -> FieldTest(date, sport, kind, watts = number(value) ?: throw IllegalArgumentException("Escribe los vatios"))
         "lthr" -> FieldTest(date, sport, kind, hr = number(value) ?: throw IllegalArgumentException("Escribe el pulso"))
-        else -> throw IllegalArgumentException("Ese test no existe")
+        else -> throw InternalError("Ese test no existe")
     }
 }

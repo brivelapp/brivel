@@ -63,7 +63,7 @@ fun parseGpx(text: String): FitFile {
         val lon = LON.number(m.groupValues[1])?.takeIf { it in -180.0..180.0 }
         FitSample(time, lat?.takeIf { lon != null }, lon?.takeIf { lat != null }, ELE.number(body), HR.number(body), power = POWER.number(body))
     }.sortedBy { it.time }.toList()
-    require(samples.isNotEmpty()) { "El archivo GPX no tiene ningún punto con hora" }
+    require(samples.isNotEmpty()) { "Este GPX no tiene horas: parece una ruta, no una actividad hecha. Exporta la actividad desde tu reloj o app." }
     return FitFile(textSport(TYPE.find(text.substringAfter("<trk", ""))?.groupValues?.get(1)), samples.first().time,
         null, null, null, null, null, null, samples, emptyList())
 }
@@ -71,7 +71,7 @@ fun parseGpx(text: String): FitFile {
 /** Lee un TCX: la primera actividad, con sus vueltas y sus puntos. Los totales son la suma de las vueltas. */
 fun parseTcx(text: String): FitFile {
     val activity = ACTIVITY.find(text)
-    require(activity != null) { "El archivo TCX no tiene ninguna actividad" }
+    require(activity != null) { "Este TCX no tiene ninguna actividad. Exporta la actividad desde tu reloj o app." }
     val body = activity.groupValues[2]
     val samples = TRACKPOINT.findAll(body).mapNotNull { m ->
         val p = m.groupValues[1]
@@ -87,7 +87,7 @@ fun parseTcx(text: String): FitFile {
         TOTAL_TIME.number(lap)?.takeIf { it > 0 }?.let { FitLap(it, DISTANCE.number(lap), AVG_HR.number(lap), null) }
     }.toList()
     val start = epoch(ID.find(body)?.groupValues?.get(1)) ?: samples.firstOrNull()?.time
-    require(start != null) { "El archivo TCX no tiene ninguna actividad con hora" }
+    require(start != null) { "Este TCX no tiene horas: parece una ruta, no una actividad hecha. Exporta la actividad desde tu reloj o app." }
     return FitFile(textSport(activity.groupValues[1]), start, laps.sumOf { it.seconds }.takeIf { it > 0 },
         laps.mapNotNull { it.meters }.takeIf { it.isNotEmpty() }?.sum(), null, null, null, null, samples, laps)
 }
@@ -99,7 +99,7 @@ fun parseActivityFile(bytes: ByteArray): Pair<FitFile, String> {
     return when {
         "<TrainingCenterDatabase" in text -> parseTcx(text) to "tcx"
         "<gpx" in text -> parseGpx(text) to "gpx"
-        else -> throw IllegalArgumentException("No es un archivo de actividad: Brivel lee FIT, GPX y TCX")
+        else -> throw IllegalArgumentException(IMPORT_FORMATS)
     }
 }
 
@@ -113,7 +113,7 @@ class ReadActivity internal constructor(internal val file: FitFile, internal val
 @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
 fun readActivity(bytes: ByteArray): ReadActivity {
     val (file, format) = runCatching { parseActivityFile(bytes) }.getOrElse {
-        throw IllegalArgumentException(if (it is IllegalArgumentException) it.message else "No se pudo leer el archivo: no parece un FIT, GPX o TCX de actividad")
+        throw IllegalArgumentException(if (it is IllegalArgumentException) it.message else IMPORT_FORMATS)
     }
     return ReadActivity(file, format)
 }

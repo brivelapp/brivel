@@ -77,7 +77,7 @@ final class AppModel: ObservableObject {
             syncSoon()
             return true
         } catch {
-            show(error.localizedDescription)
+            show(readable(error))
             return false
         }
     }
@@ -89,7 +89,7 @@ final class AppModel: ObservableObject {
             if let refocus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: refocus) }
             syncSoon()
         } catch {
-            show(error.localizedDescription)
+            show(readable(error))
         }
         refocus = nil
         refresh()
@@ -122,8 +122,11 @@ final class AppModel: ObservableObject {
     /// El error para enseñarlo; los de red llegan de Ktor como un volcado de NSError. Los de la sincronización ya vienen en
     /// llano del núcleo (SyncErrors.kt): se pintan tal cual.
     private func readable(_ error: Error) -> String {
+        if let kotlin = (error as NSError).userInfo["KotlinException"] as? KotlinThrowable {
+            return ErrorTextsKt.userMessage(e: kotlin, action: nil)  // el texto en llano es del núcleo (ErrorTexts.kt)
+        }
         let text = error.localizedDescription
-        return text.contains("NSURLErrorDomain") ? SyncErrorsKt.SYNC_OFFLINE : text
+        return text.contains("NSURLErrorDomain") ? ErrorTextsKt.NETWORK_TEXT : text
     }
 
     /// Un fallo al sincronizar. Si el dispositivo ya no está unido (401), el aviso lleva «Unirlo» y abre la vista de unirse.
@@ -164,7 +167,7 @@ final class AppModel: ObservableObject {
         try? await core.retireFromWatch()
         do { _ = try await core.pullGarmin() } catch {
             // Solo lo que responde el relevo (desconectado desde Garmin Connect); sin conexión, en la próxima vez
-            if (error as NSError).userInfo["KotlinException"] is GarminException { show(error.localizedDescription) }
+            if (error as NSError).userInfo["KotlinException"] is GarminException { show(readable(error)) }
         }
         if let conflict = try? await core.syncDevices() { show(conflict) }
         refresh()

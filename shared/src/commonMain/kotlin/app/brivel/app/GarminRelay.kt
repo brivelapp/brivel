@@ -59,7 +59,7 @@ internal suspend fun newGarminKeys(): GarminKeys {
 
 /** Abre un envío: 0x01 | clave efímera (32) | nonce (12) | cifrado y etiqueta (X25519, HKDF-SHA256, AES-256-GCM). */
 internal suspend fun openGarmin(sealed: ByteArray, keys: GarminKeys): String {
-    if (sealed.isEmpty() || sealed[0] != 1.toByte()) throw GarminException(0, "Este envío de Garmin es de una versión más nueva: actualiza Brivel")
+    if (sealed.isEmpty() || sealed[0] != 1.toByte()) throw GarminException(0, GARMIN_NEWER)
     val provider = CryptographyProvider.Default
     val xdh = provider.get(XDH)
     val epk = sealed.copyOfRange(1, 33)
@@ -140,7 +140,7 @@ internal class GarminClient(private val base: String, engine: HttpClientEngine? 
         if (!response.status.isSuccess()) {
             val text = response.bodyAsText()
             val message = runCatching { Json.parseToJsonElement(text).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull()
-            throw GarminException(response.status.value, message ?: "Garmin no responde: prueba más tarde")
+            throw GarminException(response.status.value, message ?: GARMIN_DOWN)
         }
         return response
     }
@@ -152,7 +152,7 @@ internal suspend fun GarminClient.claimWithRetry(state: String): String {
         claim(state)?.let { return it }
         delay(1000)
     }
-    throw GarminException(202, "Garmin tarda en responder: vuelve a intentarlo")
+    throw GarminException(202, GARMIN_SLOW)
 }
 
 internal fun encodeKey(b: ByteArray) = b64.encode(b)

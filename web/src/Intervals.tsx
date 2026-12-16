@@ -1,8 +1,6 @@
 import { useState } from "react"
 import type { WebApp } from "brivel-shared"
 
-const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo conectar con intervals.icu")
-
 /**
  * intervals.icu: conectar abre su pantalla de permisos; la vuelta (brivel.app/intervals) la recoge App y lleva a esta
  * página (src/ruta.ts). El servidor sirve la app en esa dirección como en cualquier otra (server/wrangler.jsonc).
@@ -14,7 +12,7 @@ export function IntervalsCard({ core, onDone }: { core: WebApp; onDone: (message
     try {
       onDone(await f())
     } catch (e) {
-      onDone(errorText(e))
+      onDone(core.errorText(e, "intervals"))
     }
     setBusy(false)
   }

@@ -7,7 +7,6 @@ const GarminTitle = ({ text = "Garmin Connect™" }: { text?: string }) => (
   <h3 className="row garmin-title"><img src="/garmin-connect.png" alt="" width={28} height={28} />{text}</h3>
 )
 
-const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo conectar con Garmin")
 
 /**
  * Garmin Connect™ (política de privacidad, apartado 5). Opcional y en pruebas. Conectar pide el consentimiento
@@ -24,7 +23,7 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
     try {
       onDone(await f())
     } catch (e) {
-      onDone(errorText(e))
+      onDone(core.errorText(e, "garmin"))
     }
     setBusy(false)
   }
@@ -74,7 +73,7 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
         <span>Tengo 14 años o más</span>
       </label>
       <div className="row wrap">
-        <button className="primary" disabled={busy || !consent || !adult} onClick={() => run(async () => { await startGarmin(); return null })}>Ir a Garmin</button>
+        <button className="primary" disabled={busy || !consent || !adult} onClick={() => run(async () => { await startGarmin(core); return null })}>Ir a Garmin</button>
         <button className="secondary" disabled={busy} onClick={() => setAsking(false)}>Cancelar</button>
       </div>
     </section>

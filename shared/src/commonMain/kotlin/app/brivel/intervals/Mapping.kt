@@ -114,7 +114,7 @@ private fun num(x: Double): String = if (x == kotlin.math.floor(x)) x.toLong().t
 /** Estado del día: carga (CTL/ATL), HRV, sueño, días seguidos, reparto de la carga y señales de fatiga. */
 fun dayState(wellness: List<JsonObject>, activities: List<JsonObject>, today: LocalDate): DayState {
     val rows = wellness.filter { it["ctl"].num() != null }.sortedBy { it["id"].str() }
-    check(rows.isNotEmpty()) { "intervals.icu no devolvió wellness con CTL/ATL" }
+    check(rows.isNotEmpty()) { "intervals.icu no ha mandado tu carga de entrenamiento. Comprueba que tus actividades están allí y vuelve a sincronizar." }
     val last = rows.last()
     val trained = activities.filter { !it["start_date_local"].str().isNullOrEmpty() }.map { it.date() }.toSet()
     var streak = 0

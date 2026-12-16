@@ -65,7 +65,7 @@ fun validRoutine(r: Routine, custom: List<CustomExercise>): Routine {
         require(e.sets in 1..10) { "Entre 1 y 10 series en ${e.name}" }
         require(e.low in 1..300 && e.high in e.low..300) { "Revisa el rango de ${e.name}" }
     }
-    require(r.days.all { it in WEEKDAY_LABEL }) { "Día de la semana no válido" }
+    requireInternal(r.days.all { it in WEEKDAY_LABEL }) { "Día de la semana no válido" }
     require(r.rir in 0..5) { "La reserva va de 0 a 5" }
     return r.copy(name = name, days = r.days.distinct())
 }

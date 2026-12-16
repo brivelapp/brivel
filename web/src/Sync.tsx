@@ -7,7 +7,7 @@ import type { NoticeData } from "./Notice"
 type View = "idle" | "create" | "join" | "code"
 
 /** El texto ya viene en llano del núcleo (syncErrorText): aquí solo se pinta. */
-export const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo sincronizar")
+export const errorText = (core: WebApp, e: unknown) => core.errorText(e, "sync")
 
 // «Unirlo» (P8): el aviso de un 401 al sincronizar lleva a la vista de unirse con el código. Si la tarjeta aún no está
 // pintada, lo recuerda `unirAlAbrir`; si ya lo está, la avisa el evento.
@@ -54,7 +54,7 @@ export function SyncCard({ core, onDone, joinOnly = false }:
     try {
       onDone(await f())
     } catch (e) {
-      onDone(errorText(e), rejoinAction(core, e))
+      onDone(errorText(core, e), rejoinAction(core, e))
     }
     setBusy(false)
   }

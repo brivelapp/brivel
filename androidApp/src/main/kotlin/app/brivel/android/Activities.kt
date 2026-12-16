@@ -55,6 +55,8 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import app.brivel.app.EMPTY_GEAR
+import app.brivel.app.FailedAction
+import app.brivel.app.userMessage
 import app.brivel.app.importedText
 import app.brivel.app.readActivity
 import app.brivel.app.importingText
@@ -213,7 +215,7 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
                         // (BrivelApp.cached) solo admite un hilo, como en iOS. El respiro deja pintar «Importando…» antes (UX-R10a-014).
                         val read = withContext(Dispatchers.IO) {
                             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                ?: throw IllegalArgumentException("No se pudo abrir el archivo")
+                                ?: throw IllegalArgumentException("No se ha podido abrir el archivo. Elígelo otra vez o vuelve a descargarlo de tu reloj o app.")
                             readActivity(bytes)
                         }
                         delay(50)
@@ -222,7 +224,7 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {  // un archivo que no se lee no para los demás
-                        val why = e.message ?: "No se pudo importar"
+                        val why = userMessage(e, FailedAction.IMPORT)
                         errors += if (uris.size > 1) "${fileName(context, uri)}: $why" else why
                     }
                 }

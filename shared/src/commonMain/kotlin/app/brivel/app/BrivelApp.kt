@@ -463,7 +463,7 @@ class BrivelApp(
     }
 
     private fun FreeWorkout.with(name: String, change: (RoutineExercise) -> RoutineExercise): FreeWorkout {
-        require(exercises.any { it.name == name }) { "Ese ejercicio no está en el entreno" }
+        requireInternal(exercises.any { it.name == name }) { "Ese ejercicio no está en el entreno" }
         return copy(exercises = exercises.map { if (it.name == name) change(it) else it })
     }
 
@@ -574,7 +574,7 @@ class BrivelApp(
 
     @Throws(Exception::class)
     fun setEquipment(tags: List<String>) {
-        require(tags.all { it in EQUIPMENT }) { "Material no válido" }
+        requireInternal(tags.all { it in EQUIPMENT }) { "Material no válido" }
         save(data.copy(equipment = EQUIPMENT.filter { it in tags }))
     }
 
@@ -691,7 +691,7 @@ class BrivelApp(
         }
         val left = intervalsPausedUntil - Clock.System.now()
         if (left.isPositive()) throw IllegalStateException(
-            "intervals.icu ha pedido esperar: vuelve a probar en ${left.inWholeMinutes + 1} min")
+            "intervals.icu pide esperar un poco. Vuelve a intentarlo dentro de ${left.inWholeMinutes + 1} min; lo de aquí no cambia.")
         return IntervalsClient(athlete, token, httpEngine, oauth = true)
     }
 
@@ -713,11 +713,11 @@ class BrivelApp(
     private fun intervalsFailed(e: IntervalsException): Exception = when (e.status) {
         429 -> {
             intervalsPausedUntil = Clock.System.now() + (e.retryAfterSeconds ?: 60).seconds
-            IllegalStateException("intervals.icu ha pedido esperar un poco antes de volver a sincronizar", e)
+            IllegalStateException("intervals.icu pide esperar un poco. Vuelve a intentarlo dentro de un rato; lo de aquí no cambia.", e)
         }
         401, 403 -> {
             unlinkIntervals()
-            IllegalStateException("intervals.icu ya no da permiso a Brivel: se ha desvinculado y borrado su copia. Vuelve a conectar si quieres", e)
+            IllegalStateException("intervals.icu ya no da permiso a Brivel: se ha desvinculado y se ha borrado su copia. Si quieres seguir, pulsa «Conectar con intervals.icu».", e)
         }
         else -> e
     }
@@ -747,17 +747,17 @@ class BrivelApp(
     @Throws(Exception::class)
     suspend fun finishIntervals(callback: String) {
         val pkce = secrets.read(INTERVALS_PKCE)?.split(' ')
-            ?: throw IllegalStateException("La conexión con intervals.icu caducó: vuelve a empezar")
+            ?: throw IllegalStateException(INTERVALS_RESTART)
         secrets.write(INTERVALS_PKCE, null)
         val params = Url(callback).parameters
-        if (params["error"] != null) throw IllegalArgumentException("No has dado permiso en intervals.icu")
+        if (params["error"] != null) throw IllegalArgumentException("No se ha conectado porque en intervals.icu no se dio permiso a Brivel. Si quieres conectarlo, pulsa «Conectar con intervals.icu» y acepta.")
         // El state que mandamos: sin él, otra web podría colar su propia cuenta de intervals.icu
-        require(params["state"] == pkce[0]) { "La vuelta de intervals.icu no es de esta conexión: vuelve a empezar" }
-        val code = params["code"] ?: throw IllegalArgumentException("intervals.icu no devolvió el código")
+        require(params["state"] == pkce[0]) { INTERVALS_RESTART }
+        val code = params["code"] ?: throw IllegalArgumentException(INTERVALS_RESTART)
         val (token, athlete) = try {
             exchangeIntervalsCode(code, pkce[1], httpEngine)
         } catch (e: IntervalsException) {
-            throw IllegalArgumentException("intervals.icu respondió ${e.status}: vuelve a empezar", e)
+            throw IllegalArgumentException(INTERVALS_RESTART, e)
         }
         secrets.write(INTERVALS_TOKEN, token)
         secrets.write(API_KEY, null)
@@ -876,7 +876,7 @@ class BrivelApp(
             rememberSent(workouts.first().date, sentToday() + workouts.map { it.sport })
             return workouts.map { it.name.removePrefix("Brivel · ") }
         }
-        val c = client() ?: throw IllegalStateException("Vincula primero tu cuenta de intervals.icu o conecta Garmin")
+        val c = client() ?: throw IllegalStateException("Conecta antes intervals.icu o Garmin en Perfil → Ajustes.")
         try {
             val planner = planner()
             val day = planner.day(today())
@@ -971,7 +971,7 @@ class BrivelApp(
         require(date <= today().toString()) { "No se puede apuntar una sesión futura" }
         require(exercise.isNotBlank() && set in 1..20 && reps in 1..600 && (weightKg == null || weightKg in 0.0..500.0) &&
             (rir == null || rir in 0..10)) { "Revisa el peso y las repeticiones" }
-        require(kind == null || kind in SET_KINDS) { "Tipo de serie no válido" }
+        requireInternal(kind == null || kind in SET_KINDS) { "Tipo de serie no válido" }
         save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise == exercise && it.set == set } +
             SetLog(date, exercise, set, weightKg, reps, rir, kind)))
     }
@@ -1061,7 +1061,7 @@ class BrivelApp(
     /** Cómo le fue una carrera (EFFORTS) a quien empieza; devuelve el aviso, que dice si sus rodajes ya llevan ritmo. */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun rateRun(id: String, effort: String): String {
-        require(effort in EFFORTS) { "Esa respuesta no existe" }
+        requireInternal(effort in EFFORTS) { "Esa respuesta no existe" }
         val before = planner().physiology?.easyPace
         save(data.copy(efforts = data.efforts + (id to effort)))
         return if (before == null && planner().physiology?.easyPace != null) "Hecho: tus rodajes ya llevan ritmo en min/km"
@@ -1085,7 +1085,7 @@ class BrivelApp(
     /** Apunta una medida de ese día (hoy o pasado); otra del mismo día y tipo la sustituye. */
     @Throws(Exception::class)
     fun logMeasure(kind: String, value: Double, date: String) {
-        val m = MEASURES[kind] ?: throw IllegalArgumentException("Medida no válida")
+        val m = MEASURES[kind] ?: throw InternalError("Medida no válida")
         require(date <= today().toString()) { "No se puede apuntar una medida futura" }
         m.error(value)?.let { throw IllegalArgumentException(it) }
         save(data.copy(measurements = data.measurements.filterNot { it.date == date && it.kind == kind } + BodyMeasure(date, kind, value)))
@@ -1125,7 +1125,7 @@ class BrivelApp(
     @Throws(Exception::class)
     fun importGarmin(delivery: String) {
         val d = json.decodeFromString<GarminDelivery>(delivery)
-        require(d.v == 1) { "Este envío de Garmin es de una versión más nueva: actualiza Brivel" }
+        require(d.v == 1) { GARMIN_NEWER }
         save(data.copy(garmin = mergeGarmin(data.garmin, d, today())))
     }
 
@@ -1173,7 +1173,7 @@ class BrivelApp(
     /** De vuelta de Garmin: recoge el token del buzón y descarga lo que haya. Cuántos envíos llegaron. */
     @Throws(Exception::class)
     suspend fun finishGarmin(): Int {
-        val state = secrets.read(GARMIN_STATE) ?: throw GarminException(0, "La conexión con Garmin caducó: vuelve a empezar")
+        val state = secrets.read(GARMIN_STATE) ?: throw GarminException(0, GARMIN_EXPIRED)
         try {
             val token = garminClient.claimWithRetry(state)
             setGarminLink(secrets.read(GARMIN_KEY)!!, secrets.read(GARMIN_PUB)!!, token)
@@ -1396,7 +1396,7 @@ class BrivelApp(
         val use = data.gearUses.firstOrNull { it.activity == activity }
         val from = data.gear.firstOrNull { it.id == use?.gear }
         val to = data.gear.firstOrNull { it.id == gearId }
-        require(use != null && from != null && to != null && from.sport == to.sport) { "Ese material no es del mismo deporte" }
+        requireInternal(use != null && from != null && to != null && from.sport == to.sport) { "Ese material no es del mismo deporte" }
         save(data.copy(gearUses = data.gearUses.map { if (it.activity == activity) it.copy(gear = gearId) else it }))
     }
 
@@ -1439,7 +1439,7 @@ class BrivelApp(
     fun finishRecording(): String {
         val r = recording
         require(r != null) { "No hay ninguna actividad grabándose" }
-        require(r.points.size >= 2) { "El GPS no ha dado ningún recorrido: no hay nada que guardar" }
+        require(r.points.size >= 2) { "El GPS no ha registrado ningún recorrido y no hay nada que guardar. La próxima vez, sal al aire libre y espera a que empiece a contar la distancia." }
         require(r.pausedAt != null) { PAUSE_FIRST }
         val id = addActivity(r.file(), "gps")
         keep(null)

@@ -108,7 +108,7 @@ export function ActivitiesCard({ core, act }: { core: WebApp; act: Act }) {
         id = core.importFit(new Int8Array(await f.arrayBuffer()))
         ok++
       } catch (e) {
-        const why = e instanceof Error && e.message ? e.message : "No se pudo importar"
+        const why = core.errorText(e, "import")
         errors.push(files.length > 1 ? `${f.name}: ${why}` : why)
       }
     }

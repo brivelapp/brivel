@@ -47,7 +47,7 @@ internal fun OwnSession.session(profile: Profile): Session = ownSession(id, name
 fun validOwnSession(s: OwnSession): OwnSession {
     val name = s.name.trim()
     require(name.length in 1..60) { "Ponle un nombre a la sesión (60 letras como mucho)" }
-    require(s.sport in OWN_SPORTS) { "Deporte no válido" }
+    requireInternal(s.sport in OWN_SPORTS) { "Deporte no válido" }
     require(s.steps.size in 1..20) { "Entre 1 y 20 pasos" }
     s.steps.forEachIndexed { i, step ->
         val n = i + 1
@@ -57,7 +57,7 @@ fun validOwnSession(s: OwnSession): OwnSession {
         require(step.reps in 1..50) { "Paso $n: entre 1 y 50 repeticiones" }
         require(step.restMinutes in 0.0..30.0) { "Paso $n: el descanso va de 0 a 30 minutos" }
     }
-    require(s.days.all { it in WEEKDAY_LABEL }) { "Día de la semana no válido" }
+    requireInternal(s.days.all { it in WEEKDAY_LABEL }) { "Día de la semana no válido" }
     val clean = s.copy(name = name, steps = s.steps.map { it.copy(name = it.name.trim()) }, days = s.days.distinct())
     require(clean.minutes() <= 600) { "La sesión no puede pasar de 10 horas" }
     return clean

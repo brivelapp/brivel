@@ -31,11 +31,11 @@ class SyncErrorsTest {
 
     @Test fun theTextsSyncerAlreadyWritesInPlainWordsAreNotRewritten() {
         for ((status, text) in listOf(
-            404 to "La copia ya no está en el servidor: el código cambió o se borró. Tus datos siguen en este dispositivo.",
+            404 to "La copia ya no está en el servidor: el código cambió o se borró. Tus datos siguen en este dispositivo. Para volver a sincronizar, únete con el código del otro dispositivo o activa una copia nueva.",
             404 to "No hay ninguna copia con ese código: revísalo en el otro dispositivo",
-            409 to "El servidor devolvió una copia más vieja que la última que vio este dispositivo",
+            409 to "La copia del servidor va por detrás de este dispositivo y no se ha cambiado nada. Vuelve a sincronizar dentro de un rato.",
             409 to "Otro dispositivo está subiendo cambios a la vez: prueba de nuevo en un momento",
-            0 to "No se pudo descifrar la copia del servidor: puede que la hayan alterado. Tus datos siguen aquí.",
+            0 to SYNC_COPY_UNREADABLE,
         )) assertEquals(text, syncErrorText(status, text))
     }
 

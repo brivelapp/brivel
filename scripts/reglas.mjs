@@ -333,11 +333,13 @@ const REGLAS = [
     origen: "Auditoría UX R3c P8 (UX-R03c-002, UX-R08-007; tanda T6, 2026-12-10): el mismo fallo de red se leía de ocho maneras, y en la web llegaba en inglés («Failed to fetch»). Una sola traducción, syncErrorText en SyncErrors.kt del núcleo",
     archivos: INTERFAZ, excepto: /^shared\/src\/commonMain\//,  // el núcleo es quien traduce
     // Textos de error de red escritos a mano (o el del navegador o el sistema), y mirar el código HTTP en la pantalla
-    patron: /["'`>][^"'`<\n]*(?:Failed to fetch|NetworkError|Falta el token de sincronización|Demasiadas (?:peticiones|subidas|altas)|Sin conexión\. Tus datos|ya no está unido a tu copia|Muchos intentos seguidos|El servidor no responde ahora)|\b(?:UnknownHostException|SocketTimeoutException|NSURLErrorNotConnectedToInternet)\b|\b(?:e|err|error|ex)\.status\s*[=!]==?\s*(?:401|429|5\d\d)\b/,
+    patron: /["'`>][^"'`<\n]*(?:Failed to fetch|NetworkError|Falta el token de sincronización|Demasiadas (?:peticiones|subidas|altas)|Sin conexión\. Tus datos|ya no está unido a tu copia|Muchos intentos seguidos|El servidor no responde ahora)|No se pudo (?:sincronizar|conectar|enviar|importar|guardar|completar|abrir|leer|descifrar)|Relleno no válido|no devolvió wellness|respondió \$\{|\b(?:UnknownHostException|SocketTimeoutException|NSURLErrorNotConnectedToInternet)\b|\b(?:e|err|error|ex)\.status\s*[=!]==?\s*(?:401|429|5\d\d)\b/,
     soloTexto: true,
-    mensaje: "Texto de error de red escrito a mano, o el código HTTP mirado en la pantalla. La traducción vive en el núcleo (shared/.../sync/SyncErrors.kt: syncErrorText, SYNC_OFFLINE, SYNC_UNLINKED…); la SyncException ya trae el texto en llano: píntalo tal cual, y para el 401 usa isSyncUnlinked + SYNC_REJOIN_ACTION.",
+    mensaje: "Texto de error escrito a mano («No se pudo…» sin qué hacer, el de red, «Relleno no válido», «wellness»…), o el código HTTP mirado en la pantalla. Un error es «No se ha podido {acción}. {Qué hacer}.» y vive en el núcleo (ErrorTexts.kt: userMessage, FailedAction, UNEXPECTED_TEXT; en la web, core.errorText(e, acción)). La traducción vive en el núcleo (shared/.../sync/SyncErrors.kt: syncErrorText, SYNC_OFFLINE, SYNC_UNLINKED…); la SyncException ya trae el texto en llano: píntalo tal cual, y para el 401 usa isSyncUnlinked + SYNC_REJOIN_ACTION.",
     mal: `onDone("Failed to fetch")`, bien: `onDone(errorText(e), rejoinAction(core, e))`,
     otros: [
+      ["web/src/X.tsx", `e instanceof Error && e.message ? e.message : "No se pudo sincronizar"`, `core.errorText(e, "sync")`],
+      ["androidApp/src/main/X.kt", `val why = e.message ?: "No se pudo importar"`, `val why = userMessage(e, FailedAction.IMPORT)`],
       ["androidApp/src/main/X.kt", `act.show("Falta el token de sincronización o no es válido")`, `act.show(e.message)`],
       ["iosApp/iosApp/X.swift", `Text("Sin conexión. Tus datos siguen aquí; prueba más tarde")`, `Text(error.localizedDescription)`],
       ["web/src/X.tsx", `if (e.status === 429) setMessage("Espera un minuto")`, `setMessage(errorText(e))`],

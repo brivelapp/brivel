@@ -39,15 +39,15 @@ enum AppleWatchSender {
 
     /// Programa las sesiones para su día y quita lo que Brivel hubiera programado antes ese día. Devuelve cuántas ha mandado.
     static func send(_ workouts: [WatchWorkout]) async throws -> Int {
-        guard supported else { throw failure("Este iPhone no puede programar entrenos en un Apple Watch") }
+        guard supported else { throw failure("Este iPhone no puede mandar entrenos al Apple Watch. Sigue la sesión desde Brivel.") }
         let scheduler = WorkoutScheduler.shared
         var state = await scheduler.authorizationState
         if state == .notDetermined { state = await scheduler.requestAuthorization() }
         guard state == .authorized else {
-            throw failure("Brivel no tiene permiso para programar entrenos. Dáselo en Ajustes → Privacidad y seguridad → Salud")
+            throw failure("No se ha podido enviar al Apple Watch porque Brivel no tiene permiso. Actívalo en Ajustes → Privacidad y seguridad → Salud.")
         }
         let plans = workouts.compactMap { w in plan(w).map { (w, $0) } }
-        guard !plans.isEmpty else { throw failure("El Apple Watch no admite este tipo de sesión como entreno personalizado") }
+        guard !plans.isEmpty else { throw failure("El Apple Watch no admite este tipo de sesión como entreno. Sigue la sesión desde Brivel.") }
         for (w, _) in plans {
             guard let day = day(w.date) else { continue }
             // Solo lo de ese día y ese deporte: lo demás que Brivel haya mandado sigue en el reloj

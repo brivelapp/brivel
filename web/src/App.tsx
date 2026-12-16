@@ -57,7 +57,7 @@ export function App() {
     clearTimeout(syncTimer.current)
     syncTimer.current = window.setTimeout(() => core.syncNow().then(
       (conflict) => { if (conflict) setMessage(conflict); refresh() },
-      (e) => setMessage(errorText(e), rejoinAction(core, e)),
+      (e) => setMessage(errorText(core, e), rejoinAction(core, e)),
     ), 1500)
   }
   useEffect(() => {
@@ -76,7 +76,7 @@ export function App() {
     const back = vueltaIntervals()
     if (back) {
       core.finishIntervals(back).then(() => { setMessage("intervals.icu conectado"); refresh(); syncSoon() },
-        (e) => setMessage(e instanceof Error && e.message ? e.message : "No se pudo conectar con intervals.icu"))
+        (e) => setMessage(core.errorText(e, "intervals")))
     } else if (!vueltaGarmin) pull()
     const onVisible = () => { if (document.visibilityState === "visible") pull() }
     document.addEventListener("visibilitychange", onVisible)
@@ -92,7 +92,7 @@ export function App() {
         undo ? { label: "Deshacer", run: () => run(() => core.undo(), undefined, back) } : undefined)
       syncSoon()
     } catch (e) {
-      setMessage(e instanceof Error && e.message ? e.message : "No se pudo completar")
+      setMessage(core.errorText(e, null))
     }
     refresh()
   }

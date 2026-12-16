@@ -483,7 +483,7 @@ test("actividad propia: se importa un FIT, se apunta al material, sale su detall
 
   // Un archivo que no es FIT se rechaza con su motivo
   await activities.getByLabel("Archivo de actividad").setInputFiles({ name: "nota.fit", mimeType: "application/octet-stream", buffer: Buffer.from("esto no es un FIT, es texto") })
-  await expect(page.getByRole("status")).toHaveText("No es un archivo de actividad: Brivel lee FIT, GPX y TCX")
+  await expect(page.getByRole("status")).toHaveText("No se ha podido leer el archivo. Brivel importa actividades en FIT, GPX o TCX: expórtala en uno de esos formatos desde tu reloj o app.")
 
   // Progreso: sin reloj, la actividad propia ya da datos, su curva de potencia y la primera medalla
   await nav.getByRole("button", { name: "Progreso" }).click()

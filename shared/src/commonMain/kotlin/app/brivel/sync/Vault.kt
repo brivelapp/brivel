@@ -64,6 +64,6 @@ internal fun pad(plain: ByteArray): ByteArray =
 
 internal fun unpad(padded: ByteArray): ByteArray {
     val end = padded.indexOfLast { it != 0.toByte() }
-    check(end >= 0 && padded[end] == 0x80.toByte()) { "Relleno no válido" }
+    if (end < 0 || padded[end] != 0x80.toByte()) throw SyncException(0, SYNC_COPY_UNREADABLE)
     return padded.copyOf(end)
 }

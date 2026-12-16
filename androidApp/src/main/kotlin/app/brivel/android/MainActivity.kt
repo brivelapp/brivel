@@ -44,6 +44,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import app.brivel.app.BrivelApp
 import app.brivel.app.GarminException
+import app.brivel.app.UNEXPECTED_TEXT
+import app.brivel.app.userMessage
 import app.brivel.app.systemToday
 import app.brivel.sync.SYNC_REJOIN_ACTION
 import app.brivel.sync.SyncException
@@ -108,11 +110,11 @@ class Act(val app: BrivelApp, private val scope: CoroutineScope, val notices: No
           /** El editor de rutina a pantalla completa ("" la nueva), desde Rutinas y desde Hoy (decisión 6 del director). */
           val openRoutine: (id: String) -> Unit = {}) {
     fun show(text: String?, action: String? = null, onAction: () -> Unit = {}) =
-        notices.show(text ?: "No se pudo completar", action, onAction)
+        notices.show(text ?: UNEXPECTED_TEXT, action, onAction)
 
     /** Un fallo: su texto ya viene en llano del núcleo. Si el dispositivo ya no está unido (401), con «Unirlo» (UX T6, P8). */
     fun fail(e: Exception) =
-        if (isSyncUnlinked(e)) show(e.message, SYNC_REJOIN_ACTION, openJoin) else show(e.message)
+        if (isSyncUnlinked(e)) show(e.message, SYNC_REJOIN_ACTION, openJoin) else show(userMessage(e))
 
     /**
      * Una acción del usuario. Si el núcleo la puede deshacer, el aviso es el suyo con «Deshacer» (UX T2, R4 P-02); si

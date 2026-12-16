@@ -41,7 +41,7 @@ private fun fitSport(sport: Long?, sub: Long?): String = when (sport) {
  * shortcut: de un archivo con varios deportes (triatlón) solo se toma el resumen del primero; separar por sesión si se pide.
  */
 fun parseFit(bytes: ByteArray): FitFile {
-    require(bytes.size >= 12 && bytes.decodeToString(8, 12) == ".FIT") { "No es un archivo FIT" }
+    require(bytes.size >= 12 && bytes.decodeToString(8, 12) == ".FIT") { IMPORT_FORMATS }
     fun u8(p: Int) = bytes[p].toLong() and 0xFF
     fun number(p: Int, size: Int, big: Boolean): Long {
         var v = 0L
@@ -119,7 +119,7 @@ fun parseFit(bytes: ByteArray): FitFile {
     }
     val s = session
     val start = s?.get(2)?.let { it + FIT_EPOCH } ?: samples.firstOrNull()?.time
-    require(start != null) { "El archivo no tiene ninguna actividad" }
+    require(start != null) { "Este archivo no tiene ninguna actividad. Exporta la actividad desde tu reloj o app." }
     return FitFile(fitSport(s?.get(5), s?.get(6)), start, s?.get(8)?.let { it / 1000.0 }, s?.get(9)?.let { it / 100.0 },
         s?.get(16)?.toDouble(), s?.get(17)?.toDouble(), s?.get(20)?.toDouble(), s?.get(22)?.toDouble(), samples, laps)
 }

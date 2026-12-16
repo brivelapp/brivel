@@ -104,5 +104,5 @@ class SyncClient(private val url: String, private val bearer: String, engine: Ht
 
     private fun version(response: HttpResponse): Long =
         response.headers[HttpHeaders.ETag]?.trim('"')?.toLongOrNull()
-            ?: throw SyncException(response.status.value, "El servidor no mandó la versión")
+            ?: throw SyncException(response.status.value, SYNC_COPY_UNREADABLE)
 }
