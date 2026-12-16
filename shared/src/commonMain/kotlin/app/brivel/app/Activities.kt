@@ -405,7 +405,8 @@ internal fun deviceActivityScreen(a: JsonObject, title: String, athleteSource: S
         (a["icu_average_watts"].num() ?: a["average_watts"].num())?.takeIf { it > 0 }?.let { Stat("Potencia media", unitText("${pyRound(it)}", "W")) },
     )
     val zoneMinutes = a["icu_hr_zone_times"].nums().takeIf { it.sum() > 0 }?.map { pyRound(it / 60) } ?: emptyList()
-    return ActivityScreen(id, title, dateLabel(start.take(10)) + if (start.length >= 16) ", " + start.substring(11, 16) else "", sport, stats,
+    val day = if (start.length >= 10) dateLabel(start.take(10)) else ""  // sin fecha (el reloj puede no mandarla) no se inventa
+    return ActivityScreen(id, title, day + if (start.length >= 16) ", " + start.substring(11, 16) else "", sport, stats,
         zoneMinutes, emptyList(), emptyList(), emptyList(), emptyList(), athleteSource ?: "De tu reloj, de Salud o de intervals.icu",
         zones = zoneRows(zoneMinutes), deletable = false,
         note = DEVICE_ACTIVITY_NOTE)
