@@ -150,7 +150,7 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
                     }
                 }
             }
-            if (a.charts.isEmpty()) Secondary("Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
+            if (a.charts.isEmpty()) Secondary(a.note ?: "Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
             if (a.zones.isNotEmpty()) {
                 SectionTitle("Tiempo en zonas")
                 Zones(a.zones)
@@ -168,7 +168,7 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
             }
             a.gear?.let { Secondary("Material: $it") }
             PrimaryButton("Cerrar", Modifier.fillMaxWidth(), close)
-            TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar la actividad") }
+            if (a.deletable) TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar la actividad") }
         }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, containerColor = Palette.surface,

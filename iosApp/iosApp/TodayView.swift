@@ -64,6 +64,8 @@ struct TodayView: View {
                         CompactSession(day: day, item: item) { detail = item.slot }
                     }
                 }
+                // Lo hecho hoy que no cuenta por ninguna sesión: la misma tarjeta que la planificada, con su detalle
+                ForEach(Array(screen.outside.enumerated()), id: \.offset) { _, a in DoneCard(activity: a, compact: true) }
                 if big && !screen.stateTitle.isEmpty { CheckIn(screen: screen, compact: true) }
                 // La única invitación a conectar de Hoy, debajo de la sesión para no moverla; cerrada, no vuelve y queda la
                 // línea del detalle (decisión 7). Con un Apple Watch emparejado ya hay adónde enviar la sesión
@@ -158,19 +160,13 @@ private struct CompactSession: View {
     var body: some View {
         let done = day.doneSports.contains(item.slot) || day.doneSports.contains(item.sport)
         Module(accent: done ? Palette.ok : nil) {
-            HStack(spacing: Space.inCard) {
-                SportBadge(sport: item.sport)
-                Text(item.chosen ? "\(sportLabel(item.sport)) · elegida por ti" : sportLabel(item.sport))
-                    .font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
-                Spacer()
-                if done { Text("Hecha").font(.ui(.label, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok) }
-                (Text("\(item.doneMin?.int32Value ?? item.durationMin)").font(.num(.m, .semibold, relativeTo: .title2))
-                    + Text(" min").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
-            }
+            CardHead(sport: item.sport, label: item.chosen ? "\(sportLabel(item.sport)) · elegida por ti" : sportLabel(item.sport),
+                     done: done, minutes: item.doneMin?.int32Value ?? item.durationMin, check: false)
             Text(item.title).font(.cardTitle)
             Secondary(item.isStrength
                 ? item.exercises.map { String($0.split(separator: ":").first ?? "") }.joined(separator: " · ")
                 : item.doneDetail ?? item.target ?? item.hint)
+            if let note = item.doneNote { Secondary(note) }
             if item.isStrength {
                 // «Seguir · 1 de 5 series» con la fuerza a medias, que ya no sale «Hecha» (R3b C7)
                 Button { model.strengthDate = day.date } label: { Text(model.core.strengthAction(date: day.date)).frame(maxWidth: .infinity) }

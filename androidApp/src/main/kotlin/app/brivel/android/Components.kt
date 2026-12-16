@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brivel.app.EVIDENCE_MEANING
+import app.brivel.app.BrivelApp
+import app.brivel.app.DoneActivity
 import app.brivel.app.PlanItem
 import app.brivel.app.Reason
 import app.brivel.app.SPORT_LABEL
@@ -272,25 +274,64 @@ fun ReasonRow(reason: Reason, color: Color = Palette.caution) {
     }
 }
 
-/** Una sesión: deporte y duración, nombre llano, cómo saber si vas bien y sus pasos con su zona; el nombre técnico al tocar. */
+/** La cabecera de toda tarjeta de sesión: icono, deporte, «Hecha» y minutos. La usan lo planificado y lo hecho fuera del plan. */
 @Composable
-fun SessionCard(item: PlanItem, done: Boolean, actions: @Composable ColumnScope.() -> Unit = {}) {
-    var details by rememberSaveable { mutableStateOf(false) }
-    Module(accent = if (done) Palette.ok else null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SportBadge(item.sport)
-            Spacer(Modifier.width(10.dp))
-            Text(if (item.chosen) "${SPORT_LABEL[item.sport]} · elegida por ti" else SPORT_LABEL[item.sport] ?: "",
-                fontSize = Type.label, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
-            if (done) {
+fun CardHead(sport: String, label: String, done: Boolean, minutes: Int, check: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SportBadge(sport)
+        Spacer(Modifier.width(10.dp))
+        Text(label, fontSize = Type.label, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
+        if (done) {
+            if (check) {
                 Glyph(R.drawable.ic_check, 18.dp, Palette.ok)
                 Spacer(Modifier.width(4.dp))
-                Text("Hecha", fontSize = Type.label, fontWeight = FontWeight.Bold, color = Palette.ok)
-                Spacer(Modifier.width(10.dp))
             }
-            Text("${item.doneMin ?: item.durationMin}", fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
-            Text(" min", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
+            Text("Hecha", fontSize = Type.label, fontWeight = FontWeight.Bold, color = Palette.ok)
+            Spacer(Modifier.width(10.dp))
         }
+        Text("$minutes", fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold)
+        Text(" min", fontFamily = Mono, fontSize = Type.label, color = Palette.muted)
+    }
+}
+
+/** Abre el detalle de una actividad hecha, en su hoja: un control de 48 dp con su flecha, el mismo en todas las pantallas. */
+@Composable
+fun OpenActivity(app: BrivelApp, act: Act, id: String, title: String, label: String = "Ver la actividad") {
+    var open by rememberSaveable(id) { mutableStateOf(false) }
+    TextButton(onClick = { open = true }, Modifier.heightIn(min = Target.min).semantics { contentDescription = "Ver la actividad: $title" }) {
+        LinkText(label)
+        Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.ok)
+    }
+    if (open) ActivitySheet(app, act, id) { open = false }
+}
+
+/**
+ * Lo hecho que no cuenta por ninguna sesión del plan, con la misma tarjeta que una sesión planificada y hecha (mismo icono,
+ * título, cifras, «Hecha» y subtítulo): como mucho cambia una palabra del subtítulo («Fuera del plan»). `compact`: la de Hoy.
+ */
+@Composable
+fun DoneCard(app: BrivelApp, act: Act, a: DoneActivity, compact: Boolean = false) {
+    Module(accent = Palette.ok) {
+        CardHead(a.sport, SPORT_LABEL[a.sport] ?: "", true, a.minutes, check = !compact)
+        Text(a.title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
+        val detail = a.detail
+        if (compact) Secondary(detail ?: "")
+        else if (detail != null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(Palette.bg)
+            .padding(horizontal = Space.screenY, vertical = Space.group)) {
+            Text(detail, fontFamily = Mono, fontSize = Type.title, fontWeight = FontWeight.SemiBold)
+        }
+        a.subtitle?.let { Secondary(it) }
+        a.id?.let { OpenActivity(app, act, it, a.title, if (compact) "Detalles" else "Ver la actividad") }
+    }
+}
+
+/** Una sesión: deporte y duración, nombre llano, cómo saber si vas bien y sus pasos con su zona; el nombre técnico al tocar. */
+@Composable
+fun SessionCard(app: BrivelApp, act: Act, item: PlanItem, done: Boolean, actions: @Composable ColumnScope.() -> Unit = {}) {
+    var details by rememberSaveable { mutableStateOf(false) }
+    Module(accent = if (done) Palette.ok else null) {
+        CardHead(item.sport, if (item.chosen) "${SPORT_LABEL[item.sport]} · elegida por ti" else SPORT_LABEL[item.sport] ?: "", done,
+            item.doneMin ?: item.durationMin, check = true)
         Text(item.title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
         // La cifra manda (2026-11-18): ritmo, vatios o pulso en grande; sin datos aún, cómo saber si vas bien
         val target = item.target
@@ -305,6 +346,8 @@ fun SessionCard(item: PlanItem, done: Boolean, actions: @Composable ColumnScope.
             Text(target, fontFamily = Mono, fontSize = Num.L, fontWeight = FontWeight.SemiBold)
             item.targetNote?.let { Text(it, fontSize = Type.body, fontWeight = FontWeight.Bold) }
         } else Secondary(item.hint)
+        item.doneNote?.let { Secondary(it) }
+        item.doneId?.let { OpenActivity(app, act, it, item.title) }
         if (item.steps.isNotEmpty()) {
             // Con letra muy grande, la zona y la duración arriba y el nombre debajo, a lo ancho: entre las dos,
             // «Calentamiento» se partía a media palabra

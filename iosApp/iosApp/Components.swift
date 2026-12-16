@@ -457,6 +457,70 @@ struct ReasonRow: View {
     }
 }
 
+/// La cabecera de toda tarjeta de sesión: icono, deporte, «Hecha» y minutos. La usan lo planificado y lo hecho fuera del plan.
+struct CardHead: View {
+    let sport: String
+    let label: String
+    let done: Bool
+    let minutes: Int32
+    let check: Bool
+
+    var body: some View {
+        HStack(spacing: Space.inCard) {
+            SportBadge(sport: sport)
+            Text(label).font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+            Spacer()
+            if done {
+                if check { Glyph(name: "check", size: 18, color: Palette.ok) }
+                Text("Hecha").font(.ui(.label, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok)
+            }
+            (Text("\(minutes)").font(.num(.m, .semibold, relativeTo: .title2))
+                + Text(" min").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
+        }
+    }
+}
+
+/// Abre el detalle de una actividad hecha, en su hoja: un control de 44 pt con su flecha, el mismo en todas las pantallas.
+struct OpenActivity: View {
+    let id: String
+    let title: String
+    var label = "Ver la actividad"
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            HStack(spacing: Space.hair) { Text(label); Glyph(name: "chevron_right", size: 18, color: Palette.ok).accessibilityHidden(true) }
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(TextActionStyle())
+        .accessibilityLabel("Ver la actividad: \(title)")
+        .sheet(isPresented: $open) { ActivitySheet(id: id) }
+    }
+}
+
+/// Lo hecho que no cuenta por ninguna sesión del plan, con la misma tarjeta que una sesión planificada y hecha (mismo icono,
+/// título, cifras, «Hecha» y subtítulo): como mucho cambia una palabra del subtítulo («Fuera del plan»). `compact`: la de Hoy.
+struct DoneCard: View {
+    let activity: DoneActivity
+    var compact = false
+
+    var body: some View {
+        Module(accent: Palette.ok) {
+            CardHead(sport: activity.sport, label: sportLabel(activity.sport), done: true, minutes: activity.minutes, check: !compact)
+            Text(activity.title).font(.cardTitle)
+            if compact {
+                Secondary(activity.detail ?? "")
+            } else if let detail = activity.detail {
+                Text(detail).font(.mono(.title, .semibold, relativeTo: .title3))
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.screenY).padding(.vertical, Space.group)
+                    .background(Palette.bg).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+            }
+            if let subtitle = activity.subtitle { Secondary(subtitle) }
+            if let id = activity.id { OpenActivity(id: id, title: activity.title, label: compact ? "Detalles" : "Ver la actividad") }
+        }
+    }
+}
+
 /// Una sesión: deporte y duración, nombre llano, cómo saber si vas bien y sus pasos con su zona; el nombre técnico al tocar.
 struct SessionCard<Actions: View>: View {
     let item: PlanItem
@@ -466,18 +530,8 @@ struct SessionCard<Actions: View>: View {
 
     var body: some View {
         Module(accent: done ? Palette.ok : nil) {
-            HStack(spacing: Space.inCard) {
-                SportBadge(sport: item.sport)
-                Text(item.chosen ? "\(sportLabel(item.sport)) · elegida por ti" : sportLabel(item.sport))
-                    .font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
-                Spacer()
-                if done {
-                    Glyph(name: "check", size: 18, color: Palette.ok)
-                    Text("Hecha").font(.ui(.label, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok)
-                }
-                (Text("\(item.doneMin?.int32Value ?? item.durationMin)").font(.num(.m, .semibold, relativeTo: .title2))
-                    + Text(" min").font(.mono(.label, relativeTo: .footnote)).foregroundColor(Palette.muted))
-            }
+            CardHead(sport: item.sport, label: item.chosen ? "\(sportLabel(item.sport)) · elegida por ti" : sportLabel(item.sport),
+                     done: done, minutes: item.doneMin?.int32Value ?? item.durationMin, check: true)
             Text(item.title).font(.cardTitle)
             // La cifra manda (2026-11-18): ritmo, vatios o pulso en grande; sin datos aún, cómo saber si vas bien
             if let actual = item.doneDetail {
@@ -498,6 +552,8 @@ struct SessionCard<Actions: View>: View {
             } else {
                 Secondary(item.hint)
             }
+            if let note = item.doneNote { Secondary(note) }
+            if let id = item.doneId { OpenActivity(id: id, title: item.title) }
             ForEach(Array(item.steps.enumerated()), id: \.offset) { _, s in
                 HStack(spacing: Space.inCard) {
                     ZoneChip(zone: s.intensityZone)
