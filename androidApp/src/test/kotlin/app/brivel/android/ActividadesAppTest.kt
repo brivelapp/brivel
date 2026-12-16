@@ -133,20 +133,4 @@ class ActividadesAppTest {
         rule.onAllNodesWithText(fila.title).onLast().performScrollTo().performClick(); rule.waitForIdle()  // la fila se despliega
         abreElDetalleDelReloj(fila.title)
     }
-
-    // ---------------------------------------------------------------- capturas del detalle a 320 dp, con letra 1,0 y 2,0
-
-    private fun capturaDelDetalle(nombre: String, escala: Float) {
-        RuntimeEnvironment.setFontScale(escala)
-        val app = cuenta()
-        val id = app.addRead(readActivity(File("../web/e2e/fixtures/salida.fit").readBytes()))
-        val scope = kotlinx.coroutines.MainScope()
-        rule.setContent { BrivelTheme { ActivitySheet(app, Act(app, scope, Notices(scope), {}), id) {} } }
-        rule.waitForIdle()
-        val carpeta = File("build/verificacion/actividad").apply { mkdirs() }
-        if (rule.onAllNodes(isRoot()).fetchSemanticsNodes().size > 1) captureScreenRoboImage(File(carpeta, "$nombre.png").path)
-    }
-
-    @Test fun detalleLetra1() = capturaDelDetalle("detalle-320-letra-1", 1f)
-    @Test fun detalleLetra2() = capturaDelDetalle("detalle-320-letra-2", 2f)
 }

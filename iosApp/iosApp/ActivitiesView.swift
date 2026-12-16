@@ -49,20 +49,28 @@ private struct TableRow: View {
 /// «Tiempo en zonas» por filas, con su nombre llano y su cifra: la barra sola no se leía (R7 P7).
 struct Zones: View {
     let rows: [ZoneRow]
+    var meanings = false  // el detalle de una actividad añade qué se siente en cada zona
     var body: some View {
         let most = max(rows.map { Int($0.minutes) }.max() ?? 1, 1)
         VStack(alignment: .leading, spacing: Space.text) {
             ForEach(rows, id: \.label) { r in
-                HStack(spacing: Space.inCard) {
-                    Text(r.label).font(.ui(.caption, r.top ? .semibold : .regular, relativeTo: .caption)).frame(maxWidth: .infinity, alignment: .leading)
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Palette.chip)
-                            Capsule().fill(Palette.zones[r.zone()] ?? Palette.ok)
-                                .frame(width: geo.size.width * CGFloat(Int(r.minutes)) / CGFloat(most))
-                        }
-                    }.frame(height: 10).frame(maxWidth: .infinity)
-                    Text(r.text).font(.mono(.caption)).foregroundStyle(Palette.muted).fixedSize()
+                let name = VStack(alignment: .leading, spacing: 0) {
+                    Text(r.label).font(.ui(.caption, r.top ? .semibold : .regular, relativeTo: .caption))
+                    if meanings && !r.meaning.isEmpty { Text(r.meaning).font(.caption12).foregroundStyle(Palette.muted) }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                let bar = GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Palette.chip)
+                        Capsule().fill(Palette.zones[r.zone()] ?? Palette.ok)
+                            .frame(width: geo.size.width * CGFloat(Int(r.minutes)) / CGFloat(most))
+                    }
+                }.frame(height: 10).frame(maxWidth: .infinity)
+                let amount = Text(r.text).font(.mono(.caption)).foregroundStyle(Palette.muted).fixedSize()
+                if meanings {
+                    // Con su frase el nombre necesita todo el ancho: la barra y la cifra van debajo
+                    VStack(alignment: .leading, spacing: Space.tight) { name; HStack(spacing: Space.inCard) { bar; amount } }
+                } else {
+                    HStack(spacing: Space.inCard) { name; bar; amount }
                 }
             }
         }
@@ -76,7 +84,6 @@ struct ActivitySheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let id: String
-    @State private var confirmDelete = false
 
     var body: some View {
         ScrollView {
@@ -87,12 +94,6 @@ struct ActivitySheet: View {
             }
         }
         .background(Palette.surface)
-        .confirmationDialog("¿Borrar esta actividad?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Borrar", role: .destructive) {
-                model.run("Actividad borrada") { model.core.deleteActivity(id: id) }
-                dismiss()
-            }
-        } message: { Text("Dejará de contar en tu plan y en Progreso.") }
     }
 
     @ViewBuilder
@@ -100,25 +101,25 @@ struct ActivitySheet: View {
         VStack(alignment: .leading, spacing: Space.group) {
             Text(a.title).font(.screenTitle)
             Secondary("\(a.dateLabel) · \(a.source)")
-            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: Space.inCard) {
-                ForEach(a.stats, id: \.label) { s in
-                    VStack(alignment: .leading) {
-                        Text(s.label).font(.caption12).foregroundStyle(Palette.muted)
-                        Text(s.value).font(.num(.s, .semibold))
-                    }
-                }
+            // Dos columnas; si con letra grande una cifra no cabe entera en media pantalla, una: la unidad no se parte
+            ViewThatFits(in: .horizontal) {
+                stats(a, columns: 2)
+                stats(a, columns: 1)
             }
-            if !a.track.isEmpty {
-                LineChart(lines: [a.track], label: "Recorrido").aspectRatio(1, contentMode: .fit).frame(maxWidth: 280).frame(maxWidth: .infinity)
-                Source(text: "El recorrido, sin mapa de fondo. Solo está en este iPhone.")
+            // Orden de la pantalla (decisión C, 2026-12-16): cifras → vueltas → zonas → gráficas → recorrido → mejores marcas → material → borrar
+            if !a.laps.isEmpty {
+                Text("Vueltas").font(.section)
+                ForEach(a.laps, id: \.n) { l in LapCard(lap: l, sport: a.sport) }
+            }
+            if !a.zones.isEmpty {
+                Text(a.zonesTitle).font(.section)
+                Zones(rows: a.zones, meanings: true)
             }
             ForEach(a.charts, id: \.label) { c in
-                HStack {
-                    Text(c.label).font(.body15)
-                    Spacer()
-                    Text("\(c.low) – \(c.high)").font(.mono(.caption)).foregroundStyle(Palette.muted)
+                // Una serie constante se dice entera, sin rango («140 ppm todo el rato»); la que cambia lleva «bajo – alto»
+                TitleRow { Text(c.label).font(.body15) } trailing: {
+                    if c.constant == nil && !c.low.isEmpty { Text("\(c.low) – \(c.high)").font(.mono(.caption)).foregroundStyle(Palette.muted) }
                 }
-                // Una serie que no cambia se escribe; si no, la línea con su nombre y el tiempo debajo (R7 P10)
                 if let constant = c.constant {
                     Secondary(constant)
                 } else {
@@ -133,28 +134,57 @@ struct ActivitySheet: View {
             if a.charts.isEmpty {
                 Secondary(a.note ?? "Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
             }
-            if !a.zones.isEmpty {
-                Text("Tiempo en zonas").font(.section)
-                Zones(rows: a.zones)
-            }
-            if !a.laps.isEmpty {
-                TableRow(cells: ["Vuelta", "Tiempo", "Distancia", a.sport == "cycling" ? "Velocidad" : "Ritmo", "Pulso"], header: true)
-                // Cada vuelta es un elemento con su nombre: suelta sonaba «5:12, 1,00 km, 148» (UX-R07-017)
-                ForEach(a.laps, id: \.n) { l in
-                    TableRow(cells: ["\(l.n)", l.time, l.distance, l.pace, l.hr])
-                        .accessibilityElement(children: .combine).accessibilityLabel(l.label)
-                }
+            if !a.track.isEmpty {
+                LineChart(lines: [a.track], label: a.trackSummary.isEmpty ? "Recorrido" : a.trackSummary).aspectRatio(1, contentMode: .fit).frame(maxWidth: 280).frame(maxWidth: .infinity)
+                Source(text: "El recorrido, sin mapa de fondo. Solo está en este iPhone.")
             }
             if !a.bests.isEmpty {
-                Secondary("Tu mejor media en cada duración")
+                Text(a.bestsTitle).font(.section)
                 ForEach(a.bests, id: \.label) { b in
-                    HStack { Text(b.label).font(.body15); Spacer(); Text(b.value).font(.mono(.body)) }
+                    TitleRow { Text(b.label).font(.body15) } trailing: { Text(b.value).font(.mono(.body)) }
                 }
             }
             if let gear = a.gear { Secondary("Material: \(gear)") }
             Button { dismiss() } label: { Text("Cerrar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-            if a.deletable { Button("Borrar la actividad") { confirmDelete = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
+            // Sin confirmación: se borra y el aviso, con «Deshacer», dice todo lo que se lleva (decisión D, 2026-12-16)
+            if a.deletable { Button("Borrar la actividad") { model.run { model.core.deleteActivity(id: id) }; dismiss() }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
         }.padding(Space.screenX)
+    }
+
+    private func stats(_ a: ActivityScreen, columns: Int) -> some View {
+        let items = a.stats
+        return VStack(alignment: .leading, spacing: Space.inCard) {
+            ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { start in
+                HStack(alignment: .top, spacing: Space.group) {
+                    ForEach(Array(items[start..<min(start + columns, items.count)]), id: \.label) { s in
+                        VStack(alignment: .leading) {
+                            Text(s.label).font(.caption12).foregroundStyle(Palette.muted).fixedSize(horizontal: true, vertical: false)
+                            Text(s.value).font(.num(.s, .semibold)).fixedSize(horizontal: true, vertical: false)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if items.count - start < columns { Spacer(minLength: 0).frame(maxWidth: .infinity) }
+                }
+            }
+        }
+    }
+}
+
+/// Una vuelta como tarjeta: cada dato en su línea y, si con letra grande no caben el nombre y la cifra, la cifra baja; la unidad no se parte.
+private struct LapCard: View {
+    let lap: LapRow
+    let sport: String
+    var body: some View {
+        let pulse = lap.hr == "–" ? lap.hr : FormatsKt.unitText(value: lap.hr, unit: "ppm")
+        let rows: [(String, String)] = [("Distancia", lap.distance), (sport == "cycling" ? "Velocidad" : "Ritmo", lap.pace), ("Pulso", pulse)]
+        VStack(alignment: .leading, spacing: Space.tight) {
+            TitleRow { Text("Vuelta \(lap.n)").font(.ui(.body, .semibold, relativeTo: .subheadline)) } trailing: { Text(lap.time).font(.mono(.body)) }
+            ForEach(rows, id: \.0) { r in
+                TitleRow { Text(r.0).font(.caption12).foregroundStyle(Palette.muted) } trailing: { Text(r.1).font(.mono(.secondary)) }
+            }
+        }
+        .padding(Space.inCard).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.bg).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+        .accessibilityElement(children: .combine).accessibilityLabel(lap.label)
     }
 }
 
@@ -166,6 +196,21 @@ struct ActivitiesSection: View {
     @State private var importing = false
     @State private var files: [URL] = []  // los elegidos, que importa `.task(id: files)`
     @State private var busy: String?  // «Importando 2 de 3…» en el botón mientras importa (R3b C5)
+    @State private var launchedActivity = false  // `-activity YES` abre una vez, no cada vez que se vuelve a la pantalla
+
+    /// Una salida en bici de 15 min con 3 vueltas, un circuito y pulso que sube, para `-activity YES` (el GPX no trae vueltas: TCX).
+    private static let sample: String = {
+        let laps = (0..<3).map { l -> String in
+            let points = (0..<60).map { i -> String in
+                let t = l * 300 + i * 5
+                let ang = Double(t) / 900 * 2 * Double.pi
+                let time = String(format: "2026-11-16T07:%02d:%02dZ", t / 60, t % 60)
+                return "<Trackpoint><Time>\(time)</Time><Position><LatitudeDegrees>\(38.6 + 0.01 * sin(ang))</LatitudeDegrees><LongitudeDegrees>\(-0.1 + 0.01 * cos(ang))</LongitudeDegrees></Position><AltitudeMeters>\(100 + 10 * sin(ang * 2))</AltitudeMeters><DistanceMeters>\(Double(t) * 8)</DistanceMeters><HeartRateBpm><Value>\(120 + t / 10 + i % 7)</Value></HeartRateBpm></Trackpoint>"
+            }.joined()
+            return "<Lap StartTime=\"2026-11-16T07:00:00Z\"><TotalTimeSeconds>300</TotalTimeSeconds><DistanceMeters>2400</DistanceMeters><AverageHeartRateBpm><Value>\(130 + l * 15)</Value></AverageHeartRateBpm><Track>\(points)</Track></Lap>"
+        }.joined()
+        return "<?xml version=\"1.0\"?><TrainingCenterDatabase><Activities><Activity Sport=\"Biking\"><Id>2026-11-16T07:00:00Z</Id>\(laps)</Activity></Activities></TrainingCenterDatabase>"
+    }()
 
     /// Uno o varios archivos, uno a uno: con uno se abre la actividad; con varios, la lista y el aviso de cuántas, con un
     /// error por archivo. En el hilo principal, como todo el núcleo (su caché no es para dos hilos, BrivelApp.kt `memo`):
@@ -228,6 +273,13 @@ struct ActivitiesSection: View {
             if case .success(let urls) = result, busy == nil { files = urls }
         }
         .task(id: files) { await load(files) }
+        // `-activity YES` al lanzar (capturas del CI): el detalle de la primera actividad; sin ninguna, antes importa una de ejemplo
+        .task {
+            guard UserDefaults.standard.bool(forKey: "activity"), !launchedActivity else { return }
+            launchedActivity = true
+            if model.core.activities().isEmpty { _ = try? model.core.importFitBase64(text: Data(Self.sample.utf8).base64EncodedString()) }
+            open = model.core.activities().first?.id
+        }
         .sheet(isPresented: Binding(get: { open != nil }, set: { if !$0 { open = nil } })) {
             if let id = open { ActivitySheet(id: id) }
         }

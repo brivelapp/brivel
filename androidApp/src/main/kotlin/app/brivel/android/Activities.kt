@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,6 +79,8 @@ import app.brivel.app.Curve
 import app.brivel.app.GEAR_LABEL
 import app.brivel.app.GearRow
 import app.brivel.app.XY
+import app.brivel.app.LapRow
+import app.brivel.app.unitText
 import app.brivel.app.dateLabel
 import app.brivel.app.systemToday
 
@@ -115,33 +119,46 @@ private fun TableRow(cells: List<String>, header: Boolean = false, label: String
 @Composable
 fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
     val a = remember(id) { app.activity(id) } ?: return close()
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     Sheet(close) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX).padding(bottom = Space.section),
             verticalArrangement = Arrangement.spacedBy(Space.group)) {
             Text(a.title, fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
             Secondary("${a.dateLabel} · ${a.source}")
-            a.stats.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth()) {
-                    pair.forEach { s ->
-                        Column(Modifier.weight(1f)) {
-                            Text(s.label, fontSize = Type.caption, color = Palette.muted)
-                            Text(s.value, fontFamily = Mono, fontSize = Num.S, fontWeight = FontWeight.SemiBold)
+            // Dos columnas, pero si con letra grande una cifra o su nombre no cabe entera en media pantalla, una: la unidad no se parte
+            val textWidth = rememberTextWidth()
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val value = TextStyle(fontFamily = Mono, fontSize = Num.S, fontWeight = FontWeight.SemiBold)
+                val label = TextStyle(fontSize = Type.caption)
+                val wide = a.stats.any { maxOf(textWidth(it.value, value), textWidth(it.label, label)) > maxWidth / 2 - Space.group }
+                Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
+                    a.stats.chunked(if (wide) 1 else 2).forEach { group ->
+                        Row(Modifier.fillMaxWidth()) {
+                            group.forEach { s ->
+                                Column(Modifier.weight(1f)) {
+                                    Text(s.label, fontSize = Type.caption, color = Palette.muted)
+                                    Text(s.value, fontFamily = Mono, fontSize = Num.S, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            if (group.size == 1 && !wide) Spacer(Modifier.weight(1f))
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            if (a.track.isNotEmpty()) {
-                LineChart(listOf(a.track), "Recorrido", Modifier.fillMaxWidth(0.8f).aspectRatio(1f).align(Alignment.CenterHorizontally))
-                Source("El recorrido, sin mapa de fondo. Solo está en este móvil.")
+            // Orden de la pantalla (decisión C, 2026-12-16): cifras → vueltas → zonas → gráficas → recorrido → mejores marcas → material → borrar
+            if (a.laps.isNotEmpty()) {
+                SectionTitle("Vueltas")
+                a.laps.forEach { l -> LapCard(l, a.sport) }
+            }
+            if (a.zones.isNotEmpty()) {
+                SectionTitle(a.zonesTitle)
+                Zones(a.zones, meanings = true)
             }
             a.charts.forEach { c ->
-                Row {
-                    Text(c.label, Modifier.weight(1f), fontSize = Type.body)
-                    Text("${c.low} – ${c.high}", fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
+                // Una serie constante se dice entera, sin rango («140 ppm todo el rato»); la que cambia lleva «bajo – alto»
+                TitleRow {
+                    Text(c.label, Modifier.padding(end = Space.row), fontSize = Type.body)
+                    if (c.constant == null && c.low.isNotEmpty()) Text("${c.low} – ${c.high}", fontFamily = Mono, fontSize = Type.caption, color = Palette.muted)
                 }
-                // Una serie que no cambia se escribe; si no, la línea con su nombre y el tiempo debajo (R7 P10)
                 if (c.constant != null) Secondary(c.constant!!) else {
                     LineChart(c.lines, c.summary, Modifier.fillMaxWidth().height(56.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -151,34 +168,34 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
                 }
             }
             if (a.charts.isEmpty()) Secondary(a.note ?: "Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.")
-            if (a.zones.isNotEmpty()) {
-                SectionTitle("Tiempo en zonas")
-                Zones(a.zones)
-            }
-            if (a.laps.isNotEmpty()) {
-                TableRow(listOf("Vuelta", "Tiempo", "Distancia", if (a.sport == "cycling") "Velocidad" else "Ritmo", "Pulso"), header = true)
-                // Cada vuelta es un elemento con su nombre: suelta sonaba «5:12, 1,00 km, 148» (UX-R07-017)
-                a.laps.forEach { l -> TableRow(listOf("${l.n}", l.time, l.distance, l.pace, l.hr), label = l.label) }
+            if (a.track.isNotEmpty()) {
+                LineChart(listOf(a.track), a.trackSummary.ifBlank { "Recorrido" }, Modifier.fillMaxWidth(0.8f).aspectRatio(1f).align(Alignment.CenterHorizontally))
+                Source("El recorrido, sin mapa de fondo. Solo está en este móvil.")
             }
             if (a.bests.isNotEmpty()) {
-                Secondary("Tu mejor media en cada duración")
+                SectionTitle(a.bestsTitle)
                 a.bests.forEach { b ->
-                    Row { Text(b.label, Modifier.weight(1f), fontSize = Type.body); Text(b.value, fontFamily = Mono, fontSize = Type.body) }
+                    TitleRow { Text(b.label, Modifier.padding(end = Space.row), fontSize = Type.body); Text(b.value, fontFamily = Mono, fontSize = Type.body) }
                 }
             }
             a.gear?.let { Secondary("Material: $it") }
             PrimaryButton("Cerrar", Modifier.fillMaxWidth(), close)
-            if (a.deletable) TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar la actividad") }
+            // Sin confirmación: se borra y el aviso, con «Deshacer», dice todo lo que se lleva (decisión D, 2026-12-16)
+            if (a.deletable) TextButton(onClick = { act.run { app.deleteActivity(id) }; close() }) { LinkText("Borrar la actividad") }
         }
     }
-    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, containerColor = Palette.surface,
-        title = { Text("¿Borrar esta actividad?") }, text = { Text("Dejará de contar en tu plan y en Progreso.") },
-        confirmButton = { TextButton(onClick = {
-            confirmDelete = false
-            act.run("Actividad borrada") { app.deleteActivity(id) }
-            close()
-        }) { Text("Borrar") } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
+}
+
+/** Una vuelta como tarjeta: cada dato en su línea y, si con letra grande no caben el nombre y la cifra, la cifra baja; la unidad no se parte (`unitText`). */
+@Composable
+private fun LapCard(l: LapRow, sport: String) {
+    val rows = listOf("Distancia" to l.distance, (if (sport == "cycling") "Velocidad" else "Ritmo") to l.pace,
+        "Pulso" to if (l.hr == "–") l.hr else unitText(l.hr, "ppm"))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(Palette.bg).padding(Space.inCard)
+        .semantics(mergeDescendants = true) { contentDescription = l.label }, verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+        TitleRow { Text("Vuelta ${l.n}", Modifier.padding(end = Space.row), fontSize = Type.body, fontWeight = FontWeight.SemiBold); Text(l.time, fontFamily = Mono, fontSize = Type.body, fontWeight = FontWeight.SemiBold) }
+        rows.forEach { (k, v) -> TitleRow { Text(k, Modifier.padding(end = Space.row), fontSize = Type.caption, color = Palette.muted); Text(v, fontFamily = Mono, fontSize = Type.secondary) } }
+    }
 }
 
 /** El nombre del archivo elegido, para decir cuál falló («roto.fit: …»); sin él, el final de su dirección. */
