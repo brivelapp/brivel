@@ -86,6 +86,100 @@ private val ODD_ONES = mapOf(
     "acondicionamiento" to listOf("lanzamiento", "golpe"),
 )
 
+// El movimiento de los ejercicios de ODD_ONES, que no se mueven como dice la frase de su patrón. Gana la primera que encaja
+// (de lo concreto a lo general). Solo se usa si el ejercicio se queda sin nada más que decir.
+private val ODD_WHAT = listOf(
+    listOf("cuerda de batalla") to "Levantas los dos extremos de la cuerda y los golpeas contra el suelo con fuerza, con las rodillas flexionadas",
+    listOf("maza") to "Golpeas el neumático con una maza grande, girando el tronco y bajándola con control",
+    listOf("(slam)") to "Subes el balón por encima de la cabeza y lo lanzas con fuerza contra el suelo, con todo el cuerpo",
+    listOf("golpe de balon lateral") to "Lanzas el balón con fuerza hacia el suelo, a un lado del cuerpo, girando el tronco",
+    listOf("de abajo arriba") to "Con el balón entre las piernas, bajas y lo lanzas hacia arriba extendiendo cadera y rodillas de golpe",
+    listOf("desde el pecho", "pase de pecho") to "Con el balón a la altura del pecho, lo lanzas hacia delante empujando con los dos brazos",
+    listOf("hacia atras") to "De espaldas al lugar de caída, lanzas el balón hacia atrás por encima de la cabeza, extendiendo cadera y rodillas",
+    listOf("por encima de la cabeza") to "Con el balón sobre la cabeza, lo lanzas hacia delante con fuerza y con todo el cuerpo",
+    listOf("balon tumbado") to "Tumbado boca arriba, lanzas el balón hacia arriba con los dos brazos y lo recoges al caer",
+    listOf("lanzamiento lateral") to "De lado al lugar de caída, lanzas el balón girando el tronco y las caderas",
+    listOf("wall ball") to "Bajas a sentadilla con el balón en el pecho y, al subir, lo lanzas contra una marca alta de la pared y lo recoges",
+    listOf("equilibrio de arrancada") to "Bajas a sentadilla profunda y recibes la carga encima de la cabeza con los brazos estirados: trabaja la parte final de la arrancada",
+    listOf("muscle snatch") to "Una arrancada sin bajar a sentadilla: subes la carga hasta encima de la cabeza sin doblar las rodillas para recibirla",
+    listOf("tiron de arrancada", "tiron de cargada") to "Desde el suelo extiendes la cadera de golpe y subes la carga lo más alto que puedes, sin recibirla debajo",
+    listOf("encogimiento de cargada") to "Extiendes cadera y rodillas con fuerza y encoges los hombros con los brazos estirados y la carga pegada al cuerpo",
+    listOf("peso muerto con agarre de arrancada") to "Un peso muerto con las manos muy separadas, como en la arrancada: el recorrido es más largo y la espalda se mantiene firme",
+    listOf("peso muerto de cargada") to "Un peso muerto con el agarre y la postura de salida de la cargada, para aprender a levantar la carga del suelo",
+    listOf("sumo con tiron alto") to "Un peso muerto sumo (piernas abiertas) que acaba en tirón alto: encoges los hombros y subes los codos por encima de las manos",
+    listOf("tiron alto colgante") to "Extiendes cadera y rodillas con fuerza y tiras de la carga hacia arriba con los codos altos, saliendo con ella ya a la altura de las rodillas o los muslos",
+    listOf("tiron alto sumo") to "Con las piernas abiertas, extiendes cadera y rodillas con fuerza y tiras de la carga hacia arriba con los codos altos",
+    listOf("tiron alto") to "Extiendes cadera y rodillas con fuerza y tiras de la carga hacia arriba con los codos altos, hasta el pecho o la barbilla",
+    listOf("arrancada en tijera") to "Subes la carga desde el suelo hasta encima de la cabeza de un solo movimiento y la recibes con las piernas en tijera",
+    listOf("arrancada en sentadilla") to "Subes la carga hasta encima de la cabeza de un solo movimiento y la recibes en sentadilla profunda, empezando por encima de las rodillas",
+    listOf("arrancada de potencia desde bloques") to "Subes la carga hasta encima de la cabeza de un solo movimiento, saliendo de bloques y recibiéndola con las rodillas poco dobladas",
+    listOf("arrancada de potencia") to "Subes la carga desde el suelo hasta encima de la cabeza de un solo movimiento y la recibes con las rodillas poco dobladas",
+    listOf("arrancada desde bloques") to "Subes la carga hasta encima de la cabeza de un solo movimiento, saliendo con ella elevada sobre bloques en vez de en el suelo",
+    listOf("arrancada colgante") to "Subes la carga hasta encima de la cabeza de un solo movimiento, saliendo con ella ya a la altura de las rodillas o los muslos",
+    listOf("arrancada") to "Subes la carga desde el suelo hasta encima de la cabeza de un solo movimiento rápido y la recibes en sentadilla profunda",
+    listOf("cargada y envion", "dos tiempos") to "Subes la carga a los hombros y, sin soltarla, la lanzas por encima de la cabeza con un impulso de piernas",
+    listOf("cargada y press") to "Subes la carga a los hombros y la empujas por encima de la cabeza",
+    listOf("cargada en tijera") to "Subes la carga desde el suelo hasta los hombros de un solo movimiento y la recibes con las piernas en tijera",
+    listOf("cargada en sentadilla") to "Subes la carga hasta los hombros de un solo movimiento y la recibes en sentadilla profunda, empezando por encima de las rodillas",
+    listOf("cargada de potencia desde bloques") to "Subes la carga hasta los hombros de un solo movimiento, saliendo de bloques y recibiéndola con las rodillas poco dobladas",
+    listOf("cargada de potencia") to "Subes la carga desde el suelo hasta los hombros de un solo movimiento y la recibes con las rodillas poco dobladas",
+    listOf("cargada desde bloques") to "Subes la carga hasta los hombros de un solo movimiento, saliendo con ella elevada sobre bloques en vez de en el suelo",
+    listOf("bottoms-up") to "Subes la carga hasta el hombro con el cuerpo de la pesa hacia arriba, lo que obliga a la muñeca y al hombro a estabilizarla",
+    listOf("cargada colgante") to "Subes la carga hasta los hombros de un solo movimiento, saliendo con ella ya a la altura de las rodillas o los muslos",
+    listOf("cargada") to "Subes la carga desde el suelo hasta los hombros de un solo movimiento rápido y la recibes en sentadilla",
+    listOf("envion de potencia") to "Con la carga en los hombros, flexionas y estiras las piernas para lanzarla encima de la cabeza y la recibes con las rodillas poco dobladas",
+    listOf("envion en sentadilla") to "Con la carga en los hombros, impulsas con las piernas y la recibes encima de la cabeza bajando a sentadilla",
+    listOf("envion en tijera") to "Con la carga en los hombros, impulsas con las piernas y la recibes encima de la cabeza abriendo las piernas en tijera",
+    listOf("envion") to "Con la carga en los hombros, flexionas y estiras las piernas para lanzarla encima de la cabeza y la recibes con los brazos estirados",
+    listOf("thruster") to "Bajas a sentadilla con la carga en los hombros y, al subir, la empujas por encima de la cabeza en un solo movimiento continuo",
+    listOf("curl martillo y press") to "Haces un curl con las palmas enfrentadas y, sin parar, subes el peso por encima de la cabeza",
+    listOf("curl y press") to "Haces un curl y, sin parar, subes el peso por encima de la cabeza",
+    listOf("curl nordico") to "De rodillas y con los tobillos sujetos, bajas el cuerpo hacia delante, recto desde las rodillas, frenando la caída con la parte trasera de los muslos",
+    listOf("glute-ham") to "Con los tobillos fijos en la máquina, bajas el tronco y subes de nuevo doblando las rodillas y extendiendo la cadera",
+    listOf("hiperextension inversa con rodillas") to "Boca abajo sobre el soporte, con las piernas colgando, las subes dobladas hasta alinear los muslos con el tronco",
+    listOf("hiperextension inversa") to "Boca abajo sobre el soporte, con las piernas colgando, las subes hasta alinearlas con el tronco",
+    listOf("hiperextension", "ghd") to "Con las caderas apoyadas y los pies fijos, bajas el tronco hacia delante y lo subes hasta quedar alineado, sin arquearte de más",
+    listOf("extension de espalda") to "Tumbado boca abajo, subes el pecho del suelo extendiendo la espalda y vuelves con control",
+    listOf("extension de cadera") to "Llevas una pierna hacia atrás extendiendo la cadera, sin arquear la zona lumbar, contra la resistencia",
+    listOf("patada de burro") to "A cuatro patas, subes una pierna doblada hacia el techo, con la planta del pie mirando arriba",
+    listOf("cuadrupedia") to "A cuatro patas, estiras una pierna hacia atrás y arriba sin arquear la zona lumbar",
+    listOf("patada de gluteo con") to "Llevas una pierna hacia atrás contra la resistencia, sin arquear la zona lumbar",
+    listOf("patada de gluteo") to "De pie, llevas una pierna estirada hacia atrás sin arquear la zona lumbar",
+    listOf("puente de gluteo con extension") to "En puente, subes y mantienes la cadera mientras estiras una pierna hacia delante, sin que la cadera se gire",
+    listOf("puente de gluteo con marcha") to "En puente, levantas un pie del suelo y luego el otro, sin que la cadera baje ni se gire",
+    listOf("pies elevados") to "Un puente de glúteo con los pies sobre un apoyo alto, lo que alarga el recorrido",
+    listOf("elevacion de cadera con rodillas", "puente") to "Tumbado boca arriba, con las rodillas dobladas y los pies en el suelo, subes la cadera hasta alinear hombros, cadera y rodillas",
+    listOf("en el suelo") to "Tumbado con la espalda en el suelo y la carga sobre la cadera, la subes hasta alinear hombros, cadera y rodillas",
+    listOf("empuje de cadera") to "Con la parte alta de la espalda apoyada en un banco y la carga sobre la cadera, la subes hasta alinear hombros, cadera y rodillas",
+    listOf("gusano") to "De pie, apoyas las manos en el suelo y caminas con ellas hacia delante hasta la plancha; luego vuelves caminando con los pies hacia las manos",
+    listOf("medio levantamiento turco") to "La primera mitad del levantamiento turco: de tumbado a sentado con el brazo con carga estirado hacia arriba, sin llegar a ponerte de pie",
+    listOf("levantamiento turco") to "Pasas de tumbado a de pie con la carga estirada sobre ti con un brazo, en una secuencia de apoyos: codo, mano, cadera, rodilla y pie",
+    listOf("molino") to "De pie, con la carga estirada sobre la cabeza, inclinas el tronco desde la cadera hacia un lado con la espalda recta, hasta que la mano libre baja hacia el pie",
+    listOf("camarero") to "Caminas con una carga estirada sobre la cabeza con un solo brazo, sin que el tronco se incline",
+    listOf("de puntillas") to "Caminas con una carga en cada mano, sobre la punta de los pies, con el tronco erguido y pasos cortos",
+    listOf("granjero") to "Caminas con una carga en cada mano y los brazos estirados a los lados, con el tronco erguido y pasos cortos",
+    listOf("bar hold") to "Agarras el peso y lo sostienes con los brazos estirados el tiempo indicado: lo que se cansa es el agarre",
+    listOf("aperturas") to "Con los codos algo flexionados y fijos, abres los brazos a los lados y los juntas delante del pecho",
+    listOf("cruce") to "Con los brazos casi estirados, los cruzas delante del pecho tirando de la resistencia desde fuera hacia dentro",
+    listOf("contractora") to "Sentado, con las manos o los antebrazos en las palancas, las juntas delante del pecho y vuelves despacio",
+    listOf("fondos") to "Apoyado en las paralelas con los brazos estirados, bajas con el tronco inclinado hacia delante y subes empujando",
+    listOf("jersey") to "Con el peso sobre el pecho y los brazos casi estirados, lo llevas por detrás de la cabeza y lo subes de nuevo en arco",
+    listOf("wall walk") to "Caminas con las manos hacia la pared mientras los pies suben por ella hasta quedar casi vertical, y vuelves",
+    listOf("pino contra la pared") to "Con las manos en el suelo y los pies apoyados en la pared, mantienes el cuerpo invertido y recto el tiempo indicado",
+    listOf("pino con kipping") to "Flexión en pino con un impulso de piernas que ayuda a subir: exige más control",
+    listOf("paralelas bajas") to "Flexión en pino con las manos en unas paralelas bajas, lo que permite bajar más la cabeza",
+    listOf("pino") to "Con los pies apoyados en la pared y el cuerpo casi vertical, doblas los codos para acercar la cabeza al suelo y empujas",
+    listOf("peso muerto y remo") to "Combina un peso muerto y un remo con la misma carga, uno detrás del otro",
+    listOf("retraccion") to "Con los brazos quietos, juntas los omóplatos hacia la columna y los sueltas despacio",
+    listOf("tiron a la cara") to "Tiras hacia la cara con los codos altos y, al final, giras los antebrazos hacia arriba y hacia fuera",
+    listOf("rotacion externa") to "Con el codo pegado al costado y doblado a 90 grados, giras el antebrazo hacia fuera contra la resistencia",
+    listOf("separacion") to "Con los brazos estirados delante, los abres a los lados contra la resistencia hasta quedar en cruz",
+    listOf("brazos flexionados") to "Te mantienes colgado con los codos doblados, sin apoyar los pies, el tiempo indicado",
+    listOf("colgarse") to "Te cuelgas con los brazos estirados y los hombros activos, sin balancearte, el tiempo indicado",
+    listOf("brazos rectos") to "Con los brazos casi estirados, bajas la carga en arco hasta los muslos desde la espalda, sin doblar los codos",
+    listOf("trepa") to "Subes por la cuerda alternando las manos y sujetándola con los pies para ayudarte",
+)
+
 // Lo que añade cada variante; el orden es el de la frase
 private val VARIANT_NOTES = listOf(
     listOf("a una pierna", "a un brazo", "alterno", "alterna") to "Trabaja un lado cada vez: empieza por el más débil y haz lo mismo con los dos",
@@ -104,16 +198,18 @@ private val VARIANT_NOTES = listOf(
     listOf("lastrad", "con peso") to "Añade carga solo cuando la versión sin peso te salga limpia",
 )
 
-/** Descripción breve de un ejercicio: qué movimiento es, qué trabaja, con qué se hace y lo que cambia su variante. */
-fun describeExercise(name: String, pattern: String, equipment: List<String>, timed: Boolean): String {
+/**
+ * Descripción de un ejercicio: qué movimiento es y lo que cambia su variante. El material, la forma de medirlo y los músculos
+ * no van aquí: la ficha ya los enseña aparte (cabecera y «Zona · Músculos»), y repetirlos sonaba a plantilla. Puede salir vacía.
+ */
+fun describeExercise(name: String, pattern: String): String {
     val n = plain(name)
     val parts = mutableListOf<String>()
     if (ODD_ONES[plain(pattern)]?.none { it in n } != false) PATTERN_WHAT[pattern]?.let { parts += it }
-    muscles(name, pattern).takeIf { it.isNotEmpty() }?.let { parts += "Trabaja sobre todo ${it.joinToString(", ")}" }
-    parts += if (equipment.isEmpty() || equipment == listOf("peso corporal")) "No necesita material" else "Material: ${equipment.joinToString(", ")}"
-    parts += if (timed) "Se mide por tiempo" else "Se mide por repeticiones"
     VARIANT_NOTES.filter { (words, _) -> words.any { it in n } }.take(2).forEach { parts += it.second }
-    return parts.joinToString(". ") + "."
+    if (parts.isEmpty() && ODD_ONES[plain(pattern)]?.any { it in n } == true)
+        ODD_WHAT.firstOrNull { (words, _) -> words.any { it in n } }?.let { parts += it.second }
+    return if (parts.isEmpty()) "" else parts.joinToString(". ") + "."
 }
 
 /**

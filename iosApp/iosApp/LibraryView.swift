@@ -162,6 +162,7 @@ struct LibrarySection: View {
     @State private var shown: String?
     @State private var creating: String?  // «Nuevo ejercicio «…»» desde una búsqueda sin resultados, con ese nombre
     private static var autoShown = false  // `-sheet exercise`: la ficha del último ejercicio hecho, una vez, para el CI
+    private static var autoCard = false  // `-card "Nombre"`: la ficha de ese ejercicio por su nombre, una vez, para el CI
 
     /// Cápsulas en una fila que se desliza (zona y material): sin los dos menús desplegables de antes.
     private func strip(_ options: [(String?, String)], _ selected: String?, _ pick: @escaping (String?) -> Void) -> some View {
@@ -221,6 +222,11 @@ struct LibrarySection: View {
             }
         }
         .onAppear {
+            if let card = UserDefaults.standard.string(forKey: "card"), !Self.autoCard {
+                Self.autoCard = true
+                shown = card
+                return
+            }
             guard UserDefaults.standard.string(forKey: "sheet") == "exercise", !Self.autoShown else { return }
             Self.autoShown = true
             shown = model.core.myExercises().first?.name

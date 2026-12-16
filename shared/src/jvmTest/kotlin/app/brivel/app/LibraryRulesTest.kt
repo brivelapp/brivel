@@ -32,12 +32,24 @@ class LibraryRulesTest {
         for (c in cards) {
             assertTrue(c.zone in ZONES && c.muscles.isNotEmpty() && c.muscles.none { it.isBlank() }, c.name)
             assertTrue(c.equipment.isNotEmpty() && c.equipment.all { it in EQUIPMENT } && c.equipment.distinct() == c.equipment, c.name)
-            val d = c.description
-            assertTrue(d.first().isUpperCase() && d.endsWith(".") && ".." !in d && "null" !in d && "  " !in d, "${c.name}: $d")
-            assertTrue(d.length in 60..520, "${c.name}: ${d.length} caracteres")
-            assertTrue(("Se mide por tiempo" in d) == c.timed && ("Se mide por repeticiones" in d) != c.timed, c.name)
-            assertTrue(c.muscles.joinToString(", ") in d, c.name)
+            checkDescription(c)
         }
+    }
+
+    /** La descripción solo dice qué es el movimiento y su variante: lo que la ficha ya enseña aparte (material, medida, músculos) no se repite. */
+    private fun checkDescription(c: ExerciseCard) {
+        val d = c.description
+        assertTrue(d.isNotEmpty(), "${c.name} se queda sin descripción")  // ni los de la lista de excepciones de su patrón: llevan su propia frase (ODD_WHAT)
+        assertTrue(d.first().isUpperCase() && d.endsWith(".") && ".." !in d && ". ." !in d && "null" !in d && "  " !in d && d == d.trim(), "${c.name}: $d")
+        assertTrue(d.length in 30..420, "${c.name}: ${d.length} caracteres")
+        for (repeated in listOf("Se mide por", "Material", "No necesita material", "Trabaja sobre todo") + c.equipment.filter { it != "peso corporal" } + listOfNotNull(c.muscles.takeIf { it.size > 1 }?.joinToString(", "))) {  // una nota de variante sí puede nombrar un músculo
+            assertTrue(repeated !in d, "${c.name} repite «$repeated»: $d")
+        }
+    }
+
+    @Test fun descriptionsHaveNoGapsOrRepeats() {
+        assertEquals("", describeExercise("Curl con barra", "no existe"))  // sin trozos: ni punto suelto
+        assertTrue(cards.all { it.description.count { ch -> ch == '.' } <= 3 })
     }
 
     @Test fun musclesFollowTheNameWhereThePatternIsNotEnough() {
@@ -66,7 +78,7 @@ class LibraryRulesTest {
         assertTrue("empieza por el más débil" in d("Peso muerto a una pierna con barra") && "empieza por el más débil" !in d("Peso muerto con barra"))
         assertTrue("La máquina guía el recorrido" in d("Sentadilla hack en máquina") && "La máquina guía" !in d("Sentadilla con barra"))
         assertTrue("más trabajo al tríceps" in d("Flexiones diamante"))
-        assertTrue("No necesita material" in d("Flexiones") && "Material: barra" in d("Sentadilla con barra"))
+        assertTrue("Material" !in d("Sentadilla con barra") && "Se mide por" !in d("Plancha frontal"))
     }
 
     @Test fun filtersByZoneEquipmentAndWhatTheUserOwns() {
