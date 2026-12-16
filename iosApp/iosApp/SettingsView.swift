@@ -96,7 +96,7 @@ struct MoreInfo: View {
     @State private var open = false
     var body: some View {
         VStack(alignment: .leading, spacing: Space.text) {
-            Button(open ? "Ocultar" : title) { withAnimation { open.toggle() } }
+            Button(open ? "Ocultar" : title) { withAnimation(Motion.short) { open.toggle() } }
                 .buttonStyle(TextActionStyle()).font(.ui(.secondary, .semibold))
                 .accessibilityValue(open ? "abierto" : "cerrado")
             if open { Secondary(text) }

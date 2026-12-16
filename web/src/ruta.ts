@@ -4,6 +4,7 @@
 // Las direcciones de cada pantalla, en web/e2e/mapa.ts. El servidor sirve la app en cualquier dirección que no sea un
 // archivo ni /api (server/wrangler.jsonc, not_found_handling).
 import { useSyncExternalStore } from "react"
+import { conTransicion } from "./movimiento"
 
 /** Las direcciones que existen; cualquier otra es «No encontrado». */
 const RUTAS = new RegExp(`^/(${[
@@ -36,9 +37,11 @@ type Foto = { y: number; pliegues: boolean[]; foco: number }
 history.scrollRestoration = "manual"  // el desplazamiento lo pone `llegar`
 const TITULO = document.title
 const oyentes = new Set<() => void>()
-const avisar = () => oyentes.forEach((f) => f())
+let actual = location.pathname  // la pantalla que se ve: de dónde se viene al cambiar
+const avisar = () => { oyentes.forEach((f) => f()); actual = location.pathname }
 let llegada: "nueva" | Partial<Foto> | null = null
-addEventListener("popstate", () => { llegada = history.state ?? {}; avisar() })
+// Atrás y adelante del navegador con la misma transición que «‹» (movimiento.ts, mejora progresiva)
+addEventListener("popstate", () => { llegada = history.state ?? {}; conTransicion(actual, location.pathname, avisar) })
 
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
 /** La dirección actual; vuelve a pintar al cambiar. */
@@ -57,7 +60,7 @@ export function ir(ruta: string, reemplazar = false) {
     history.pushState({ desde: location.pathname }, "", ruta)
   }
   llegada = "nueva"
-  avisar()
+  conTransicion(actual, ruta, avisar)
 }
 
 /** Cambia la dirección sin cambiar de pantalla (el día elegido, la sesión de la derecha en el ordenador) ni el historial. */
@@ -71,13 +74,15 @@ export const volver = (padre: string) => (history.state?.desde ? history.back() 
 
 /** Tras pintar otra dirección (App): el título de la pestaña y, si cambió la pantalla, dónde empieza y el foco. */
 export function llegar() {
-  const titulo = document.querySelector("main h1")?.textContent
+  // En el ordenador, la subpantalla abierta a la derecha (Split) es la que da título y foco
+  const encabezado = () => document.querySelector<HTMLElement>("main aside[data-detalle] > h2") ?? document.querySelector<HTMLElement>("main h1")
+  const titulo = encabezado()?.textContent
   document.title = titulo ? `${titulo} · Brivel` : TITULO
   const l = llegada
   llegada = null
   if (l === "nueva") {
     scrollTo(0, 0)
-    const h1 = document.querySelector<HTMLElement>("main h1")
+    const h1 = encabezado()
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }  // el lector de pantalla anuncia la pantalla nueva
   } else if (l) {
     document.querySelectorAll<HTMLDetailsElement>("details.fold").forEach((d, i) => { if (l.pliegues?.[i]) d.open = true })

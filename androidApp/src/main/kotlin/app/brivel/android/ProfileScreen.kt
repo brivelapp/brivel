@@ -108,7 +108,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
     }
     // La ruta vive en Root (Nav.kt): «week», «goal» o «gear»; Ajustes es «settings», y cada fila abre su página
     // («settings/health»: health, intervals, garmin, sync, notice, about). Atrás, de Root
-    val route = nav.page(Tab.PERFIL)
+    val route = nav.shownPage(Tab.PERFIL)
     val settings = route?.substringBefore('/') == "settings"
     val page = route?.takeIf { settings }?.substringAfter('/', "")?.ifEmpty { null }
     fun go(route: String) = nav.open(Tab.PERFIL, route)

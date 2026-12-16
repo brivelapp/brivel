@@ -111,7 +111,7 @@ struct RoutineEditor: View {
                         if !id.isEmpty { Button("Borrar rutina", role: .destructive) { confirmDelete = true }.buttonStyle(TextActionStyle()) }
                     }.padding(Space.screenX)
                 }
-                .onChange(of: saveError) { _, error in if error != nil { withAnimation { scroll.scrollTo("error", anchor: .top) } } }
+                .onChange(of: saveError) { _, error in if error != nil { withAnimation(Motion.medium) { scroll.scrollTo("error", anchor: .top) } } }
             }
             .keyboardDone()
             .background(Palette.bg)

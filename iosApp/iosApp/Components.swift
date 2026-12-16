@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Shared
 
 /// Pulso (docs/DISENO_PULSO.md): tonos de bosque y piel, formas suaves; el color dice cómo estás. Mismos valores en Android.
@@ -38,6 +39,19 @@ extension Color {
 // Escala única de Pulso (R6 §3 reconciliada; decisión 4 de Gabriel, 2026-12-09): los mismos valores y nombres en
 // web/src/styles.css (:root) y Theme.kt. Ni un tamaño suelto en las pantallas (scripts/reglas.mjs). La letra crece con
 // el tamaño de texto del sistema (`relativeTo`); el espacio y el radio, no.
+
+/// Movimiento (R4 P-07, docs/DISENO_PULSO.md «Movimiento»): los mismos tokens que web/src/styles.css y Motion.kt. El empuje
+/// de una pantalla y el deslizar desde el borde, las hojas y las alertas son los del sistema y no se tocan; esto es lo
+/// propio (pulsar, desplegar, bajar hasta una métrica). «Reducir movimiento» se lee SOLO aquí (`reduce`): sin él, nada se
+/// anima y no hay escala al pulsar. Ningún `withAnimation {` ni `.animation(` fuera de este enum (scripts/reglas.mjs).
+enum Motion {
+    static var reduce: Bool { UIAccessibility.isReduceMotionEnabled }
+    static var press: Animation? { reduce ? nil : .smooth(duration: 0.1) }
+    static var short: Animation? { reduce ? nil : .smooth(duration: 0.2) }
+    static var medium: Animation? { reduce ? nil : .smooth(duration: 0.3) }
+    /// La escala de un botón pulsado: 0,98, o ninguna con «reducir movimiento» (queda la opacidad).
+    static func pressScale(_ pressed: Bool) -> CGFloat { pressed && !reduce ? 0.98 : 1 }
+}
 
 /// Espacio: 11 valores.
 enum Space {
@@ -347,7 +361,7 @@ struct PrimaryStyle: ButtonStyle {
         var body: some View {
             configuration.label.font(.ui(.body, .bold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
                 .foregroundStyle(enabled ? Palette.onOk : Palette.muted).glass(enabled ? Palette.ok : Palette.chip, tint: enabled ? Palette.ok : nil, in: Capsule())
-                .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
+                .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
         }
     }
 }
@@ -378,7 +392,7 @@ struct SecondaryStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.ui(.body, .semibold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
             .foregroundStyle(Palette.text).glass(fill, in: Capsule(), enabled: false)  // relleno `chip`: el cristal es de lo que flota (R5 §P3)
-            .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
     }
 }
 

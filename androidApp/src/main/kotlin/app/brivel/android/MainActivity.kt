@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -212,7 +211,6 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
     var editingRoutine by rememberSaveable { mutableStateOf<String?>(null) }
     // «Cambiar objetivo»: la pregunta encima, sin borrar el objetivo hasta guardar otro; atrás lo deja como estaba (UX-R10a-007)
     var changingGoal by rememberSaveable { mutableStateOf(false) }
-    val tabs = rememberSaveableStateHolder()  // cada pestaña guarda su desplazamiento y lo abierto al cambiar a otra
     val scope = rememberCoroutineScope()
     val notices = remember { Notices(scope) }
     val act = remember { Act(app, scope, notices, { version += 1 }, { strengthDate = it },
@@ -291,8 +289,8 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
                     StrengthSession(app, strengthDate!!, version, act) { act.run { app.closeStrength() }; strengthDate = null }
                 } else if (editingRoutine != null) {
                     RoutineEditor(app, act, editingRoutine!!) { editingRoutine = null }
-                } else tabs.SaveableStateProvider(nav.tab.name) {
-                    when (nav.tab) {
+                } else Screens(Place(nav.tab, nav.page())) { shown ->
+                    when (shown.tab) {
                         Tab.HOY -> TodayTab(app, version, act, nav) { changingGoal = true }
                         Tab.CALENDARIO -> CalendarTab(app, version, act, nav)
                         Tab.ENTRENAR -> TrainTab(app, version, act, nav)

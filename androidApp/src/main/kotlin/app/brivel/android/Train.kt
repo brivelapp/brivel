@@ -37,7 +37,7 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val sessions = remember(version) { app.ownSessions.size }
     val activities = remember(version) { app.activities().size }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val page = nav.page(Tab.ENTRENAR)  // cada parte, su pantalla (2026-11-23); la ruta vive en Root (Nav.kt)
+    val page = nav.shownPage(Tab.ENTRENAR)  // cada parte, su pantalla (2026-11-23); la ruta vive en Root (Nav.kt)
     fun go(page: String) = nav.open(Tab.ENTRENAR, page)
     val keep = rememberSaveableStateHolder()  // la raíz sigue igual al volver de una subpantalla (UX-R10a-002)
     fun start(routineId: String?) = act.run { act.openStrength(app.startWorkout(routineId).date) }

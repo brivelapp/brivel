@@ -152,7 +152,7 @@ struct ProgressTabView: View {
         .task(id: page) {
             guard let page, page == "load" || page.hasPrefix("body/") else { return }
             try? await Task.sleep(for: .milliseconds(350))
-            withAnimation { proxy.scrollTo(page == "load" ? "carga" : "metric-\(page.dropFirst(5))", anchor: .top) }
+            withAnimation(Motion.medium) { proxy.scrollTo(page == "load" ? "carga" : "metric-\(page.dropFirst(5))", anchor: .top) }
         }
         }
         .background(Palette.bg)
