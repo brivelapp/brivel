@@ -37,6 +37,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +103,52 @@ private fun Question(
 }
 
 /**
+ * Primera pantalla (R5 §P4, opción A): la portada de la web en el móvil. Marca, titular, la frase y un Hoy de ejemplo; abajo, en
+ * la zona del pulgar, lo que se guarda y dónde, «Empezar», «Ya uso Brivel en otro dispositivo» y la política (CUMPLIMIENTO, 1).
+ * Con la letra grande, lo de abajo va tras el contenido, en el mismo desplazamiento, para no comerse la pantalla.
+ */
+@Composable
+private fun Welcome(app: BrivelApp, act: Act, onStart: () -> Unit, openPrivacy: () -> Unit) {
+    var joining by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = joining) { joining = false }
+    if (joining) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.screenX), verticalArrangement = Arrangement.spacedBy(Space.cards)) {
+            Row { BackButton("Atrás") { joining = false } }
+            SyncCard(app, act, 0, allowCreate = false, joinNow = true)
+        }
+        return
+    }
+    val big = LocalDensity.current.fontScale > 1.3f
+    val top: @Composable ColumnScope.() -> Unit = {
+        Text("brivel", fontSize = Type.title, fontWeight = FontWeight.ExtraBold, color = Palette.ok, modifier = Modifier.semantics { heading() })
+        Text("El sistema operativo de tu cuerpo", fontSize = Type.display, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Brivel te dice qué entrenar hoy y por qué, con tus datos: tu sueño, tu pulso y el tiempo que tienes de verdad.", fontSize = Type.body, color = Palette.muted)
+        Module(Modifier.semantics(mergeDescendants = true) { contentDescription = "Ejemplo de Hoy" }) {
+            Secondary("Ejemplo")
+            Text("Hoy: rodaje suave, 52 min", fontSize = Type.headline, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text("Rodaje suave", fontWeight = FontWeight.Bold)
+                Text("5:33-6:17 /km", fontFamily = Mono)
+            }
+            for ((zone, line) in listOf("Z1" to "Calentamiento · 10 min", "Z2" to "Principal · 37 min", "Z1" to "Vuelta a la calma · 5 min")) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) { ZoneChip(zone); Text(line, fontSize = Type.secondary) }
+            }
+        }
+    }
+    val bottom: @Composable ColumnScope.() -> Unit = {
+        Text("Gratis, sin cuenta y con tus datos en este móvil.", fontSize = Type.secondary, color = Palette.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text("Empezar", fontSize = Type.headline, fontWeight = FontWeight.Bold) }
+        TextButton(onClick = { joining = true }, Modifier.align(Alignment.CenterHorizontally).heightIn(min = Target.min)) { LinkText("Ya uso Brivel en otro dispositivo") }
+        TextButton(onClick = openPrivacy, Modifier.align(Alignment.CenterHorizontally).heightIn(min = Target.min)) { LinkText("Política de privacidad", color = Palette.muted) }
+    }
+    if (big) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.screenX), verticalArrangement = Arrangement.spacedBy(Space.cards)) { top(); bottom() }
+    else Column(Modifier.fillMaxSize().padding(Space.screenX)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.cards)) { top() }
+        Column(verticalArrangement = Arrangement.spacedBy(Space.row)) { bottom() }
+    }
+}
+
+/**
  * Primera vez: bienvenida y una pregunta por pantalla hasta el aviso de salud. Con perfil, solo el objetivo. Las respuestas
  * sobreviven a girar y a que el sistema cierre la app (UX-R10a-004). Con [leave] («Cambiar objetivo», que no borra el que
  * hay), sin la portada, como en la web y en iOS: atrás desde la primera pregunta vuelve sin cambiar nada (UX-R10a-007,
@@ -128,16 +177,7 @@ fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
         }
 
     when (step) {
-        0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.screenX), verticalArrangement = Arrangement.spacedBy(Space.cards)) {
-            Spacer(Modifier.height(24.dp))
-            Text("Brivel", fontSize = Type.display, fontWeight = FontWeight.ExtraBold)
-            Text("El sistema operativo de tu cuerpo", fontSize = Type.title, color = Palette.ok)
-            Secondary("Te dice qué hacer hoy y por qué, con tus datos y según la evidencia. Gratis, sin anuncios y de código abierto.")
-            Secondary(PRIVACY_NOTE)
-            TextButton(onClick = { links.openUri(PRIVACY_URL) }) { LinkText("Política de privacidad") }
-            Button(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Empezar") }
-            SyncCard(app, act, 0, allowCreate = false)
-        }
+        0 -> Welcome(app, act, onStart = { step = 1 }, openPrivacy = { links.openUri(PRIVACY_URL) })
         1 -> Question(if (hasProfile) 0 else 1, "¿Cómo quieres usar Brivel?", "Podrás cambiarlo cuando quieras.",
             leave ?: if (hasProfile) null else ({ step = 0 }), if (hasProfile) "Guardar objetivo" else "Siguiente", goal != null && raceOk,
             { if (hasProfile) act.run { app.setGoal(goal!!, race.takeIf { goal == GoalKind.RACE }); leave?.invoke() } else step = if (own) 6 else 2 },

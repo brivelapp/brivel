@@ -68,6 +68,8 @@ struct OnboardingView: View {
     var leave: (() -> Void)? = nil
     @State private var step = UserDefaults.standard.object(forKey: "step") == nil ? -1 : UserDefaults.standard.integer(forKey: "step")  // `-step 6` en el CI
     @State private var goal: GoalKind?
+    @State private var joining = false  // «Ya uso Brivel en otro dispositivo»
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var raceName = ""
     @State private var raceSport = "running"
     @State private var raceDate = Calendar.current.date(byAdding: .month, value: 3, to: Date()) ?? Date()
@@ -108,22 +110,57 @@ struct OnboardingView: View {
         }
     }
 
+    /// Primera pantalla (R5 §P4, opción A): la portada de la web en el móvil. Marca, titular, la frase y un Hoy de ejemplo; abajo,
+    /// en la zona del pulgar, lo que se guarda y dónde, «Empezar», «Ya uso Brivel en otro dispositivo» y la política
+    /// (CUMPLIMIENTO, 1). Con letra de accesibilidad, lo de abajo va tras el contenido, en el mismo desplazamiento.
+    @ViewBuilder private var welcome: some View {
+        if joining {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.cards) {
+                    BackButton(label: "Atrás") { joining = false }
+                    SyncSection(allowCreate: false, joinNow: true)
+                }.padding(Space.screenX)
+            }
+            .background(Palette.bg)
+            .accessibilityAction(.escape) { joining = false }
+        } else {
+            let top = VStack(alignment: .leading, spacing: Space.cards) {
+                Text("brivel").font(.ui(.title, .heavy, relativeTo: .title3)).foregroundStyle(Palette.ok).accessibilityAddTraits(.isHeader)
+                Text("El sistema operativo de tu cuerpo").font(.ui(.display, .heavy, relativeTo: .largeTitle)).fixedSize(horizontal: false, vertical: true)
+                Text("Brivel te dice qué entrenar hoy y por qué, con tus datos: tu sueño, tu pulso y el tiempo que tienes de verdad.")
+                    .font(.ui(.body)).foregroundStyle(Palette.muted)
+                Module {
+                    Secondary("Ejemplo")
+                    Text("Hoy: rodaje suave, 52 min").font(.ui(.headline, .bold))
+                    HStack {
+                        Text("Rodaje suave").font(.ui(.body, .bold))
+                        Spacer()
+                        Text("5:33-6:17 /km").font(.num(.s))
+                    }
+                    ForEach(Array([("Z1", "Calentamiento · 10 min"), ("Z2", "Principal · 37 min"), ("Z1", "Vuelta a la calma · 5 min")].enumerated()), id: \.offset) { _, z in
+                        HStack(spacing: Space.row) { ZoneChip(zone: z.0); Text(z.1).font(.ui(.secondary)) }
+                    }
+                }.accessibilityElement(children: .combine).accessibilityLabel("Ejemplo de Hoy")
+            }
+            let bottom = VStack(spacing: Space.row) {
+                Text("Gratis, sin cuenta y con tus datos en este móvil.").font(.ui(.secondary)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
+                Button("Ya uso Brivel en otro dispositivo") { joining = true }.buttonStyle(TextActionStyle()).frame(minHeight: 44)
+                Link("Política de privacidad", destination: URL(string: TextsKt.PRIVACY_URL)!).font(.ui(.secondary)).foregroundStyle(Palette.muted).frame(minHeight: 44)
+            }
+            if typeSize.isAccessibilitySize {
+                ScrollView { VStack(alignment: .leading, spacing: Space.cards) { top; bottom }.padding(Space.screenX) }.background(Palette.bg)
+            } else {
+                ScrollView { top.padding(Space.screenX) }.background(Palette.bg)
+                    .safeAreaInset(edge: .bottom) { bottom.padding(.horizontal, Space.screenX).padding(.bottom, Space.row).background(Palette.bg) }
+            }
+        }
+    }
+
     var body: some View {
         switch step == -1 ? (hasProfile || leave != nil ? 1 : 0) : step {
         case 0:
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.cards) {
-                    Text("Brivel").font(.ui(.display, .heavy, relativeTo: .largeTitle)).padding(.top, 40)  // fuera de la escala: aire sobre la marca, como la portada
-                    Text("El sistema operativo de tu cuerpo").font(.ui(.title, .semibold, relativeTo: .title3)).foregroundStyle(Palette.ok)
-                    Secondary("Te dice qué hacer hoy y por qué, con tus datos y según la evidencia. Gratis, sin anuncios y de código abierto.")
-                    Secondary(TextsKt.PRIVACY_NOTE)
-                    Link("Política de privacidad", destination: URL(string: TextsKt.PRIVACY_URL)!).font(.small)
-                    Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
-                    SyncSection(allowCreate: false)
-                }
-                .padding(Space.screenX)
-            }
-            .background(Palette.bg)
+            welcome
         case 1:
             let raceOk = goal != .race || !raceName.trimmingCharacters(in: .whitespaces).isEmpty
             let back: (() -> Void)? = leave ?? (hasProfile ? nil : ({ step = 0 } as () -> Void))

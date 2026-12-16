@@ -2,8 +2,13 @@ package app.brivel.android
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -78,5 +83,34 @@ class T74Test {
         rule.onNodeWithContentDescription("Volver a Perfil").assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
         titulo("Ajustes")
     }
-}
 
+    private fun primeraPantalla(carpeta: String) {
+        val app = BrivelApp(Memoria(), Memoria(), { LocalDate(2026, 11, 16) }, MockEngine { respondError(HttpStatusCode.ServiceUnavailable) })
+        rule.setContent { BrivelTheme { Root(app) } }
+        rule.waitForIdle()
+        for (t in listOf("El sistema operativo de tu cuerpo", "Gratis, sin cuenta y con tus datos en este móvil.", "Empezar",
+            "Ya uso Brivel en otro dispositivo", "Política de privacidad")) {
+            runCatching { rule.onNodeWithText(t).performScrollTo() }  // fijo abajo, o dentro del desplazamiento con la letra grande
+            rule.onNodeWithText(t).assertIsDisplayed()
+        }
+        rule.onNodeWithText("Política de privacidad").assertHasClickAction()  // la política sigue enlazada (CUMPLIMIENTO, 1)
+        rule.onNodeWithText("Ya uso Brivel en otro dispositivo").assertHeightIsAtLeast(48.dp)
+        rule.onRoot().captureRoboImage(File(File("build/verificacion/t74-primera/$carpeta").apply { mkdirs() }, "primera-pantalla.png").path)
+        rule.onNodeWithText("Ya uso Brivel en otro dispositivo").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Código del otro dispositivo").assertIsDisplayed()  // el camino de quien ya tiene datos sigue ahí
+        rule.onNodeWithContentDescription("Atrás").performClick()
+        rule.waitForIdle()
+        runCatching { rule.onNodeWithText("Empezar").performScrollTo() }
+        rule.onNodeWithText("Empezar").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("¿Cómo quieres usar Brivel?").assertIsDisplayed()  // «Empezar» sigue siendo 1 toque hasta la primera pregunta
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xxhdpi") fun laPrimeraPantallaEnseñaHoyYEnlazaLaPolitica() = primeraPantalla("360dp")
+
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi") fun laPrimeraPantallaConLetraAlDoble() {
+        RuntimeEnvironment.setFontScale(2f)
+        primeraPantalla("320dp-letra-2")
+    }
+}
