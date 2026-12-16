@@ -324,8 +324,10 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                 inRest && rest != null -> {
                     if (!notifyOk && Build.VERSION.SDK_INT >= 33) TextButton(onClick = { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
                         LinkText("Avisarme al acabar el descanso si salgo de la app")
-                    } else if (notifyOk && !exactOk && !askedExact) TextButton(onClick = { askedExact = true; askExactAlarms(context) }) {
-                        LinkText("Avisarme justo al acabar")  // sin alarma exacta, el aviso puede llegar algo tarde
+                    } else if (notifyOk && !exactOk && !askedExact) {
+                        // El porqué, delante del permiso (T6 §P12): lo pide una pantalla del sistema
+                        Secondary("Sin este permiso, el aviso de fin de descanso puede llegar algo tarde si sales de la app.")
+                        TextButton(onClick = { askedExact = true; askExactAlarms(context) }) { LinkText("Avisarme justo al acabar") }
                     }
                     RestView(app, rest, e, setNo, logged,
                         remove = ::removeSet,

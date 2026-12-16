@@ -267,6 +267,7 @@ class EntrenarTest {
         val ej = empezar(app)
         tocar("Serie hecha")
         // Sin alarma exacta, el descanso ofrece pedirla
+        existe("Sin este permiso, el aviso de fin de descanso puede llegar algo tarde si sales de la app.")  // el porqué, antes del permiso
         tocar("Avisarme justo al acabar")
         assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, shadowOf(rule.activity).nextStartedActivity.action)
         assertEquals(0, cuantos("Avisarme justo al acabar"))
