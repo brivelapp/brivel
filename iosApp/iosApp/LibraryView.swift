@@ -159,10 +159,19 @@ struct LibrarySection: View {
     @State private var equipment: String?
     @State private var mine = false
     @State private var limit = 60
-    @State private var shown: String?
+    @State private var shown: String? = LibrarySection.launchCard()  // como `adding`/`editing`: un `.sheet` puesto desde `.onAppear` se pierde si la vista aún no está en pantalla
     @State private var creating: String?  // «Nuevo ejercicio «…»» desde una búsqueda sin resultados, con ese nombre
     private static var autoShown = false  // `-sheet exercise`: la ficha del último ejercicio hecho, una vez, para el CI
-    private static var autoCard = false  // `-card "Nombre"`: la ficha de ese ejercicio por su nombre, una vez, para el CI
+    private static var autoCard = false  // se gasta al cerrar la ficha: el `init` de una vista puede correr varias veces antes de que se quede una
+
+    /// `-card "Nombre"`: la ficha de ese ejercicio por su nombre, la primera vez, para el CI. Escribe en consola lo que leyó
+    /// (`BRIVEL-CI card=…`) para ver en el registro del simulador si el argumento llegó.
+    static func launchCard() -> String? {
+        let raw = UserDefaults.standard.string(forKey: "card")
+        guard let raw, !autoCard else { return nil }
+        NSLog("BRIVEL-CI card=\"%@\"", raw)
+        return raw
+    }
 
     /// Cápsulas en una fila que se desliza (zona y material): sin los dos menús desplegables de antes.
     private func strip(_ options: [(String?, String)], _ selected: String?, _ pick: @escaping (String?) -> Void) -> some View {
@@ -222,11 +231,6 @@ struct LibrarySection: View {
             }
         }
         .onAppear {
-            if let card = UserDefaults.standard.string(forKey: "card"), !Self.autoCard {
-                Self.autoCard = true
-                shown = card
-                return
-            }
             guard UserDefaults.standard.string(forKey: "sheet") == "exercise", !Self.autoShown else { return }
             Self.autoShown = true
             shown = model.core.myExercises().first?.name
@@ -235,7 +239,7 @@ struct LibrarySection: View {
         .onChange(of: zone) { _, _ in limit = 60 }
         .onChange(of: equipment) { _, _ in limit = 60 }
         .onChange(of: mine) { _, _ in limit = 60 }
-        .sheet(isPresented: Binding(get: { shown != nil }, set: { if !$0 { shown = nil } })) {
+        .sheet(isPresented: Binding(get: { shown != nil }, set: { if !$0 { shown = nil; Self.autoCard = true } })) {
             if let shown { ExerciseSheet(name: shown, original: nil, onSwap: nil) }
         }
         .sheet(isPresented: Binding(get: { creating != nil }, set: { if !$0 { creating = nil } })) {
