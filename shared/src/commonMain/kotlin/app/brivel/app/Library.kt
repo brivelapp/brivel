@@ -126,7 +126,7 @@ private fun buildCard(name: String, custom: List<CustomExercise>): ExerciseCard?
     ExerciseCard(name, info.pattern, PATTERN_LABEL[info.pattern]!!, EXERCISE_EQUIPMENT[name] ?: CATALOG_EQUIPMENT[name] ?: emptyList(), info.timed,
         cues ?: emptyList(), source, info.pattern)
         .let { c -> c.copy(zone = PATTERN_ZONE[c.pattern] ?: "", muscles = muscles(name, c.pattern),
-            description = describeExercise(name, c.pattern, c.equipment, c.timed)) }
+            description = describeExercise(name, c.pattern)) }
 }
 
 /** Sin tildes ni mayúsculas, para buscar «busqueda» y encontrar «búsqueda». */

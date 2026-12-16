@@ -192,7 +192,8 @@ test("la biblioteca filtra por zona y búsqueda, y enseña la ficha con músculo
   const sheet = page.getByRole("dialog")
   await expect(sheet.getByRole("heading", { name: "Curl femoral tumbado" })).toBeVisible()
   await expect(sheet.getByText("Zona: pierna · Músculos: isquiotibiales")).toBeVisible()
-  await expect(sheet.getByText(/Trabaja sobre todo isquiotibiales/)).toBeVisible()
+  await expect(sheet.getByText(/Se mueve una sola articulación de la pierna/)).toBeVisible()
+  await expect(sheet.getByText(/Se mide por/)).toHaveCount(0)  // la ficha no repite lo que ya dice la cabecera
   await sheet.getByRole("button", { name: "Cerrar" }).click()
 
   await library.getByLabel("Buscar").fill("zzzz")

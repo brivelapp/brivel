@@ -15,6 +15,14 @@ const INTERFAZ = /^(web\/src|androidApp\/src\/main|iosApp\/iosApp|shared\/src\/c
 
 const REGLAS = [
   {
+    id: "descripcion-repite-la-ficha",
+    origen: "Gabriel, 2026-12-16: «dentro de los detalles de cada ejercicio aparece texto que no debería» (la descripción repetía material, forma de medirlo y músculos que la ficha ya enseña)",
+    archivos: /^shared\/src\/commonMain\/.*\.kt$/,
+    patron: /"(Se mide por|Material: |No necesita material|Trabaja sobre todo)/,
+    mensaje: "La descripción del ejercicio repite lo que la ficha ya enseña aparte (material, medida, músculos). Deja solo qué es el movimiento y las notas de la variante (ExerciseGuide.describeExercise).",
+    mal: `parts += "Se mide por tiempo"`, bien: `parts += it.second`,
+  },
+  {
     id: "color-suelto-web",
     origen: "Diseño Pulso: colores solo de los tokens, sin morado, con contraste revisado (2026-11-19)",
     archivos: /^web\/src\/.*\.tsx?$/,

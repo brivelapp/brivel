@@ -104,16 +104,16 @@ private val VARIANT_NOTES = listOf(
     listOf("lastrad", "con peso") to "Añade carga solo cuando la versión sin peso te salga limpia",
 )
 
-/** Descripción breve de un ejercicio: qué movimiento es, qué trabaja, con qué se hace y lo que cambia su variante. */
-fun describeExercise(name: String, pattern: String, equipment: List<String>, timed: Boolean): String {
+/**
+ * Descripción de un ejercicio: qué movimiento es y lo que cambia su variante. El material, la forma de medirlo y los músculos
+ * no van aquí: la ficha ya los enseña aparte (cabecera y «Zona · Músculos»), y repetirlos sonaba a plantilla. Puede salir vacía.
+ */
+fun describeExercise(name: String, pattern: String): String {
     val n = plain(name)
     val parts = mutableListOf<String>()
     if (ODD_ONES[plain(pattern)]?.none { it in n } != false) PATTERN_WHAT[pattern]?.let { parts += it }
-    muscles(name, pattern).takeIf { it.isNotEmpty() }?.let { parts += "Trabaja sobre todo ${it.joinToString(", ")}" }
-    parts += if (equipment.isEmpty() || equipment == listOf("peso corporal")) "No necesita material" else "Material: ${equipment.joinToString(", ")}"
-    parts += if (timed) "Se mide por tiempo" else "Se mide por repeticiones"
     VARIANT_NOTES.filter { (words, _) -> words.any { it in n } }.take(2).forEach { parts += it.second }
-    return parts.joinToString(". ") + "."
+    return if (parts.isEmpty()) "" else parts.joinToString(". ") + "."
 }
 
 /**

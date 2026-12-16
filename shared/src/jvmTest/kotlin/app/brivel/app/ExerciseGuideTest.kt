@@ -10,7 +10,7 @@ class ExerciseGuideTest {
     @Test fun everyExerciseIsClassifiedDescribedAndDrawn() {
         for (name in LIBRARY.keys) {
             val c = exerciseCard(name)!!
-            assertTrue(c.zone.isNotEmpty() && c.muscles.isNotEmpty() && c.description.endsWith("."), name)
+            assertTrue(c.zone.isNotEmpty() && c.muscles.isNotEmpty() && (c.description.isEmpty() || c.description.endsWith(".")), name)
             assertTrue(FIGURES[c.figure] != null, name)
         }
         assertEquals(listOf("bíceps", "braquial"), exerciseCard("Curl con barra")!!.muscles)
