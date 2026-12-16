@@ -432,6 +432,18 @@ const REGLAS_REPO = [
     mal: ["server/src/cuentas.ts", "docs/legal/CAMBIOS_POLITICA_V8.md"], bien: ["server/src/cuentas.ts", "docs/legal/POLITICA_PRIVACIDAD.md"],
   },
 ]
+// Reglas sobre un archivo entero: algo que debe estar si hay otra cosa (no se ve línea a línea)
+const REGLAS_ARCHIVO = [
+  {
+    id: "modo-sin-backhandler",
+    origen: "El atrás del sistema en el modo «Ordenar» salía de la app (UX-R10a-010, auditoría UX 2026-12-03); «Editar Hoy» lo cierra con BackHandler (d2, 2026-12-16)",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/,
+    falla: (texto) => /\bvar (editing|reordering|selecting) by rememberSaveable \{ mutableStateOf\(false\)/.test(texto) && !/\bBackHandler\(/.test(texto),
+    mensaje: "Un modo que se abre y se cierra (editing, reordering, selecting) sin BackHandler: el atrás del sistema saldría de la app. Añade BackHandler(modo) { modo = false } (androidx.activity.compose).",
+    mal: `var editing by rememberSaveable { mutableStateOf(false) }`, bien: `var editing by rememberSaveable { mutableStateOf(false) }\nBackHandler(editing) { editing = false }`,
+  },
+]
+const revisarArchivo = (ruta, texto) => REGLAS_ARCHIVO.filter((r) => r.archivos.test(ruta) && r.falla(texto)).map((r) => `${ruta}: [${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)
 const revisarRepo = (rutas) => REGLAS_REPO.filter((r) => r.falla(rutas)).map((r) => `[${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)
 
 function revisar(regla, ruta, texto) {
@@ -466,11 +478,15 @@ if (process.argv.includes("--probar")) {
       if (revisar(r, otra, b).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${b}`); mal++ }
     }
   }
+  for (const r of REGLAS_ARCHIVO) {
+    if (!r.falla(r.mal)) { console.error(`✗ ${r.id} no caza su ejemplo malo`); mal++ }
+    if (r.falla(r.bien)) { console.error(`✗ ${r.id} se queja del ejemplo bueno`); mal++ }
+  }
   for (const r of REGLAS_REPO) {
     if (!r.falla(r.mal)) { console.error(`✗ ${r.id} no caza su ejemplo malo`); mal++ }
     if (r.falla(r.bien)) { console.error(`✗ ${r.id} se queja del ejemplo bueno`); mal++ }
   }
-  console.log(mal ? `${mal} reglas mal hechas` : `${REGLAS.length + REGLAS_REPO.length} reglas probadas`)
+  console.log(mal ? `${mal} reglas mal hechas` : `${REGLAS.length + REGLAS_ARCHIVO.length + REGLAS_REPO.length} reglas probadas`)
   process.exit(mal ? 1 : 0)
 }
 
@@ -478,6 +494,6 @@ const archivos = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("
 const fallos = archivos.flatMap((ruta) => {
   const reglas = REGLAS.filter((r) => r.archivos.test(ruta) && !r.excepto?.test(ruta))
   return reglas.length ? reglas.flatMap((r) => revisarConTope(r, ruta, readFileSync(ruta, "utf8"))) : []
-}).concat(revisarRepo(archivos))
-console.log(fallos.length ? fallos.join("\n\n") + `\n\n${fallos.length} incumplimientos de las reglas de Brivel` : `Reglas de Brivel: ${REGLAS.length + REGLAS_REPO.length} reglas, todo en orden`)
+}).concat(archivos.flatMap((ruta) => REGLAS_ARCHIVO.some((r) => r.archivos.test(ruta)) ? revisarArchivo(ruta, readFileSync(ruta, "utf8")) : []), revisarRepo(archivos))
+console.log(fallos.length ? fallos.join("\n\n") + `\n\n${fallos.length} incumplimientos de las reglas de Brivel` : `Reglas de Brivel: ${REGLAS.length + REGLAS_ARCHIVO.length + REGLAS_REPO.length} reglas, todo en orden`)
 process.exit(fallos.length ? 1 : 0)

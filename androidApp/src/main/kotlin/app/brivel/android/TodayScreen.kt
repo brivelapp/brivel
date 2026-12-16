@@ -60,6 +60,15 @@ import androidx.compose.foundation.focusable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusRequester
+import app.brivel.app.EDIT_TODAY_DONE
+import app.brivel.app.EDIT_TODAY_ENTER
 import app.brivel.app.CONNECT_ACTION
 import app.brivel.app.CONNECT_TEXT
 import app.brivel.app.CONNECT_TITLE
@@ -75,6 +84,9 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
     val day = screen.day
     // «Detalles ›» abre la sesión entera en su pantalla (la ruta, en Root: Nav.kt); atrás vuelve a Hoy
     val opened = nav.page(Tab.HOY)?.let { slot -> day.items.firstOrNull { it.slot == slot } }
+    var editing by rememberSaveable { mutableStateOf(false) }  // «Editar Hoy»: sobrevive a girar la pantalla
+    val editButton = remember { FocusRequester() }
+    BackHandler(editing) { editing = false }  // el atrás cierra el modo, nunca la app (d2, UX-R10a-010)
     val keep = rememberSaveableStateHolder()  // la raíz sigue igual al volver de una subpantalla (UX-R10a-002)
     if (opened != null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
@@ -92,7 +104,11 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
         verticalArrangement = Arrangement.spacedBy(Space.cards),
     ) {
-        ScreenTitle("Hoy", subtitle = screen.dateLabel)
+        ScreenTitle("Hoy", subtitle = screen.dateLabel, trailing = {
+            TextButton(onClick = { editing = !editing }, Modifier.heightIn(min = Target.min).focusRequester(editButton)) {
+                LinkText(if (editing) EDIT_TODAY_DONE else EDIT_TODAY_ENTER)
+            }
+        })
         // El objetivo vive en un solo sitio, Perfil › Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí
         screen.goalLine?.let { goal ->
             Row(Modifier.heightIn(min = Target.min).clickable(role = Role.Button) { nav.openWeb("/perfil/objetivo") },
@@ -122,7 +138,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
         if (invite) Callout(CONNECT_TITLE, CONNECT_TEXT, CONNECT_ACTION, onAction = { nav.openWeb(app.connectRoute) },
             close = { act.run(next = add) { app.closeConnectInvite() } })
         // Widgets (TodayWidgets.kt): la semana de serie y los que se añadan
-        TodayWidgets(app, version, act, screen, nav, add)
+        TodayWidgets(app, version, act, screen, nav, add, editing, editButton)
         Spacer(Modifier.height(24.dp))
     } }
 }

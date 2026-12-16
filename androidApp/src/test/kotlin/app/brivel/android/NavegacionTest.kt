@@ -276,12 +276,12 @@ class NavegacionTest {
         existe("Quiero un plan de Brivel")
     }
 
-    @Test fun atrasTerminaDeOrdenarLosWidgets() {
+    @Test fun atrasTerminaEditarHoy() {
         abrir(cuenta())
-        rule.onAllNodesWithContentDescription("Opciones de", substring = true).onFirst().performScrollTo().performClick()
-        tocar("Ordenar los widgets")
+        tocar("Editar")
         existe("Listo")
         atras()
+        existe("Editar")
         existe("Añadir a Hoy")
     }
 
