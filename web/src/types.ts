@@ -56,7 +56,7 @@ export interface Metric { key: string; label: string; unit: string; explanation:
   // «Tu rango» del núcleo (Charts.kt, decisión 8): la web no lo calcula, lo pinta
   judged: number | null; valueText: string; valueNote: string | null; rangeState: RangeState; rangeText: string | null; rangeTone: Tone }
 export type RangeState = "NONE" | "IN" | "ABOVE" | "BELOW"
-export interface ZoneRow { zone: string; label: string; minutes: number; text: string; top: boolean }
+export interface ZoneRow { zone: string; label: string; minutes: number; text: string; top: boolean; meaning: string }
 export interface ChartView { points: Point[]; trend: Point[]; summary: string; fromLabel: string; toLabel: string; empty: string | null }
 export type WeekState = "DONE" | "UNDER" | "CURRENT"
 export interface WeeklyChart { summary: string; bars: { date: string; minutes: number; state: WeekState }[]; top: number; target: number; labels: string[] }
@@ -77,7 +77,7 @@ export interface ActivityScreen { id: string; title: string; dateLabel: string; 
   laps: { n: number; time: string; distance: string; pace: string; hr: string; label: string }[]; bests: { label: string; value: string }[]
   charts: { label: string; low: string; high: string; lines: XY[][]; summary: string; constant: string | null; from: string; to: string }[]
   track: XY[]; source: string; gear: string | null; zones: ZoneRow[]
-  deletable: boolean; note: string | null }
+  deletable: boolean; note: string | null; bestsTitle: string; zonesTitle: string; trackSummary: string }
 export interface GearRow { id: string; name: string; sport: string; label: string; km: string; detail: string; warning: string | null; inUse: boolean; retired: boolean
   uses: { activity: string; text: string }[]; since: string; startKm: number; limitKm: number | null }
 export interface GearScreen { rows: GearRow[]; garminNote: string | null }

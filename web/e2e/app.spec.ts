@@ -475,7 +475,7 @@ test("actividad propia: se importa un FIT, se apunta al material, sale su detall
   await expect(detail.getByText("140 ppm").first()).toBeVisible()
   await expect(detail.getByRole("img", { name: /^Recorrido/ })).toBeVisible()
   // El FIT es constante: la potencia se escribe en vez de dibujar una línea plana (R7 P10)
-  await expect(detail.getByText("Potencia: 210 W todo el rato")).toBeVisible()
+  await expect(detail.getByText("210 W todo el rato")).toBeVisible()
   // «Tiempo en zonas» por filas, con el nombre llano de cada zona (R7 P7)
   await expect(detail.getByText(/^(Muy suave|Cómodo|Algo exigente|Fuerte|Muy fuerte|Máximo) · Z\d$/).first()).toBeVisible()
   await expect(detail.getByText("Material: Bici de carretera")).toBeVisible()

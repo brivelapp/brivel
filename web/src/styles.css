@@ -320,6 +320,7 @@ button.goal-link { min-height: 44px; padding: 0; background: none; color: var(--
 .sheet { border: 0; border-radius: var(--radius-sheet); padding: var(--space-screen-x); width: min(480px, calc(100% - 32px)); background: var(--surface); color: var(--text); }
 .sheet::backdrop { background: rgb(0 0 0 / 0.45); }
 .sheet[open] { display: flex; flex-direction: column; gap: var(--space-screen-y); }
+.sheet[open] > * { flex-shrink: 0 }  /* sin esto, un botón de texto se encogía a 0 px de alto con la hoja más alta que la ventana (AC-001) */
 .sheet[open] { max-height: calc(100dvh - 32px); overflow-y: auto; margin: auto; }  /* el reset de margin quitaba el centrado del diálogo */
 /* Una fila que se pulsa (biblioteca de ejercicios): como texto, a todo el ancho */
 button.option { width: 100%; text-align: left; background: none; border: 0; padding: var(--space-text) 0; color: inherit; font: inherit; cursor: pointer; }
@@ -569,3 +570,18 @@ html[data-transicion="arriba"] { --empuje-x: 0%; --empuje-y: 10%; }
 
 /* Abrir el detalle de una actividad hecha (Today.tsx): un control de 44 px con su flecha */
 .open-activity { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-text); align-self: stretch; min-height: 44px; }
+
+/* «Borrar la actividad»: un botón de texto, pero con el alto mínimo de lo que se pulsa (AC-001, AC-007) */
+button.borrar { min-height: var(--target-min); align-self: flex-start; }
+/* Las vueltas: tabla desde 40 em y, por debajo (móvil o letra grande: el em crece con la letra), una tarjeta por vuelta (AC-003) */
+.vueltas { width: 100%; border-collapse: collapse; font-size: var(--type-secondary); font-variant-numeric: tabular-nums; }
+.vueltas th { text-align: left; font-weight: 600; color: var(--muted); font-size: var(--type-caption); padding: var(--space-tight) var(--space-text) var(--space-tight) 0; }
+.vueltas td { padding: var(--space-text) var(--space-text) var(--space-text) 0; border-top: 1px solid var(--chip); }
+@media (max-width: 40em) {
+  .vueltas, .vueltas tbody { display: block; }
+  .vueltas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* las cabeceras siguen para el lector */
+  .vueltas tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--space-text) var(--space-group); padding: var(--space-in-card) 0; border-top: 1px solid var(--chip); }
+  .vueltas td { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
+  .vueltas td::before { content: attr(data-label); display: block; color: var(--muted); font-size: var(--type-caption); }
+}
+.zone-name .small { font-weight: 400; }

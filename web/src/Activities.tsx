@@ -10,14 +10,14 @@ import type { ActivityRow, ActivityScreen, BadgeView, BadgesScreen, Curve, GearR
 
 /** Una línea del núcleo (puntos dentro de un cuadrado de lado 1) como SVG; `height`: alto del dibujo sobre 100 de ancho. */
 /** «Tiempo en zonas» como filas con su nombre llano y su cifra: la barra sola no se leía (R7 P7). */
-export function Zones({ rows }: { rows: ZoneRow[] }) {
+export function Zones({ rows, meanings }: { rows: ZoneRow[]; meanings?: boolean }) {
   if (rows.length === 0) return null
   const top = Math.max(...rows.map((r) => r.minutes))
   return (
     <span className="zones">
       {rows.map((r) => (
         <span key={r.zone} className="zone-row">
-          <span className={`zone-name${r.top ? " top" : ""}`}>{r.label}</span>
+          <span className={`zone-name${r.top ? " top" : ""}`}><span>{r.label}</span>{meanings && r.meaning && <><br /><span className="muted small">{r.meaning}</span></>}</span>
           <span className="zone-bar"><span style={{ width: `${(r.minutes / top) * 100}%`, background: `var(--${r.zone.toLowerCase()})` }} /></span>
           <span className="mono small nowrap">{r.text}</span>
         </span>
@@ -49,6 +49,7 @@ export function ActivityPage({ core, act, id }: { core: WebApp; act: Act; id: st
     </main>
   )
   const a: ActivityScreen = JSON.parse(json)
+  // Orden de la pantalla (decisión C, 2026-12-16): cifras → vueltas o zonas → gráficas → recorrido → mejores marcas
   return (
     <main>
       <div className="row">
@@ -58,35 +59,41 @@ export function ActivityPage({ core, act, id }: { core: WebApp; act: Act; id: st
       <div className="stats">
         {a.stats.map((s) => <div key={s.label}><span className="muted small">{s.label}</span><br /><span className="mono">{s.value}</span></div>)}
       </div>
-      {a.track.length > 0 && (
-        <div className="track"><Line lines={[a.track]} height={100} label="Recorrido" />
-          <p className="muted small">El recorrido, sin mapa de fondo. Solo está en este dispositivo.</p></div>
+      {a.laps.length > 0 && (
+        // En el móvil o con letra grande cada vuelta es una tarjeta (CSS); los roles van escritos porque con display distinto de table el navegador los pierde
+        <table className="vueltas" role="table" aria-label="Vueltas">
+          <thead role="rowgroup"><tr role="row">{["Vuelta", "Tiempo", "Distancia", a.sport === "cycling" ? "Velocidad" : "Ritmo", "Pulso"].map((h) => <th key={h} role="columnheader">{h}</th>)}</tr></thead>
+          <tbody role="rowgroup">{a.laps.map((l) => (
+            <tr key={l.n} role="row" aria-label={l.label}>
+              {[["Vuelta", String(l.n)], ["Tiempo", l.time], ["Distancia", l.distance], [a.sport === "cycling" ? "Velocidad" : "Ritmo", l.pace], ["Pulso", l.hr]].map(([h, v]) =>
+                <td key={h} role="cell" data-label={h}>{v}</td>)}
+            </tr>
+          ))}</tbody>
+        </table>
       )}
+      {a.zones.length > 0 && <div><h3>{a.zonesTitle}</h3><Zones rows={a.zones} meanings /></div>}
       {a.charts.map((c) => (
         <div key={c.label} className="chart">
-          <div className="row between"><span>{c.label}</span><span className="muted small mono">{c.low} – {c.high}</span></div>
-          {/* Una serie que no cambia se escribe; las pausas cortan la línea en vez de inventarla (R7 P10) */}
+          {/* Una serie constante se dice una sola vez, sin rango; las pausas cortan la línea en vez de inventarla (R7 P10, AC-715) */}
+          <div className="row between"><span>{c.label}</span>{!c.constant && <span className="muted small mono">{c.low} – {c.high}</span>}</div>
           {c.constant ? <p className="muted small-text">{c.constant}</p> : <Line lines={c.lines} height={24} label={c.summary} />}
           {!c.constant && <div className="row between mono muted small"><span>{c.from}</span><span>{c.to}</span></div>}
         </div>
       ))}
       {a.charts.length === 0 && <p className="muted small-text">{a.note ?? "Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen."}</p>}
-      {a.zones.length > 0 && <div><h3>Tiempo en zonas</h3><Zones rows={a.zones} /></div>}
-      {a.laps.length > 0 && (
-        <table className="laps">
-          <thead><tr><th>Vuelta</th><th>Tiempo</th><th>Distancia</th><th>{a.sport === "cycling" ? "Velocidad" : "Ritmo"}</th><th>Pulso</th></tr></thead>
-          <tbody>{a.laps.map((l) => <tr key={l.n} aria-label={l.label}><td>{l.n}</td><td>{l.time}</td><td>{l.distance}</td><td>{l.pace}</td><td>{l.hr}</td></tr>)}</tbody>
-        </table>
+      {a.track.length > 0 && (
+        <div className="track"><Line lines={[a.track]} height={100} label={a.trackSummary || "Recorrido"} />
+          <p className="muted small">El recorrido, sin mapa de fondo. Solo está en este dispositivo.</p></div>
       )}
       {a.bests.length > 0 && (
         <div>
-          <p className="muted small-text">Tu mejor media en cada duración</p>
+          <h3>{a.bestsTitle}</h3>
           {a.bests.map((b) => <div key={b.label} className="row between"><span>{b.label}</span><span className="mono">{b.value}</span></div>)}
         </div>
       )}
       {a.gear && <p className="muted small-text">Material: {a.gear}</p>}
-      {a.deletable && <button className="text" onClick={() => confirm("¿Borrar esta actividad? Dejará de contar en tu plan y en Progreso.")
-        && act(() => { core.deleteActivity(id); volver("/entrenar/actividades") }, "Actividad borrada")}>Borrar la actividad</button>}
+      {/* Sin confirmación: se borra y el aviso, con «Deshacer», dice todo lo que se lleva (decisión D, 2026-12-16) */}
+      {a.deletable && <button className="link borrar" onClick={() => act(() => { core.deleteActivity(id); volver("/entrenar/actividades") })}>Borrar la actividad</button>}
     </main>
   )
 }
