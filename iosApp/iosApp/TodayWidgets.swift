@@ -2,15 +2,16 @@ import SwiftUI
 import Shared
 
 // Hoy a gusto de cada uno (decidido el 2026-11-23), como Widgets.tsx y TodayWidgets.kt: debajo de la sesión, widgets
-// medios (dos por fila) o anchos. Mantener pulsado (menú contextual del sistema) o «⋯» abren el menú: Medio, Ancho,
-// Ordenar los widgets y Quitar de Hoy (opción B). «Añadir a Hoy» enseña los dos tamaños antes de ponerlo (opción C).
+// medios (dos por fila) o anchos. Mantener pulsado (menú contextual del sistema) o «⋯» abren el menú: Medio, Ancho y
+// Quitar de Hoy (opción B). «Editar» (cabecera de Hoy, d2) abre «Editar Hoy»: una columna, cada widget se arrastra o se
+// sube y baja con botones, con su tamaño dibujado y «Quitar de Hoy». «Añadir a Hoy» enseña los dos tamaños antes (opción C).
 // Tocar su título abre su sitio (R3a P2, R4 P-11: el gesto es un atajo, nunca el único camino). El orden es de este iPhone.
 
 struct TodayWidgets: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dynamicTypeSize) private var typeSize
     let screen: TodayScreen
-    @State private var reordering = false
+    @Binding var editing: Bool  // «Editar Hoy»: lo abre la cabecera de TodayView
     @State private var adding = false
     // Tras «Quitar de Hoy», el widget siguiente o «Añadir a Hoy» (R4 P-08); TodayView lo usa al cerrar «¿Tienes reloj?»
     let focus: AccessibilityFocusState<String?>.Binding
@@ -21,7 +22,7 @@ struct TodayWidgets: View {
         var i = 0
         while i < widgets.count {
             let w = widgets[i]
-            if !w.wide && !typeSize.isAccessibilitySize, i + 1 < widgets.count, !widgets[i + 1].wide {
+            if !editing, !w.wide && !typeSize.isAccessibilitySize, i + 1 < widgets.count, !widgets[i + 1].wide {
                 rows.append([w, widgets[i + 1]]); i += 2
             } else {
                 rows.append([w]); i += 1
@@ -36,19 +37,18 @@ struct TodayWidgets: View {
         VStack(alignment: .leading, spacing: Space.group) {
             HStack {
                 Spacer()
-                if reordering { Button("Listo") { reordering = false }.buttonStyle(TextActionStyle()) }
-                else { Button("Añadir a Hoy") { adding = true }.buttonStyle(TextActionStyle()).accessibilityFocused(focus, equals: "") }
+                Button("Añadir a Hoy") { adding = true }.buttonStyle(TextActionStyle()).accessibilityFocused(focus, equals: "")
             }
             if widgets.isEmpty { Secondary("Sin widgets. Con «Añadir a Hoy» pones los que quieras.") }
             ForEach(Array(rows(widgets).enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: Space.group) {
                     ForEach(row, id: \.key) { w in
                         let index = widgets.firstIndex { $0.key == w.key } ?? 0
-                        WidgetCard(widget: w, index: index, count: widgets.count, screen: screen, reordering: $reordering,
+                        WidgetCard(widget: w, index: index, count: widgets.count, screen: screen, editing: editing,
                                    focus: focus, next: index + 1 < widgets.count ? widgets[index + 1].key : "")
                     }
                     // Un medio solo ocupa media fila, como en Android y la web
-                    if row.count == 1, !row[0].wide, !typeSize.isAccessibilitySize { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    if row.count == 1, !editing, !row[0].wide, !typeSize.isAccessibilitySize { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                 }
             }
         }
@@ -62,7 +62,7 @@ private struct WidgetCard: View {
     let index: Int
     let count: Int
     let screen: TodayScreen
-    @Binding var reordering: Bool
+    let editing: Bool
     let focus: AccessibilityFocusState<String?>.Binding
     let next: String  // el widget de después; "" es «Añadir a Hoy»
 
@@ -75,10 +75,48 @@ private struct WidgetCard: View {
             Label("Ancho", systemImage: widget.wide ? "checkmark.rectangle" : "rectangle")
                 .accessibilityAddTraits(widget.wide ? .isSelected : [])
         }
-        Button { reordering = true } label: { Label("Ordenar los widgets", systemImage: "arrow.up.arrow.down") }
-        Button(role: .destructive) { model.run(focus: { focus.wrappedValue = next }) { model.core.removeWidget(key: widget.key) } } label: {
-            Label("Quitar de Hoy", systemImage: "minus.circle")
+        Button(role: .destructive) { remove() } label: { Label(WidgetsKt.WIDGET_REMOVE, systemImage: "minus.circle") }
+    }
+
+    private func remove() { model.run(focus: { focus.wrappedValue = next }) { model.core.removeWidget(key: widget.key) } }
+
+    /// Lo pone en `to` y lo anuncia («Sueño, ahora 2.º de 4»); el texto se pide antes, porque el núcleo lo calcula sin moverlo.
+    private func move(to: Int) {
+        let said = model.core.widgetPositionAnnouncement(key: widget.key, to: Int32(to))
+        let moved = model.run { model.core.moveWidget(key: widget.key, to: Int32(to)) }
+        if moved { model.announce(said) }
+    }
+
+    private func sizeButton(wide: Bool) -> some View {
+        let on = widget.wide == wide
+        return Button { model.run { model.core.setWidgetWide(key: widget.key, wide: wide) } } label: {
+            // El tamaño dibujado, sin escribir «Medio» ni «Ancho» (decisión del 2026-11-23): media o toda la fila
+            RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).fill(on ? Palette.text : Palette.muted)
+                .frame(width: wide ? 24 : 12, height: 16).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
+        .buttonStyle(.plain).accessibilityLabel(wide ? "Ancho" : "Medio").accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var editControls: some View {
+        HStack(spacing: Space.tight) {
+            Button { move(to: index - 1) } label: { Glyph(name: "arrow_up", size: 22).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                .buttonStyle(.plain).disabled(index == 0).opacity(index == 0 ? 0.35 : 1).accessibilityLabel("Subir \(widget.title)")
+            Button { move(to: index + 1) } label: { Glyph(name: "arrow_down", size: 22).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                .buttonStyle(.plain).disabled(index == count - 1).opacity(index == count - 1 ? 0.35 : 1).accessibilityLabel("Bajar \(widget.title)")
+            sizeButton(wide: false)
+            sizeButton(wide: true)
+            Spacer(minLength: 0)
+            Button { remove() } label: {
+                Glyph(name: "minus", size: 22).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel("\(WidgetsKt.WIDGET_REMOVE): \(widget.title)")
+        }
+    }
+
+    private func move(key: String, to: Int) {
+        let said = model.core.widgetPositionAnnouncement(key: key, to: Int32(to))
+        let moved = model.run { model.core.moveWidget(key: key, to: Int32(to)) }
+        if moved { model.announce(said) }
     }
 
     var body: some View {
@@ -86,7 +124,7 @@ private struct WidgetCard: View {
             HStack {
                 // Solo el título es el botón, con su chevron: la tarjeta no puede serlo, porque un Button dentro de otro se
                 // traga los toques («⋯» va dentro; crítica de R10i). Mantener pulsado abre el menú y no navega al soltar
-                if let target = widget.target, !reordering {
+                if let target = widget.target, !editing {
                     Button { model.open(target) } label: {
                         HStack(spacing: Space.tight) { Text(widget.title).font(.section).multilineTextAlignment(.leading); RowChevron() }
                             .frame(minHeight: 44).contentShape(Rectangle())
@@ -95,26 +133,41 @@ private struct WidgetCard: View {
                 } else {
                     Text(widget.title).font(.section).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if reordering {
-                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index - 1)) } } label: { Glyph(name: "arrow_up", size: 22).frame(minWidth: 44, minHeight: 44) }
-                        .disabled(index == 0).accessibilityLabel("Subir \(widget.title)")
-                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index + 1)) } } label: { Glyph(name: "arrow_down", size: 22).frame(minWidth: 44, minHeight: 44) }
-                        .disabled(index == count - 1).accessibilityLabel("Bajar \(widget.title)")
-                } else {
+                if !editing {
                     Menu { menuItems } label: {
                         Glyph(name: "ellipsis", size: 24, color: Palette.muted).frame(minWidth: 44, minHeight: 44)
                     }.accessibilityLabel("Opciones de \(widget.title)").accessibilityFocused(focus, equals: widget.key)
                 }
             }
+            if editing { editControls }
             switch widget.key {
             case "week": WeekWidget(screen: screen, wide: widget.wide)
-            default: ValueWidget(widget: widget, open: (reordering || widget.target == nil) ? nil : { model.open(widget.target!) })
+            default: ValueWidget(widget: widget, open: (editing || widget.target == nil) ? nil : { model.open(widget.target!) })
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(reordering ? Palette.muted : .clear, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+        .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(editing ? Palette.muted : .clear, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .contextMenu { if !reordering { menuItems } }
+        .contextMenu { if !editing { menuItems } }
         .frame(maxWidth: .infinity)
+        .modifier(EditDrag(enabled: editing, key: widget.key) { dragged in
+            // Soltar sobre un widget: el arrastrado ocupa su sitio (posición en la lista, no en la rejilla)
+            move(key: dragged, to: index)
+        })
+    }
+}
+
+/// Arrastrar y soltar solo dentro de «Editar Hoy»; fuera, ni se levanta ni recibe.
+private struct EditDrag: ViewModifier {
+    let enabled: Bool
+    let key: String
+    let drop: (String) -> Void
+    func body(content: Content) -> some View {
+        if enabled {
+            content.draggable(key).dropDestination(for: String.self) { items, _ in
+                guard let first = items.first, first != key else { return false }
+                drop(first); return true
+            }
+        } else { content }
     }
 }
 

@@ -7,6 +7,7 @@ struct TodayView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let openGoal: () -> Void
     @Binding var detail: String?  // la sesión abierta con «Detalles»; la guarda RootView para restaurarla
+    @Binding var editing: Bool  // «Editar Hoy»; la guarda RootView para las capturas del CI
     @AccessibilityFocusState private var widgetFocus: String?  // «Cerrar» quita la invitación: el foco, a «Añadir a Hoy» (T2)
 
     var body: some View {
@@ -27,7 +28,10 @@ struct TodayView: View {
         } else {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.cards) {
-                ScreenTitle(text: "Hoy", subtitle: screen.dateLabel)
+                ScreenTitle(text: "Hoy", subtitle: screen.dateLabel, leading: { EmptyView() }, trailing: {
+                    Button(editing ? WidgetsKt.EDIT_TODAY_DONE : WidgetsKt.EDIT_TODAY_ENTER) { setEditing(!editing) }
+                        .buttonStyle(TextActionStyle()).frame(minHeight: 44).accessibilityFocused($widgetFocus, equals: "editar")
+                })
                 // El objetivo vive en un solo sitio, Perfil › Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí
                 if let goal = screen.goalLine {
                     Button { model.open("/perfil/objetivo") } label: {
@@ -69,10 +73,18 @@ struct TodayView: View {
                             onClose: { model.run(focus: { widgetFocus = "" }) { model.core.closeConnectInvite() } })
                 }
                 // Widgets (TodayWidgets.swift): la semana de serie y los que se añadan
-                TodayWidgets(screen: screen, focus: $widgetFocus)
+                TodayWidgets(screen: screen, editing: $editing, focus: $widgetFocus)
             }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }.background(Palette.bg)
+        .accessibilityAction(.escape) { if editing { setEditing(false) } }  // el gesto de volver sale del modo, no de la pestaña
         }
+    }
+
+    /// Entra o sale de «Editar Hoy»; VoiceOver lo dice, y al salir el foco vuelve a «Editar».
+    private func setEditing(_ on: Bool) {
+        editing = on
+        model.announce(on ? WidgetsKt.EDIT_TODAY_OPENED : WidgetsKt.EDIT_TODAY_CLOSED)
+        if !on { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { widgetFocus = "editar" } }
     }
 }
 

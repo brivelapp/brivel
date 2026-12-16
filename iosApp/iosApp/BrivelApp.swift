@@ -220,6 +220,7 @@ struct RootView: View {
     @SceneStorage("strength") private var strength: String?  // la sesión de fuerza abierta
     @SceneStorage("goal") private var changingGoal = false  // «Cambiar objetivo» abierto (R3c P1)
     @SceneStorage("fromToday") private var fromToday = false  // abierto desde un widget de Hoy: «‹ Hoy» vuelve en un paso
+    @State private var editToday = false  // «Editar Hoy» abierto; `-edit YES` lo abre para las capturas del CI
     @State private var settingsPage: String?  // Ajustes › Apple Salud o intervals.icu, abierta desde Hoy (R3a P2 y P7)
     @State private var calendarDay: String?  // el día que pide «Esta semana» al Calendario
     @State private var launched = false  // `onAppear` vuelve a llegar al cerrar la fuerza: restaurar, solo al abrir
@@ -295,7 +296,7 @@ struct RootView: View {
                 // Cambiar de pestaña a mano deja lo abierto desde Hoy: su «‹ Hoy» ya no vuelve en un paso
                 let back: (() -> Void)? = fromToday ? backToToday : nil
                 TabView(selection: Binding(get: { tab }, set: { if $0 == tab { toRoot($0) }; fromToday = false; tab = $0 })) {
-                    TodayView(openGoal: { changingGoal = true }, detail: $detail).readableWidth()
+                    TodayView(openGoal: { changingGoal = true }, detail: $detail, editing: $editToday).readableWidth()
                         .tabItem { Label { Text("Hoy") } icon: { Image("tab_today").renderingMode(.template) } }.tag(0)
                     CalendarTabView(request: $calendarDay, back: back).readableWidth()
                         .tabItem { Label { Text("Calendario") } icon: { Image("tab_calendar").renderingMode(.template) } }.tag(1)
@@ -331,6 +332,7 @@ struct RootView: View {
                 let page = launch.string(forKey: "page")
                 tab = launch.integer(forKey: "tab")
                 settings = launch.bool(forKey: "settings")
+                editToday = launch.bool(forKey: "edit")
                 settingsPage = launch.string(forKey: "settingsPage")  // `-settingsPage sync`: la vista de unirse con el código
                 detail = nil
                 trainPage = page
