@@ -573,7 +573,9 @@ private const val MIN_SHARE = 0.5  // una actividad del reloj con menos de la mi
 
 /** Algo hecho un día: del reloj (con minutos y hora) o marcado a mano. */
 data class Done(val sport: String, val source: String, val minutes: Int? = null, val start: String? = null,
-                val detail: String? = null)  // km, ritmo y pulso de la actividad, para enseñarlos en lugar de lo planificado
+                val detail: String? = null,  // km, ritmo y pulso de la actividad, para enseñarlos en lugar de lo planificado
+                val id: String? = null,  // la actividad del reloj o propia (para abrir su detalle)
+                val origin: String? = null)  // «Garmin [modelo]» si llegó de Garmin
 
 data class Match(val done: Done, val matched: String?, val why: String)
 

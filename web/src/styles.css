@@ -566,3 +566,6 @@ html[data-transicion="arriba"] { --empuje-x: 0%; --empuje-y: 10%; }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-press: 0s; --motion-short: 0s; --motion-medium: 0s; --motion-countdown: 0s; --press-scale: 1; }
 }
+
+/* Abrir el detalle de una actividad hecha (Today.tsx): un control de 44 px con su flecha */
+.open-activity { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-text); align-self: stretch; min-height: 44px; }

@@ -1,4 +1,11 @@
 import { expect, type Page } from "@playwright/test"
+import { gpx } from "./gpx"
+
+// La actividad que se importa para ver su detalle: su id lleva la hora local del navegador, que es la de esta máquina
+const SALIDA = new Date("2026-11-15T07:00:00Z")
+const p2 = (n: number) => String(n).padStart(2, "0")
+const ID_ACTIVIDAD = `own-${SALIDA.getFullYear()}-${p2(SALIDA.getMonth() + 1)}-${p2(SALIDA.getDate())}T${p2(SALIDA.getHours())}:${p2(SALIDA.getMinutes())}:${p2(SALIDA.getSeconds())}`
+const RUTA_ACTIVIDAD = `/entrenar/actividades/${encodeURIComponent(ID_ACTIVIDAD)}`
 
 // Mapa de funciones de la web: cada pantalla con el nombre que se le da al hablar, el archivo que la pinta, su dirección
 // y cómo llegar a ella. Lo usan `verificar.spec.ts` (capturas y revisión de cada pantalla en varios anchos),
@@ -85,11 +92,19 @@ export const DESPUES: Pantalla[] = [
       async (p) => { await ajustes(p); await p.locator("button.settings-row", { hasText: fila }).click() })),
   pantalla("no-encontrado", "No encontrado (dirección que no existe)", "App.tsx", "/no-existe", (p) => titulo(p, "No encontrado"),
     (p) => p.goto("/no-existe")),
+  // Una actividad importada, con su detalle (tanda «Actividades»); detrás de las demás: añade una a Progreso y Hoy
+  pantalla("entrenar-actividad", "Entrenar → Actividades → una actividad (detalle)", "Activities.tsx", RUTA_ACTIVIDAD,
+    (p) => expect(p.getByRole("heading", { level: 1, name: "Carrera", exact: true })).toBeVisible(),
+    async (p) => {
+      await seccion(p, "Entrenar"); await fila(p, "Actividades")
+      await p.getByLabel("Archivo de actividad").setInputFiles({ name: "carrera.gpx", mimeType: "application/gpx+xml", buffer: gpx("running", SALIDA.toISOString().replace(".000", ""), 40) })
+    }),
   // Al final: empezar un entreno cambia Entrenar («Seguir con la fuerza») para lo que venga detrás
   // Con un ejercicio ya añadido, para ver la serie: las cifras a un metro y la barra de acción (decisión 1 de Gabriel)
   pantalla("fuerza-sin-rutina", "Sesión de fuerza (Fuerza sin rutina, con la serie)", "Strength.tsx", "/entrenar/fuerza/2026-11-16",
     (p) => titulo(p, "Fuerza sin rutina"),
     async (p) => {
+      await p.goto("/hoy")  // el detalle de la actividad, de antes, va sin las secciones
       await seccion(p, "Entrenar"); await p.getByRole("button", { name: "Entrenar sin rutina" }).click()
       await p.getByRole("button", { name: "Añadir ejercicio" }).click()
       const lista = p.getByRole("dialog", { name: "Añadir ejercicio" })

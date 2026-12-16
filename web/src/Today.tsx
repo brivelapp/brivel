@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { WebApp } from "brivel-shared"
-import type { DayView, MoveSheet, PlanItem, Readiness, Reason, TodayScreen, Tone } from "./types"
+import type { DayView, DoneActivity, MoveSheet, PlanItem, Readiness, Reason, TodayScreen, Tone } from "./types"
 import { sendToWatch } from "./garmin"
 import { Callout, Segmented } from "./ProfileParts"
 import { TodayWidgets } from "./Widgets"
-import { cambiar, ir, useRuta, volver } from "./ruta"
+import { cambiar, ir, rutaActividad, useRuta, volver } from "./ruta"
 import running from "../../iosApp/iosApp/Assets.xcassets/sport_running.imageset/sport_running.svg"
 import cycling from "../../iosApp/iosApp/Assets.xcassets/sport_cycling.imageset/sport_cycling.svg"
 import swimming from "../../iosApp/iosApp/Assets.xcassets/sport_swimming.imageset/sport_swimming.svg"
@@ -156,16 +156,50 @@ function ConnectLine({ core }: { core: WebApp }) {
 
 export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }
 
+/** La cabecera de toda tarjeta de sesión: icono, deporte, «Hecha» y minutos. La usan lo planificado y lo hecho fuera del plan. */
+function CardHead({ core, sport, label, done, minutes }: { core: WebApp; sport: string; label: string; done: boolean; minutes: number }) {
+  return (
+    <div className="row">
+      <span className="badge"><Icon src={SPORT_ICON[sport] ?? strength} label={core.sportLabel(sport)} /></span>
+      <span className="sport">{label}</span>
+      {done && <span className="hecha"><Icon src={check} size={18} />Hecha</span>}
+      <span className="mono big">{minutes}</span><span className="mono muted">&nbsp;min</span>
+    </div>
+  )
+}
+
+/** Abre el detalle de una actividad hecha: un control de 44 px con su flecha, el mismo en todas las pantallas. */
+function OpenActivity({ id, title }: { id: string; title: string }) {
+  return <button className="secondary open-activity" aria-label={`Ver la actividad: ${title}`} onClick={() => ir(rutaActividad(id))}>
+    Ver la actividad<Icon src={chevronRight} size={18} /></button>
+}
+
+/**
+ * Lo hecho que no cuenta por ninguna sesión del plan, con la misma tarjeta que una sesión planificada y hecha (mismo
+ * icono, título, cifras, «Hecha» y subtítulo): como mucho cambia una palabra del subtítulo («Fuera del plan»).
+ */
+export function DoneCard({ core, a, compact }: { core: WebApp; a: DoneActivity; compact?: boolean }) {
+  return (
+    <section className={`module done${compact ? " compact" : ""}`} aria-label={a.title}>
+      <CardHead core={core} sport={a.sport} label={core.sportLabel(a.sport)} done minutes={a.minutes} />
+      <h2>{a.title}</h2>
+      {compact
+        ? <p className="muted">{a.detail ?? ""}</p>
+        : a.detail && <div className="target"><span className="mono actual">{a.detail}</span></div>}
+      {a.subtitle && <p className="muted small-text">{a.subtitle}</p>}
+      {a.id && (compact
+        ? <div className="row wrap"><span className="grow" />
+            <button className="text" onClick={() => ir(rutaActividad(a.id!))}>Detalles<Icon src={chevronRight} size={18} /></button></div>
+        : <OpenActivity id={a.id} title={a.title} />)}
+    </section>
+  )
+}
+
 function SessionCard({ core, item, done, children }: { core: WebApp; item: PlanItem; done: boolean; children?: ReactNode }) {
   const label = core.sportLabel(item.sport)
   return (
     <section className={`module${done ? " done" : ""}`}>
-      <div className="row">
-        <span className="badge"><Icon src={SPORT_ICON[item.sport] ?? strength} label={label} /></span>
-        <span className="sport">{item.chosen ? `${label} · elegida por ti` : label}</span>
-        {done && <span className="hecha"><Icon src={check} size={18} />Hecha</span>}
-        <span className="mono big">{item.doneMin ?? item.durationMin}</span><span className="mono muted">&nbsp;min</span>
-      </div>
+      <CardHead core={core} sport={item.sport} label={item.chosen ? `${label} · elegida por ti` : label} done={done} minutes={item.doneMin ?? item.durationMin} />
       <h2>{item.title}</h2>
       {/* La cifra manda (2026-11-18): ritmo, vatios o pulso en grande; sin datos aún, cómo saber si vas bien */}
       {/* Hecha con una actividad: sus datos mandan; lo planificado queda debajo, en pequeño */}
@@ -175,6 +209,8 @@ function SessionCard({ core, item, done, children }: { core: WebApp; item: PlanI
         : item.target
         ? <div className="target"><span className="mono">{item.target}</span>{item.targetNote && <strong>{item.targetNote}</strong>}</div>
         : <p className="muted">{item.hint}</p>}
+      {item.doneNote && <p className="muted small-text">{item.doneNote}</p>}
+      {item.doneId && <OpenActivity id={item.doneId} title={item.title} />}
       {item.steps.length > 0 && (
         <ul className="steps">
           {item.steps.map((s, i) => (
@@ -212,14 +248,10 @@ function CompactSession({ core, day, item, act, openStrength, wide, selected, op
   const strengthToday = item.sport === "strength" && day.date <= localToday()
   return (
     <section className={`module compact${done ? " done" : ""}${selected ? " selected" : ""}`} aria-label={item.title}>
-      <div className="row">
-        <span className="badge"><Icon src={SPORT_ICON[item.sport] ?? strength} label={label} /></span>
-        <span className="sport">{item.chosen ? `${label} · elegida por ti` : label}</span>
-        {done && <span className="hecha"><Icon src={check} size={18} />Hecha</span>}
-        <span className="mono big">{item.doneMin ?? item.durationMin}</span><span className="mono muted">&nbsp;min</span>
-      </div>
+      <CardHead core={core} sport={item.sport} label={item.chosen ? `${label} · elegida por ti` : label} done={done} minutes={item.doneMin ?? item.durationMin} />
       <h2>{item.title}</h2>
       <p className="muted">{summary(item)}</p>
+      {item.doneNote && <p className="muted small-text">{item.doneNote}</p>}
       {/* En el ordenador las acciones van en el detalle de la derecha; en el móvil, aquí lo de todos los días */}
       {!wide && strengthToday && (
         <button className="primary" data-strength={day.date} onClick={() => openStrength(day.date)}>{core.strengthAction(day.date)}</button>
@@ -478,6 +510,8 @@ export function Today({ core, act, synced, openStrength }:
           <CompactSession key={item.slot} core={core} day={screen.day} item={item} act={act} openStrength={openStrength} synced={synced}
             wide={wide} selected={wide && item.slot === selected} open={() => (wide ? cambiar : ir)(`/hoy/sesion/${item.slot}`)} />
         ))}
+      {/* Lo hecho hoy que no cuenta por ninguna sesión: la misma tarjeta que la planificada, con su detalle */}
+      {screen.outside.map((a) => <DoneCard key={a.id ?? a.start} core={core} a={a} compact />)}
       {/* La única invitación a conectar de Hoy, debajo de la sesión para no moverla; cerrada, no vuelve (decisión 7) */}
       {core.connectInvite && (
         <Callout title={core.connectTitle} text={core.connectText} action={core.connectAction} onAction={() => ir(core.connectRoute)}

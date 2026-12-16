@@ -1333,6 +1333,14 @@ class BrivelApp(
     /** El detalle de una actividad propia; las gráficas y el recorrido, solo en el dispositivo que la importó o grabó. */
     fun activity(id: String): ActivityScreen? =
         data.activities.firstOrNull { it.id == id }?.let { activityScreen(it, detailOf(id), gearOf(data, id)) }
+            ?: deviceActivity(id)
+
+    /** Una actividad del reloj o de Salud: su resumen, sin series. */
+    private fun deviceActivity(id: String): ActivityScreen? {
+        val device = data.deviceData(today()) ?: return null
+        val a = device.activities.firstOrNull { it["id"].str() == id } ?: return null
+        return deviceActivityScreen(a, doneTitle(a, device), a["brivel_source"].str())
+    }
 
     /**
      * Importa un archivo FIT, GPX o TCX; devuelve el id de la actividad. Importar otra vez el mismo archivo la sustituye.

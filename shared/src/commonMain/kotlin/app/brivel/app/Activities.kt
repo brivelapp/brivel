@@ -6,6 +6,11 @@ package app.brivel.app
 
 import app.brivel.engine.fmt
 import app.brivel.engine.pyRound
+import app.brivel.intervals.HEALTH_ACTIVITY_SPORTS
+import app.brivel.intervals.num
+import app.brivel.intervals.nums
+import app.brivel.intervals.str
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.Serializable
 import kotlin.math.PI
 import kotlin.math.asin
@@ -248,6 +253,8 @@ data class ActivityScreen(
     val source: String,
     val gear: String? = null,  // el material con el que se hizo (Gear.kt)
     val zones: List<ZoneRow> = emptyList(),  // los minutos por zona como filas con su nombre llano (R7 P7)
+    val deletable: Boolean = true,  // una del reloj no se borra aquí
+    val note: String? = null,  // en lugar del aviso de siempre cuando no hay gráficas ni recorrido
 )
 
 private fun km(meters: Double) = "${fmt(meters / 1000, if (meters < 100000) 2 else 1).replace('.', ',')} km"
@@ -308,6 +315,10 @@ private fun track(detail: ActivityDetail): List<XY> {
     return xs.indices.map { XY(round((xs[it] - xs.min() + dx) / side, 4), round((ys[it] - ys.min() + dy) / side, 4)) }
 }
 
+/** Debajo del título: «Fuera del plan · a las 08:30 · Garmin Forerunner». Igual en la tarjeta de lo planificado y de lo que no lo era. */
+fun doneSubtitle(outside: Boolean, start: String?, origin: String?): String? =
+    listOfNotNull("Fuera del plan".takeIf { outside }, start?.let { "a las $it" }, origin).joinToString(" · ").ifEmpty { null }
+
 internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: String?): ActivityScreen {
     val stats = listOfNotNull(
         Stat("Tiempo", raceTime(a.seconds / 60)),
@@ -350,6 +361,37 @@ internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: Strin
         zoneMinutes, laps, bests, charts, detail?.let { track(it) } ?: emptyList(),
         if (a.source == "gps") "Grabada con este móvil" else "Importada de un archivo ${a.source.uppercase()}", gear,
         zones = zoneRows(zoneMinutes))
+}
+
+/** Qué hay y qué no de una actividad que no se importó: Brivel solo recibe su resumen, nunca el recorrido ni las series. */
+const val DEVICE_ACTIVITY_NOTE = "De esta actividad Brivel solo recibe el resumen, no el recorrido ni las gráficas. " +
+    "Si quieres verlos aquí, expórtala en FIT, GPX o TCX e impórtala en Entrenar › Actividades."
+
+/**
+ * El detalle de una actividad del reloj (Garmin, Salud, intervals.icu), que solo trae su resumen: sin vueltas, series ni
+ * recorrido. Así se puede abrir desde donde se vea, con lo que se sabe de ella.
+ */
+internal fun deviceActivityScreen(a: JsonObject, title: String, athleteSource: String?): ActivityScreen? {
+    val id = a["id"].str() ?: return null
+    val sport = HEALTH_ACTIVITY_SPORTS[a["type"].str()] ?: return null
+    val seconds = a["moving_time"].num()?.takeIf { it > 0 } ?: return null
+    val meters = a["distance"].num()?.takeIf { it > 0 }
+    val avgHr = a["average_heartrate"].num()
+    val start = a["start_date_local"].str().orEmpty()
+    val stats = listOfNotNull(
+        Stat("Tiempo", raceTime(seconds / 60)),
+        meters?.let { Stat("Distancia", km(it)) },
+        meters?.let { Stat(if (sport == "cycling") "Velocidad media" else "Ritmo medio", speedText(sport, it / seconds)) },
+        avgHr?.let { Stat("Pulso medio", "${pyRound(it)} ppm") },
+        a["max_heartrate"].num()?.takeIf { it > 0 }?.let { Stat("Pulso máximo", "${pyRound(it)} ppm") },
+        a["total_elevation_gain"].num()?.takeIf { it > 0 }?.let { Stat("Desnivel", "${pyRound(it)} m") },
+        (a["icu_average_watts"].num() ?: a["average_watts"].num())?.takeIf { it > 0 }?.let { Stat("Potencia media", "${pyRound(it)} W") },
+    )
+    val zoneMinutes = a["icu_hr_zone_times"].nums().takeIf { it.sum() > 0 }?.map { pyRound(it / 60) } ?: emptyList()
+    return ActivityScreen(id, title, dateLabel(start.take(10)) + if (start.length >= 16) ", " + start.substring(11, 16) else "", sport, stats,
+        zoneMinutes, emptyList(), emptyList(), emptyList(), emptyList(), athleteSource ?: "De tu reloj, de Salud o de intervals.icu",
+        zones = zoneRows(zoneMinutes), deletable = false,
+        note = DEVICE_ACTIVITY_NOTE)
 }
 
 // ---------------------------------------------------------------- curvas (Progreso)

@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import type { WebApp } from "brivel-shared"
 import type { ChartView, Metric, Milestone, Point, ProgressScreen, RecentActivity, WeeklyChart, WidgetChoice, WidgetView } from "./types"
 import { Icon, SPORT_ICON, type Act } from "./Today"
-import { ActivityDialog, BadgesCard, Curves, Zones } from "./Activities"
+import { BadgesCard, Curves, Zones } from "./Activities"
 import { Choice, Fold, RowButton, Split, SubScreen, useAncho } from "./ProfileParts"
-import { ir, useRuta, volver } from "./ruta"
+import { ir, rutaActividad, useRuta, volver } from "./ruta"
 
 const BODY = ["sleep", "sleepScore", "deepSleep", "remSleep", "hrv", "restingHR", "spo2", "respiration", "stress", "weight", "bodyFat", "steps"]
 
@@ -111,9 +111,8 @@ function MetricRow({ m, core, start = false }: { m: Metric; core: WebApp; start?
   )
 }
 
-function Recent({ r, core, act }: { r: RecentActivity; core: WebApp; act: Act }) {
+function Recent({ r, core }: { r: RecentActivity; core: WebApp }) {
   const [open, setOpen] = useState(false)
-  const [detail, setDetail] = useState(false)
   return (
     <>
     <button className="metric" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -125,8 +124,7 @@ function Recent({ r, core, act }: { r: RecentActivity; core: WebApp; act: Act })
       {open && r.detail && <span className="muted small-text">{r.detail}</span>}
       {open && <Zones rows={r.zones} />}
     </button>
-    {open && r.own && <button className="link" onClick={() => setDetail(true)}>Ver la actividad</button>}
-    {detail && r.own && <ActivityDialog core={core} act={act} id={r.own} onClose={() => setDetail(false)} />}
+    {open && r.own && <button className="link" onClick={() => ir(rutaActividad(r.own!))}>Ver la actividad</button>}
     </>
   )
 }
@@ -352,7 +350,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
           <Fold title="Actividades recientes" line={screen.recent[0].title}>
             <section className="module">
               <h3>Tus últimos entrenamientos</h3>
-              {screen.recent.map((r, i) => <Recent key={i} r={r} core={core} act={act} />)}
+              {screen.recent.map((r, i) => <Recent key={i} r={r} core={core} />)}
             </section>
           </Fold>
         )}

@@ -468,17 +468,18 @@ test("actividad propia: se importa un FIT, se apunta al material, sale su detall
   const activities = page.getByRole("main")
   await activities.getByLabel("Archivo de actividad").setInputFiles("e2e/fixtures/salida.fit")
   await expect(page.getByRole("status")).toHaveText("Actividad importada")
-  const detail = page.getByRole("dialog", { name: "Bici" })
+  const detail = page.getByRole("main")  // el detalle es su pantalla, con su dirección
+  await expect(page.getByRole("heading", { level: 1, name: "Bici" })).toBeVisible()
   await expect(detail.getByText("4,80 km")).toBeVisible()
   await expect(detail.getByText("210 W").first()).toBeVisible()
   await expect(detail.getByText("140 ppm").first()).toBeVisible()
-  await expect(detail.getByRole("img", { name: "Recorrido" })).toBeVisible()
+  await expect(detail.getByRole("img", { name: /^Recorrido/ })).toBeVisible()
   // El FIT es constante: la potencia se escribe en vez de dibujar una línea plana (R7 P10)
   await expect(detail.getByText("Potencia: 210 W todo el rato")).toBeVisible()
   // «Tiempo en zonas» por filas, con el nombre llano de cada zona (R7 P7)
   await expect(detail.getByText(/^(Muy suave|Cómodo|Algo exigente|Fuerte|Muy fuerte|Máximo) · Z\d$/).first()).toBeVisible()
   await expect(detail.getByText("Material: Bici de carretera")).toBeVisible()
-  await detail.getByRole("button", { name: "Cerrar" }).click()
+  await detail.getByRole("button", { name: "Volver", exact: true }).click()
   await expect(activities.getByRole("button", { name: /Bici.*4,8 km/ })).toBeVisible()
 
   // Un archivo que no es FIT se rechaza con su motivo
@@ -500,8 +501,8 @@ test("actividad propia: se importa un FIT, se apunta al material, sale su detall
   await expect(curve.getByRole("row", { name: /5 min.*210 W.*210 W/ })).toBeVisible()
   await page.locator("section.module", { hasText: "Tus últimos entrenamientos" }).getByRole("button", { name: /Bici/ }).first().click()
   await page.getByRole("button", { name: "Ver la actividad" }).click()
-  await expect(page.getByRole("dialog", { name: "Bici" })).toBeVisible()
-  await page.getByRole("dialog", { name: "Bici" }).getByRole("button", { name: "Cerrar" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Bici" })).toBeVisible()
+  await page.getByRole("button", { name: "Volver", exact: true }).click()
 
   // Perfil: los 4,8 km se sumaron a la bici, y siguen tras recargar
   await page.reload()

@@ -1,9 +1,11 @@
 // Actividades propias (importar un archivo FIT, GPX o TCX y ver su detalle), material con sus kilómetros y medallas: lo que calcula el
 // núcleo (Activities.kt, Gear.kt, Badges.kt) y aquí solo se pinta
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import { Icon, SPORT_ICON, type Act } from "./Today"
 import { Choice } from "./ProfileParts"
+import { ir, rutaActividad, volver } from "./ruta"
+import { chevronLeft } from "./icons"
 import type { ActivityRow, ActivityScreen, BadgeView, BadgesScreen, Curve, GearRow, GearScreen, XY, ZoneRow } from "./types"
 
 /** Una línea del núcleo (puntos dentro de un cuadrado de lado 1) como SVG; `height`: alto del dibujo sobre 100 de ancho. */
@@ -36,17 +38,23 @@ function Line({ lines, height, label }: { lines: XY[][]; height: number; label: 
   )
 }
 
-/** El detalle de una actividad propia, en un diálogo. */
-export function ActivityDialog({ core, act, id, onClose }: { core: WebApp; act: Act; id: string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  // Al abrirse, el navegador enfoca el primer botón, que está al final, y baja hasta él: se vuelve arriba
-  useEffect(() => { dialog.current?.showModal(); dialog.current?.scrollTo(0, 0) }, [])
+/** El detalle de una actividad, con su propia dirección: cualquier pantalla que enseñe una actividad hecha lleva aquí. */
+export function ActivityPage({ core, act, id }: { core: WebApp; act: Act; id: string }) {
   const json = core.activityJson(id)
-  if (!json) return null
+  if (!json) return (
+    <main>
+      <div className="row"><button className="back" aria-label="Volver a Actividades" onClick={() => volver("/entrenar/actividades")}><Icon src={chevronLeft} size={24} /></button>
+        <h1 className="grow">Actividad no encontrada</h1></div>
+      <p className="muted">Esta actividad no está en este dispositivo: puede que la hayas borrado o que se haya importado en otro.</p>
+    </main>
+  )
   const a: ActivityScreen = JSON.parse(json)
   return (
-    <dialog ref={dialog} className="sheet activity" onClose={onClose} aria-label={a.title}>
-      <div><h2>{a.title}</h2><p className="muted small-text">{a.dateLabel} · {a.source}</p></div>
+    <main>
+      <div className="row">
+        <button className="back" aria-label="Volver" onClick={() => volver("/entrenar/actividades")}><Icon src={chevronLeft} size={24} /></button>
+        <div className="grow"><h1>{a.title}</h1><p className="muted small-text">{a.dateLabel} · {a.source}</p></div>
+      </div>
       <div className="stats">
         {a.stats.map((s) => <div key={s.label}><span className="muted small">{s.label}</span><br /><span className="mono">{s.value}</span></div>)}
       </div>
@@ -62,7 +70,7 @@ export function ActivityDialog({ core, act, id, onClose }: { core: WebApp; act: 
           {!c.constant && <div className="row between mono muted small"><span>{c.from}</span><span>{c.to}</span></div>}
         </div>
       ))}
-      {a.charts.length === 0 && <p className="muted small-text">Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen.</p>}
+      {a.charts.length === 0 && <p className="muted small-text">{a.note ?? "Las gráficas y el recorrido se quedan en el dispositivo que importó o grabó la actividad; aquí está su resumen."}</p>}
       {a.zones.length > 0 && <div><h3>Tiempo en zonas</h3><Zones rows={a.zones} /></div>}
       {a.laps.length > 0 && (
         <table className="laps">
@@ -77,17 +85,15 @@ export function ActivityDialog({ core, act, id, onClose }: { core: WebApp; act: 
         </div>
       )}
       {a.gear && <p className="muted small-text">Material: {a.gear}</p>}
-      <button className="primary" onClick={() => dialog.current?.close()}>Cerrar</button>
-      <button className="link" onClick={() => confirm("¿Borrar esta actividad? Dejará de contar en tu plan y en Progreso.")
-        && act(() => { core.deleteActivity(id); dialog.current?.close() }, "Actividad borrada")}>Borrar la actividad</button>
-    </dialog>
+      {a.deletable && <button className="text" onClick={() => confirm("¿Borrar esta actividad? Dejará de contar en tu plan y en Progreso.")
+        && act(() => { core.deleteActivity(id); volver("/entrenar/actividades") }, "Actividad borrada")}>Borrar la actividad</button>}
+    </main>
   )
 }
 
 /** Entrenar: las actividades propias y el botón de importar un archivo de actividad. */
 export function ActivitiesCard({ core, act }: { core: WebApp; act: Act }) {
   const rows: ActivityRow[] = JSON.parse(core.activitiesJson())
-  const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<string | null>(null)  // «Importando 2 de 3…» en el botón mientras importa (R3b C5)
@@ -115,7 +121,7 @@ export function ActivitiesCard({ core, act }: { core: WebApp; act: Act }) {
     setBusy(null)
     if (file.current) file.current.value = ""
     act(() => {
-      if (files.length === 1 && id) setOpen(id)
+      if (files.length === 1 && id) ir(rutaActividad(id))
       return [ok > 0 ? core.importedText(ok) : null, ...errors].filter(Boolean).join(". ")
     })
   }
@@ -126,7 +132,7 @@ export function ActivitiesCard({ core, act }: { core: WebApp; act: Act }) {
       <button className="primary" aria-busy={busy != null} onClick={() => busy == null && file.current?.click()}>{busy ?? "Importar archivos FIT, GPX o TCX"}</button>
       {rows.length === 0 && <p className="muted small-text">Aún no tienes ninguna. Cuentan en tu plan y en Progreso como las del reloj.</p>}
       {(all ? rows : rows.slice(0, 5)).map((r) => (
-        <button key={r.id} className="metric" onClick={() => setOpen(r.id)}>
+        <button key={r.id} className="metric" onClick={() => ir(rutaActividad(r.id))}>
           <span className="row">
             <span className="badge"><Icon src={SPORT_ICON[r.sport] ?? SPORT_ICON.strength} size={18} /></span>
             <span className="grow"><span className="metric-label">{r.title}</span><br /><span className="muted small">{core.dateLabel(r.date)}{r.detail && ` · ${r.detail}`}</span></span>
@@ -134,7 +140,6 @@ export function ActivitiesCard({ core, act }: { core: WebApp; act: Act }) {
         </button>
       ))}
       {!all && rows.length > 5 && <button className="link" onClick={() => setAll(true)}>Ver las {rows.length}</button>}
-      {open && <ActivityDialog core={core} act={act} id={open} onClose={() => setOpen(null)} />}
     </section>
   )
 }

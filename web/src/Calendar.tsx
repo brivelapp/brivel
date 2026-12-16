@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import type { WebApp } from "brivel-shared"
 import type { DayView, MonthScreen, PlanOverview } from "./types"
-import { DayContent, Icon, SPORT_ICON, type Act } from "./Today"
+import { DayContent, DoneCard, Icon, SPORT_ICON, type Act } from "./Today"
 import { SubScreen } from "./ProfileParts"
 import { cambiar, ir, useRuta, volver } from "./ruta"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
@@ -120,11 +120,8 @@ function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStreng
         </div>
         <aside className="col side">
           <h2 className="day-title">{core.dateLabel(selected)}</h2>
-          {done.map((a, i) => (
-            <section key={i} className="state ok">
-              <div><p className="state-title">{a.title}</p>{a.source && <p className="muted small source">{a.source}</p>}<p className="muted">{a.minutes} min{a.start ? ` a las ${a.start}` : ""}</p></div>
-            </section>
-          ))}
+          {/* Lo hecho que no cuenta por ninguna sesión del plan: la misma tarjeta que la planificada, y se abre */}
+          {done.filter((a) => a.outside).map((a, i) => <DoneCard key={a.id ?? i} core={core} a={a} />)}
           <DayContent key={selected} core={core} day={day} act={act} openStrength={openStrength} />
           {subtitle && <WholePlan subtitle={subtitle} />}
         </aside>

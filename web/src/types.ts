@@ -5,7 +5,7 @@ export interface Reason { text: string; evidence: string | null }
 export interface Step { name: string; reps: number; minutes: number; intensityZone: string; target: string | null; meters: number | null; detail: string | null; lengthText: string }
 export interface PlanItem { sport: string; title: string; hint: string; durationMin: number; steps: Step[]; exercises: string[]; notes: string | null; chosen: boolean; slot: string
   alternatives: PlanItem[]; movedFrom: string | null; target: string | null; targetNote: string | null; testKind: string | null
-  doneMin: number | null; doneDetail: string | null }
+  doneMin: number | null; doneDetail: string | null; doneId: string | null; doneNote: string | null }
 export interface DayView { date: string; isToday: boolean; isPast: boolean; items: PlanItem[]; note: string | null; reasons: Reason[]; adjustments: Reason[]; doneSports: string[] }
 export interface WeekDot { letter: string; date: string; isToday: boolean; planned: boolean; done: boolean }
 export interface TodayScreen {
@@ -13,6 +13,7 @@ export interface TodayScreen {
   meetsWho: boolean; weekMinutes: number; weekTarget: number; weekDone: number; strengthDays: number; weekDots: WeekDot[]; warnings: string[]; info: string[]
   askReadiness: boolean; readinessNote: string; readinessAnswers: Readiness | null; goalFinished: boolean; garminNote: string | null
   noPlan: boolean; strengthDone: number; strengthLine: string; nextRoutine: string | null
+  outside: DoneActivity[]
   rateRun: { id: string; question: string; detail: string; note: string; source: string | null } | null
 }
 // Sesión de fuerza serie a serie (Workout.kt) y figura de su movimiento (Figures.kt); reps son segundos si timed
@@ -44,7 +45,8 @@ export interface Routine { id: string; name: string; exercises: RoutineExercise[
 export interface FigureLines { head: [number, number]; body: number[][]; work: number[][] }
 
 // Calendario y Progreso (Screens.kt): solo lo que pinta la web
-export interface DoneActivity { title: string; sport: string; minutes: number; start: string | null; source: string | null }
+export interface DoneActivity { title: string; sport: string; minutes: number; start: string | null; source: string | null
+  id: string | null; detail: string | null; subtitle: string | null; outside: boolean }
 export interface CalendarDay { date: string; dayOfMonth: number; inMonth: boolean; isToday: boolean; planned: PlanItem[]; done: DoneActivity[]; manual: string[] }
 export interface MonthScreen { title: string; year: number; month: number; weeks: CalendarDay[][] }
 export interface Point { date: string; value: number }
@@ -74,7 +76,8 @@ export interface ActivityRow { id: string; date: string; title: string; sport: s
 export interface ActivityScreen { id: string; title: string; dateLabel: string; sport: string; stats: { label: string; value: string }[]; zoneMinutes: number[]
   laps: { n: number; time: string; distance: string; pace: string; hr: string; label: string }[]; bests: { label: string; value: string }[]
   charts: { label: string; low: string; high: string; lines: XY[][]; summary: string; constant: string | null; from: string; to: string }[]
-  track: XY[]; source: string; gear: string | null; zones: ZoneRow[] }
+  track: XY[]; source: string; gear: string | null; zones: ZoneRow[]
+  deletable: boolean; note: string | null }
 export interface GearRow { id: string; name: string; sport: string; label: string; km: string; detail: string; warning: string | null; inUse: boolean; retired: boolean
   uses: { activity: string; text: string }[]; since: string; startKm: number; limitKm: number | null }
 export interface GearScreen { rows: GearRow[]; garminNote: string | null }

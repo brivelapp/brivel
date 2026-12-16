@@ -187,7 +187,8 @@ fun watchSessions(activities: List<JsonObject>): Map<String, List<Done>> {
         if (moving >= MIN_ACTIVITY_S && start.isNotEmpty()) {
             done.getOrPut(start.take(10)) { mutableListOf() } +=
                 Done(sport, "watch", (moving / 60).toInt(), start.drop(11).take(5).ifEmpty { null },
-                    activityDetail(sport, a["distance"].num(), moving, a["average_heartrate"].num(), null))
+                    activityDetail(sport, a["distance"].num(), moving, a["average_heartrate"].num(), null),
+                    a["id"].str(), a["brivel_source"].str())
         }
     }
     return done

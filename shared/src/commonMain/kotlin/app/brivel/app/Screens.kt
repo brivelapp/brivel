@@ -74,6 +74,7 @@ data class TodayScreen(
     val strengthDone: Int = 0,  // días de esta semana con fuerza hecha (sin plan, frente a los 2 de la OMS)
     val strengthLine: String = "",  // con plan: la fuerza hecha frente a la planificada y al mínimo de 2 días
     val nextRoutine: String? = null,  // sin plan y sin rutina hoy: «Mañana, Torso» o «El viernes, Torso»
+    val outside: List<DoneActivity> = emptyList(),  // lo hecho hoy que no cuenta por ninguna sesión: su misma tarjeta, con su detalle
     val rateRun: RunToRate? = null,  // quien empieza: ¿cómo fue su última carrera? (de ahí sale su ritmo suave)
     // «Cardio 40 de 160 min»: lo hecho frente a lo que el plan pone esta semana, en las dos cifras minutos equivalentes
     // de las sesiones de cardio (Gabriel, 2026-11-26: «un objetivo coherente con el plan establecido»). Sin plan, la OMS
@@ -177,6 +178,7 @@ fun buildToday(data: AppData, today: LocalDate, planner: Planner = Planner(data,
         garminNote = GARMIN_DERIVED.takeIf { data.usesGarmin() },
         noPlan = noPlan, strengthDone = strengthDone, strengthLine = strengthLine(strengthDone, strength),
         nextRoutine = if (noPlan && day.items.isEmpty()) nextRoutine(planner, today) else null,
+        outside = doneActivities(data.deviceData(today), day, data.hasPlanOn(day.date)).filter { it.outside },
         rateRun = runToRate(data, planner, today),
     )
 }
@@ -275,9 +277,14 @@ private fun headline(day: DayView, planner: Planner): Pair<String, List<Reason>>
 
 // ---------------------------------------------------------------- Calendario
 
+/**
+ * Una actividad hecha, con lo que enseña su tarjeta (la misma que la de una sesión planificada hecha). `id`: abre su
+ * detalle. `outside`: no cuenta por ninguna sesión del plan. `subtitle`: «Fuera del plan · a las 08:30 · Garmin X».
+ */
 @Serializable
 data class DoneActivity(val title: String, val sport: String, val minutes: Int, val start: String?,
-    val source: String? = null)  // «Garmin [modelo]» si llegó de Garmin
+    val source: String? = null,  // «Garmin [modelo]» si llegó de Garmin
+    val id: String? = null, val detail: String? = null, val subtitle: String? = null, val outside: Boolean = false)
 
 @Serializable
 data class CalendarDay(
@@ -308,13 +315,7 @@ fun buildMonth(data: AppData, today: LocalDate, year: Int, month: Int, planner: 
                 date = d.date, dayOfMonth = date.day, inMonth = date.month.number == month, isToday = d.isToday,
                 // Antes de elegir el objetivo no había plan: solo se muestra lo que hiciste
                 planned = if (d.date < (data.goal?.since ?: "")) emptyList() else d.items, doneSports = d.doneSports,
-                done = activities.filter { it.date() == d.date && HEALTH_ACTIVITY_SPORTS[it["type"].str()] != null }
-                    .map { a ->
-                        DoneActivity(title = activityTitle(a) ?: a["name"].str() ?: titleFromHr(a, device!!.athlete),
-                            sport = HEALTH_ACTIVITY_SPORTS[a["type"].str()]!!,
-                            minutes = ((a["moving_time"].num() ?: 0.0) / 60).toInt(),
-                            start = a["start_date_local"].str()?.drop(11)?.take(5), source = a["brivel_source"].str())
-                    },
+                done = doneActivities(device, d, data.hasPlanOn(d.date)),
                 // La fuerza terminada apuntando series también lleva su marca en el mes
                 manual = (data.manualDone.filter { it.date == d.date }.map { it.sport } +
                     listOfNotNull("strength".takeIf { s -> s in d.doneSports && activities.none { it.date() == d.date && HEALTH_ACTIVITY_SPORTS[it["type"].str()] == s } })).distinct(),
@@ -323,6 +324,29 @@ fun buildMonth(data: AppData, today: LocalDate, year: Int, month: Int, planner: 
         monday = monday.plusDays(7)
     }
     return MonthScreen("${MONTH_LABEL[month - 1].replaceFirstChar { it.uppercase() }} $year", year, month, weeks)
+}
+
+internal fun doneTitle(a: JsonObject, device: IntervalsCache): String = activityTitle(a) ?: a["name"].str() ?: titleFromHr(a, device.athlete)
+
+/** Ese día hay un plan de Brivel (con un objetivo propio, «Ya tengo mi rutina», no lo hay). */
+internal fun AppData.hasPlanOn(date: String): Boolean = goal != null && goal.kind != GoalKind.OWN && date >= goal.since
+
+/** Las actividades hechas ese día. `hasPlan`: ese día había plan, así que lo que no cuenta por él es «fuera del plan». */
+internal fun doneActivities(device: IntervalsCache?, day: DayView, hasPlan: Boolean): List<DoneActivity> {
+    device ?: return emptyList()
+    val counted = day.items.mapNotNull { it.doneId }.toSet()
+    return device.activities.filter { it.date() == day.date && HEALTH_ACTIVITY_SPORTS[it["type"].str()] != null }.map { a ->
+        val id = a["id"].str()
+        val start = a["start_date_local"].str()?.drop(11)?.take(5)
+        val outside = id == null || id !in counted
+        DoneActivity(title = doneTitle(a, device),
+            sport = HEALTH_ACTIVITY_SPORTS[a["type"].str()]!!,
+            minutes = ((a["moving_time"].num() ?: 0.0) / 60).toInt(),
+            start = start, source = a["brivel_source"].str(), id = id, outside = outside,
+            detail = activityDetail(HEALTH_ACTIVITY_SPORTS[a["type"].str()]!!, a["distance"].num(), a["moving_time"].num(),
+                a["average_heartrate"].num(), null),
+            subtitle = doneSubtitle(outside && hasPlan, start, a["brivel_source"].str()))
+    }
 }
 
 /**
@@ -446,7 +470,7 @@ data class RecentActivity(
     val zoneMinutes: List<Int> = emptyList(),  // minutos en Z1–Z7 (de intervals.icu o del móvil)
     val zones: List<ZoneRow> = emptyList(),  // los mismos minutos como filas con su nombre llano (R7 P7)
     val source: String? = null,  // «Garmin [modelo]» si llegó de Garmin
-    val own: String? = null,  // id de la actividad propia: abre su detalle (Activities.kt)
+    val own: String? = null,  // id de la actividad (propia o del reloj): abre su detalle (Activities.kt)
 )
 
 /** Una línea con lo medido: distancia, ritmo (a pie, /km) o velocidad (bici, km/h), pulso medio y carga. */
@@ -617,7 +641,7 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
                 sport, pyRound((a["moving_time"].num() ?: 0.0) / 60), a["icu_training_load"].num()?.let { pyRound(it) },
                 activityDetail(sport, a["distance"].num(), a["moving_time"].num(), a["average_heartrate"].num(), a["icu_training_load"].num()),
                 a["icu_hr_zone_times"].nums().takeIf { it.sum() > 0 }?.map { pyRound(it / 60) } ?: emptyList(),
-                source = a["brivel_source"].str(), own = a["id"].str()?.takeIf { it.startsWith(OWN_ID) })
+                source = a["brivel_source"].str(), own = a["id"].str())
         }.map { it.copy(zones = zoneRows(it.zoneMinutes)) }
     return ProgressScreen(true, metrics, weekly, status, predictions, source, recent, GARMIN_DERIVED.takeIf { data.usesGarmin() },
         milestones = listOfNotNull(whoStreak(weekly, target)) + longest(cache.activities), strengthRecords = records,

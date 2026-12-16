@@ -167,6 +167,7 @@ fun healthCache(snapshot: HealthSnapshot, profile: UserProfile?, today: LocalDat
             put("moving_time", w.minutes * 60)
             put("icu_training_load", load(w))
             w.avgHr?.let { put("average_heartrate", it) }
+            w.maxHr?.let { put("max_heartrate", it) }
             w.distanceMeters?.takeIf { it > 0 }?.let { put("distance", it) }
             if (w.id.startsWith(GARMIN_ID)) put("brivel_source", garminSource(w.device))
             w.zoneSeconds?.let { z -> put("icu_hr_zone_times", JsonArray(z.map { JsonPrimitive(it) })) }

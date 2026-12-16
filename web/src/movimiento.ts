@@ -29,5 +29,7 @@ export function conTransicion(de: string, a: string, cambio: () => void) {
   const dir = direccion(de, a)
   if (!dir || !document.startViewTransition || duracion() === 0) return cambio()
   document.documentElement.dataset.transicion = dir
-  document.startViewTransition(() => flushSync(cambio)).finished.finally(() => delete document.documentElement.dataset.transicion)
+  document.startViewTransition(() => flushSync(cambio)).finished
+    .finally(() => delete document.documentElement.dataset.transicion)
+    .catch(() => {})  // otra navegación empezó antes de acabar: la transición se salta («AbortError»), no es un fallo
 }

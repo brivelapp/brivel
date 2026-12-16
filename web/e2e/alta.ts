@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test"
 
 /** Alta completa con el reloj fijado en un lunes: fuerza en gimnasio, corre, entrena a menudo, nacido en 1990. */
-export async function alta(page: Page) {
-  await page.clock.install({ time: new Date("2026-11-16T10:00:00") })  // un lunes fijo: el plan no depende de cuándo corra la prueba
+export async function alta(page: Page, cuando = "2026-11-16T10:00:00") {
+  await page.clock.install({ time: new Date(cuando) })  // un lunes fijo: el plan no depende de cuándo corra la prueba
   await page.goto("/")
   await page.getByRole("button", { name: "Empezar" }).click()
   await page.getByRole("radio", { name: /Fuerza y músculo/ }).click()

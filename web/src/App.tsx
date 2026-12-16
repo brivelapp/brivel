@@ -10,6 +10,7 @@ import { Progress } from "./Progress"
 import { Strength } from "./Strength"
 import { Train } from "./Train"
 import { RoutineEditor } from "./Routines"
+import { ActivityPage } from "./Activities"
 import { SyncCard, errorText, rejoinAction } from "./Sync"
 import { loadKeys } from "./sync"
 import { pullGarmin } from "./garmin"
@@ -42,6 +43,8 @@ export function App() {
   const closeStrength = useCallback(() => { core.closeStrength(); volver("/entrenar") }, [core])
   // El editor de rutina, a pantalla completa con su dirección (decisión 6 del director)
   const routineId = existe(ruta) ? /^\/entrenar\/rutinas\/(.+)$/.exec(ruta)?.[1] ?? null : null
+  // El detalle de una actividad hecha, a pantalla completa con su dirección (la misma desde Calendario, Hoy, Progreso y Entrenar)
+  const activityRoute = existe(ruta) ? /^\/entrenar\/actividades\/([^/]+)$/.exec(ruta) : null
   // Al cerrar la sesión, el foco vuelve al botón que la abrió (para quien usa el teclado o un lector de pantalla)
   const lastStrength = useRef<string | null>(null)
   useEffect(() => {
@@ -154,6 +157,15 @@ export function App() {
     return (
       <>
         <RoutineEditor key={routineId} core={core} act={act} id={routineId === "nueva" ? "" : routineId} />
+        {status}
+      </>
+    )
+  }
+
+  if (activityRoute && !core.needsOnboarding) {
+    return (
+      <>
+        <ActivityPage core={core} act={act} id={decodeURIComponent(activityRoute[1])} />
         {status}
       </>
     )

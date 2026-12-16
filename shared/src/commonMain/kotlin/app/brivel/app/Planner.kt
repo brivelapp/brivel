@@ -78,6 +78,8 @@ data class PlanItem(
     val testKind: String? = null,  // un test de campo: talk / threshold / ftp / lthr (el resultado se apunta en FieldTests.kt)
     val doneMin: Int? = null,  // minutos de la actividad que cuenta por esta sesión (reloj, móvil o grabada en Brivel)
     val doneDetail: String? = null,  // sus km, ritmo y pulso; con ellos se enseña lo hecho en vez de lo planificado
+    val doneId: String? = null,  // la actividad que cuenta por esta sesión: con ella se abre su detalle
+    val doneNote: String? = null,  // su subtítulo («a las 08:30 · Garmin Forerunner»), el mismo de una hecha fuera del plan
     @Transient internal val session: Session? = null,  // la web recibe la pantalla en JSON: lo interno no sale
     @Transient internal val healthStrength: HealthStrength? = null,
     @Transient internal val raceStrength: RaceStrength? = null,
@@ -611,7 +613,8 @@ class Planner(private val data: AppData, private val today: LocalDate) {
         for (m in matches) {
             if (m.matched == null || m.done.source != "watch") continue
             val i = left.indexOfFirst { it.doneMin == null && it.planned().sport == m.matched }
-            if (i >= 0) left[i] = left[i].copy(doneMin = m.done.minutes, doneDetail = m.done.detail)
+            if (i >= 0) left[i] = left[i].copy(doneMin = m.done.minutes, doneDetail = m.done.detail, doneId = m.done.id,
+                doneNote = doneSubtitle(false, m.done.start, m.done.origin))
         }
         return DayView(date, weekday, date == today.toString(), date < today.toString(), left, note, availableMin,
             reasons, adjustments, matches.map { MatchView(it.why, it.matched != null) },
