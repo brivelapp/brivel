@@ -1,5 +1,6 @@
 import SwiftUI
 import Accessibility  // AccessibilityNotification (iOS 17)
+import UIKit
 import UserNotifications
 import Shared
 
@@ -35,11 +36,36 @@ final class AppModel: ObservableObject {
 
     func open(_ target: String) { opening = target }
 
+    /// Pone la Actividad en vivo del descanso al día con el núcleo (UX T8.1). Con la app fuera de pantalla (los botones de
+    /// la actividad la ejecutan ahí) también rehace el aviso de fin: +15 s lo mueve y «Saltar» lo quita.
+    func syncRestLive() {
+        let rest = RestLive.sync(core: core, dates: [strengthDate, RestLive.date, BrivelAppKt.systemToday().description].compactMap { $0 })
+        guard UIApplication.shared.applicationState != .active else { return }
+        if let rest {
+            RestAlert.schedule(at: Date(timeIntervalSince1970: Double(rest.endsAt) / 1000), date: rest.date, exercise: nil, set: 0)
+        } else {
+            RestAlert.cancel()
+        }
+    }
+
+    /// Los botones de la Actividad en vivo llaman al mismo sitio que los de la sesión (RestBridge, RestShared.swift).
+    func installRestBridge() {
+        RestBridge.adjust = { [weak self] s in
+            guard let self else { return }
+            run { core.adjustRest(seconds: Int32(s)) }
+        }
+        RestBridge.skip = { [weak self] in
+            guard let self else { return }
+            run { core.skipRest() }
+        }
+    }
+
     /// Lo dice VoiceOver sin aviso a la vista: recuentos y textos que ya se ven en la pantalla (UX T4).
     func announce(_ text: String) { AccessibilityNotification.Announcement(text).post() }
 
     func refresh() {
         version += 1
+        syncRestLive()
         Reminders.reschedule(core)  // el texto de cada aviso depende del plan: se rehace tras cada cambio
     }
 
@@ -188,10 +214,14 @@ final class AppModel: ObservableObject {
 
 @main
 struct BrivelMain: App {
-    @StateObject private var model = AppModel()
+    @StateObject private var model: AppModel
 
     init() {
         registerFonts()
+        // Ya aquí y no al pintar: los botones de la Actividad en vivo pueden arrancar la app sin ventana
+        let model = AppModel()
+        model.installRestBridge()
+        _model = StateObject(wrappedValue: model)
         // Antes de acabar de arrancar, como pide Apple: si se abre tocando «Descanso terminado», no se pierde
         UNUserNotificationCenter.current().delegate = RestOpener.shared
     }

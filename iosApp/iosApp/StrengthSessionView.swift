@@ -169,6 +169,7 @@ struct StrengthSessionView: View {
             .onChange(of: phase) { _, p in
                 if p == .active {
                     RestAlert.cancel()
+                    model.syncRestLive()  // el descanso que acabó con la app tapada: su Actividad en vivo se quita
                 } else if let r = model.core.rest(date: date), Double(r.endsAt) / 1000 > Date().timeIntervalSince1970 {
                     RestAlert.schedule(at: Date(timeIntervalSince1970: Double(r.endsAt) / 1000), date: date,
                                        exercise: exercises.indices.contains(current) ? exercises[current].name : nil, set: setNo)
