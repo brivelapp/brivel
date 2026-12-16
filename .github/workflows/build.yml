@@ -229,6 +229,8 @@ jobs:
             xcrun simctl spawn "$1" defaults write app.brivel brivel.rest -string ""
             shoot "$1" "$2-biblioteca" -tab 2 -page library
             shoot "$1" "$2-ficha" -tab 2 -page library -sheet exercise
+            # La ficha de un ejercicio con material y nota de variante, por su nombre (`-card`), para leer la descripción en todos los tamaños
+            shoot "$1" "$2-ficha-descripcion" -tab 2 -page library -card "Sentadilla hack en máquina"
             xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
             # «Listo» encima del teclado numérico en cada pantalla con cifras (`-focus YES` abre el teclado en el primer campo)
             shoot "$1" "$2-teclado-perfil-ano" -tab 4 -scrollTo ano -focus YES
