@@ -75,11 +75,11 @@ struct WeekBars: View {
                     HStack(spacing: Space.row) {
                         Text(name).font(.ui(.body, m > 0 ? .bold : .regular)).foregroundStyle(m == 0 ? Palette.muted : Palette.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        step("−", "Menos minutos el \(name.lowercased())", enabled: m > 0) { put(d, m - 15) }
+                        step("minus", "Menos minutos el \(name.lowercased())", enabled: m > 0) { put(d, m - 15) }
                         TextField("—", text: Binding(get: { m == 0 ? "" : "\(m)" }, set: { put(d, Int($0.filter(\.isNumber).prefix(3)) ?? 0) }))
                             .keyboardType(.numberPad).multilineTextAlignment(.center).font(.num(.s, .semibold))
                             .frame(width: fieldWidth).accessibilityLabel("Minutos el \(name.lowercased())")
-                        step("+", "Más minutos el \(name.lowercased())", enabled: m < top) { put(d, m + 15) }
+                        step("plus", "Más minutos el \(name.lowercased())", enabled: m < top) { put(d, m + 15) }
                     }.padding(.horizontal, Space.cards).frame(minHeight: 56)
                 }
             }
@@ -88,10 +88,9 @@ struct WeekBars: View {
         .onChange(of: days) { _, _ in live = nil }
     }
 
-    private func step(_ sign: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func step(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(sign).font(.ui(.title, .bold)).frame(width: 40, height: 40)
-                .foregroundStyle(enabled ? Palette.text : Palette.muted)
+            Glyph(name: icon, size: 20, color: enabled ? Palette.text : Palette.muted).frame(width: 40, height: 40)
                 .background(Palette.chip.opacity(enabled ? 1 : 0.4)).clipShape(Circle())
         }.buttonStyle(.plain).disabled(!enabled).accessibilityLabel(label)
     }

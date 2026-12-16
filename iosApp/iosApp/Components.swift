@@ -619,7 +619,7 @@ struct CheckList: View {
                             Text(o.1).font(.ui(.body, on ? .bold : .regular)).foregroundStyle(Palette.text)
                             if let hint = o.2 { Secondary(hint) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
-                        if on { Text("✓").font(.ui(.title, .heavy)).foregroundStyle(Palette.ok) }
+                        if on { Glyph(name: "check", size: 22, color: Palette.ok).accessibilityHidden(true) }
                     }.padding(.horizontal, Space.screenY).frame(minHeight: 52).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             }

@@ -63,7 +63,7 @@ private val PANTALLAS: List<Triple<String, String, PantallasTest.() -> Unit>> = 
     Triple("ajustes", "ProfileScreen.kt", { pestana("Perfil"); rule.onNodeWithContentDescription("Ajustes").performClick() }),
     // La hoja «Mover» de la primera sesión de hoy (R3a P4), encima de su detalle
     Triple("mover", "TodayScreen.kt", {
-        rule.onAllNodesWithText("Detalles ›").onFirst().performScrollTo().performClick(); rule.waitForIdle()
+        rule.onAllNodesWithText("Detalles").onFirst().performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Moverla a otro día").performScrollTo().performClick()
     }),
     // UX T4: el editor de rutina, modal y sin pestañas (decisión 6), y el descanso tras «Serie hecha». El descanso, el

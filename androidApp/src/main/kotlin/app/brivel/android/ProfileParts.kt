@@ -5,7 +5,9 @@ package app.brivel.android
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,14 +120,14 @@ fun WeekBars(days: Map<String, Int>, onCommit: (Map<String, Int>) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
                     Text(name, Modifier.weight(1f), fontWeight = if (m > 0) FontWeight.Bold else FontWeight.Normal, fontSize = Type.body,
                         color = if (m == 0) Palette.muted else Palette.text)
-                    StepButton("−", "Menos minutos el ${name.lowercase()}", m > 0) { put(d, m - 15) }
+                    StepButton(R.drawable.ic_minus, "Menos minutos el ${name.lowercase()}", m > 0) { put(d, m - 15) }
                     BasicTextField(text, { v -> text = v.filter(Char::isDigit).take(3); put(d, text.toIntOrNull() ?: 0) },
                         modifier = Modifier.width(56.dp).semantics { contentDescription = "Minutos el ${name.lowercase()}" },
                         textStyle = LocalTextStyle.current.copy(fontFamily = Mono, fontSize = Num.S, fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center, color = Palette.text),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
                         decorationBox = { inner -> Box(contentAlignment = Alignment.Center) { if (text.isEmpty()) Text("—", color = Palette.muted, fontFamily = Mono); inner() } })
-                    StepButton("+", "Más minutos el ${name.lowercase()}", m < MAX_DAY_MINUTES) { put(d, m + 15) }
+                    StepButton(R.drawable.ic_plus, "Más minutos el ${name.lowercase()}", m < MAX_DAY_MINUTES) { put(d, m + 15) }
                 }
             }
         }
@@ -133,10 +135,10 @@ fun WeekBars(days: Map<String, Int>, onCommit: (Map<String, Int>) -> Unit) {
 }
 
 @Composable
-private fun StepButton(sign: String, description: String, enabled: Boolean, onClick: () -> Unit) =
+private fun StepButton(@DrawableRes icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) =
     Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.chip.copy(alpha = if (enabled) 1f else 0.4f))
         .clickable(enabled = enabled, onClick = onClick).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Text(sign, fontSize = Type.title, fontWeight = FontWeight.Bold, color = if (enabled) Palette.text else Palette.muted)
+        Glyph(icon, 22.dp, tint = if (enabled) Palette.text else Palette.muted)
     }
 
 /** Lista de opciones con ✓ (una o varias): lo elegido se ve sin depender del color. */
@@ -152,7 +154,7 @@ fun CheckList(options: List<Triple<String, String, String?>>, selected: Collecti
                     Text(label, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                     hint?.let { Secondary(it) }
                 }
-                if (on) Text("✓", color = Palette.ok, fontWeight = FontWeight.ExtraBold, fontSize = Type.title)
+                if (on) Glyph(R.drawable.ic_check, 22.dp, tint = Palette.ok)
             }
         }
     }
@@ -176,7 +178,7 @@ fun SubScreen(title: String, back: () -> Unit, content: @Composable ColumnScope.
         .verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
         verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) { Text("‹", fontSize = Type.screenTitle, color = Palette.text) }
+            IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) { Glyph(R.drawable.ic_chevron_left, 24.dp) }
             Text(title, fontSize = Type.screenTitle, fontWeight = FontWeight.Bold)
         }
         content()

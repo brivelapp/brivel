@@ -71,7 +71,7 @@ fun ExerciseFigureFull(app: BrivelApp, name: String) {
     val f = remember(name) { app.exerciseFigure(name) } ?: return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) { FigureMarks(f.start, 80.dp); Text(f.startLabel, fontSize = 12.sp, color = Palette.muted) }
-        Text("→", color = Palette.muted)
+        Glyph(R.drawable.ic_arrow_right, 20.dp, tint = Palette.muted)
         Column(horizontalAlignment = Alignment.CenterHorizontally) { FigureMarks(f.end, 80.dp); Text(f.endLabel, fontSize = 12.sp, color = Palette.muted) }
         FigureMarks(f.front, 26.dp, 40f, 80f)
         FigureMarks(f.back, 26.dp, 40f, 80f)

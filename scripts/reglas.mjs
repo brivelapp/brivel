@@ -123,6 +123,16 @@ const REGLAS = [
     mal: `h2 { line-height: 28px; }`, bien: `h2 { line-height: 1.2; }`,
   },
   {
+    id: "caracter-como-icono",
+    origen: "Iconos de carácter («‹», «⋯», «−», «+», «✓», «↑», «↓», «→») que no pesan ni escalan como los SVG, y que el lector de pantalla lee mal (auditoría UX R5 §P6, UX-R06-012, UX-R09-016, UX-R10i-012; T7.4, 2026-12-16)",
+    archivos: /^(web\/src\/.*\.(tsx|css)|androidApp\/src\/main\/.*\.kt|iosApp\/iosApp\/.*\.swift)$/,
+    patron: /content:\s*"[‹›⋯✓↑↓→]|["'`>]\s*[‹›⋯✓↑↓→]\s*["'`<]|["'`>][−+]["'`<]|\w\s[‹›✓]["'`<]/,
+    mensaje: "Un carácter suelto haciendo de icono. Usa el SVG (chevron_left, chevron_right, check, ellipsis, minus, plus, arrow_up, arrow_down, arrow_right): Icon en la web, Glyph en Android y en iOS.",
+    mal: `<button className="back" onClick={volver}>‹</button>`, bien: `<button className="back" onClick={volver}><Icon src={chevronLeft} size={24} /></button>`,
+    otros: [["androidApp/src/main/X.kt", `Text("⋯", color = Palette.muted)`, `Glyph(R.drawable.ic_ellipsis, label = "Más")`],
+      ["iosApp/iosApp/X.swift", `Button("Detalles ›", action: open)`, `Button { open() } label: { Glyph(name: "chevron_right") }`]],
+  },
+  {
     id: "clic-sin-boton",
     origen: "«Algunos botones no se distinguen de labels sin acción» (2026-11-09)",
     archivos: /^web\/src\/.*\.tsx$/,

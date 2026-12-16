@@ -6,6 +6,7 @@ import { Icon, localToday, type Act } from "./Today"
 import { Choice, Fold, Segmented } from "./ProfileParts"
 import { ExercisePicker, ExerciseSheet } from "./Library"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
+import { minus, plus } from "./icons"
 
 const kgText = (w: number | null) => (w == null ? "Sin peso" : String(w).replace(".", ","))
 const amount = (reps: number, timed: boolean) => (timed ? `${reps} s` : String(reps))
@@ -224,9 +225,9 @@ function FarRow({ unit, less, more, children }: { unit: ReactNode; less: [string
   return (
     <div className="far">
       <div className="far-row">
-        <button className="far-step far-less" aria-label={less[0]} {...repeat(less[1])}>−</button>
+        <button className="far-step far-less" aria-label={less[0]} {...repeat(less[1])}><Icon src={minus} size={28} /></button>
         <div className="far-value">{children}{unit}</div>
-        <button className="far-step far-more" aria-label={more[0]} {...repeat(more[1])}>+</button>
+        <button className="far-step far-more" aria-label={more[0]} {...repeat(more[1])}><Icon src={plus} size={28} /></button>
       </div>
     </div>
   )

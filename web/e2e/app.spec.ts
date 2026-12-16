@@ -223,7 +223,7 @@ test("el material del usuario se guarda y «solo con mi material» reduce la lis
 test("la sesión de fuerza de hoy dice cómo calentar y se puede empezar", async ({ page }) => {
   await signUp(page)
   await expect(page.getByText("Lunes 16 de noviembre")).toBeVisible()
-  await page.getByRole("button", { name: "Detalles ›" }).click()  // en el móvil, el detalle es otra pantalla
+  await page.getByRole("button", { name: "Detalles" }).click()  // en el móvil, el detalle es otra pantalla
   await expect(page.getByText(/^Calentamiento \(10 min\): /)).toBeVisible()
   await page.getByRole("button", { name: "Empezar" }).click()
   await expect(page.getByText(/^0\/\d+ series$/)).toBeVisible()

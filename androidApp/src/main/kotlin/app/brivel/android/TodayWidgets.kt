@@ -5,6 +5,7 @@ package app.brivel.android
 // Hoy (opción B). «Añadir a Hoy» enseña los dos tamaños antes de ponerlo (opción C). El orden es de este móvil. Tocar su
 // título abre su sitio (R3a P2, R4 P-11: el gesto es un atajo, nunca el único camino) y el atrás vuelve a Hoy.
 
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -124,11 +125,11 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, 
                     }
                 }
                 if (reordering) {
-                    TextButton(onClick = { act.run { app.moveWidget(w.key, index - 1) } }, enabled = index > 0) { Text("↑", fontSize = Type.title) }
-                    TextButton(onClick = { act.run { app.moveWidget(w.key, index + 1) } }, enabled = index < count - 1) { Text("↓", fontSize = Type.title) }
+                    IconButton(onClick = { act.run { app.moveWidget(w.key, index - 1) } }, enabled = index > 0) { Glyph(R.drawable.ic_arrow_up, 22.dp, label = "Subir ${w.title}") }
+                    IconButton(onClick = { act.run { app.moveWidget(w.key, index + 1) } }, enabled = index < count - 1) { Glyph(R.drawable.ic_arrow_down, 22.dp, label = "Bajar ${w.title}") }
                 } else Box(Modifier.size(48.dp).clip(RoundedCornerShape(Radius.card)).focusRequester(focus(index)).clickable { menu = true }
                     .semantics { contentDescription = "Opciones de ${w.title}" }, contentAlignment = Alignment.Center) {
-                    Text("⋯", fontSize = Type.title, fontWeight = FontWeight.Bold, color = Palette.muted)
+                    Glyph(R.drawable.ic_ellipsis, 24.dp, tint = Palette.muted)
                 }
             }
             when (w.key) {
@@ -142,7 +143,7 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, 
                 DropdownMenuItem(
                     text = { Text(label, fontWeight = if (w.wide == wide) FontWeight.Bold else FontWeight.Normal, color = if (w.wide == wide) Palette.ok else Palette.text) },
                     leadingIcon = { SizeShape(wide, if (w.wide == wide) Palette.ok else Palette.text) },
-                    trailingIcon = { if (w.wide == wide) Text("✓", color = Palette.ok) },
+                    trailingIcon = { if (w.wide == wide) Glyph(R.drawable.ic_check, 20.dp, tint = Palette.ok) },
                     onClick = { menu = false; act.run { app.setWidgetWide(w.key, wide) } })
             }
             DropdownMenuItem(text = { Text("Ordenar los widgets") }, onClick = { menu = false; startReorder() })

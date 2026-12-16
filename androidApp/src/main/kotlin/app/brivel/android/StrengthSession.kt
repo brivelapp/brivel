@@ -1,5 +1,6 @@
 package app.brivel.android
 
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -553,14 +554,14 @@ private fun FarRow(unit: String, beside: Boolean, minus: Pair<String, () -> Unit
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(Palette.surface).padding(Space.inCard),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.row)) {
         if (beside) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
-            StepButton("−", minus.first, Modifier, minus.second)
+            StepButton(R.drawable.ic_minus, minus.first, Modifier, minus.second)
             number(Modifier.weight(1f))
-            StepButton("+", plus.first, Modifier, plus.second)
+            StepButton(R.drawable.ic_plus, plus.first, Modifier, plus.second)
         } else {
             number(Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.row)) {
-                StepButton("−", minus.first, Modifier.weight(1f), minus.second)
-                StepButton("+", plus.first, Modifier.weight(1f), plus.second)
+                StepButton(R.drawable.ic_minus, minus.first, Modifier.weight(1f), minus.second)
+                StepButton(R.drawable.ic_plus, plus.first, Modifier.weight(1f), plus.second)
             }
         }
     }
@@ -572,7 +573,7 @@ private fun FarRow(unit: String, beside: Boolean, minus: Pair<String, () -> Unit
  * sería otra acción. Con teclado o D-pad, Intro y espacio dan un paso, sin repetir.
  */
 @Composable
-private fun StepButton(sign: String, description: String, modifier: Modifier, step: () -> Unit) {
+private fun StepButton(@DrawableRes icon: Int, description: String, modifier: Modifier, step: () -> Unit) {
     val now = rememberUpdatedState(step)
     Box(
         modifier.defaultMinSize(Target.large, Target.large).clip(CircleShape).background(Palette.chip)
@@ -600,7 +601,7 @@ private fun StepButton(sign: String, description: String, modifier: Modifier, st
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(sign, fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
+        Glyph(icon, 28.dp)
     }
 }
 

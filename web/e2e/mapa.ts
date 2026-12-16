@@ -43,12 +43,12 @@ export const ANTES: Pantalla[] = [
 /** Después del alta (ver `alta.ts`), que es un lunes con fuerza. */
 export const DESPUES: Pantalla[] = [
   pantalla("hoy", "Hoy", "Today.tsx, Widgets.tsx", "/hoy", (p) => titulo(p, "Hoy")),
-  // En el ordenador (≥ 900 px) va a la derecha de Hoy; en el móvil, en su pantalla tras «Detalles ›»
+  // En el ordenador (≥ 900 px) va a la derecha de Hoy; en el móvil, en su pantalla tras «Detalles»
   pantalla("hoy-detalle", "Detalle de la sesión de hoy", "Today.tsx", "/hoy/sesion/strength",
     (p) => (p.viewportSize()?.width ?? 0) >= 900
       ? expect(p.getByRole("complementary", { name: "Detalle de la sesión" })).toBeVisible()
       : expect(p.getByRole("button", { name: "Volver a Hoy" })).toBeVisible(),
-    (p) => p.getByRole("button", { name: "Detalles ›" }).first().click()),
+    (p) => p.getByRole("button", { name: "Detalles" }).first().click()),
   pantalla("calendario", "Calendario", "Calendar.tsx", "/calendario",
     (p) => expect(p.getByRole("button", { name: "Mes siguiente" })).toBeVisible(), (p) => seccion(p, "Calendario")),
   pantalla("calendario-plan", "Calendario → El plan entero", "Calendar.tsx", "/calendario/plan", (p) => titulo(p, "El plan entero"),

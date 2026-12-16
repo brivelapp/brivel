@@ -527,17 +527,17 @@ private struct FarRow<Value: View>: View {
             // Con separadores, y no con un ancho flexible, el ancho que mide `ViewThatFits` es el de verdad: 56 + 8 + la
             // cifra de 5 caracteres + 8 + 56 (a 64, 340; cabe desde 390 de pantalla, §1.1)
             HStack(spacing: 0) {
-                FarStep(sign: "−", step: less)
+                FarStep(icon: "minus", step: less)
                 Spacer(minLength: Space.row)
                 number
                 Spacer(minLength: Space.row)
-                FarStep(sign: "+", step: more)
+                FarStep(icon: "plus", step: more)
             }
             VStack(spacing: Space.row) {
                 number
                 HStack(spacing: Space.row) {
-                    FarStep(sign: "−", step: less).frame(maxWidth: .infinity)
-                    FarStep(sign: "+", step: more).frame(maxWidth: .infinity)
+                    FarStep(icon: "minus", step: less).frame(maxWidth: .infinity)
+                    FarStep(icon: "plus", step: more).frame(maxWidth: .infinity)
                 }
             }
         }
@@ -549,11 +549,11 @@ private struct FarRow<Value: View>: View {
 }
 
 private struct FarStep: View {
-    let sign: String
+    let icon: String
     let step: (String, () -> Void)
     var body: some View {
         Button(action: step.1) {
-            Text(sign).font(.ui(.cardTitle, .bold))
+            Glyph(name: icon, size: 28)
                 .frame(minWidth: Target.large, minHeight: Target.large).glass(Palette.chip, in: Capsule())
         }
         .buttonStyle(.plain)

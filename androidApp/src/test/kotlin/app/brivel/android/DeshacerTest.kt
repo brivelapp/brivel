@@ -131,20 +131,20 @@ class DeshacerTest {
         deshacer.assertIsDisplayed()
         assertTrue(app.isMarkedDone(hoy, sport))
         // El botón pulsado ya no está: el foco pasa al siguiente de la tarjeta, no a ninguna parte (R4 P-08)
-        rule.onAllNodesWithText("Detalles ›").onFirst().assertIsFocused()
+        rule.onAllNodesWithText("Detalles").onFirst().assertIsFocused()
 
         conTeclado(deshacer)
         aviso("Deshecho")
         assertEquals(0, cuantos("Deshacer"))
         assertFalse(app.isMarkedDone(hoy, sport))
-        rule.onAllNodesWithText("Detalles ›").onFirst().assertIsFocused()  // el mismo siguiente, que sigue ahí
+        rule.onAllNodesWithText("Detalles").onFirst().assertIsFocused()  // el mismo siguiente, que sigue ahí
 
         // El camino fijo, sin límite de tiempo: «No la hice» en el detalle. Con las preguntas en «Tu cuerpo hoy» (T3), la
         // primera sesión queda a la altura del aviso y el toque caería en él: se espera a que se vaya (4 s y 10 s)
         pasan(5_000)
         tocar("La he hecho")
         pasan(11_000)
-        tocar("Detalles ›")
+        tocar("Detalles")
         tocar("No la hice")
         aviso("$nombre: pendiente")
         deshacer.assertIsDisplayed()
@@ -154,14 +154,14 @@ class DeshacerTest {
 
         // El atrás vuelve a Hoy y ni deshace ni cierra el aviso
         atras()
-        rule.onAllNodesWithText("Detalles ›").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("Detalles").onFirst().assertIsDisplayed()
         aviso("$nombre: pendiente")
         assertFalse(app.isMarkedDone(hoy, sport))
     }
 
     @Test fun enElDetalleElFocoVaDeLaHeHechaANoLaHice() {
         abrir(cuenta())
-        tocar("Detalles ›")
+        tocar("Detalles")
         conTeclado(rule.onAllNodesWithText("La he hecho").onFirst())
         rule.onNodeWithText("No la hice").assertIsFocused()  // en el mismo sitio: lo siguiente es su contrario
         conTeclado(deshacer)
@@ -171,7 +171,7 @@ class DeshacerTest {
     @Test fun hoyNoPuedoYPrefieroEntrenarSeDeshacen() {
         val app = cuenta()
         abrir(app)
-        tocar("Detalles ›")
+        tocar("Detalles")
         tocar("Hoy no puedo entrenar")
         aviso(Regex("^Hoy no entrenas(\\. La \\p{L}+ (pasa al \\p{L}+|no cabe en lo que queda de semana))+$"))  // una frase por sesión
         assertTrue(app.todayScreen().day.items.isEmpty())
@@ -196,7 +196,7 @@ class DeshacerTest {
         val slot = app.todayScreen().day.items.first().slot
         val nombre = app.primera()
         val destino = app.moveSheet(hoy, slot).days.first { it.action == MOVE_HERE }
-        tocar("Detalles ›")
+        tocar("Detalles")
         tocar("Moverla a otro día")  // la hoja «Mover» (R3a P4)
         rule.onNodeWithContentDescription("$MOVE_HERE: ${destino.day}").performScrollTo().performClick()
         rule.waitForIdle()
@@ -257,14 +257,14 @@ class DeshacerTest {
         captura("hoy-claro")
         oscuro = true
         captura("hoy-oscuro")
-        tocar("Detalles ›")
+        tocar("Detalles")
         captura("detalle-no-la-hice-oscuro")
     }
 
     @Test fun capturaConLetraAlDoble() {
         RuntimeEnvironment.setFontScale(2f)
         abrir(cuenta())
-        tocar("Detalles ›")
+        tocar("Detalles")
         tocar("Hoy no puedo entrenar")  // el aviso más largo
         captura("hoy-no-puedo-letra-2")
     }
@@ -281,7 +281,7 @@ class DeshacerTest {
         assertEquals(0, cuantos("$nombre: hecha"))
 
         // Con el foco dentro no se va; al salir, vuelve a contar los 10 s enteros
-        tocar("Detalles ›")
+        tocar("Detalles")
         tocar("No la hice")
         enfocar(deshacer)
         pasan(60_000)

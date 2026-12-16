@@ -1,7 +1,7 @@
 // Raíz de la web: portada, bienvenida e inicio de sesión para quien no tiene datos aquí; después, Hoy y Perfil
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { WebApp } from "brivel-shared"
-import { Footer, Today, type Act } from "./Today"
+import { Footer, Icon, Today, type Act } from "./Today"
 import { Landing, Pulse } from "./Landing"
 import { Onboarding } from "./Onboarding"
 import { Profile } from "./Profile"
@@ -15,6 +15,7 @@ import { loadKeys } from "./sync"
 import { pullGarmin } from "./garmin"
 import { cambiar, existe, ir, llegar, useRuta, volver, vueltaGarmin, vueltaIntervals } from "./ruta"
 import { Notice, refocus, successors, type NoticeData } from "./Notice"
+import { chevronLeft } from "./icons"
 
 // Cada sección, con su dirección (src/ruta.ts)
 const TABS: [string, string][] = [["hoy", "Hoy"], ["calendario", "Calendario"], ["entrenar", "Entrenar"], ["progreso", "Progreso"], ["perfil", "Perfil"]]
@@ -120,7 +121,7 @@ export function App() {
     if (ruta === "/iniciar-sesion") {
       return (
         <main className="question">
-          <button className="back" aria-label="Atrás" onClick={() => volver("/")}>‹</button>
+          <button className="back" aria-label="Atrás" onClick={() => volver("/")}><Icon src={chevronLeft} size={24} /></button>
           <h1 className="question-title">Iniciar sesión</h1>
           <p className="muted">Brivel no tiene cuentas con contraseña: en el móvil, abre Perfil → Ajustes → «Usar en otros dispositivos» → «Ver código» y escríbelo aquí.</p>
           <SyncCard core={core} onDone={synced} joinOnly />

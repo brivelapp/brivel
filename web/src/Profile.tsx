@@ -8,10 +8,11 @@ import { GarminCard } from "./Garmin"
 import { IntervalsCard } from "./Intervals"
 import { GearCard } from "./Activities"
 import { CheckList, Fold, LEVEL_CHOICES, RowButton, SPORT_NAME, STRENGTH_CHOICES, SubScreen, WeekBars, type Profile as ProfileData } from "./ProfileParts"
-import { changeGoal, OtherRaces } from "./Today"
+import { changeGoal, OtherRaces, Icon } from "./Today"
 import { ir, useRuta, volver } from "./ruta"
 import { clearKeys } from "./sync"
 import { disconnectGarmin } from "./garmin"
+import { chevronLeft, chevronRight } from "./icons"
 
 /** «3 días · 2 h 30 min»: los días con minutos y el total de la semana. */
 const weekLine = (core: WebApp, days: Record<string, number>) => {
@@ -65,7 +66,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
     return (
       <main className="wide">
         <div className="row">
-          <button className="back" aria-label={`Volver a ${up}`} onClick={back}>‹</button>
+          <button className="back" aria-label={`Volver a ${up}`} onClick={back}><Icon src={chevronLeft} size={24} /></button>
           <h1>{page ? titles[page] : "Ajustes"}</h1>
         </div>
         {page === "garmin" && <GarminCard core={core} onDone={synced} />}
@@ -189,7 +190,7 @@ function SettingsRow({ name, state, on = false, danger = false, onClick }: { nam
       {state !== undefined && <span className={`dot${on ? " on" : ""}`} aria-hidden="true" />}
       <span className="settings-name">{name}</span>
       {state !== undefined && <span className={`settings-state${on ? " on" : ""}`}>{state}</span>}
-      <span className="chev" aria-hidden="true">›</span>
+      <span className="chev" aria-hidden="true"><Icon src={chevronRight} size={22} /></span>
     </button>
   )
 }

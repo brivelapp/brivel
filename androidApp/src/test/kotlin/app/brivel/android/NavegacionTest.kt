@@ -93,7 +93,7 @@ class NavegacionTest {
 
     @Test fun girarConservaLaSubpantalla() {
         val tester = abrir(cuenta())
-        tocar("Detalles ›")
+        tocar("Detalles")
         tester.girar()
         pestana("Entrenar").performClick(); tocar("Rutinas de fuerza")
         tester.girar()

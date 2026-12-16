@@ -301,9 +301,9 @@ private fun ReminderCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER")
         }
         if (hour != null) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("A las", fontSize = Type.secondary)
-            TextButton(onClick = { set((hour + 23) % 24) }) { Text("−") }
+            IconButton(onClick = { set((hour + 23) % 24) }) { Glyph(R.drawable.ic_minus, 20.dp, label = "Una hora antes") }
             Text("${hour.toString().padStart(2, '0')}:00", fontFamily = Mono)
-            TextButton(onClick = { set((hour + 1) % 24) }) { Text("+") }
+            IconButton(onClick = { set((hour + 1) % 24) }) { Glyph(R.drawable.ic_plus, 20.dp, label = "Una hora después") }
         }
         if (hour != null) MoreInfo("¿Cuándo avisa?", "Un aviso con la sesión del día. Los días de descanso o con todo hecho no avisa.")
     }

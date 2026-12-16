@@ -105,10 +105,10 @@ button.secondary { background: var(--chip); color: var(--text); font-weight: 600
 button.text { background: none; min-height: 44px; padding: 0 var(--space-text); color: var(--ok); font-weight: 600; align-self: flex-start; }
 button.text.muted { color: var(--muted); }
 /* Lo que se pulsa se ve: acción de texto subrayada, fila que abre algo con chevron, fila que se despliega con flecha */
-button.text { text-decoration: underline; text-underline-offset: 3px; }
-button.option::after { content: "›" / ""; color: var(--muted); font-size: 1.5rem; line-height: 1; margin-left: 8px; }  /* fuera de la escala: carácter como icono (UX-R06-012) */
+button.text { text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; }
+button.option::after { content: ""; flex: none; width: 24px; height: 24px; margin-left: var(--space-row); background: var(--muted); mask: url(../../iosApp/iosApp/Assets.xcassets/chevron_right.imageset/chevron_right.svg) center / contain no-repeat; -webkit-mask: url(../../iosApp/iosApp/Assets.xcassets/chevron_right.imageset/chevron_right.svg) center / contain no-repeat; }
 button.metric { position: relative; padding-right: 26px; }  /* fuera de la escala: el sitio de la flecha */
-.metric::after { content: "›" / ""; position: absolute; right: 4px; top: 8px; color: var(--muted); font-size: var(--type-title); line-height: 1; transform: rotate(90deg); transition: transform .15s; }
+.metric::after { content: ""; position: absolute; right: 2px; top: 6px; width: 22px; height: 22px; background: var(--muted); mask: url(../../iosApp/iosApp/Assets.xcassets/chevron_right.imageset/chevron_right.svg) center / contain no-repeat; -webkit-mask: url(../../iosApp/iosApp/Assets.xcassets/chevron_right.imageset/chevron_right.svg) center / contain no-repeat; transform: rotate(90deg); transition: transform .15s; }
 .metric[aria-expanded=true]::after { transform: rotate(270deg); }
 /* La etiqueta de evidencia se toca para ver qué significa: la pastilla es pequeña, pero su botón mide 44 × 44 sin
    ocupar más sitio (márgenes negativos); con el paso de la semana, Hoy ya la enseña siempre (R3a P1) */
@@ -148,7 +148,7 @@ legend { font-size: var(--type-secondary); margin-bottom: 6px; }
 .far-less { grid-area: less; }
 .far-more { grid-area: more; }
 .far-step { min-width: var(--target-large); min-height: var(--target-large); padding: 0; background: var(--chip); color: var(--text);
-  font: 700 var(--type-card-title) Figtree, system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .far-value { grid-area: value; display: flex; flex-direction: column; align-items: center; gap: var(--space-tight); min-width: 0; }
 .far-number { font: inherit; line-height: 1; width: 100%; text-align: center; border: 0; padding: 0; background: none; color: var(--text); }
 .far-number::placeholder { color: var(--muted); }
@@ -256,7 +256,7 @@ button.goal-link { min-height: 44px; padding: 0; background: none; color: var(--
 /* Bienvenida: una pregunta por pantalla (Onboarding.tsx) */
 .question { min-height: 100dvh; }
 .question-title { font-size: var(--type-question); line-height: 1.15; }
-.back { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--surface); color: var(--text); font-size: var(--type-screen-title); line-height: 1; }
+.back { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--surface); color: var(--text); display: grid; place-items: center; }
 /* Pasos del alta; con su propia clase, porque .progress es la barra del material (Activities.tsx) y la pisaba */
 .step-bar { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-tight); }
 .step-bar span { height: 6px; border-radius: var(--radius-mark); background: var(--chip); }
@@ -437,7 +437,7 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 .settings-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chip); flex: none; }
 .settings-row .dot.on { background: var(--ok); }
 .settings-row.danger { color: var(--danger); }
-.settings-row .chev { color: var(--muted); font-size: var(--type-title); line-height: 1; }
+.settings-row .chev { color: var(--muted); display: inline-flex; }
 
 /* La cifra de la sesión (2026-11-18): ritmo, vatios o pulso en grande */
 .target { display: flex; flex-direction: column; gap: var(--space-hair); background: var(--bg); border-radius: var(--radius-inset); padding: var(--space-group) var(--space-screen-y); }
@@ -467,7 +467,7 @@ button.text.widget-empty { padding: 0; text-align: left; font-size: var(--type-s
 .move-day { display: flex; align-items: center; gap: var(--space-in-card); min-height: 56px; padding: var(--space-text) 0; border-top: 1px solid var(--chip); }
 .move-day:first-child { border-top: 0; }
 .move-day.off strong { color: var(--muted); }
-.icon-button { min-height: 44px; min-width: 44px; padding: 0; border-radius: var(--radius-pill); background: var(--chip); color: var(--text); font-size: var(--type-title); line-height: 1; }
+.icon-button { min-height: 44px; min-width: 44px; padding: 0; border-radius: var(--radius-pill); background: var(--chip); color: var(--text); display: grid; place-items: center; }
 .icon-button:disabled { opacity: .35; }
 .widget-menu { position: absolute; z-index: 5; top: 48px; right: 8px; min-width: 210px; display: flex; flex-direction: column;
   background: var(--surface); border-radius: var(--radius-inset); box-shadow: 0 8px 28px rgba(0, 0, 0, .22), 0 0 0 1px var(--chip); overflow: hidden; }
@@ -494,7 +494,7 @@ button.text.widget-empty { padding: 0; text-align: left; font-size: var(--type-s
 .module.fold { padding: 0; gap: 0; }  /* toda la fila se pulsa: el relleno va en el summary, no en la tarjeta */
 .fold > summary { list-style: none; display: flex; align-items: center; gap: var(--space-in-card); cursor: pointer; padding: var(--space-screen-y) var(--space-screen-x); min-height: 44px; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > summary .chev { color: var(--muted); font-size: 1.375rem; transition: transform .15s; }  /* fuera de la escala: carácter como icono (UX-R06-012) */
+.fold > summary .chev { color: var(--muted); display: inline-flex; transition: transform .15s; }
 .fold[open] > summary .chev { transform: rotate(90deg); }
 .fold-body { padding: 0 var(--space-screen-x) var(--space-screen-x); }
 details:not(.fold) > summary { padding-block: var(--space-group); cursor: pointer; }  /* «¿Qué relojes?» y demás: 44 px de alto */
@@ -509,11 +509,11 @@ th { overflow-wrap: anywhere; }
   background: none; color: var(--text); font: 600 var(--num-s) "IBM Plex Mono", monospace; -moz-appearance: textfield; }
 .week-number::-webkit-inner-spin-button, .week-number::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .week-number:focus-visible { border-color: var(--ok); outline: none; }
-.check-mark { color: var(--ok); font-weight: 800; font-size: var(--type-title); }
+.check-mark { color: var(--ok); display: inline-flex; }
 .settings-row[aria-pressed="true"] .settings-name { font-weight: 700; }
 /* Fila que abre su propia pantalla (Perfil, Entrenar, Progreso) */
 .row-button { flex-direction: row; align-items: center; gap: var(--space-in-card); width: 100%; min-height: 0; text-align: left; color: var(--text); border-radius: var(--radius-card); padding: var(--space-screen-y) var(--space-screen-x); }
-.row-button .chev { color: var(--muted); font-size: 1.375rem; line-height: 1; }  /* fuera de la escala: carácter como icono (UX-R06-012) */
+.row-button .chev { color: var(--muted); display: inline-flex; }
 .settings-row[aria-pressed="true"] .settings-name .small-text { font-weight: 400; }
 /* Cápsulas que se deslizan en una fila (zona y material de la biblioteca) y la cuadrícula de medallas */
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: var(--space-hair); }

@@ -213,7 +213,7 @@ struct RootView: View {
     // argumentos de las capturas del CI (`-tab N`, `-page week`, `-settings YES`, `-strength auto`) mandan: ver `onAppear`
     @SceneStorage("tab") private var tab = UserDefaults.standard.integer(forKey: "tab")
     @SceneStorage("settings") private var settings = UserDefaults.standard.bool(forKey: "settings")  // la rueda del Perfil abre Ajustes
-    @SceneStorage("today") private var detail: String?  // la sesión de Hoy abierta con «Detalles ›»
+    @SceneStorage("today") private var detail: String?  // la sesión de Hoy abierta con «Detalles»
     @SceneStorage("train") private var trainPage: String?  // la parte de Entrenar, Progreso o Perfil abierta en su pantalla
     @SceneStorage("progress") private var progressPage: String?
     @SceneStorage("profile") private var profilePage: String?

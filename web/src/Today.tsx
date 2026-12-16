@@ -14,6 +14,7 @@ import stateOk from "../../iosApp/iosApp/Assets.xcassets/state_ok.imageset/state
 import stateCaution from "../../iosApp/iosApp/Assets.xcassets/state_caution.imageset/state_caution.svg"
 import stateRest from "../../iosApp/iosApp/Assets.xcassets/state_rest.imageset/state_rest.svg"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
+import { chevronLeft, chevronRight } from "./icons"
 
 export const SPORT_ICON: Record<string, string> = { running, cycling, swimming_pool: swimming, swimming_open: swimming, walking, strength }
 const STATE: Record<Tone, [string, string]> = { OK: ["ok", stateOk], CAUTION: ["caution", stateCaution], REST: ["rest", stateRest] }
@@ -202,7 +203,7 @@ const isDone = (day: DayView, item: PlanItem) => day.doneSports.includes(item.sl
 const summary = (item: PlanItem) =>
   item.sport === "strength" ? item.exercises.map((e) => e.split(":")[0]).join(" · ") : item.doneDetail ?? item.target ?? item.hint
 
-/** La sesión de hoy, compacta: el detalle se abre con «Detalles ›» (en el ordenador, a la derecha). */
+/** La sesión de hoy, compacta: el detalle se abre con «Detalles» (en el ordenador, a la derecha). */
 function CompactSession({ core, day, item, act, openStrength, wide, selected, open, synced }:
   { core: WebApp; day: DayView; item: PlanItem; act: Act; openStrength: (date: string) => void; wide: boolean; selected: boolean; open: () => void
     synced: (m: string | null) => void }) {
@@ -228,7 +229,7 @@ function CompactSession({ core, day, item, act, openStrength, wide, selected, op
         {/* A la vista, con un toque: con Garmin conectado (en la web, el único destino) y sin hacer (R3a P7) */}
         {!wide && !done && day.isToday && core.garminConnected && <SendToWatch core={core} sport={item.sport} synced={synced} />}
         <span className="grow" />
-        <button className="text" aria-expanded={wide ? selected : undefined} onClick={open}>Detalles ›</button>
+        <button className="text" aria-expanded={wide ? selected : undefined} onClick={open}>Detalles<Icon src={chevronRight} size={18} /></button>
       </div>
     </section>
   )
@@ -412,14 +413,14 @@ export function Today({ core, act, synced, openStrength }:
   const [tone, stateIcon] = STATE[screen.tone]
   const wide = useWide()
   const ruta = useRuta()
-  const detail = ruta.startsWith("/hoy/sesion/") ? ruta.slice(12) : null  // la sesión abierta con «Detalles ›»
+  const detail = ruta.startsWith("/hoy/sesion/") ? ruta.slice(12) : null  // la sesión abierta con «Detalles»
   const items = screen.day.items
   // En el ordenador el detalle va siempre a la derecha (decidido el 2026-11-23): de la elegida o, si no, de la primera
   const selected = items.some((i) => i.slot === detail) ? detail : wide ? items[0]?.slot ?? null : null
   if (!wide && selected) return (
     <main>
       <div className="row">
-        <button className="back" aria-label="Volver a Hoy" onClick={() => volver("/hoy")}>‹</button>
+        <button className="back" aria-label="Volver a Hoy" onClick={() => volver("/hoy")}><Icon src={chevronLeft} size={24} /></button>
         <h1 className="grow">{items.find((i) => i.slot === selected)?.title}</h1>
       </div>
       <DayContent core={core} day={screen.day} act={act} openStrength={openStrength} synced={synced} only={selected} />
@@ -434,7 +435,7 @@ export function Today({ core, act, synced, openStrength }:
         </div>
         {/* El objetivo vive en un solo sitio, Perfil → Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí */}
         {screen.goalLine && <button className="goal-link" onClick={() => ir("/perfil/objetivo")}>
-          {screen.goalLine}<span aria-hidden="true"> ›</span></button>}
+          {screen.goalLine}<Icon src={chevronRight} size={18} /></button>}
         {screen.noPlan && <p className="goal"><button className="link" onClick={changeGoal}>Quiero un plan de Brivel</button></p>}
       </header>
       {/* Las carreras preparatorias, con el objetivo, en Perfil → Objetivo (2026-11-23) */}

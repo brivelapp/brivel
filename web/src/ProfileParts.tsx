@@ -2,6 +2,7 @@
 import type { ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
 import { Icon, SPORT_ICON } from "./Today"
+import { check, chevronLeft, chevronRight, minus, plus } from "./icons"
 
 /** Forma del JSON de UserProfile (shared/.../app/Data.kt). */
 export interface Profile {
@@ -61,10 +62,10 @@ export function WeekBars({ core, days, onCommit }:
           return (
             <div key={d} className={`week-row${m === 0 ? " free" : ""}`}>
               <span className="week-day">{name}</span>
-              <button className="icon-button" aria-label={`Menos minutos el ${name.toLowerCase()}`} disabled={m === 0} onClick={() => put(d, m - 15)}>−</button>
+              <button className="icon-button" aria-label={`Menos minutos el ${name.toLowerCase()}`} disabled={m === 0} onClick={() => put(d, m - 15)}><Icon src={minus} size={20} /></button>
               <input className="week-number" type="number" inputMode="numeric" min={0} max={top} value={m === 0 ? "" : m} placeholder="—"
                 aria-label={`Minutos el ${name.toLowerCase()}`} onChange={(e) => put(d, Number(e.target.value))} />
-              <button className="icon-button" aria-label={`Más minutos el ${name.toLowerCase()}`} disabled={m >= top} onClick={() => put(d, m + 15)}>+</button>
+              <button className="icon-button" aria-label={`Más minutos el ${name.toLowerCase()}`} disabled={m >= top} onClick={() => put(d, m + 15)}><Icon src={plus} size={20} /></button>
             </div>
           )
         })}
@@ -83,7 +84,7 @@ export function CheckList({ options, selected, onToggle, label }:
         return (
           <button key={k} className="settings-row" aria-pressed={on} onClick={() => onToggle(k)}>
             <span className="settings-name grow">{l}{hint && <><br /><span className="muted small-text">{hint}</span></>}</span>
-            {on && <span className="check-mark" aria-hidden="true">✓</span>}
+            {on && <span className="check-mark" aria-hidden="true"><Icon src={check} size={22} /></span>}
           </button>
         )
       })}
@@ -91,12 +92,12 @@ export function CheckList({ options, selected, onToggle, label }:
   )
 }
 
-/** Una pantalla propia dentro de una pestaña: título una vez, arriba, con «‹» para volver. */
+/** Una pantalla propia dentro de una pestaña: título una vez, arriba, con un chevron para volver. */
 export function SubScreen({ title, back, backLabel, children }: { title: string; back: () => void; backLabel: string; children: ReactNode }) {
   return (
     <main className="wide">
       <div className="row">
-        <button className="back" aria-label={backLabel} onClick={back}>‹</button>
+        <button className="back" aria-label={backLabel} onClick={back}><Icon src={chevronLeft} size={24} /></button>
         <h1 className="grow">{title}</h1>
       </div>
       <div className="stack">{children}</div>
@@ -150,7 +151,7 @@ export function Choice<T extends string | number>({ label, options, value, onCha
 export function Fold({ title, line, children, open, id }: { title: string; line: string | null; children: ReactNode; open?: boolean; id?: string }) {
   return (
     <details className="module fold" open={open} data-fold={id}>
-      <summary><span className="grow"><strong>{title}</strong>{line && <><br /><span className="muted small-text">{line}</span></>}</span><span className="chev" aria-hidden>›</span></summary>
+      <summary><span className="grow"><strong>{title}</strong>{line && <><br /><span className="muted small-text">{line}</span></>}</span><span className="chev" aria-hidden><Icon src={chevronRight} size={22} /></span></summary>
       <div className="fold-body">{children}</div>
     </details>
   )
@@ -179,7 +180,7 @@ export function RowButton({ title, value, onClick }: { title: string; value: str
   return (
     <button className="module row-button" onClick={onClick}>
       <span className="grow"><strong>{title}</strong><br /><span className="muted small-text">{value}</span></span>
-      <span className="chev" aria-hidden>›</span>
+      <span className="chev" aria-hidden><Icon src={chevronRight} size={22} /></span>
     </button>
   )
 }

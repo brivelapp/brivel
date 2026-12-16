@@ -2,6 +2,8 @@
 import { useState, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
 import { ChoiceCards, LEVEL_CHOICES, Segmented, SportPicker, STRENGTH_CHOICES, WeekBars, type Profile } from "./ProfileParts"
+import { chevronLeft } from "./icons"
+import { Icon } from "./Today"
 
 const QUESTIONS = 7  // objetivo, deportes, semana, fuerza, nivel, año y aviso de salud; sin plan, solo 3
 const GOALS: [string, string, string][] = [
@@ -23,7 +25,7 @@ function Question({ number, total = QUESTIONS, title, subtitle, onBack, next = "
   return (
     <main className="question">
       <div className="row">
-        {onBack && <button className="back" aria-label="Atrás" onClick={onBack}>‹</button>}
+        {onBack && <button className="back" aria-label="Atrás" onClick={onBack}><Icon src={chevronLeft} size={24} /></button>}
         {number > 0 && (
           <div className="step-bar" role="img" aria-label={`Paso ${number} de ${total}`}>
             {Array.from({ length: total }, (_, i) => <span key={i} className={i < number ? "on" : ""} />)}

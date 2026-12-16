@@ -6,7 +6,7 @@ struct TodayView: View {
     @ObservedObject private var watch = WatchPairing.shared  // con un Apple Watch emparejado no se invita a conectar (R3a P7)
     @Environment(\.dynamicTypeSize) private var typeSize
     let openGoal: () -> Void
-    @Binding var detail: String?  // la sesión abierta con «Detalles ›»; la guarda RootView para restaurarla
+    @Binding var detail: String?  // la sesión abierta con «Detalles»; la guarda RootView para restaurarla
     @AccessibilityFocusState private var widgetFocus: String?  // «Cerrar» quita la invitación: el foco, a «Añadir a Hoy» (T2)
 
     var body: some View {
@@ -139,13 +139,13 @@ private struct CheckIn: View {
     }
 }
 
-/// La sesión de hoy, compacta: lo de cada día aquí y el resto en «Detalles ›» (como en Android y la web).
+/// La sesión de hoy, compacta: lo de cada día aquí y el resto en «Detalles» (como en Android y la web).
 private struct CompactSession: View {
     @EnvironmentObject var model: AppModel
     let day: DayView
     let item: PlanItem
     let open: () -> Void
-    @AccessibilityFocusState private var toDetails: Bool  // «La he hecho» desaparece: el foco pasa a «Detalles ›» (R4 P-08)
+    @AccessibilityFocusState private var toDetails: Bool  // «La he hecho» desaparece: el foco pasa a «Detalles» (R4 P-08)
 
     var body: some View {
         let done = day.doneSports.contains(item.slot) || day.doneSports.contains(item.sport)
@@ -179,7 +179,7 @@ private struct CompactSession: View {
                     }
                 }
             } trailing: {
-                Button("Detalles ›", action: open).buttonStyle(TextActionStyle()).accessibilityFocused($toDetails)
+                Button(action: open) { HStack(spacing: Space.hair) { Text("Detalles"); Glyph(name: "chevron_right", size: 18, color: Palette.ok).accessibilityHidden(true) } }.buttonStyle(TextActionStyle()).accessibilityFocused($toDetails)
             }
         }
     }
@@ -252,7 +252,7 @@ struct DayContent: View {
     @EnvironmentObject var model: AppModel
     let day: DayView
     let today: Bool
-    var only: String? = nil  // una sola sesión: la pantalla de «Detalles ›»
+    var only: String? = nil  // una sola sesión: la pantalla de «Detalles»
 
     var body: some View {
         let core = model.core

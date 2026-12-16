@@ -1,5 +1,6 @@
 package app.brivel.android
 
+import androidx.compose.material3.IconButton
 import app.brivel.app.TEST_FIELDS
 import app.brivel.app.EFFORTS
 import app.brivel.app.EFFORT_LABEL
@@ -79,9 +80,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screenX, vertical = Space.screenY),
             verticalArrangement = Arrangement.spacedBy(Space.cards)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a Hoy" }) {
-                    Text("‹", fontSize = Type.screenTitle, color = Palette.text)
-                }
+                IconButton(onClick = nav::back, modifier = Modifier.semantics { contentDescription = "Volver a Hoy" }) { Glyph(R.drawable.ic_chevron_left, 24.dp) }
                 Text(opened.title, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold)
             }
             DayContent(app, day, act, nav, today = true, only = opened.slot)
@@ -370,7 +369,7 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
             // 48 dp, no los 40 de TextButton: abajo, junto a la barra de pestañas, su zona de toque chocaba con ella
             if (!done) TextButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }, Modifier.heightIn(min = Target.min)) { LinkText("La he hecho") }
             if (!done) SendToWatch(app, act, item.sport)  // a la vista, con un toque (R3a P7)
-            TextButton(onClick = open, Modifier.heightIn(min = Target.min).focusRequester(details)) { LinkText("Detalles ›") }
+            TextButton(onClick = open, Modifier.heightIn(min = Target.min).focusRequester(details)) { LinkText("Detalles"); Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.ok) }
         }
     }
 }

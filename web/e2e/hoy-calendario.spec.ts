@@ -58,7 +58,7 @@ test("«Tu cuerpo hoy» dice el porqué y lleva dentro las tres preguntas, sin t
 })
 
 test("tras «Hoy no puedo», la tarjeta dice que hoy no entrenas y adónde va la sesión, no «Hoy descansas» (UX-R03A-002)", async ({ page }) => {
-  await fuerza(page).getByRole("button", { name: "Detalles ›" }).click()
+  await fuerza(page).getByRole("button", { name: "Detalles" }).click()
   await page.getByRole("button", { name: "Hoy no puedo entrenar" }).click()
   await expect(cuerpo(page).locator(".state-title")).toHaveText("Hoy no entrenas")
   await expect(cuerpo(page)).toContainText(/La fuerza (pasa al \p{L}+|no cabe en lo que queda de semana)\./u)
@@ -180,7 +180,7 @@ test("con Garmin, «Enviar al reloj» está en la tarjeta de Hoy, a un toque, y 
   })
   await page.reload()
   await expect(invitacion(page)).toHaveCount(0)  // conectado: nada que invitar
-  await fuerza(page).getByRole("button", { name: "Enviar al reloj" }).click()  // 1 toque desde Hoy (antes, 2: Detalles ›)
+  await fuerza(page).getByRole("button", { name: "Enviar al reloj" }).click()  // 1 toque desde Hoy (antes, 2: Detalles)
   await expect(fuerza(page).getByRole("button", { name: "Enviando…" })).toHaveAttribute("aria-disabled", "true")
   release()
   await expect(page.getByRole("status")).toHaveText("Enviada a Garmin Connect: llegará a tu reloj al sincronizarlo")

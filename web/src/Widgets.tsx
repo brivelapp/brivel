@@ -7,8 +7,7 @@ import type { WebApp } from "brivel-shared"
 import type { TodayScreen, WidgetChoice, WidgetView } from "./types"
 import { Icon, type Act } from "./Today"
 import { ir } from "./ruta"
-import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
-import chevron from "../../iosApp/iosApp/Assets.xcassets/chevron_right.imageset/chevron_right.svg"
+import { arrowDown, arrowUp, check, chevronRight, ellipsis } from "./icons"
 
 const LONG_PRESS_MS = 500
 
@@ -66,8 +65,8 @@ function Menu({ w, act, core, close, reorder }: { w: WidgetView; act: Act; core:
   const size = (wide: boolean) => { act(() => core.setWidgetWide(w.key, wide)); close() }
   return (
     <div className="widget-menu" role="menu" aria-label={`Opciones de ${w.title}`} ref={ref}>
-      <button role="menuitemradio" aria-checked={!w.wide} onClick={() => size(false)}><span className="shape half" />Medio{!w.wide && <span className="menu-tick">✓</span>}</button>
-      <button role="menuitemradio" aria-checked={w.wide} onClick={() => size(true)}><span className="shape full" />Ancho{w.wide && <span className="menu-tick">✓</span>}</button>
+      <button role="menuitemradio" aria-checked={!w.wide} onClick={() => size(false)}><span className="shape half" />Medio{!w.wide && <span className="menu-tick"><Icon src={check} size={18} /></span>}</button>
+      <button role="menuitemradio" aria-checked={w.wide} onClick={() => size(true)}><span className="shape full" />Ancho{w.wide && <span className="menu-tick"><Icon src={check} size={18} /></span>}</button>
       <button role="menuitem" onClick={() => { reorder(); close() }}>Ordenar los widgets</button>
       <button role="menuitem" className="danger" onClick={() => { act(() => core.removeWidget(w.key)); close() }}>Quitar de Hoy</button>
     </div>
@@ -91,15 +90,15 @@ function Widget({ w, index, count, core, act, screen, reordering, setReordering 
       <div className="row">
         {/* Solo el título es el botón, con su chevron: dentro van «⋯» y el menú, y no se anidan controles (R9, R10i) */}
         <h3 className="grow">{w.target && !reordering
-          ? <button className="widget-title" onClick={open}>{w.title}<Icon src={chevron} size={18} /></button>
+          ? <button className="widget-title" onClick={open}>{w.title}<Icon src={chevronRight} size={18} /></button>
           : w.title}</h3>
         {reordering ? (
           <span className="row">
-            <button className="icon-button" aria-label={`Subir ${w.title}`} disabled={index === 0} onClick={() => act(() => core.moveWidget(w.key, index - 1))}>↑</button>
-            <button className="icon-button" aria-label={`Bajar ${w.title}`} disabled={index === count - 1} onClick={() => act(() => core.moveWidget(w.key, index + 1))}>↓</button>
+            <button className="icon-button" aria-label={`Subir ${w.title}`} disabled={index === 0} onClick={() => act(() => core.moveWidget(w.key, index - 1))}><Icon src={arrowUp} size={20} /></button>
+            <button className="icon-button" aria-label={`Bajar ${w.title}`} disabled={index === count - 1} onClick={() => act(() => core.moveWidget(w.key, index + 1))}><Icon src={arrowDown} size={20} /></button>
           </span>
         ) : (
-          <button className="icon-button" aria-label={`Opciones de ${w.title}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+          <button className="icon-button" aria-label={`Opciones de ${w.title}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon src={ellipsis} size={20} /></button>
         )}
       </div>
       {body}

@@ -6,6 +6,7 @@ import { DayContent, Icon, SPORT_ICON, type Act } from "./Today"
 import { SubScreen } from "./ProfileParts"
 import { cambiar, ir, useRuta, volver } from "./ruta"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
+import { chevronLeft, chevronRight } from "./icons"
 
 const LETTERS = ["L", "M", "X", "J", "V", "S", "D"]
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -92,9 +93,9 @@ function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStreng
       <div className="layout">
         <div className="col">
           <div className="row month-head">
-            <button className="back" aria-label="Mes anterior" onClick={() => move(-1)}>‹</button>
+            <button className="back" aria-label="Mes anterior" onClick={() => move(-1)}><Icon src={chevronLeft} size={24} /></button>
             <h1 className="month-title">{screen.title}</h1>
-            <button className="back" aria-label="Mes siguiente" onClick={() => move(1)}>›</button>
+            <button className="back" aria-label="Mes siguiente" onClick={() => move(1)}><Icon src={chevronRight} size={24} /></button>
           </div>
           <div className="month" role="grid" aria-label={screen.title} ref={grid} onKeyDown={onKey}>
             {LETTERS.map((l) => <span key={l} className="muted small month-letter" aria-hidden>{l}</span>)}

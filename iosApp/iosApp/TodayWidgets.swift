@@ -68,10 +68,12 @@ private struct WidgetCard: View {
 
     @ViewBuilder private var menuItems: some View {
         Button { model.run { model.core.setWidgetWide(key: widget.key, wide: false) } } label: {
-            Label(widget.wide ? "Medio" : "Medio ✓", systemImage: "square")
+            Label("Medio", systemImage: widget.wide ? "square" : "checkmark.square")
+                .accessibilityAddTraits(widget.wide ? [] : .isSelected)
         }
         Button { model.run { model.core.setWidgetWide(key: widget.key, wide: true) } } label: {
-            Label(widget.wide ? "Ancho ✓" : "Ancho", systemImage: "rectangle")
+            Label("Ancho", systemImage: widget.wide ? "checkmark.rectangle" : "rectangle")
+                .accessibilityAddTraits(widget.wide ? .isSelected : [])
         }
         Button { reordering = true } label: { Label("Ordenar los widgets", systemImage: "arrow.up.arrow.down") }
         Button(role: .destructive) { model.run(focus: { focus.wrappedValue = next }) { model.core.removeWidget(key: widget.key) } } label: {
@@ -94,13 +96,13 @@ private struct WidgetCard: View {
                     Text(widget.title).font(.section).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if reordering {
-                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index - 1)) } } label: { Text("↑").font(.ui(.title, .bold)) }
+                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index - 1)) } } label: { Glyph(name: "arrow_up", size: 22).frame(minWidth: 44, minHeight: 44) }
                         .disabled(index == 0).accessibilityLabel("Subir \(widget.title)")
-                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index + 1)) } } label: { Text("↓").font(.ui(.title, .bold)) }
+                    Button { model.run { model.core.moveWidget(key: widget.key, to: Int32(index + 1)) } } label: { Glyph(name: "arrow_down", size: 22).frame(minWidth: 44, minHeight: 44) }
                         .disabled(index == count - 1).accessibilityLabel("Bajar \(widget.title)")
                 } else {
                     Menu { menuItems } label: {
-                        Text("⋯").font(.ui(.title, .bold)).foregroundStyle(Palette.muted).frame(minWidth: 40, minHeight: 40)
+                        Glyph(name: "ellipsis", size: 24, color: Palette.muted).frame(minWidth: 44, minHeight: 44)
                     }.accessibilityLabel("Opciones de \(widget.title)").accessibilityFocused(focus, equals: widget.key)
                 }
             }

@@ -112,7 +112,7 @@ class HoyCalendarioTest {
         assertEquals(0, cuantos("¿Cómo estás hoy?"))  // el widget ya no existe
         existe(READINESS_ASK)
         // En la tarjeta, encima de la sesión de hoy (antes, un widget debajo de ella)
-        assertTrue(alto("Responder 3 preguntas").bottom < alto("Detalles ›").top)
+        assertTrue(alto("Responder 3 preguntas").bottom < alto("Detalles").top)
         tocar("Responder 3 preguntas")
         tocar("2", 0)  // sueño
         tocar("4", 1)  // energía
@@ -186,7 +186,7 @@ class HoyCalendarioTest {
             app.moveSheet(hoy, it.slot).days.firstOrNull { d -> d.action == MOVE_SWAP }?.let { d -> Triple(i, it, d) }
         }
         abrir(app)
-        tocar("Detalles ›", i)
+        tocar("Detalles", i)
         tocar("Moverla a otro día")
         existe("Mover «${item.title}»")
         existe("Lunes 23 y después")  // lo que no se puede elegir, sin botón y con su motivo
@@ -232,7 +232,7 @@ class HoyCalendarioTest {
         tocar(CONNECT_ACTION)  // a Health Connect, en Ajustes; el atrás vuelve a Hoy
         rule.onNodeWithContentDescription("Volver a Hoy").assertExists()
         atras()
-        tocar("Detalles ›")
+        tocar("Detalles")
         assertEquals(0, cuantos(CONNECT_LINE))  // con la invitación a la vista, no hay otra
         atras()
         tocar("Cerrar")
@@ -240,7 +240,7 @@ class HoyCalendarioTest {
         app = cuenta(datos)  // la app, otra vez: sigue cerrada
         rule.waitForIdle()
         assertEquals(0, cuantos(CONNECT_TITLE))
-        tocar("Detalles ›")
+        tocar("Detalles")
         tocar(CONNECT_LINE)  // cerrada, la línea del detalle es el camino fijo
         rule.onNodeWithContentDescription("Volver a Hoy").assertExists()
     }

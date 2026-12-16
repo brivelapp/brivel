@@ -26,20 +26,20 @@ test("«La he hecho» se deshace en el aviso y, sin prisa, con «No la hice» en
   await expect(page.getByRole("status")).toHaveText("Fuerza: hecha")
   await expect(fuerza(page).getByText("Hecha")).toBeVisible()
   // El botón pulsado ya no está: el foco pasa al siguiente de la tarjeta, no al principio de la página (R4 P-08)
-  await expect(fuerza(page).getByRole("button", { name: "Detalles ›" })).toBeFocused()
+  await expect(fuerza(page).getByRole("button", { name: "Detalles" })).toBeFocused()
 
   await undo(page).click()
   await expect(page.getByRole("status")).toHaveText("Deshecho")
   await expect(undo(page)).toHaveCount(0)
   await expect(done).toBeVisible()
   await expect(fuerza(page).getByText("Hecha")).toHaveCount(0)
-  await expect(fuerza(page).getByRole("button", { name: "Detalles ›" })).toBeFocused()
+  await expect(fuerza(page).getByRole("button", { name: "Detalles" })).toBeFocused()
 
   // El camino fijo, sin límite de tiempo
   await done.click()
   await page.clock.runFor(11_000)
   await expect(notice(page)).not.toHaveClass(/on/)
-  await fuerza(page).getByRole("button", { name: "Detalles ›" }).click()
+  await fuerza(page).getByRole("button", { name: "Detalles" }).click()
   await page.getByRole("button", { name: "No la hice" }).click()
   await expect(page.getByRole("status")).toHaveText("Fuerza: pendiente")
   await expect(page.getByRole("button", { name: "La he hecho" })).toBeVisible()
@@ -47,7 +47,7 @@ test("«La he hecho» se deshace en el aviso y, sin prisa, con «No la hice» en
 })
 
 test("«Hoy no puedo entrenar» dice adónde pasa la sesión y se deshace", async ({ page }) => {
-  await fuerza(page).getByRole("button", { name: "Detalles ›" }).click()
+  await fuerza(page).getByRole("button", { name: "Detalles" }).click()
   await page.getByRole("button", { name: "Hoy no puedo entrenar" }).click()
   await expect(page.getByRole("status")).toHaveText(/^Hoy no entrenas\. La fuerza (pasa al \p{L}+|no cabe en lo que queda de semana)$/u)
   await expect(fuerza(page)).toHaveCount(0)
@@ -58,7 +58,7 @@ test("«Hoy no puedo entrenar» dice adónde pasa la sesión y se deshace", asyn
 })
 
 test("mover la sesión a otro día se deshace y vuelve a hoy", async ({ page }) => {
-  await fuerza(page).getByRole("button", { name: "Detalles ›" }).click()
+  await fuerza(page).getByRole("button", { name: "Detalles" }).click()
   await page.getByRole("button", { name: "Moverla a otro día" }).click()
   await page.getByRole("dialog", { name: "Mover «Fuerza»" }).getByRole("button", { name: /^Mover aquí/ }).first().click()  // la hoja (T3)
   await expect(page.getByRole("status")).toHaveText(/^Fuerza: movida al \p{L}+$/u)
@@ -123,7 +123,7 @@ test("accesible: 10 s con acción y 4 s sin ella, y no se va con el foco o el pu
   await expect(page.getByRole("status")).toHaveText("")
 
   // Con el foco dentro no se va; al salir, vuelve a contar los 10 s enteros
-  await fuerza(page).getByRole("button", { name: "Detalles ›" }).click()
+  await fuerza(page).getByRole("button", { name: "Detalles" }).click()
   await page.getByRole("button", { name: "No la hice" }).click()
   await undo(page).focus()
   await page.clock.runFor(60_000)
