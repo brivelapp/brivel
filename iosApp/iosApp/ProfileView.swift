@@ -144,7 +144,7 @@ struct ProfileView: View {
                     ScreenTitle(text: "Perfil", leading: { EmptyView() }, trailing: {
                         Button { settings = true } label: {
                             Image(systemName: "gearshape").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)  // fuera de la escala: icono de 20 en su círculo de 44, como Glyph
-                                .frame(width: 44, height: 44).glass(Palette.chip, in: Circle())
+                                .frame(width: 44, height: 44).glass(Palette.chip, in: Circle(), enabled: false)
                         }
                         .buttonStyle(.plain).accessibilityLabel("Ajustes")
                     })

@@ -371,12 +371,13 @@ struct RowChevron: View {
     }
 }
 
+/// El secundario es plano, igual que en Android y la web: el cristal de iOS 26 solo en lo que flota (barra de pestañas, «Listo»).
 /// `fill`: `surface` sobre una tarjeta teñida, donde `chip` apenas se distingue («Tu cuerpo hoy», UX T3).
 struct SecondaryStyle: ButtonStyle {
     var fill: Color = Palette.chip
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.ui(.body, .semibold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
-            .foregroundStyle(Palette.text).glass(fill, in: Capsule())
+            .foregroundStyle(Palette.text).glass(fill, in: Capsule(), enabled: false)  // relleno `chip`: el cristal es de lo que flota (R5 §P3)
             .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
 }

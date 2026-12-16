@@ -554,7 +554,7 @@ private struct FarStep: View {
     var body: some View {
         Button(action: step.1) {
             Glyph(name: icon, size: 28)
-                .frame(minWidth: Target.large, minHeight: Target.large).glass(Palette.chip, in: Capsule())
+                .frame(minWidth: Target.large, minHeight: Target.large).glass(Palette.chip, in: Capsule(), enabled: false)
         }
         .buttonStyle(.plain)
         // Mantener pulsado repite, como el Stepper del sistema: 40 kg desde vacío es un gesto, no 16 toques (R4 P-03)
