@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import app.brivel.app.EDIT_TODAY_CLOSED
@@ -89,6 +95,7 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen, na
     }
     // El «⋯» de cada widget y, tras el último, «Añadir a Hoy»: al quitar uno, el foco pasa al siguiente (R4 P-08)
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
+    val heights = remember { mutableMapOf<String, Int>() }  // lo que mide cada tarjeta, para saber cuándo el arrastre pasa a la vecina
     val focus = { i: Int -> widgets.getOrNull(i)?.let { requesters.getOrPut(it.key) { FocusRequester() } } ?: add }
     // Con letra muy grande, dos por fila no caben: cada uno a lo ancho (regla de tamaños del 2026-11-18)
     val pairs = LocalDensity.current.fontScale < 1.5f && !editing  // editando, uno por fila: la lista que se mueve
@@ -105,16 +112,18 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen, na
         if (!w.wide && pairs && next != null && !next.wide) {
             val first = i
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.group)) {
-                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, nav, w, first, widgets.size, editing, focus) { said = it } }
-                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, nav, next, first + 1, widgets.size, editing, focus) { said = it } }
+                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, nav, w, first, widgets.size, editing, focus, heights) { said = it } }
+                Box(Modifier.weight(1f).fillMaxHeight()) { WidgetCard(app, act, screen, nav, next, first + 1, widgets.size, editing, focus, heights) { said = it } }
             }
             i += 2
         } else {
             val at = i
             if (!w.wide && pairs) Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
-                Box(Modifier.weight(1f)) { WidgetCard(app, act, screen, nav, w, at, widgets.size, editing, focus) { said = it } }
+                Box(Modifier.weight(1f)) { WidgetCard(app, act, screen, nav, w, at, widgets.size, editing, focus, heights) { said = it } }
                 Spacer(Modifier.weight(1f))
-            } else WidgetCard(app, act, screen, nav, w, at, widgets.size, editing, focus) { said = it }
+            } else key(w.key) {  // la tarjeta lleva su estado al moverse: el arrastre no se corta al cambiar de sitio
+                WidgetCard(app, act, screen, nav, w, at, widgets.size, editing, focus, heights) { said = it }
+            }
             i++
         }
     }
@@ -124,14 +133,33 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen, na
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, w: WidgetView, index: Int, count: Int,
-                       editing: Boolean, focus: (Int) -> FocusRequester, say: (String) -> Unit) {
+                       editing: Boolean, focus: (Int) -> FocusRequester, heights: MutableMap<String, Int>, say: (String) -> Unit) {
     var menu by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.fillMaxHeight()) {
+    var drag by remember { mutableFloatStateOf(0f) }  // no se guarda: el gesto en curso, cuánto se ha arrastrado desde donde está ahora
+    val gap = with(LocalDensity.current) { Space.cards.toPx() }
+    Box(Modifier.fillMaxHeight().onSizeChanged { heights[w.key] = it.height }
+        .graphicsLayer { translationY = drag; shadowElevation = if (drag != 0f) 24f else 0f }.zIndex(if (drag != 0f) 1f else 0f)) {
         // La tarjeta no es un botón (un toque que no hace nada, UX-R09-002): mantenerla pulsada abre el menú, y su texto se
         // lee junto (valor y detalle). El botón es el título, con su chevron; «⋯» va aparte, sin anidar controles (R9, R10i)
         Module(Modifier.fillMaxHeight()
             .then(if (editing) Modifier.border(2.dp, Palette.muted, RoundedCornerShape(Radius.card))
                 else Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { menu = true }) })
+            .then(if (!editing) Modifier else Modifier.pointerInput(w.key) {
+                // Mantener pulsado y arrastrar: al pasar la mitad de la vecina se cambian, y cada cambio se guarda y se anuncia
+                detectDragGesturesAfterLongPress(onDragEnd = { drag = 0f }, onDragCancel = { drag = 0f }) { change, dy ->
+                    change.consume()
+                    drag += dy.y
+                    val keys = app.widgetSlots.map { it.key }
+                    val at = keys.indexOf(w.key)
+                    val to = if (drag > 0) at + 1 else at - 1
+                    val room = (heights[keys.getOrNull(to)] ?: return@detectDragGesturesAfterLongPress) + gap
+                    if (to in keys.indices && kotlin.math.abs(drag) > room / 2) {
+                        act.run { app.moveWidget(w.key, to) }
+                        say(app.widgetPositionAnnouncement(w.key, to))
+                        drag -= if (to > at) room else -room
+                    }
+                }
+            })
             .semantics(mergeDescendants = true) {}) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val target = w.target?.takeIf { !editing }

@@ -19,6 +19,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import app.brivel.app.BrivelApp
 import app.brivel.app.EDIT_TODAY_CLOSED
@@ -116,6 +118,20 @@ class EditarHoyTest {
         rule.onNodeWithContentDescription("Subir Sueño").performScrollTo(); rule.onNodeWithContentDescription("Subir Esta semana").performScrollTo()
         val arriba = { d: String -> rule.onNodeWithContentDescription(d).fetchSemanticsNode().boundsInRoot.top }
         assert(arriba("Subir Sueño") < arriba("Subir Esta semana")) { "el orden nuevo se pinta tras girar: ${arriba("Subir Sueño")} ${arriba("Subir Esta semana")}" }
+    }
+
+    @Test fun mantenerPulsadoYArrastrarCambiaElOrdenYLoAnuncia() {
+        val app = cuenta()
+        abrir(app)
+        tocar("Editar")
+        val sueno = rule.onAllNodesWithText("Sueño").onFirst().performScrollTo()
+        sueno.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)  // el tiempo de «mantener pulsado»
+        sueno.performTouchInput { repeat(10) { moveBy(Offset(0f, -150f)) } }
+        sueno.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf("sleep", "week", "hrv", "steps"), claves(app))
+        assertEquals("Sueño, ahora 1.º de 4", dicho())
     }
 
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi") fun capturaConLaLetraAlDoble() {
