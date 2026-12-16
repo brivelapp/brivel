@@ -334,7 +334,7 @@ private fun GearEditor(app: BrivelApp, act: Act, old: GearRow?, close: () -> Uni
             confirmButton = { TextButton(onClick = {
                 state.selectedDateMillis?.let { since = java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
                 picking = false
-            }) { Text("Aceptar") } },
+            }) { Text("Aceptar") } },  // control nativo: el selector de fecha de Android
             dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancelar") } }) { DatePicker(state) }
     }
     fun decimal(t: String) = t.filter { it.isDigit() || it == ',' || it == '.' }

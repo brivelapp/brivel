@@ -550,7 +550,7 @@ fun buildProgress(data: AppData, today: LocalDate, days: Int = 90): ProgressScre
         series("deepSleep", "Sueño profundo", "min", "Minutos de sueño profundo cada noche, según tu reloj.", true) { it["brivel_deep"].num() },
         series("remSleep", "Sueño REM", "min", "Minutos de sueño REM cada noche, según tu reloj.", true) { it["brivel_rem"].num() },
         series("hrv", "Variabilidad del pulso", "ms", GLOSSARY["Variabilidad del pulso"]!!, true) { it["hrv"].num() },
-        series("restingHR", "FC en reposo", "ppm", GLOSSARY["FC en reposo"]!!, false) { it["restingHR"].num() },
+        series("restingHR", "Pulso en reposo", "ppm", GLOSSARY["Pulso en reposo"]!!, false) { it["restingHR"].num() },
         series("vo2max", "Capacidad aeróbica", "", GLOSSARY["Capacidad aeróbica"]!!, true) { it["vo2max"].num() },
         series("spo2", "Oxígeno en sangre", "%", "Saturación de oxígeno que estima tu reloj, normalmente mientras duermes. No es una medición médica.", null) { it["spO2"].num() },
         series("respiration", "Respiración", "rpm", "Respiraciones por minuto, según tu reloj.", null) { it["respiration"].num() },

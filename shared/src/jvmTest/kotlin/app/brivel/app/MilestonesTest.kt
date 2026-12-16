@@ -36,7 +36,7 @@ class MilestonesTest {
     @Test fun thresholdsFromIntervalsSettings() {
         val athlete = Json.parseToJsonElement("""{"sportSettings":[{"types":["Run"],"lthr":170,"max_hr":190,"threshold_pace":3.7037},
             {"types":["Ride"],"lthr":165,"ftp":250}]}""").jsonObject
-        assertEquals(listOf("FC umbral" to "165 ppm", "Ritmo umbral" to "4:30 /km", "FTP" to "250 W", "FC máxima" to "190 ppm"),
+        assertEquals(listOf("Pulso umbral" to "165 ppm", "Ritmo umbral" to "4:30 /km", "Potencia umbral" to "250 W", "Pulso máximo" to "190 ppm"),
             thresholds(athlete).map { it.label to it.value })
     }
 }

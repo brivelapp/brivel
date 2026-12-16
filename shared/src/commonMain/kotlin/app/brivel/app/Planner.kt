@@ -695,7 +695,7 @@ class Planner(private val data: AppData, private val today: LocalDate) {
 
 /** Lo que se dice en la sesión cuando la rotación ha puesto alguna variante. */
 const val ROTATION_NOTE = "Este bloque de cuatro semanas, algunos ejercicios son variantes del mismo tipo para variar el estímulo; " +
-    "si prefieres el de siempre, toca el ejercicio y vuelve al del plan."
+    "si prefieres el de siempre, pulsa el ejercicio y vuelve al del plan."
 
 /**
  * Qué hacer en los 10 minutos de calentamiento que ya cuenta la sesión, según lo que se trabaja ese día.

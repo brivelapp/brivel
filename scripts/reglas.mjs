@@ -315,7 +315,7 @@ const REGLAS = [
     origen: "Decisión 6 de Gabriel (2026-12-09, R8 P12 y R7 P9): «6146 pasos · 12 500 pasos · 6 h 51 min» (RAE) en una sola tabla del núcleo; había «55′», «6,8 h» junto a «6 h 51», «6.146» junto a «6146» y «KG»",
     archivos: INTERFAZ,
     // Primas de minutos y segundos en un texto (también escritas ′ y ″), horas con decimales, miles con punto y «KG»
-    patron: /["'`>][^"'`<\n]*(?:[′″]|\\u203[23])|%\.\d+f ?h\b|chunked\(3\)\.joinToString\("\."\)|toLocaleString\(|["'`>][^"'`<\n]*\b[1-9]\d{0,2}\.\d{3}(?![\d.])|["'`>]\s*(?:KG|Kg)\s*["'`<]/,
+    patron: /["'`>][^"'`<\n]*(?:[′″]|\\u203[23])|%\.\d+f ?h\b|chunked\(3\)\.joinToString\("\."\)|toLocaleString\(|["'`>][^"'`<\n]*\b[1-9]\d{0,2}\.\d{3}(?![\d.])|["'`>][^"'`<\n]*\b(?:KG|Kg)\b/,
     soloTexto: true,
     mensaje: "Formato escrito a mano. Usa Formats.kt del núcleo: integerText/numberText (6146, 12 500), sleepText/hoursMinutes (6 h 51 min), minutesText/secondsText (4 min, 30 s), zoneMinutesText, y valueText/rangeText de Metric; «kg» en minúscula.",
     mal: `Text("\\(activity.minutes)′")`, bien: `Text("\\(activity.minutes) min")`,
@@ -325,6 +325,7 @@ const REGLAS = [
       ["shared/src/commonMain/X.kt", `B("principal", 1.75, "Z4", detail = "8\\u201312\\u00d7100 a CSS, desc. 10\\u201315\\u2033")`, `B("principal", 1.75, "Z4", detail = "8\\u201312\\u00d7100 a CSS, desc. 10\\u201315 s")`],
       ["shared/src/commonMain/X.kt", `Triple(1000.0, 8, "Mes de 1.000")`, `Triple(1000.0, 8, "Mes de 1000")`],
       ["web/src/X.tsx", `<th>{e.timed ? "Peso" : "Kg"}</th>`, `<th>{e.timed ? "Peso" : "kg"}</th>`],
+      ["web/src/X.tsx", `<p>Subes 5 KG al mes.</p>`, `<p>Subes 5 kg al mes.</p>`],
     ],
   },
   {
@@ -359,6 +360,53 @@ const REGLAS = [
     patron: /uses:\s*[\w.\/-]+@(?![0-9a-f]{40}\b)/,
     mensaje: "Acción de GitHub sin fijar por SHA. Pon el commit completo y la versión en un comentario (gh api repos/<dueño>/<acción>/git/ref/tags/<versión>); Dependabot lo mantiene al día.",
     mal: `      - uses: actions/checkout@v7`, bien: `      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7`,
+  },
+  // Voz y textos (T7.1; docs/DISENO_PULSO.md, «Voz y textos»; R8 §P1): la guía, hecha reglas. Las del entreno libre y las
+  // unidades ya están en `nombre-entreno-libre` y `formato-a-mano`.
+  {
+    id: "texto-rango-variante",
+    origen: "Auditoría UX del 2026-12-03 (UX-R08-005, R8 §P4): «rango habitual», «rango normal» y «lo normal en ti» para lo mismo; el nombre es «Tu rango» (T7.1)",
+    archivos: INTERFAZ,
+    patron: enTexto("rango (habitual|normal)|lo normal en ti"), soloTexto: true,
+    mensaje: "Variante de «tu rango». Un solo nombre en las tres: «tu rango» («Dentro de tu rango (6823–11 117)»).",
+    mal: `"Dentro de tu rango habitual (6823–11 117)"`, bien: `"Dentro de tu rango (6823–11 117)"`,
+  },
+  {
+    id: "texto-sigla-sola",
+    origen: "Auditoría UX del 2026-12-03 (UX-R08-009, R8 §P6): «no entiendo como traducen los acrónimos… solo produce confusión» (reseña de TrainingPeaks); la versión llana va delante y la sigla al tocar (T7.1)",
+    archivos: INTERFAZ, excepto: /\/(engine|intervals)\//,
+    // Las carpetas engine/ e intervals/ hablan con intervals.icu (RPE, FTP en sus códigos) y no se ven. En un texto, una sigla de la lista de «Siglas» sin su versión llana en la misma línea; «en siglas» es el glosario
+    patron: /^(?!.*[Ee]n siglas)(?:(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])(?:VFC|HRV)\b)(?!.*[Vv]ariabilidad del pulso)|(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])VO2max\b)(?!.*[Cc]apacidad aeróbica|.*oxígeno máximo)|(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])FC\b)(?!.*[Pp]ulso)|(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])FTP\b)(?!.*[Pp]otencia umbral)|(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])CSS\b)(?!.*umbral en el agua)|(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])LTHR\b)(?!.*[Pp]ulso umbral)|(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])RPE\b)(?!.*[Ee]sfuerzo)|(?=.*(?:["'`]|>(?=[^\s,=(]))[^"'`<\n]*(?<![-\w])(?:ATL|CTL|TSB)\b)(?!.*(?:[Ff]atiga|[Cc]arga acumulada|[Ff]rescura)))/,
+    soloTexto: true,
+    mensaje: "Sigla sin su versión llana en el mismo texto. Di primero lo llano (variabilidad del pulso, capacidad aeróbica, pulso, potencia umbral, ritmo umbral en el agua, esfuerzo, fatiga, carga acumulada, frescura) y deja la sigla para la explicación al tocar (GLOSSARY).",
+    mal: `Text("FC en reposo")`, bien: `Text("Pulso en reposo")`,
+    otros: [["web/src/X.tsx", `<p>Tu FTP sube con cada test.</p>`, `<p>Tu potencia umbral (FTP) sube con cada test.</p>`]],
+  },
+  {
+    id: "texto-toca-boton",
+    origen: "Auditoría UX del 2026-12-03 (R8 §P1, regla 11): «Toca «Guardar»» no vale para ratón ni teclado; «Pulsa» sí. «Toca» solo es «te toca» (T7.1)",
+    archivos: INTERFAZ,
+    patron: enTexto("\\b[Tt]oca (?:el |la |los |las |en |«|\\\\?\")"), soloTexto: true,
+    mensaje: "«Toca» para pulsar: usa «Pulsa» (vale para dedo, ratón y teclado). «Toca» solo en el sentido de «te toca» («Hoy toca»).",
+    mal: `Text("Toca «Guardar» para terminar.")`, bien: `Text("Pulsa «Guardar» para terminar.")`,
+  },
+  {
+    id: "texto-vale",
+    origen: "Auditoría UX del 2026-12-03 (R8 §P2 y §P1, regla 7): «Vale», «Aceptar» y «Sí» como botón no dicen qué se hace; el botón lleva el verbo de la acción («Borrar», «Cerrar»). El selector de fecha de Android pone el suyo (T7.1)",
+    archivos: INTERFAZ, salvo: /control nativo/,
+    patron: /["'`>]\s*(?:Vale|Aceptar|Sí)\s*["'`<]/, soloTexto: true,
+    mensaje: "Botón «Vale», «Aceptar» o «Sí». Usa el verbo de la acción («Borrar», «Cerrar», «Guardar»). Si es un control nativo que no se puede cambiar, dilo en la línea: // control nativo: <cuál>.",
+    mal: `<button onClick={close}>Vale</button>`, bien: `<button onClick={close}>Cerrar</button>`,
+    otros: [["androidApp/src/main/X.kt", `}) { Text("Aceptar") } },`, `}) { Text("Aceptar") } },  // control nativo: el selector de fecha de Android`]],
+  },
+  {
+    id: "texto-etiqueta-como-clave",
+    origen: "Auditoría UX del 2026-12-03 (R8 §P5, UX-R08-010): cada plataforma decidía el color de «Sobrecarga» y «Perdiendo forma» comparando el texto; si cambia el nombre, deja de pintarse bien. Lo decide el núcleo (T7.1)",
+    archivos: /^(web\/src|androidApp\/src\/main|iosApp\/iosApp)\/.*\.(tsx?|kt|swift)$/,
+    patron: /\blabel ===? "/,
+    mensaje: "Una decisión tomada comparando el texto que se ve. El texto puede cambiar: que el núcleo mande un campo propio (un enum o un booleano, p. ej. StatusView.warn) y la pantalla lo lea.",
+    mal: `const warn = screen.status?.label === "Sobrecarga"`, bien: `const warn = screen.status?.warn`,
+    otros: [["androidApp/src/main/X.kt", `val warn = st.label == "Sobrecarga"`, `val warn = st.warn`]],
   },
 ]
 

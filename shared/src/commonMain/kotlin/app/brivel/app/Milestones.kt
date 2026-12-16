@@ -58,10 +58,10 @@ fun strengthRecords(sets: List<SetLog>, limit: Int = 6): List<Milestone> =
 internal fun thresholds(athlete: JsonObject): List<Threshold> {
     val p = fillPhysiology(Profile(activeSports = listOf("running", "cycling", "swimming_pool")), athlete)
     return listOfNotNull(
-        p.lthr?.takeIf { it > 0 }?.let { Threshold("FC umbral", "${pyRound(it)} ppm", "El pulso que mantienes en un esfuerzo continuo de alrededor de una hora.") },
+        p.lthr?.takeIf { it > 0 }?.let { Threshold("Pulso umbral", "${pyRound(it)} ppm", "El pulso que mantienes en un esfuerzo continuo de alrededor de una hora.") },
         p.runPace?.takeIf { it > 0 }?.let { Threshold("Ritmo umbral", "${paceText(it)} /km", "El ritmo de carrera que mantienes en un esfuerzo continuo de alrededor de una hora.") },
-        p.ftp?.takeIf { it > 0 }?.let { Threshold("FTP", "${pyRound(it)} W", "La potencia en bici que mantienes en un esfuerzo continuo de alrededor de una hora.") },
-        p.css?.takeIf { it > 0 }?.let { Threshold("CSS", "${paceText(it)} /100 m", "El ritmo de natación que aguantas de forma continua (velocidad crítica).") },
-        p.maxHr?.takeIf { it > 0 }?.let { Threshold("FC máxima", "${pyRound(it)} ppm", "Tu pulso más alto, de intervals.icu.") },
+        p.ftp?.takeIf { it > 0 }?.let { Threshold("Potencia umbral", "${pyRound(it)} W", "La potencia en bici que mantienes en un esfuerzo continuo de alrededor de una hora.") },
+        p.css?.takeIf { it > 0 }?.let { Threshold("Ritmo umbral en el agua", "${paceText(it)} /100 m", "El ritmo de natación que aguantas de forma continua (velocidad crítica).") },
+        p.maxHr?.takeIf { it > 0 }?.let { Threshold("Pulso máximo", "${pyRound(it)} ppm", "Tu pulso más alto, de intervals.icu.") },
     )
 }

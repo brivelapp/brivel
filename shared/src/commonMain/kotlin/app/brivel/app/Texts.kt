@@ -55,8 +55,8 @@ val PLAIN_SESSION: Map<String, Pair<String, String>> = mapOf(
 val TEST_TITLE: Map<String, Triple<String, String, String?>> = mapOf(
     "R-TEST-LTHR" to Triple("Test de 30 minutos", "Para darte ritmos de verdad, Brivel necesita medirte una vez: desde ahí, cada sesión llevará tu ritmo en min/km.", "threshold"),
     "C-TEST" to Triple("Test de 30 minutos", "Sin potenciómetro, por pulso: desde ahí, cada salida llevará sus pulsaciones.", "lthr"),
-    "C-TEST-FTP" to Triple("Test de 20 minutos", "Tus salidas llevan potenciómetro: con este test Brivel calcula tu FTP y cada sesión de bici llevará sus vatios.", "ftp"),
-    "S-TEST-CSS" to Triple("Test de 400 y 200 m", "Para calcular tu ritmo en el agua (CSS) y darte el de cada serie.", null),
+    "C-TEST-FTP" to Triple("Test de 20 minutos", "Tus salidas llevan potenciómetro: con este test Brivel calcula tu potencia umbral y cada sesión de bici llevará sus vatios.", "ftp"),
+    "S-TEST-CSS" to Triple("Test de 400 y 200 m", "Para calcular tu ritmo umbral en el agua y darte el de cada serie.", null),
 )
 val EFFORT_LABEL = mapOf("easy" to "Fácil", "normal" to "Normal", "hard" to "Dura")
 
@@ -118,10 +118,10 @@ val GLOSSARY: Map<String, String> = mapOf(
         "entrenamiento. Por encima de +5: estás fresco, buen momento para una carrera o un test.",
     // Describen el dato y lo que hace Brivel con él, sin interpretar la salud (docs/CUMPLIMIENTO.md, UX-R08-020)
     // Decisión 5 de Gabriel (2026-12-09, R8 P6): el nombre llano se ve y la sigla queda aquí, al tocar
-    "Variabilidad del pulso" to "Cuánto cambia el tiempo entre un latido y el siguiente, según tu reloj. En siglas, VFC " +
-        "(en inglés, HRV). Si la media de tus últimos 7 días se sale de tu rango, Brivel quita la intensidad ese " +
+    "Variabilidad del pulso" to "Cuánto cambia el tiempo entre un latido y el siguiente, según tu reloj. " +
+        "En siglas, VFC (en inglés, HRV). Si la media de tus últimos 7 días se sale de tu rango, Brivel quita la intensidad ese " +
         "día. $NOT_MEDICAL",
-    "FC en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a tu rango. $NOT_MEDICAL",
+    "Pulso en reposo" to "Tus pulsaciones en reposo, según tu reloj, frente a tu rango. En siglas, FC. $NOT_MEDICAL",
     "Capacidad aeróbica" to "El oxígeno máximo que puedes usar (en siglas, VO2max). Es una estimación de tu reloj; sube " +
         "con el entrenamiento.",
 )
@@ -163,7 +163,7 @@ fun activityTitle(activity: JsonObject): String? {
     val minutes = ((activity["moving_time"] as? JsonPrimitive)?.doubleOrNull ?: 0.0) / 60
     val kind = when {
         f[5] + f[6] >= 0.05 && f[3] + f[4] + f[5] + f[6] >= 0.15 -> "Series muy intensas"
-        f[4] >= 0.10 -> "Series VO2max"
+        f[4] >= 0.10 -> "Series de capacidad aeróbica"
         f[3] >= 0.20 -> "Umbral"
         f[2] >= 0.25 -> "Tempo (Z3)"
         minutes >= 90 && f[0] + f[1] >= 0.8 -> "Tirada larga (Z2)"

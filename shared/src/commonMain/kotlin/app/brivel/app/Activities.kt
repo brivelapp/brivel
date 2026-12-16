@@ -379,7 +379,7 @@ internal fun curves(activities: List<OwnActivity>, since: String): List<Curve> {
         return rows.takeIf { it.isNotEmpty() }?.let { Curve(title, note, it) }
     }
     val ftp = estimatedFtp(activities, since)?.let {
-        "FTP estimado: ${pyRound(it)} W, el 95 % de tu mejor potencia de 20 minutos. Si esa sesión no fue a tope, el real es más alto."
+        "Potencia umbral estimada (FTP): ${pyRound(it)} W, el 95 % de tu mejor potencia de 20 minutos. Si esa sesión no fue a tope, el real es más alto."
     }
     return listOfNotNull(
         curve("Curva de potencia (bici)", ftp, { it.power }) { "${pyRound(it)} W" },
