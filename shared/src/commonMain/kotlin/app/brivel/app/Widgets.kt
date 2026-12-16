@@ -67,7 +67,7 @@ val PROGRESS_TILES: List<Triple<String, String, String>> = listOf(
 )
 const val TILE_COUNT = 4
 val DEFAULT_TILES = PROGRESS_TILES.take(TILE_COUNT).map { it.first }
-private val TITLES = (WIDGETS + PROGRESS_TILES).associate { it.first to it.second }
+internal val TITLES = (WIDGETS + PROGRESS_TILES).associate { it.first to it.second }
 
 /** Los cuatro de Progreso: cuatro claves distintas del catálogo; si no, los de serie. */
 internal fun cleanTiles(keys: List<String>): List<String> {
@@ -95,6 +95,26 @@ internal fun moveSlot(slots: List<WidgetSlot>, key: String, to: Int): List<Widge
     val rest = slots - slot
     return rest.toMutableList().apply { add(to.coerceIn(0, rest.size), slot) }
 }
+
+// «Editar Hoy» (d2, decisión 2 de Gabriel, 2026-12-09): un solo modo para ordenar, cambiar el tamaño y quitar, que
+// sustituye a «Ordenar los widgets». Los textos son de las tres plataformas; el orden sigue siendo de cada dispositivo.
+const val EDIT_TODAY_ENTER = "Editar"
+const val EDIT_TODAY_DONE = "Listo"
+const val EDIT_TODAY_OPENED = "Modo de edición abierto. Cada widget se puede arrastrar, subir, bajar, cambiar de tamaño o quitar."
+const val EDIT_TODAY_CLOSED = "Modo de edición cerrado"
+const val WIDGET_REMOVE = "Quitar de Hoy"
+const val WIDGET_MOVE_CANCELLED = "Movimiento cancelado"
+
+/** Lo que se anuncia al mover un widget, por arrastre o con los botones: «Sueño, ahora 2.º de 4» (posición en la lista, no en la rejilla). */
+fun widgetPositionText(title: String, index: Int, count: Int): String = "$title, ahora ${index + 1}.º de $count"
+
+/** Lo que se anuncia al coger un widget con el teclado. */
+fun widgetPickedText(title: String, index: Int, count: Int): String =
+    "$title cogido, ${index + 1}.º de $count. Mueve con las flechas, suelta con espacio, cancela con escape."
+
+/** Dónde queda `key` si se pone en `to` (como moveSlot): su posición final, 0 es la primera. */
+internal fun slotIndexAfterMove(slots: List<WidgetSlot>, key: String, to: Int): Int =
+    if (slots.none { it.key == key }) -1 else to.coerceIn(0, slots.size - 1)
 
 /** Los widgets de Hoy con sus datos de hoy. */
 /** `progress`: Progreso ya calculado, si lo hay (BrivelApp lo guarda); si no, se calcula solo si algún widget lo necesita. */

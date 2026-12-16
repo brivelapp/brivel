@@ -20,6 +20,15 @@ class WidgetsTest {
         if (needsOnboarding) { saveProfile(profile); setGoal(GoalKind.FITNESS) }
     }
 
+    @Test fun `los anuncios de Editar Hoy salen de la lista guardada`() {
+        val a = app()
+        a.addWidget("sleep", wide = false)
+        a.addWidget("hrv", wide = false)
+        assertEquals("Sueño, ahora 1.º de 3", a.widgetPositionAnnouncement("sleep", 0))
+        assertEquals("Sueño, ahora 3.º de 3", a.widgetPositionAnnouncement("sleep", 99))
+        assertTrue(a.widgetPickedAnnouncement("sleep").startsWith("Sueño cogido, 2.º de 3."))
+    }
+
     @Test fun `de serie la semana ancha, y las preguntas ya no son widget (R3a P1)`() {
         assertEquals(DEFAULT_WIDGETS, app().widgetSlots)
         assertEquals(listOf("week" to true), app().todayWidgets().map { it.key to it.wide })

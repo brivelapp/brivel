@@ -454,7 +454,17 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 /* Un nombre largo («Variabilidad del pulso», decisión 5) se parte con guion donde el navegador sabe hacerlo (lang="es") */
 .widget h3 { hyphens: auto; }
 .widget-value { font-size: var(--num-m); font-weight: 600; }
-.widget.reordering { outline: 2px dashed var(--muted); outline-offset: -2px; }
+/* «Editar Hoy»: una columna, el widget cogido sube de sombra y los demás se apartan al cambiar el orden */
+.widgets.editing { grid-template-columns: 1fr; }
+.editing-card { outline: 2px dashed var(--muted); outline-offset: -2px; touch-action: pan-y; }
+.editing-card.dragging { position: relative; z-index: 3; outline-style: solid; outline-color: var(--ok); box-shadow: 0 10px 28px rgb(0 0 0 / .28); }
+.editing-card.held { outline-style: solid; outline-color: var(--ok); }
+.editing-card .grip { background: none; touch-action: none; cursor: grab; }
+.editing-card.dragging .grip { cursor: grabbing; }
+.edit-tools { align-items: center; }
+.size-pick[aria-checked="true"] { background: var(--ok); color: var(--on-ok); }
+button.text.danger { color: var(--danger); }
+.page-head .head-row { flex: 1 1 280px; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-text); }
 /* El título del widget abre su sitio (R3a P2): se pulsa todo el título, con su chevron; mide 44 px de alto como mínimo */
 .widget-title { display: inline-flex; align-items: center; gap: var(--space-hair); max-width: 100%; min-height: 44px; padding: 0; border-radius: var(--radius-cell);
   background: none; color: inherit; font: inherit; text-align: left; }

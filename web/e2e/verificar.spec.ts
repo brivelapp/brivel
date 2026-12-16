@@ -32,7 +32,7 @@ function revisar(minimo: number): Hallazgo[] {
   if (doc.scrollWidth > doc.clientWidth) hallazgos.push({ tipo: "desborde-pagina", detalle: `${doc.scrollWidth} px de contenido en ${doc.clientWidth} px` })
   // Lo que se sale de su caja, quedándose con el más interno (si se sale un hijo, el padre también lo parece)
   const salen = [...document.querySelectorAll("body *")].filter((el) => {
-    if (!visible(el) || !el.textContent?.trim() || el instanceof SVGElement) return false
+    if (!visible(el) || !el.textContent?.trim() || el instanceof SVGElement || el.closest(".sr-only")) return false  // lo oculto a propósito (solo para el lector) no se «sale»
     const s = getComputedStyle(el)
     return !["auto", "scroll"].includes(s.overflowX) && s.display !== "inline" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1
   })

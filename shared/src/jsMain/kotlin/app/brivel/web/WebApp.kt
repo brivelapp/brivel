@@ -21,6 +21,12 @@ import app.brivel.app.Metric
 import app.brivel.app.chartPeriodLabel
 import app.brivel.app.chartView
 import app.brivel.app.CONNECT_ACTION
+import app.brivel.app.EDIT_TODAY_CLOSED
+import app.brivel.app.EDIT_TODAY_DONE
+import app.brivel.app.EDIT_TODAY_ENTER
+import app.brivel.app.EDIT_TODAY_OPENED
+import app.brivel.app.WIDGET_MOVE_CANCELLED
+import app.brivel.app.WIDGET_REMOVE
 import app.brivel.app.CONNECT_EMPTY_WEB
 import app.brivel.app.EMPTY_GEAR
 import app.brivel.app.EMPTY_RECORDS
@@ -223,6 +229,8 @@ class WebApp {
     fun removeWidget(key: String) = app.removeWidget(key)
     fun setWidgetWide(key: String, wide: Boolean) = app.setWidgetWide(key, wide)
     fun moveWidget(key: String, to: Int) = app.moveWidget(key, to)
+    fun widgetPositionAnnouncement(key: String, to: Int): String = app.widgetPositionAnnouncement(key, to)
+    fun widgetPickedAnnouncement(key: String): String = app.widgetPickedAnnouncement(key)
     // Los cuatro de arriba en Progreso
     fun progressTilesJson(): String = json.encodeToString(app.progressTiles())
     fun tileChoicesJson(): String = json.encodeToString(app.tileChoices())
@@ -456,6 +464,13 @@ class WebApp {
     val connectText: String get() = CONNECT_TEXT
     val connectLine: String get() = CONNECT_LINE
     val connectAction: String get() = CONNECT_ACTION
+    // «Editar Hoy» (Widgets.kt)
+    val editTodayEnter: String get() = EDIT_TODAY_ENTER
+    val editTodayDone: String get() = EDIT_TODAY_DONE
+    val editTodayOpened: String get() = EDIT_TODAY_OPENED
+    val editTodayClosed: String get() = EDIT_TODAY_CLOSED
+    val widgetRemove: String get() = WIDGET_REMOVE
+    val widgetMoveCancelled: String get() = WIDGET_MOVE_CANCELLED
     val connectRoute: String get() = app.connectRoute
     val emptyRoutines: String get() = EMPTY_ROUTINES
     val emptySessions: String get() = EMPTY_SESSIONS

@@ -413,6 +413,13 @@ export function Today({ core, act, synced, openStrength }:
   const [tone, stateIcon] = STATE[screen.tone]
   const wide = useWide()
   const ruta = useRuta()
+  const editing = ruta === "/hoy/editar"  // «Editar Hoy»: su propia entrada de historial, así que el atrás sale del modo
+  const editButton = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(editing)
+  useEffect(() => {  // al salir el foco vuelve a «Editar» (después de lo que pone llegar(): el título)
+    if (wasEditing.current && !editing) editButton.current?.focus({ preventScroll: true })
+    wasEditing.current = editing
+  }, [editing])
   const detail = ruta.startsWith("/hoy/sesion/") ? ruta.slice(12) : null  // la sesión abierta con «Detalles»
   const items = screen.day.items
   // En el ordenador el detalle va siempre a la derecha (decidido el 2026-11-23): de la elegida o, si no, de la primera
@@ -429,9 +436,14 @@ export function Today({ core, act, synced, openStrength }:
   return (
     <main className="wide">
       <header className="page-head">
-        <div>
-          <h1>Hoy</h1>
-          <p className="muted">{screen.dateLabel}</p>
+        <div className="head-row">
+          <div>
+            <h1>Hoy</h1>
+            <p className="muted">{screen.dateLabel}</p>
+          </div>
+          <button ref={editButton} className="text head-action" onClick={() => (editing ? volver("/hoy") : ir("/hoy/editar"))}>
+            {editing ? core.editTodayDone : core.editTodayEnter}
+          </button>
         </div>
         {/* El objetivo vive en un solo sitio, Perfil → Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí */}
         {screen.goalLine && <button className="goal-link" onClick={() => ir("/perfil/objetivo")}>
@@ -472,7 +484,7 @@ export function Today({ core, act, synced, openStrength }:
           onClose={() => act(() => core.closeConnectInvite())} />
       )}
       {/* Widgets (Widgets.tsx), debajo de la sesión */}
-      <TodayWidgets core={core} act={act} screen={screen} />
+      <TodayWidgets core={core} act={act} screen={screen} editing={editing} />
       </div>
       {/* En el ordenador, el detalle de la sesión elegida a la derecha, fijo al desplazar */}
       {wide && selected && (

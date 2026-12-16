@@ -49,6 +49,8 @@ export const DESPUES: Pantalla[] = [
       ? expect(p.getByRole("complementary", { name: "Detalle de la sesión" })).toBeVisible()
       : expect(p.getByRole("button", { name: "Volver a Hoy" })).toBeVisible(),
     (p) => p.getByRole("button", { name: "Detalles" }).first().click()),
+  pantalla("hoy-editar", "Editar Hoy", "Today.tsx, Widgets.tsx", "/hoy/editar", (p) => expect(p.getByRole("button", { name: "Listo" })).toBeVisible(),
+    async (p) => { await p.goto("/hoy"); await p.getByRole("button", { name: "Editar", exact: true }).click() }),
   pantalla("calendario", "Calendario", "Calendar.tsx", "/calendario",
     (p) => expect(p.getByRole("button", { name: "Mes siguiente" })).toBeVisible(), (p) => seccion(p, "Calendario")),
   pantalla("calendario-plan", "Calendario → El plan entero", "Calendar.tsx", "/calendario/plan", (p) => titulo(p, "El plan entero"),

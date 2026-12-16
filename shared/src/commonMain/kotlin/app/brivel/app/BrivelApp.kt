@@ -252,6 +252,16 @@ class BrivelApp(
     /** Lo pone en la posición `to` (0 es el primero, justo debajo de la sesión de hoy). */
     fun moveWidget(key: String, to: Int) = saveWidgets(moveSlot(widgetSlots, key, to))
 
+    /** Lo que se anuncia tras poner `key` en la posición `to` de la lista (sin moverlo): «Sueño, ahora 2.º de 4». */
+    fun widgetPositionAnnouncement(key: String, to: Int): String = widgetSlots.let { slots ->
+        widgetPositionText(TITLES[key] ?: key, slotIndexAfterMove(slots, key, to).coerceAtLeast(0), slots.size)
+    }
+
+    /** Lo que se anuncia al coger `key` con el teclado. */
+    fun widgetPickedAnnouncement(key: String): String = widgetSlots.let { slots ->
+        widgetPickedText(TITLES[key] ?: key, slots.indexOfFirst { it.key == key }.coerceAtLeast(0), slots.size)
+    }
+
     /** Los cuatro de arriba en Progreso, de este dispositivo como los de Hoy. */
     val progressTileKeys: List<String>
         get() = store.read(TILES_KEY)?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }

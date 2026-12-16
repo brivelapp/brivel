@@ -553,9 +553,8 @@ test("Hoy a gusto: se añade un widget eligiendo su tamaño, cambia de tamaño d
   await hrv.getByRole("button", { name: "Opciones de Variabilidad del pulso" }).click()
   await page.getByRole("menuitemradio", { name: /Ancho/ }).click()
   await expect(hrv).toHaveClass(/wide/)
-  // Ordenar: sube por encima de la semana
-  await hrv.click({ button: "right" })
-  await page.getByRole("menuitem", { name: "Ordenar los widgets" }).click()
+  // Ordenar, en «Editar Hoy»: sube por encima de la semana
+  await page.getByRole("button", { name: "Editar", exact: true }).click()
   await page.getByRole("button", { name: "Subir Variabilidad del pulso" }).click()
   await page.getByRole("button", { name: "Listo" }).click()
   await expect(page.locator(".widget h3")).toHaveText(["Variabilidad del pulso", "Esta semana"])

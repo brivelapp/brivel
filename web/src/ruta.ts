@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react"
 /** Las direcciones que existen; cualquier otra es «No encontrado». */
 const RUTAS = new RegExp(`^/(${[
   "", "bienvenida", "iniciar-sesion",
-  "hoy", "hoy/sesion/[a-z_]+",
+  "hoy", "hoy/sesion/[a-z_]+", "hoy/editar",  // «Editar Hoy» (d2): el atrás del navegador sale del modo, no de la app
   "calendario", "calendario/plan", "calendario/\\d{4}-\\d{2}-\\d{2}",
   "entrenar", "entrenar/(sesiones|rutinas|actividades|biblioteca)", "entrenar/fuerza/\\d{4}-\\d{2}-\\d{2}",
   // El editor de rutina, nueva o la de ese id (decisión 6 del director)
