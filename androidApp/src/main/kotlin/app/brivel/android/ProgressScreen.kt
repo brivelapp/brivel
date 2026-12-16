@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
@@ -328,7 +329,12 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
             RowChevron(open)
         }
         if (open) {
-            r.own?.let { id -> TextButton(onClick = { openActivity(id) }) { LinkText("Ver la actividad") } }
+            r.own?.let { id ->
+                TextButton(onClick = { openActivity(id) }, Modifier.heightIn(min = Target.min).semantics { contentDescription = "Ver la actividad: ${r.title}" }) {
+                    LinkText("Ver la actividad")
+                    Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.ok)
+                }
+            }
             r.detail?.let { Secondary(it) }
             Zones(r.zones)
         }
@@ -337,19 +343,36 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
 
 /** «Tiempo en zonas» por filas, con su nombre llano y su cifra: la barra sola no se leía (R7 P7). */
 @Composable
-internal fun Zones(rows: List<ZoneRow>) {
+internal fun Zones(rows: List<ZoneRow>, meanings: Boolean = false) {
     if (rows.isEmpty()) return
     val most = rows.maxOf { it.minutes }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = zonesSummary(rows) },
         verticalArrangement = Arrangement.spacedBy(Space.text)) {
         rows.forEach { r ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
-                Text(r.label, fontSize = Type.caption, fontWeight = if (r.top) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f))
-                Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.chip)) {
+            val name = @Composable { mod: Modifier ->
+                Column(mod) {
+                    Text(r.label, fontSize = Type.caption, fontWeight = if (r.top) FontWeight.SemiBold else FontWeight.Normal)
+                    if (meanings && r.meaning.isNotEmpty()) Text(r.meaning, fontSize = Type.caption, color = Palette.muted)
+                }
+            }
+            val bar = @Composable { mod: Modifier ->
+                Box(mod.height(10.dp).clip(RoundedCornerShape(Radius.pill)).background(Palette.chip)) {
                     Box(Modifier.fillMaxWidth(r.minutes.toFloat() / most).fillMaxHeight()
                         .clip(RoundedCornerShape(Radius.pill)).background(Palette.zones[r.zone] ?: Palette.ok))
                 }
+            }
+            if (meanings) {
+                // Con su frase el nombre necesita todo el ancho: la barra y la cifra van debajo (con letra grande la frase se rompía letra a letra)
+                Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+                    name(Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
+                        bar(Modifier.weight(1f))
+                        Text(r.text, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted, softWrap = false)
+                    }
+                }
+            } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
+                name(Modifier.weight(1f))
+                bar(Modifier.weight(1f))
                 Text(r.text, fontFamily = Mono, fontSize = Type.caption, color = Palette.muted, softWrap = false)
             }
         }

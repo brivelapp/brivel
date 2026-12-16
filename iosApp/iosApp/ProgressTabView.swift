@@ -341,7 +341,13 @@ private struct RecentRow: View {
                 Text("\(activity.minutes) min").font(.mono(.body))
             }
             if open {
-                if activity.own != nil { Button("Ver la actividad") { detail = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
+                if activity.own != nil {
+                    Button { detail = true } label: {
+                        HStack(spacing: Space.hair) { Text("Ver la actividad"); Glyph(name: "chevron_right", size: 18, color: Palette.ok).accessibilityHidden(true) }
+                            .frame(minHeight: 44)
+                    }
+                    .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).accessibilityLabel("Ver la actividad: \(activity.title)")
+                }
                 if let text = activity.detail { Secondary(text) }
                 Zones(rows: activity.zones)
             }

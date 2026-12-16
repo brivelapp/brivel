@@ -158,13 +158,8 @@ private struct DayDetail: View {
         let day = try? model.core.day(date: date)
         VStack(alignment: .leading, spacing: Space.group) {
             Text(ScreensKt.dateLabel(date: date)).font(.ui(.title, .heavy, relativeTo: .title2))
-            ForEach(Array((cell?.done ?? []).enumerated()), id: \.offset) { _, a in
-                Module(background: Palette.okSoft) {
-                    Text(a.title).font(.section)
-                    if let source = a.source { Source(text: source) }
-                    Secondary("\(a.minutes) min" + (a.start.map { " a las \($0)" } ?? ""))
-                }
-            }
+            // Lo hecho que no cuenta por ninguna sesión del plan: la misma tarjeta que la planificada, y se abre
+            ForEach(Array((cell?.done ?? []).filter { $0.outside }.enumerated()), id: \.offset) { _, a in DoneCard(activity: a) }
             if let day { DayContent(day: day, today: day.isToday) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
