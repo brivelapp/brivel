@@ -77,6 +77,8 @@ for (const ancho of ANCHOS) {
         await preparar()
         await pantalla.llegar(page)
         await page.evaluate(() => document.fonts.ready)
+        // Con View Transitions (T8.3), mientras dura el empuje la captura saldría con las dos pantallas encimadas
+        await page.waitForFunction(() => !document.documentElement.dataset.transicion)
         await page.screenshot({ path: `${carpeta}${pantalla.id}.png`, fullPage: true })
         const hallazgos = await page.evaluate(revisar, TOQUE_MINIMO)
         informe.push(`## ${pantalla.nombre} · \`${pantalla.id}\` · ${pantalla.archivo}`, "")

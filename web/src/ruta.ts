@@ -4,6 +4,7 @@
 // Las direcciones de cada pantalla, en web/e2e/mapa.ts. El servidor sirve la app en cualquier dirección que no sea un
 // archivo ni /api (server/wrangler.jsonc, not_found_handling).
 import { useSyncExternalStore } from "react"
+import { conTransicion } from "./movimiento"
 
 /** Las direcciones que existen; cualquier otra es «No encontrado». */
 const RUTAS = new RegExp(`^/(${[
@@ -36,9 +37,11 @@ type Foto = { y: number; pliegues: boolean[]; foco: number }
 history.scrollRestoration = "manual"  // el desplazamiento lo pone `llegar`
 const TITULO = document.title
 const oyentes = new Set<() => void>()
-const avisar = () => oyentes.forEach((f) => f())
+let actual = location.pathname  // la pantalla que se ve: de dónde se viene al cambiar
+const avisar = () => { oyentes.forEach((f) => f()); actual = location.pathname }
 let llegada: "nueva" | Partial<Foto> | null = null
-addEventListener("popstate", () => { llegada = history.state ?? {}; avisar() })
+// Atrás y adelante del navegador con la misma transición que «‹» (movimiento.ts, mejora progresiva)
+addEventListener("popstate", () => { llegada = history.state ?? {}; conTransicion(actual, location.pathname, avisar) })
 
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
 /** La dirección actual; vuelve a pintar al cambiar. */
@@ -57,7 +60,7 @@ export function ir(ruta: string, reemplazar = false) {
     history.pushState({ desde: location.pathname }, "", ruta)
   }
   llegada = "nueva"
-  avisar()
+  conTransicion(actual, ruta, avisar)
 }
 
 /** Cambia la dirección sin cambiar de pantalla (el día elegido, la sesión de la derecha en el ordenador) ni el historial. */
