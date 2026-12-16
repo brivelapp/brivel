@@ -229,6 +229,9 @@ jobs:
             xcrun simctl spawn "$1" defaults write app.brivel brivel.rest -string ""
             shoot "$1" "$2-biblioteca" -tab 2 -page library
             shoot "$1" "$2-ficha" -tab 2 -page library -sheet exercise
+            # AC-2: el detalle de una actividad (cifras, vueltas, zonas, gráficas, recorrido, mejores marcas). `-activity YES` abre
+            # el de la primera actividad; si los datos no traen ninguna, importa antes un GPX de ejemplo con vueltas y pulso
+            shoot "$1" "$2-actividad" -tab 2 -page activities -activity YES
             xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
             # «Listo» encima del teclado numérico en cada pantalla con cifras (`-focus YES` abre el teclado en el primer campo)
             shoot "$1" "$2-teclado-perfil-ano" -tab 4 -scrollTo ano -focus YES

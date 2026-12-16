@@ -347,6 +347,18 @@ const REGLAS = [
     ],
   },
   {
+    id: "unidad-que-se-parte",
+    origen: "Auditoría del detalle de actividad (R7 AC-706, R8 AC-010; tanda AC-2, 2026-12-16): «38,47 / km» se partía al final de la línea porque la cifra y su unidad iban con espacio normal; la tabla de formatos tiene unitText (espacio que no se parte)",
+    archivos: /^shared\/src\/commonMain\/kotlin\/app\/brivel\/app\/.*\.kt$/, excepto: /\/Formats\.kt$/,  // el motor (engine/) tiene sus goldens: aparte
+    // Una cifra interpolada seguida de un espacio normal y de km, km/h, /km, ppm, W o /100 m dentro de un texto
+    patron: /["'`][^"'`\n]*\} (?:\/?km(?:\/h)?|ppm|W|\/100 m)\b/,
+    soloTexto: true,
+    mensaje: "Cifra y unidad con espacio normal: se separan al cambiar de línea. Usa unitText(valor, \"km\") de Formats.kt (espacio que no se parte), como el resto de formatos de la tabla.",
+    mal: `Stat("Distancia", "${"$"}{fmt(d)} km")`, bien: `Stat("Distancia", unitText(fmt(d), "km"))`,
+    // Trinquete: lo que aún no se ha pasado a unitText (material, hitos, previsión de Hoy); que no crezca
+    tope: { "shared/src/commonMain/kotlin/app/brivel/app/Gear.kt": 3, "shared/src/commonMain/kotlin/app/brivel/app/Milestones.kt": 6, "shared/src/commonMain/kotlin/app/brivel/app/Screens.kt": 1 },
+  },
+  {
     id: "error-en-llano",
     origen: "Auditoría UX R3c P8 (UX-R03c-002, UX-R08-007; tanda T6, 2026-12-10): el mismo fallo de red se leía de ocho maneras, y en la web llegaba en inglés («Failed to fetch»). Una sola traducción, syncErrorText en SyncErrors.kt del núcleo",
     archivos: INTERFAZ, excepto: /^shared\/src\/commonMain\//,  // el núcleo es quien traduce
@@ -521,7 +533,7 @@ if (process.argv.includes("--probar")) {
     console.error("✗ el trinquete (tope) no cuenta bien"); mal++
   }
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
+    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }
