@@ -30,7 +30,9 @@ async function llenar(page: Page) {
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Entrenar" }).click()
   await page.getByRole("button", { name: /^Actividades/ }).click()
   await page.getByLabel("Archivo de actividad").setInputFiles("e2e/fixtures/salida.fit")  // la base de las 120 actividades
-  await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click()
+  // Con un solo archivo, el detalle se abre solo, y desde AC-1 es una pantalla con su ruta, no un diálogo
+  await expect(page.getByRole("heading", { level: 1, name: "Bici", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Volver" }).click()  // la cabecera del detalle vuelve a Actividades
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("brivel.data")!)
     const hoy = new Date(); hoy.setHours(12, 0, 0, 0)
