@@ -123,6 +123,14 @@ const REGLAS = [
     mal: `h2 { line-height: 28px; }`, bien: `h2 { line-height: 1.2; }`,
   },
   {
+    id: "puerto-fijo-de-pruebas",
+    origen: "Con el puerto 4173 fijo y `reuseExistingServer`, un worktree reusaba el servidor de otro y probaba SU web: la suite de T7 dio un fallo que era de la rama de d2 (2026-12-16)",
+    archivos: /^(web\/playwright\.config\.ts|scripts\/.*\.sh)$/,
+    patron: /127\.0\.0\.1:4173|--port\s+4173/,
+    mensaje: "Puerto fijo para servir la web de las pruebas: con varios worktrees a la vez, uno acaba probando la web de otro sin avisar. Saca el puerto de la carpeta (hash de process.cwd(), como web/playwright.config.ts).",
+    mal: `command: "npx vite preview --host 127.0.0.1 --port 4173 --strictPort"`, bien: "command: `npx vite preview --host 127.0.0.1 --port ${port} --strictPort`",
+  },
+  {
     id: "caracter-como-icono",
     origen: "Iconos de carácter («‹», «⋯», «−», «+», «✓», «↑», «↓», «→») que no pesan ni escalan como los SVG, y que el lector de pantalla lee mal (auditoría UX R5 §P6, UX-R06-012, UX-R09-016, UX-R10i-012; T7.4, 2026-12-16)",
     archivos: /^(web\/src\/.*\.(tsx|css)|androidApp\/src\/main\/.*\.kt|iosApp\/iosApp\/.*\.swift)$/,
@@ -469,7 +477,7 @@ if (process.argv.includes("--probar")) {
     console.error("✗ el trinquete (tope) no cuenta bien"); mal++
   }
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

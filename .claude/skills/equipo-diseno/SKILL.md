@@ -94,6 +94,17 @@ Gabriel ya lo resuelven: `autoContinueAtUsageLimit: true` retoma la sesión prin
 `CLAUDE_CODE_RETRY_WATCHDOG=1` hace que los subagentes esperen en vez de morirse. Lo único tuyo: no cerrar el turno
 mientras esperas (el hook `seguir-trabajando`) y, al volver, retomar con `SendMessage` a cada agente parado.
 
+**Junta varias ramas en una sola antes de pedir CI.** El runner de macOS es escaso y cada rama que toca `iosApp/` o
+`shared/` se lleva uno: seis ramas sueltas son seis colas y seis esperas de ~1 h. Haz una rama `fusion-<fecha>` desde la
+punta anterior, mete dentro las de la tanda (las de plataforma salen de la del núcleo y la web, así que casi nunca hay
+conflictos), compruébalo todo en local y sube **esa**. Si queda un run viejo ocupando el Mac y su contenido ya está
+dentro de la fusión, cancélalo (`gh run cancel <id>`) en vez de dejar las dos colas.
+
+**Para leer por qué falló un trabajo sin esperar a que el run entero acabe** (el de iOS tarda ~1 h):
+`gh api repos/brivelapp/brivel/actions/jobs/<job-id>/logs --allow-escape-sequences | sed 's/\x1b\[[0-9;]*m//g'`.
+`gh run view --log` contesta «still in progress»; la API no. El `<job-id>` sale de
+`gh run view <run> --json jobs -q '.jobs[]|select(.name=="android")|.databaseId'`.
+
 **Si lo que se cierra es la sesión entera** (el proceso de Claude Code), no sobrevive nada: ni subagentes, ni esperas,
 ni monitores. Pasó el 2026-12-11 y se perdieron cuatro días. Por eso, al retomar, lo primero es **mirar los worktrees y
 las ramas de los agentes parados** (`git status`, `git log`) antes de relanzar: el 2026-12-15, dos de ellos tenían el
@@ -564,6 +575,15 @@ hallazgos con la misma causa se juntan en uno, con todas sus apariciones.
   3. `cd web && npm run core && npm run build && CHANNEL=chrome npx playwright test`
   4. `scripts/verificar-web.sh`, mirando las capturas
   5. La skill `revisar-cambio` (el hook `pre-push` la exige)
+- **Una prueba que falla «por carga» no se relanza y se da por buena.** Relanzarla sola sirve para saber si depende del
+  tiempo; si depende, es una carrera y el arreglo va en la prueba, en el mismo cambio: espera a que el efecto aparezca
+  (`rule.waitUntil(10_000) { … fetchSemanticsNodes().isNotEmpty() }` en Compose, `expect(...).toBeVisible()` o
+  `waitUntil` en Playwright), nunca un `sleep`. El 2026-12-16, `T6Test.elAvisoDel401…` se excusó dos veces como carga y
+  acabó tumbando el CI: `rule.waitForIdle()` no espera a que conteste el servidor.
+- **Cada worktree sirve su propia web.** El puerto de `vite preview` sale del hash de la carpeta
+  (`web/playwright.config.ts`); con el puerto fijo, el segundo worktree reusaba el servidor del primero y probaba la web
+  del otro sin avisar. Si necesitas servirla a mano, usa `BASE_URL` con un puerto tuyo, y no vuelvas a poner 4173 fijo
+  (la regla `puerto-fijo-de-pruebas` lo caza).
 - **CI en verde** antes de proponer la fusión. Revisa las capturas de iOS del CI.
 - **No fusiones, no despliegues y no publiques versiones** sin que Gabriel lo pida.
 - **Al cerrar cada tanda:**

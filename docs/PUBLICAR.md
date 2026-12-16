@@ -92,6 +92,16 @@ una vez en App Store Connect con esos datos. Cuando sepas la respuesta, se puede
 - Si una librería nueva usa otra API de la lista, Apple lo avisa al subir la compilación (ITMS-91053). Añade entonces
   la categoría y su razón.
 
+### SDK mínimo para subir: iOS 27 desde abril de 2027
+
+Apple avisa en cada subida con **ITMS-90725** (compilaciones 334 y 336, 2026-12-16): la app se compila con el SDK de
+iOS 26.5 y **desde abril de 2027 App Store Connect exigirá el SDK de iOS 27 o posterior, incluido en Xcode 27**. La
+compilación se acepta igual hasta entonces, así que ahora no hay nada que hacer; lo que toca antes de esa fecha es
+comprobar qué Xcode trae el runner: el trabajo `ios` de `.github/workflows/build.yml` usa `macos-latest` y hoy sale con
+Xcode 26.x, así que el salto llegará solo cuando GitHub cambie la imagen; si para entonces no ha cambiado, hay que
+fijar la imagen o elegir el Xcode con `xcode-select`.
+Si se deja pasar, deja de poder subirse a TestFlight y a la App Store.
+
 ## 2. Android: Google Play
 
 ### Clave de subida
