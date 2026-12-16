@@ -381,6 +381,39 @@ const REGLAS = [
     mensaje: "Acción de GitHub sin fijar por SHA. Pon el commit completo y la versión en un comentario (gh api repos/<dueño>/<acción>/git/ref/tags/<versión>); Dependabot lo mantiene al día.",
     mal: `      - uses: actions/checkout@v7`, bien: `      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7`,
   },
+  // Movimiento (T8.3; R4 §P-07, UX-R04-011): tiempos solo de los tokens y «reducir movimiento» leído en un solo sitio
+  {
+    id: "movimiento-suelto-css",
+    origen: "Auditoría UX del 2026-12-03 (UX-R04-011, R4 §P-07): tres transiciones con tiempos a mano y «reducir movimiento» solo en la flecha de un pliegue (T8.3)",
+    archivos: /^web\/src\/.*\.css$/,
+    patron: /\b(transition|animation)(-duration)?:[^;{}]*(?<![\w.-])\d*\.?\d+m?s\b/,
+    mensaje: "Un tiempo de animación escrito a mano. Usa var(--motion-press|short|medium|countdown) de :root, que «reducir movimiento» pone a 0.",
+    mal: `.chev { transition: transform .15s; }`, bien: `.chev { transition: transform var(--motion-short) var(--motion-ease); }`,
+  },
+  {
+    id: "movimiento-propio-web",
+    origen: "R4 §P-07: «reducir movimiento» se lee en UN solo sitio por plataforma (T8.3)",
+    archivos: /^web\/src\/.*\.tsx?$/, excepto: /\/movimiento\.ts$/,
+    patron: /startViewTransition\(|prefers-reduced-motion|\.animate\(/,
+    mensaje: "Animación o lectura de «reducir movimiento» fuera de web/src/movimiento.ts. Pasa por conTransicion() (que respeta el ajuste) o por un token --motion-* en CSS.",
+    mal: `document.startViewTransition(() => setOpen(true))`, bien: `conTransicion(de, a, () => setOpen(true))`,
+  },
+  {
+    id: "movimiento-suelto-android",
+    origen: "R4 §P-07 (T8.3): los tiempos y las transiciones propias viven en Motion.kt; el ajuste se lee en reduceMotion()",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/, excepto: /\/Motion\.kt$/,
+    patron: /\b(AnimatedContent|AnimatedVisibility|Crossfade|animate\w*AsState|animateContentSize|tween|areAnimatorsEnabled)\(/,
+    mensaje: "Animación propia fuera de Motion.kt. Usa Motion.SHORT|MEDIUM y reduceMotion() allí, o la transición del sistema (hojas, snackbar). Con «reducir movimiento» no debe moverse nada.",
+    mal: `AnimatedVisibility(visible) { Text("hola") }`, bien: `Screens(place) { shown -> … }`,
+  },
+  {
+    id: "movimiento-suelto-ios",
+    origen: "R4 §P-07 (T8.3): la animación propia usa el enum Motion (Components.swift), que respeta «reducir movimiento»; el empuje es el del sistema",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/, excepto: /\/Components\.swift$/,
+    patron: /withAnimation\s*\{|withAnimation\(\.|\.animation\(\.|\.transition\(|isReduceMotionEnabled/,
+    mensaje: "Animación a mano, sin pasar por Motion. Usa withAnimation(Motion.short|medium) o .animation(Motion.press, value:); empujes y hojas, los del sistema (NavigationStack, sheet).",
+    mal: `Button("Abrir") { withAnimation { open.toggle() } }`, bien: `Button("Abrir") { withAnimation(Motion.short) { open.toggle() } }`,
+  },
   // Voz y textos (T7.1; docs/DISENO_PULSO.md, «Voz y textos»; R8 §P1): la guía, hecha reglas. Las del entreno libre y las
   // unidades ya están en `nombre-entreno-libre` y `formato-a-mano`.
   {
@@ -450,6 +483,17 @@ const REGLAS_ARCHIVO = [
     mensaje: "Un modo que se abre y se cierra (editing, reordering, selecting) sin BackHandler: el atrás del sistema saldría de la app. Añade BackHandler(modo) { modo = false } (androidx.activity.compose).",
     mal: `var editing by rememberSaveable { mutableStateOf(false) }`, bien: `var editing by rememberSaveable { mutableStateOf(false) }\nBackHandler(editing) { editing = false }`,
   },
+  {
+    id: "reducir-movimiento",
+    origen: "R4 §P-07 (UX-R04-011, UX-R09-020): un token de movimiento sin su valor en `prefers-reduced-motion` sigue moviéndose para quien lo pidió (T8.3)",
+    archivos: /^web\/src\/styles\.css$/,
+    falla: (texto) => {
+      const bloque = /@media \(prefers-reduced-motion: reduce\) \{([^@]*?)\n\}/.exec(texto)?.[1] ?? ""
+      return [...texto.matchAll(/(--motion-(?!ease)[\w-]+):\s*[^;]*;/g)].some(([, token]) => !new RegExp(`${token}:\\s*0s`).test(bloque))
+    },
+    mensaje: "Un --motion-* sin su 0s dentro de @media (prefers-reduced-motion: reduce) en styles.css. Todos se redefinen allí, y --press-scale a 1.",
+    mal: ":root { --motion-short: 200ms; }", bien: ":root { --motion-short: 200ms; }\n@media (prefers-reduced-motion: reduce) {\n  :root { --motion-short: 0s; }\n}",
+  },
 ]
 const revisarArchivo = (ruta, texto) => REGLAS_ARCHIVO.filter((r) => r.archivos.test(ruta) && r.falla(texto)).map((r) => `${ruta}: [${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)
 const revisarRepo = (rutas) => REGLAS_REPO.filter((r) => r.falla(rutas)).map((r) => `[${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)
@@ -477,7 +521,7 @@ if (process.argv.includes("--probar")) {
     console.error("✗ el trinquete (tope) no cuenta bien"); mal++
   }
   for (const r of REGLAS) {
-    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
+    const ruta = { "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

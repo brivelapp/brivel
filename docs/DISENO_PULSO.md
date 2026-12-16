@@ -244,6 +244,37 @@ Garmin Connect™ · Apple Salud · Health Connect.
 
 Lo vigilan `scripts/reglas.mjs` (`texto-rango-variante`, `texto-sigla-sola`, `texto-toca-boton`, `texto-vale`, `texto-etiqueta-como-clave`, `nombre-entreno-libre` y `formato-a-mano`).
 
+## Movimiento
+
+> Añadido el 2026-12-16 (T8.3, auditoría UX R4 §P-07, opción A). Los valores son los de la escala de Material 3, por
+> conocimiento de la plataforma.
+
+Tokens, los mismos nombres en las tres: web `--motion-*` en `:root` de `web/src/styles.css`, Android `Motion` en
+`androidApp/.../Motion.kt` e iOS `enum Motion` en `iosApp/iosApp/Components.swift`. **Ningún tiempo suelto** en las
+reglas (`movimiento-suelto-*` en `scripts/reglas.mjs`).
+
+| Token | Valor | Uso |
+|---|---|---|
+| press | 100 ms | Estado pulsado: opacidad 0,8 y escala 0,98 (web `button:active`, iOS `PrimaryStyle`/`SecondaryStyle`; Android, la onda del sistema) |
+| short | 200 ms | Desplegar (flecha de un pliegue), `MoreInfo` |
+| medium | 300 ms | Cambio de subpantalla; bajar hasta una métrica |
+| countdown | 250 ms, lineal | Anillo del descanso (el tic de 1 s de P-07 queda para T8.1) |
+| ease | `cubic-bezier(0.2, 0, 0, 1)` | Curva estándar |
+
+Las transiciones del sistema no se tocan: hojas, alertas, menús, `fullScreenCover` y el empuje de `NavigationStack` en iOS.
+Lo propio es el cambio de subpantalla en la web y en Android; el cambio de pestaña no se anima en ninguna.
+
+| | Web | Android | iOS |
+|---|---|---|---|
+| Subpantalla | View Transitions (`web/src/movimiento.ts`, mejora progresiva), empuja un 10 % y funde; a partir de 900 px solo funde. Cubre «‹» y el atrás y adelante del navegador; «Editar Hoy» y las pestañas, no | `Screens` (`AnimatedContent`): el mismo empuje; el gesto de atrás sigue al dedo (`PredictiveBackHandler` en `SubScreen`) | El del sistema, cuando las subpantallas sean un `NavigationStack` (UX-R10i-017: hoy son un `switch`, sin empuje) |
+| Pulsar | `:active` con `--motion-press` | Onda de Material | `ButtonStyle` con `Motion.press` |
+
+**«Reducir movimiento» se lee en un solo sitio por plataforma** y lo respeta todo lo propio: web `@media
+(prefers-reduced-motion: reduce)` en `styles.css` (todos los `--motion-*` a 0 y `--press-scale` a 1; `movimiento.ts` lee
+`--motion-medium` en vez de preguntar otra vez); Android `reduceMotion()` en `Motion.kt` (el ajuste «Quitar animaciones»);
+iOS `Motion.reduce`. Con el ajuste no hay transición, ni escala al pulsar: queda la opacidad. Lo comprueba
+`web/e2e/movimiento.spec.ts` y `MovimientoTest.kt`.
+
 ## Pantallas
 
 - **Hoy:** título y fecha → objetivo → «Tu cuerpo hoy» (cómo estás o por qué toca la sesión, sin repetirla, y las tres
