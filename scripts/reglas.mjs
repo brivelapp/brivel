@@ -5,7 +5,17 @@
 //   node scripts/reglas.mjs --probar   comprueba que cada regla caza su ejemplo malo y deja pasar el bueno
 // Regla nueva: añade un objeto a REGLAS con `mal` y `bien`, y su origen (fecha y qué se corrigió).
 import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
+
+/** Permisos del manifiesto que Google Play obliga a justificar por escrito y que no están en docs/PERMISOS_ANDROID.md. */
+const PERMISOS_DOC = "docs/PERMISOS_ANDROID.md"
+const sinJustificar = (manifiesto) => {
+  const doc = existsSync(PERMISOS_DOC) ? readFileSync(PERMISOS_DOC, "utf8") : ""
+  const pedidos = [...manifiesto.matchAll(/android\.permission\.(?:health\.)?([A-Z_0-9]+)/g)]
+    .map(([, nombre]) => nombre).filter((n) => n.startsWith("READ_") || n.startsWith("WRITE_") || n.startsWith("FOREGROUND_SERVICE_"))
+  // Con \b, porque READ_HEART_RATE es principio de READ_HEART_RATE_VARIABILITY: documentar el largo no vale por el corto
+  return [...new Set(pedidos)].filter((n) => !new RegExp(`\\b${n}\\b`).test(doc))
+}
 
 /** Una cadena de texto en el código (entre comillas o entre etiquetas JSX), no un comentario. */
 const enTexto = (frase) => new RegExp(`["'\`>][^"'\`<\\n]*${frase}`, "i")
@@ -529,6 +539,15 @@ const REGLAS_ARCHIVO = [
     },
     mensaje: "Un --motion-* sin su 0s dentro de @media (prefers-reduced-motion: reduce) en styles.css. Todos se redefinen allí, y --press-scale a 1.",
     mal: ":root { --motion-short: 200ms; }", bien: ":root { --motion-short: 200ms; }\n@media (prefers-reduced-motion: reduce) {\n  :root { --motion-short: 0s; }\n}",
+  },
+  {
+    id: "permiso-de-salud-sin-justificar",
+    origen: "Play Console paró la versión 368 el 2026-12-23: al subir el AAB pidió una justificación escrita por cada android.permission.health.* del manifiesto (13 campos), y hubo que redactarlas con la versión ya bloqueada",
+    archivos: /^androidApp\/src\/main\/AndroidManifest\.xml$/,
+    falla: (texto) => sinJustificar(texto).length > 0,
+    mensaje: `Un permiso de salud o de servicio en primer plano que no está en ${PERMISOS_DOC}: Google Play no publicará la versión hasta que tenga su justificación escrita. Añade su fila allí, diciendo qué función concreta de la app usa el dato, y de ahí se copia a Play Console.`,
+    mal: `<uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />`,
+    bien: `<uses-permission android:name="android.permission.health.READ_SLEEP" />`,
   },
 ]
 const revisarArchivo = (ruta, texto) => REGLAS_ARCHIVO.filter((r) => r.archivos.test(ruta) && r.falla(texto)).map((r) => `${ruta}: [${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)

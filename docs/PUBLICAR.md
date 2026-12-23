@@ -149,5 +149,27 @@ la clave de pruebas, y Play la rechaza.
    durante **14 días seguidos** antes de pedir acceso a producción
    ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/14151465)).
 
-Las siguientes versiones también se suben a mano desde el artefacto. Automatizar la subida necesitaría una cuenta de
-servicio de Google Cloud con su propio secreto, y queda para más adelante.
+### Lo que cuesta tiempo la primera vez (hecho el 2026-12-23)
+
+- **Las declaraciones crecen cuando subes el AAB, no antes.** Con «Contenido de la app» en «Ya estás al día», «Revisa y
+  confirma la versión» sacó cuatro errores nuevos: Play había leído los permisos del manifiesto y había añadido un paso
+  «Permisos de datos de salud» con **un campo por cada `android.permission.health.*`** (13) y la declaración de servicio
+  en primer plano. Los textos están en [`PERMISOS_ANDROID.md`](PERMISOS_ANDROID.md) y la regla
+  `permiso-de-salud-sin-justificar` avisa si falta alguno; esas declaraciones solo salen desde la URL de la versión
+  (`…/tracks/<id>/releases/<n>/review`), no desde «Contenido de la app».
+- **`FOREGROUND_SERVICE_LOCATION` pide un vídeo.** Grabar una ruta no es compartir ubicación, ni navegación, ni
+  geoperimetraje: la única opción honesta es «Otro», y «Otro» exige un enlace de vídeo. Sin él no se envía la versión.
+- **Las capturas de teléfono no pueden pasar de 2:1.** Las del artefacto `verificacion-android` son 1080×2400 (2,22:1) y
+  Play las rechaza. Se acolchan sin deformar: `magick captura.png -background '#F3F0E9' -gravity center -extent
+  1200x2400 salida.png`. Los gráficos de la ficha están en `~/Documentos/Brivel/tiendas/graficos/`.
+- **Varias URLs de Play Console rebotan al inicio** si las escribes a mano: `/app-content`, `/app-content/ads`,
+  `/api-access`, `/main-store-listing`, `/tracks/closed-testing`. Hay que navegar desde el menú. Las que sí funcionan:
+  `/app-content/overview`, `/store-settings`, `/store-listings/default/edit`, `/closed-testing`, `/publishing`,
+  `/users-and-permissions`.
+- **La página «Acceso a la API» no se puede abrir** en esta cuenta: rebota al inicio. La cuenta de servicio se creó por
+  la ruta alternativa que da la documentación de Google: proyecto de Google Cloud **Brivel Play** (`brivel-play`) con la
+  Google Play Android Developer API habilitada, cuenta `subidas-ci@brivel-play.iam.gserviceaccount.com` **sin roles del
+  proyecto**, y después invitarla en **Usuarios y permisos** con permisos **solo sobre Brivel**: ver información de la
+  app, ver información de calidad y «Lanzar aplicaciones en canales de pruebas». «Lanzar a producción» queda sin marcar
+  a propósito, para que una filtración de la clave no pueda publicar para todo el mundo. La clave está en
+  `~/Documentos/Brivel/claves/play-cuenta-servicio.json` (permisos 600) y en el secreto `PLAY_SERVICE_ACCOUNT_JSON`.
