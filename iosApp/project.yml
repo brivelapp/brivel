@@ -19,6 +19,10 @@ targets:
         PRODUCT_NAME: Brivel
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Cumplimiento de exportación (decisión de Gabriel, 2026-12-23): todo el cifrado de Brivel es exento, porque es
+        # el que trae iOS (CryptoKit y CommonCrypto) y HTTPS; el binario no lleva criptografía propia ni OpenSSL. Sin
+        # esto, App Store Connect pregunta en cada compilación y la build no se puede probar hasta contestar
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
         # Las de siempre escritas: la App Store rechaza una app de iPad sin las cuatro orientaciones (ITMS-90474)
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
