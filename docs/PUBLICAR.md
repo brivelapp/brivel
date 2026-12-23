@@ -149,5 +149,34 @@ la clave de pruebas, y Play la rechaza.
    durante **14 días seguidos** antes de pedir acceso a producción
    ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/14151465)).
 
-Las siguientes versiones también se suben a mano desde el artefacto. Automatizar la subida necesitaría una cuenta de
-servicio de Google Cloud con su propio secreto, y queda para más adelante.
+### Subida automática (trabajo `android`, paso «Subir a Google Play»)
+
+Con el secreto `PLAY_SERVICE_ACCOUNT_JSON` puesto, cada versión de `master` sube sola al canal de prueba cerrada:
+`scripts/subir-a-play.py` abre una edición, sube el AAB, lo pone en el canal con las notas del último commit y la
+cierra. Sin el secreto, el paso no hace nada y el AAB se sigue bajando a mano del artefacto `brivel-release-aab`.
+
+El script no usa ninguna acción de terceros a propósito: el repo es público y esa credencial puede publicar en nombre
+de la cuenta. En cada rama, el CI lo ejecuta con `--comprobar`, que valida el AAB y la credencial sin tocar la red,
+para que un fallo del script no aparezca por primera vez el día que se sube a master.
+
+**La primera versión de un canal hay que crearla a mano** (los pasos de arriba): la API no crea la app ni rellena
+«Contenido de la app», y Play no deja publicar una versión hasta que eso está completo.
+
+Para darle acceso al CI, una sola vez:
+
+1. **Play Console → Configuración → Acceso a la API**: vincula un proyecto de Google Cloud (vale uno nuevo).
+2. En ese proyecto, **IAM → Cuentas de servicio → Crear**. Sin roles del proyecto: los permisos van en Play. Luego
+   **Claves → Añadir clave → JSON** y descárgala; el JSON solo se puede descargar una vez.
+3. **Play Console → Usuarios y permisos → Invitar usuario** con el correo de la cuenta de servicio. Permisos de la
+   app Brivel: **Ver información de la app** y **Publicar versiones en canales de prueba**. Nada de producción: así,
+   si la credencial se filtra, no puede publicar para todo el mundo.
+4. `gh secret set PLAY_SERVICE_ACCOUNT_JSON < ~/Documentos/Brivel/claves/play-cuenta-servicio.json`, y guarda el
+   archivo en `~/Documentos/Brivel/claves/` con permisos 600.
+5. El canal es `alpha` (la prueba cerrada por defecto). Para otro: `gh variable set PLAY_CANAL --body internal`.
+
+A mano, desde cualquier sitio:
+
+```bash
+PLAY_SERVICE_ACCOUNT_JSON="$(cat ~/Documentos/Brivel/claves/play-cuenta-servicio.json)" \
+  python3 scripts/subir-a-play.py androidApp-release.aab --canal alpha --notas "Qué cambia"
+```
