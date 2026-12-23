@@ -15,8 +15,16 @@ dir=ios-capturas/$run
 [[ -d $dir/png ]] || gh run download "$run" -n ios-screenshots -D "$dir/png"
 # El nombre es <aparato>-<pantalla>[-15s].png; la pantalla es lo que queda al quitar el aparato
 aparatos='ipad-mini|ipad-pro-13|iphone-17-pro-max|iphone-se-texto-[a-z-]+-large|iphone-se|ios-[0-9.]+|[0-9]{3}'
-pantallas=$(ls "$dir/png" | grep -v -- '-15s\.png$' | sed -E "s/^($aparatos)-//; s/\.png$//" | sort -u | grep -- "$filtro" || true)
-[[ -n $pantallas ]] || { echo "Ninguna pantalla coincide con «$filtro»" >&2; exit 1; }
+# Solo las que llevan aparato delante; las sueltas (inicio, fuerza-dark…) van juntas en sueltas.jpg. Sin este filtro el
+# grep de abajo no encontraba nada para ellas y set -e cortaba el bucle en silencio (2026-12-02: 2 láminas de 13).
+pantallas=$(ls "$dir/png" | grep -E "^($aparatos)-" | grep -v -- '-15s\.png$' | sed -E "s/^($aparatos)-//; s/\.png$//" | sort -u | grep -- "$filtro" || true)
+sueltas=$(ls "$dir"/png/*.png | grep -vE "/($aparatos)-[^/]*$" | grep -- "$filtro" || true)
+[[ -n $pantallas || -n $sueltas ]] || { echo "Ninguna pantalla coincide con «$filtro»" >&2; exit 1; }
+if [[ -n $sueltas ]]; then
+  # shellcheck disable=SC2086
+  montage -label '%t' -pointsize 14 $sueltas -resize 300x -tile 6x -geometry +8+8 -background '#222' -fill '#ddd' "$dir/sueltas.jpg"
+  echo "$dir/sueltas.jpg"
+fi
 for p in $pantallas; do
   fotos=$(ls "$dir"/png/*.png | grep -E "/($aparatos)-$p\.png$")
   # shellcheck disable=SC2086
