@@ -1151,6 +1151,26 @@ class BrivelApp(
         val d = json.decodeFromString<GarminDelivery>(delivery)
         require(d.v == 1) { GARMIN_NEWER }
         save(data.copy(garmin = mergeGarmin(data.garmin, d, today())))
+        for (f in d.files) addGarminFile(f)
+    }
+
+    /**
+     * El fichero que grabó el reloj se guarda como una actividad más, con el mismo camino que una importada a mano,
+     * y con su id, que es el del resumen: así el detalle sustituye al resumen en vez de salir dos veces.
+     *
+     * Un fichero que no se puede leer no tira abajo el envío entero: lo demás ya está guardado y el resumen de esa
+     * misma actividad sigue llegando aparte, que es lo que se veía hasta ahora.
+     */
+    private fun addGarminFile(f: GarminFile) {
+        // readActivity rechaza con IllegalArgumentException lo que no sabe leer, y Base64.decode lo mismo con un
+        // texto roto. No se avisa al usuario: él no pidió este fichero y su resumen sigue llegando por su cuenta
+        val read = try {
+            readActivity(Base64.decode(f.bytes.replace('-', '+').replace('_', '/')))
+        } catch (_: IllegalArgumentException) {
+            return
+        }
+        if (localStart(read.file.start).take(10) > today().toString()) return  // fecha futura: el reloj iba mal
+        addActivity(read.file, GARMIN_SOURCE + (f.device ?: ""), f.id)
     }
 
     /** Lo de Garmin guardado en este dispositivo, al desconectar. */
@@ -1381,8 +1401,11 @@ class BrivelApp(
 
     private fun localStart(epoch: Long): String = localTime(epoch + utcOffsetSeconds(epoch))
 
-    private fun addActivity(file: FitFile, source: String): String {
-        val (activity, detail) = buildActivity(file, localStart(file.start), zoneBounds(), source)
+    /** Con [forcedId], la actividad se guarda con ese id en vez del suyo: lo usa el fichero que llega de Garmin, para
+     *  que lleve el id de su resumen y lo sustituya. */
+    private fun addActivity(file: FitFile, source: String, forcedId: String? = null): String {
+        val (built, detail) = buildActivity(file, localStart(file.start), zoneBounds(), source)
+        val activity = if (forcedId == null) built else built.copy(id = forcedId)
         store.write(DETAIL_KEY + activity.id, detail?.let { json.encodeToString(it) })
         save(data.copy(activities = (data.activities.filterNot { it.id == activity.id } + activity).sortedBy { it.start }))
         return activity.id

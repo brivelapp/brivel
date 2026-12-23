@@ -341,4 +341,43 @@ class ActivitiesTest {
         assertEquals("Tiempo en cada zona de pulso", ZONES_TITLE)
         assertTrue(zoneRows(listOf(5, 10, 0, 0, 0, 3)).all { it.meaning.isNotBlank() })
     }
+
+    @Test
+    fun `el fichero que llega de Garmin se ve como uno importado, con su atribucion y sin duplicar el resumen`() {
+        val a = app()
+        val b64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(run())
+        // El relevo manda el resumen y el fichero con el mismo id (brivel-garmin/src/index.ts quita el sufijo «-file»)
+        val resumen = """{"id":"garmin-777","sport":"running","start":"2026-11-03T09:00:00","minutes":25.0,"device":"Forerunner 965"}"""
+        a.importGarmin("""{"v":1,"workouts":[$resumen],"files":[{"id":"garmin-777","kind":"FIT","bytes":"$b64","device":"Forerunner 965"}]}""")
+
+        val guardada = a.data.activities.single()
+        assertEquals("garmin-777", guardada.id)  // el id del resumen: lo sustituye en vez de salir dos veces
+        assertEquals("garmin:Forerunner 965", guardada.source)
+        val pantalla = assertNotNull(a.activity("garmin-777"))
+        assertEquals("Garmin Forerunner 965", pantalla.source)  // la atribución que exigen las normas de Garmin
+        assertTrue(pantalla.track.isNotEmpty(), "el recorrido tiene que llegar, que es para lo que se pide el fichero")
+        assertTrue(pantalla.charts.isNotEmpty())
+        // El resumen sigue guardado, pero la lista que usa el motor se queda solo con la actividad, que trae más
+        assertEquals(1, a.data.garmin!!.workouts.size)
+        assertEquals(listOf("garmin-777"),
+            a.data.deviceData(today)!!.activities.map { (it["id"] as kotlinx.serialization.json.JsonPrimitive).content })
+    }
+
+    @Test
+    fun `un fichero de Garmin ilegible no tira abajo el resto del envio`() {
+        val a = app()
+        val malo = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(40))
+        a.importGarmin("""{"v":1,"days":[{"date":"2026-11-02","steps":8123}],"files":[{"id":"garmin-9","kind":"FIT","bytes":"$malo"}]}""")
+        assertTrue(a.data.activities.isEmpty())
+        assertEquals(8123.0, a.data.garmin!!.days.single().steps)  // lo demás del envío sí se guardó
+    }
+
+    @Test
+    fun `sin modelo, la atribucion es solo Garmin, y un modelo que ya lo lleva no se repite`() {
+        assertEquals("Garmin", activitySource("garmin:"))
+        assertEquals("Garmin Forerunner 965", activitySource("garmin:Forerunner 965"))
+        assertEquals("Garmin Edge 840", activitySource("garmin:Garmin Edge 840"))
+        assertEquals("Grabada con Brivel", activitySource("gps"))
+        assertEquals("Importada de un archivo GPX", activitySource("gpx"))
+    }
 }

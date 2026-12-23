@@ -374,10 +374,21 @@ internal fun activityScreen(a: OwnActivity, detail: ActivityDetail?, gear: Strin
     val view = detail?.let { trackView(a.sport, it, a.meters, zoneBounds) }
     return ActivityScreen(a.id, a.title(), dateLabel(a.start.take(10)) + ", " + a.start.substring(11, 16), a.sport, stats,
         zoneMinutes, laps, bests, charts, route,
-        // «este móvil» era falso al verla en la web o en otro móvil (AC-008)
-        if (a.source == "gps") "Grabada con Brivel" else "Importada de un archivo ${a.source.uppercase()}", gear,
+        // «este móvil» era falso al verla en la web o en otro móvil (AC-008). Lo que llega del reloj lleva «Garmin
+        // [modelo]», que es la atribución que exigen sus normas de marca y el aviso del 2026-12-23
+        activitySource(a.source), gear,
         zones = zoneRows(zoneMinutes), bestsTitle = bestsTitle(a.sport, a.power.isNotEmpty()), trackSummary = trackSummary(route, a.meters, a.ascent, view?.markEvery ?: 0),
         route = view, readings = detail?.let { readings(a.sport, it, a.meters, projected) } ?: emptyList())
+}
+
+/**
+ * De dónde salió la actividad, bajo su título. Lo que llegó del reloj dice «Garmin [modelo]»: es la atribución que
+ * piden las normas de marca de Garmin, en texto plano y siempre a la vista.
+ */
+fun activitySource(source: String): String = when {
+    source == "gps" -> "Grabada con Brivel"
+    source.startsWith(GARMIN_SOURCE) -> garminSource(source.removePrefix(GARMIN_SOURCE).ifBlank { null })
+    else -> "Importada de un archivo ${source.uppercase()}"
 }
 
 /** Qué hay y qué no de una actividad que no se importó: Brivel solo recibe su resumen, nunca el recorrido ni las series. */

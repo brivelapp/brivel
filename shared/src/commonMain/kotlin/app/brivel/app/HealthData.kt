@@ -226,11 +226,16 @@ private fun AppData.buildDeviceData(today: LocalDate): IntervalsCache? {
     return cache.copy(activities = cache.activities + healthCache(HealthSnapshot("Brivel", emptyList(), extra, ""), profile, today).activities)
 }
 
-/** Las actividades propias con las del reloj: una del reloj que empieza a menos de 5 minutos de una propia es la misma. */
+/**
+ * Las actividades propias con las del reloj: una del reloj que empieza a menos de 5 minutos de una propia es la misma.
+ * También es la misma si comparte id, que es lo que pasa con el fichero que manda Garmin: lleva el id de su resumen, y
+ * la hora puede no cuadrar al minuto porque el resumen la da con el desfase del reloj y el fichero con el suyo.
+ */
 private fun withOwn(own: List<Workout>, others: HealthSnapshot?): HealthSnapshot? {
     if (own.isEmpty()) return others
     val starts = own.map { minuteOf(it.start) }
-    val rest = others?.workouts?.filter { w -> startsApart(w.start, starts) } ?: emptyList()
+    val ids = own.map { it.id }.toSet()
+    val rest = others?.workouts?.filter { w -> w.id !in ids && startsApart(w.start, starts) } ?: emptyList()
     return HealthSnapshot(others?.source ?: "Brivel", others?.days ?: emptyList(), (own + rest).sortedBy { it.start },
         others?.syncedAt ?: own.maxOf { it.start }.take(10))
 }
@@ -252,9 +257,21 @@ const val GARMIN_DERIVED = "Calculado en parte con datos de dispositivos Garmin.
 /** Si lo que usa el motor viene en parte de Garmin (sin intervals.icu, que manda si está vinculado). */
 internal fun AppData.usesGarmin(): Boolean = cache == null && garmin != null && (garmin.days.isNotEmpty() || garmin.workouts.isNotEmpty())
 
+/**
+ * El fichero que grabó el reloj, tal cual (Activity API 2.1, §6.4), para verlo como uno importado a mano: con su
+ * recorrido y sus gráficas. El `id` es el mismo que el del resumen, así que la actividad sustituye al resumen en vez
+ * de salir dos veces.
+ */
+@Serializable
+data class GarminFile(val id: String, val kind: String, val bytes: String, val device: String? = null, val start: String? = null)
+
 /** Un envío de Garmin ya descifrado en el dispositivo: el relevo lo prepara con el formato de Brivel. */
 @Serializable
-data class GarminDelivery(val v: Int, val days: List<DailyHealth> = emptyList(), val workouts: List<Workout> = emptyList())
+data class GarminDelivery(val v: Int, val days: List<DailyHealth> = emptyList(), val workouts: List<Workout> = emptyList(),
+    val files: List<GarminFile> = emptyList())
+
+/** De dónde viene una actividad guardada con el fichero del reloj: `garmin:[modelo]`, para la atribución obligatoria. */
+const val GARMIN_SOURCE = "garmin:"
 
 private const val GARMIN_DAYS = 730  // lo que se guarda de Garmin: dos años
 
