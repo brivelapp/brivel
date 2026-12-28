@@ -70,6 +70,21 @@ jobs:
         with:
           name: brivel-release-aab
           path: androidApp/build/outputs/bundle/release/*.aab
+      # Que el script de subida funcione se comprueba en cada rama, no el día que se sube a master
+      - if: env.BRIVEL_UPLOAD_KEYSTORE != ''
+        env: { PLAY_SERVICE_ACCOUNT_JSON: '{"type":"service_account","client_email":"comprobacion@ejemplo","private_key":"-","token_uri":"-"}' }
+        run: python3 scripts/subir-a-play.py androidApp/build/outputs/bundle/release/*.aab --comprobar
+      # En master, la versión va sola al canal de prueba cerrada de Google Play (docs/PUBLICAR.md §2). Sin el secreto
+      # de la cuenta de servicio no hace nada y el AAB se sigue subiendo a mano desde el artefacto
+      - name: Subir a Google Play
+        if: env.BRIVEL_UPLOAD_KEYSTORE != '' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          CANAL: ${{ vars.PLAY_CANAL || 'alpha' }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "Sin PLAY_SERVICE_ACCOUNT_JSON: el AAB se sube a mano"; exit 0; fi
+          pip install --quiet google-auth requests
+          python3 scripts/subir-a-play.py androidApp/build/outputs/bundle/release/*.aab --canal "$CANAL" --notas "$(git log -1 --pretty=%s)"
       - run: npm ci && npm run build  # la versión web, con el núcleo recién compilado
         working-directory: web
       - run: npx playwright install --with-deps chromium && npm run e2e  # la web construida, en un navegador
