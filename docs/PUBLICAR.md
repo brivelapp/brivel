@@ -69,11 +69,16 @@ cambian las capacidades del App ID.
 
 ### Cifrado (cumplimiento de exportación)
 
-Si no se decide, App Store Connect pregunta en cada compilación si la app usa cifrado («Missing Compliance»), y la
-compilación no se puede probar hasta responder. Brivel cifra la copia de «Otros dispositivos» con AES-GCM, y en iOS
-solo usa el cifrado del sistema (CryptoKit y CommonCrypto; el binario no incluye OpenSSL). Responde el cuestionario
-una vez en App Store Connect con esos datos. Cuando sepas la respuesta, se puede fijar en `iosApp/project.yml` con
-`INFOPLIST_KEY_ITSAppUsesNonExemptEncryption` para que no vuelva a preguntar. Es una decisión legal: el CI no la toma.
+**Decidido el 2026-12-23: exento.** `iosApp/project.yml` lleva `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"`,
+así que App Store Connect ya no pregunta en cada compilación y la build se puede probar en cuanto sube.
+
+Los hechos en los que se apoya: Brivel cifra la copia de «Otros dispositivos» con AES-GCM, y en iOS lo hace con el
+cifrado que trae el sistema (CryptoKit y CommonCrypto); el binario no lleva criptografía propia ni OpenSSL. El resto
+es HTTPS. Es una declaración legal ante el control de exportación de EE. UU., no ante Apple: si algún día Brivel
+incluye criptografía propia, hay que volver a mirarla.
+
+Antes de esa decisión, las compilaciones 367 y 368 se quedaron en «Falta información de exportación» y hubo que
+contestar el cuestionario a mano en App Store Connect, una por una.
 
 ### Manifiesto de privacidad (`iosApp/iosApp/PrivacyInfo.xcprivacy`)
 
