@@ -1165,7 +1165,7 @@ class BrivelApp(
         // readActivity rechaza con IllegalArgumentException lo que no sabe leer, y Base64.decode lo mismo con un
         // texto roto. No se avisa al usuario: él no pidió este fichero y su resumen sigue llegando por su cuenta
         val read = try {
-            readActivity(Base64.decode(f.bytes.replace('-', '+').replace('_', '/')))
+            readActivity(Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(f.bytes))  // el relevo no pone relleno
         } catch (_: IllegalArgumentException) {
             return
         }
