@@ -97,8 +97,13 @@ def main():
             version["releaseNotes"] = [{"language": "es-ES", "text": a.notas[:500]}]
         pedir(s, "PUT", f"{BASE}/edits/{edicion}/tracks/{a.canal}", json={"track": a.canal, "releases": [version]})
         pedir(s, "POST", f"{BASE}/edits/{edicion}:commit")
-    except SystemExit:
+    except SystemExit as e:
         s.delete(f"{BASE}/edits/{edicion}", timeout=60)  # sin borrarla, la edición abierta bloquea la siguiente subida
+        # Hasta que la primera versión se lanza a mano en Play Console, Google no admite otra cosa (comprobado el
+        # 2026-12-28 con `edits:validate`). No es un fallo del CI, y subirla como borrador pisaría el que ya hay
+        if "on draft app" in str(e):
+            print("::warning::Google Play sin actualizar: lanza a mano la primera versión del canal en Play Console")
+            return
         raise
     print(f"Subida la versión {codigo} al canal {a.canal}")
 

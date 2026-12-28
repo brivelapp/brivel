@@ -74,17 +74,7 @@ jobs:
       - if: env.BRIVEL_UPLOAD_KEYSTORE != ''
         env: { PLAY_SERVICE_ACCOUNT_JSON: '{"type":"service_account","client_email":"comprobacion@ejemplo","private_key":"-","token_uri":"-"}' }
         run: python3 scripts/subir-a-play.py androidApp/build/outputs/bundle/release/*.aab --comprobar
-      # En master, la versión va sola al canal de prueba cerrada de Google Play (docs/PUBLICAR.md §2). Sin el secreto
-      # de la cuenta de servicio no hace nada y el AAB se sigue subiendo a mano desde el artefacto
-      - name: Subir a Google Play
-        if: env.BRIVEL_UPLOAD_KEYSTORE != '' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
-        env:
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          CANAL: ${{ vars.PLAY_CANAL || 'alpha' }}
-        run: |
-          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "Sin PLAY_SERVICE_ACCOUNT_JSON: el AAB se sube a mano"; exit 0; fi
-          pip install --quiet google-auth requests
-          python3 scripts/subir-a-play.py androidApp/build/outputs/bundle/release/*.aab --canal "$CANAL" --notas "$(git log -1 --pretty=%s)"
+      - run: python3 scripts/novedades.py && python3 scripts/repartir-testflight.py --help > /dev/null
       - run: npm ci && npm run build  # la versión web, con el núcleo recién compilado
         working-directory: web
       - run: npx playwright install --with-deps chromium && npm run e2e  # la web construida, en un navegador
@@ -427,6 +417,41 @@ jobs:
         with:
           name: testflight-registros
           path: ${{ runner.temp }}/registros
+
+  # Reparte lo que acaba de subir a los testers de TestFlight, con la última entrada de NOVEDADES.md (docs/PUBLICAR.md).
+  # Aparte de `testflight` para no tener un Mac parado mientras Apple procesa la compilación
+  repartir:
+    needs: testflight
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - run: pip install --quiet 'pyjwt[crypto]==2.10.1'
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: python3 scripts/repartir-testflight.py ${{ github.run_number }} --notas "$(python3 scripts/novedades.py)"
+
+  # La misma versión, al canal de prueba cerrada de Google Play. Aparte de `android` para que un fallo de Google no deje
+  # a TestFlight sin versión
+  play:
+    needs: android
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
+        with: { name: brivel-release-aab, path: aab }
+      - if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
+        env: { CANAL: "${{ vars.PLAY_CANAL || 'alpha' }}" }
+        run: |
+          pip install --quiet google-auth==2.38.0 requests==2.32.3
+          python3 scripts/subir-a-play.py aab/*.aab --canal "$CANAL" --notas "$(python3 scripts/novedades.py)"
 
   # Cuánto del núcleo ejecutan los tests de la JVM: el informe queda como artefacto y el resumen, en el registro
   coverage:

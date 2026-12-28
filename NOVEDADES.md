@@ -1,0 +1,15 @@
+# Novedades para quien prueba Brivel
+
+Lo de arriba del todo es lo que reciben los testers en TestFlight («Qué probar») y en Google Play. El CI lo reparte solo
+al subir a `master` (docs/PUBLICAR.md). Si la entrada no cambia, TestFlight recibe la versión pero no se avisa a nadie.
+Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el tope de Google Play).
+
+## 2026-12-28
+
+- Detalle de actividad nuevo: recorrido con colores, kilómetros y gráficas que puedes tocar.
+- «Editar Hoy»: ordena, agranda o quita lo que ves en Hoy.
+- Entrena sin rutina y sigue tu fuerza serie a serie.
+- Errores más claros y «Deshacer» al borrar.
+- Letra, botones y espacios iguales en toda la app.
+
+Prueba a grabar un paseo con el GPS y a abrir un ejercicio de la Biblioteca. Si algo falla, haz una captura y envíala desde TestFlight o a hola@brivel.app.

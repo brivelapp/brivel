@@ -42,6 +42,11 @@ base64 -w0 ~/Documentos/Brivel/claves/AuthKey_*.p8 | gh secret set ASC_KEY_P8_B6
   `xcrun altool` y la clave de la API.
 - La compilación es el número de ejecución del CI y la versión es `$(cat VERSION).<compilación>`, igual que en la
   `.ipa` y en Android.
+- **Reparto a los testers (trabajo `repartir`, solo en `master`):** `scripts/repartir-testflight.py` espera a que Apple
+  procese la compilación, le pone la última entrada de [`NOVEDADES.md`](../NOVEDADES.md) en «Qué probar», la manda a la
+  revisión beta y la da al grupo externo «Amigos». Apple avisa a los testers cuando la aprueba. **Para avisar, añade
+  una entrada arriba en `NOVEDADES.md`**; si no cambia, la versión sube, pero no se avisa a nadie. Si el trabajo falla
+  porque Apple tarda o porque hay otra compilación en revisión, relánzalo: no repite lo ya hecho.
 - Cada subida tiene una versión nueva (0.2.N). Para los probadores **externos**, Apple puede pedir una revisión beta
   de cada versión. Los internos (hasta 100 del equipo) la prueban en cuanto Apple termina de procesarla.
 
@@ -154,10 +159,10 @@ la clave de pruebas, y Play la rechaza.
    durante **14 días seguidos** antes de pedir acceso a producción
    ([ayuda de Play](https://support.google.com/googleplay/android-developer/answer/14151465)).
 
-### Subida automática (trabajo `android`, paso «Subir a Google Play»)
+### Subida automática (trabajo `play`)
 
 Con el secreto `PLAY_SERVICE_ACCOUNT_JSON` puesto, cada versión de `master` sube sola al canal de prueba cerrada:
-`scripts/subir-a-play.py` abre una edición, sube el AAB, lo pone en el canal con las notas del último commit y la
+`scripts/subir-a-play.py` abre una edición, sube el AAB, lo pone en el canal con la última entrada de `NOVEDADES.md` y la
 cierra. Sin el secreto, el paso no hace nada y el AAB se sigue bajando a mano del artefacto `brivel-release-aab`.
 
 El script no usa ninguna acción de terceros a propósito: el repo es público y esa credencial puede publicar en nombre
@@ -165,7 +170,8 @@ de la cuenta. En cada rama, el CI lo ejecuta con `--comprobar`, que valida el AA
 para que un fallo del script no aparezca por primera vez el día que se sube a master.
 
 **La primera versión de un canal hay que crearla a mano** (los pasos de arriba): la API no crea la app ni rellena
-«Contenido de la app», y Play no deja publicar una versión hasta que eso está completo.
+«Contenido de la app», y Play no deja publicar una versión hasta que eso está completo. Hasta entonces el trabajo `play`
+sale en verde con un aviso, sin subir nada y sin tocar el borrador.
 
 Para darle acceso al CI, una sola vez:
 
