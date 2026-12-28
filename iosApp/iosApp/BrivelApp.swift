@@ -345,6 +345,16 @@ struct RootView: View {
             } else if let strength {
                 model.strengthDate = strength  // con una fecha sin sesión, StrengthSessionView se cierra sola
             }
+            // `-activity YES` al lanzar: el detalle de la primera actividad, para las capturas del CI; sin ninguna, importa
+            // antes un TCX de ejemplo. Va aquí, antes de que se pinte Entrenar: la hoja pedida luego desde la propia
+            // pantalla no llegaba a abrirse y la captura salía con la lista (2026-12-23)
+            if launch.bool(forKey: "activity") {
+                if model.core.activities().isEmpty {
+                    _ = try? model.core.importFitBase64(text: Data(ActivitiesSection.sample.utf8).base64EncodedString())
+                }
+                ActivitiesSection.launchOpen = model.core.activities().first?.id
+                NSLog("BRIVEL-CI activity=%@", ActivitiesSection.launchOpen ?? "(ninguna)")
+            }
             // `-strength auto` al lanzar: la última sesión de fuerza de esta semana abierta, para las capturas del CI
             if launch.string(forKey: "strength") == "auto" {
                 model.strengthDate = model.core.lastStrengthDate()

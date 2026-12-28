@@ -239,11 +239,11 @@ struct LibrarySection: View {
         .onChange(of: zone) { _, _ in limit = 60 }
         .onChange(of: equipment) { _, _ in limit = 60 }
         .onChange(of: mine) { _, _ in limit = 60 }
-        .sheet(isPresented: Binding(get: { shown != nil }, set: { if !$0 { shown = nil; Self.autoCard = true } })) {
-            if let shown { ExerciseSheet(name: shown, original: nil, onSwap: nil) }
-        }
-        .sheet(isPresented: Binding(get: { creating != nil }, set: { if !$0 { creating = nil } })) {
-            if let creating { NewExercise(name: creating) }
+        // Una sola hoja para las dos cosas: con dos `.sheet` encadenados en la misma vista, el primero (la ficha) no llegaba
+        // a abrirse nunca, ni al tocar una fila ni con `-card` o `-sheet exercise` en las capturas del CI (2026-12-23).
+        // Nunca se piden las dos a la vez: «Nuevo ejercicio» sale de una búsqueda sin resultados, la ficha de una fila
+        .sheet(isPresented: Binding(get: { shown != nil || creating != nil }, set: { if !$0 { shown = nil; creating = nil; Self.autoCard = true } })) {
+            if let creating { NewExercise(name: creating) } else if let shown { ExerciseSheet(name: shown, original: nil, onSwap: nil) }
         }
     }
 }

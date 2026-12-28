@@ -191,15 +191,20 @@ private struct LapCard: View {
 /// Entrenar: las actividades propias y el botón de importar un archivo de actividad.
 struct ActivitiesSection: View {
     @EnvironmentObject var model: AppModel
-    @State private var open: String?
+    // Como `adding` en Material o `editing` en Rutinas: la hoja tiene que estar pedida ya cuando la pantalla se pinta.
+    // Pedirla después, desde `.task` o `.onAppear`, no la abría y la captura del CI salía con la lista (2026-12-23)
+    @State private var open: String? = ActivitiesSection.launchOpen
     @State private var all = false
     @State private var importing = false
     @State private var files: [URL] = []  // los elegidos, que importa `.task(id: files)`
     @State private var busy: String?  // «Importando 2 de 3…» en el botón mientras importa (R3b C5)
-    @State private var launchedActivity = false  // `-activity YES` abre una vez, no cada vez que se vuelve a la pantalla
+
+    /// `-activity YES`: la actividad que abre el CI, que deja puesta `BrivelApp` al arrancar; se gasta al cerrar la hoja,
+    /// porque el `init` de una vista puede correr varias veces antes de que se quede una.
+    static var launchOpen: String?
 
     /// Una salida en bici de 15 min con 3 vueltas, un circuito y pulso que sube, para `-activity YES` (el GPX no trae vueltas: TCX).
-    private static let sample: String = {
+    static let sample: String = {
         let laps = (0..<3).map { l -> String in
             let points = (0..<60).map { i -> String in
                 let t = l * 300 + i * 5
@@ -273,14 +278,7 @@ struct ActivitiesSection: View {
             if case .success(let urls) = result, busy == nil { files = urls }
         }
         .task(id: files) { await load(files) }
-        // `-activity YES` al lanzar (capturas del CI): el detalle de la primera actividad; sin ninguna, antes importa una de ejemplo
-        .task {
-            guard UserDefaults.standard.bool(forKey: "activity"), !launchedActivity else { return }
-            launchedActivity = true
-            if model.core.activities().isEmpty { _ = try? model.core.importFitBase64(text: Data(Self.sample.utf8).base64EncodedString()) }
-            open = model.core.activities().first?.id
-        }
-        .sheet(isPresented: Binding(get: { open != nil }, set: { if !$0 { open = nil } })) {
+        .sheet(isPresented: Binding(get: { open != nil }, set: { if !$0 { open = nil; Self.launchOpen = nil } })) {
             if let id = open { ActivitySheet(id: id) }
         }
     }
