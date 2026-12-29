@@ -7,10 +7,11 @@ Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el t
 ## 2026-12-29
 
 - Los botones responden en todo su ancho, no solo al tocar el texto (iPhone).
-- El buscador de ejercicios mira también los músculos: «bíceps» ya encuentra los curls. Vale sin tildes, en plural o con palabras como «isquios» o «abs».
-- El botón para volver a Hoy desde Apple Salud ya no sale cortado.
+- El buscador de ejercicios mira también los músculos: «bíceps» ya encuentra los curls. Vale sin tildes, en plural o con «isquios» o «abs».
+- Los menús flotan sin franja de fondo y el texto ya no tapa la hora (iPhone).
+- «‹ Hoy», en Apple Salud, ya no sale cortado.
 
-Gracias por avisar: así se arregla antes. Si algo falla, haz una captura y envíala desde TestFlight o a hola@brivel.app.
+Gracias por avisar. Si algo falla, haz una captura y envíala desde TestFlight o a hola@brivel.app.
 
 ## 2026-12-28
 
