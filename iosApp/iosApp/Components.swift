@@ -302,10 +302,17 @@ extension View {
     func readableWidth() -> some View { frame(maxWidth: 640).frame(maxWidth: .infinity).background(Palette.bg.ignoresSafeArea()).clearEdges() }
 
     /// Abajo, sin el difuminado del color del fondo que iOS 26 pone alrededor de la barra de pestañas: al deslizar, lo de
-    /// detrás se ve entero (Gabriel, 2026-12-29). Arriba se queda, suave: sin él, el texto se montaba sobre la hora
-    /// (capturas `menus-*`, CI 52562990912).
+    /// detrás se ve entero (Gabriel, 2026-12-29). Arriba, el contenido se desvanece solo a la altura de la hora: iOS lo hace
+    /// donde hay barra de título, pero Hoy o la Biblioteca no la tienen y el texto se montaba sobre ella (capturas
+    /// `menus-*`, CI 52584470318).
     @ViewBuilder func clearEdges() -> some View {
-        if #available(iOS 26, *) { scrollEdgeEffectHidden(true, for: .bottom).scrollEdgeEffectStyle(.soft, for: .top) } else { self }
+        let faded = overlay(alignment: .top) {
+            Color.clear.frame(height: 0)
+                .background(LinearGradient(stops: [.init(color: Palette.bg, location: 0.6), .init(color: Palette.bg.opacity(0), location: 1)],
+                                           startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .top))
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+        if #available(iOS 26, *) { faded.scrollEdgeEffectHidden(true, for: .bottom) } else { faded }
     }
 }
 
