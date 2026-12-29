@@ -1,4 +1,5 @@
 # XcodeGen: el proyecto de Xcode se genera en macOS (CI) con `xcodegen`; así no se versiona el .xcodeproj
+# Se compila con el SDK de iOS 27 (imagen `xcode-27` del CI, docs/PUBLICAR.md)
 name: iosApp
 options:
   bundleIdPrefix: io.github.mrclusterman

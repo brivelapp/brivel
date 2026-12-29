@@ -105,12 +105,10 @@ contestar el cuestionario a mano en App Store Connect, una por una.
 ### SDK mínimo para subir: iOS 27 desde abril de 2027
 
 Apple avisa en cada subida con **ITMS-90725** (compilaciones 334 y 336, 2026-12-16): la app se compila con el SDK de
-iOS 26.5 y **desde abril de 2027 App Store Connect exigirá el SDK de iOS 27 o posterior, incluido en Xcode 27**. La
-compilación se acepta igual hasta entonces, así que ahora no hay nada que hacer; lo que toca antes de esa fecha es
-comprobar qué Xcode trae el runner: el trabajo `ios` de `.github/workflows/build.yml` usa `macos-latest` y hoy sale con
-Xcode 26.x, así que el salto llegará solo cuando GitHub cambie la imagen; si para entonces no ha cambiado, hay que
-fijar la imagen o elegir el Xcode con `xcode-select`.
-Si se deja pasar, deja de poder subirse a TestFlight y a la App Store.
+iOS 26.5 y **desde abril de 2027 App Store Connect exigirá el SDK de iOS 27 o posterior, incluido en Xcode 27**.
+
+Resuelto el 2026-12-29: los trabajos `ios` y `testflight` usan la imagen `xcode-27` de GitHub, porque `macos-latest` sigue
+con Xcode 26. Al cambiar de SDK, iOS puede pintar distinto barras, botones y menús: se revisan las capturas del CI.
 
 ## 2. Android: Google Play
 
