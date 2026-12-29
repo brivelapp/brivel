@@ -447,6 +447,6 @@ el usuario y cada afirmación de la memoria reproducible desde el repositorio.
   Resultados en `docs/proyecto/validacion/resultados.md`.
 - **B. Especificaciones.** `docs/proyecto/DISENO.md` (objetivos sin fecha, criterios V1–V11), `docs/MOTOR_ENTRENAMIENTO.md`
   (eventos), `docs/MEMORIA_TECNICA.md` (requisitos y arquitectura).
-- **C. API.** Documentación OpenAPI generada por FastAPI en `/docs`; tabla de endpoints en el `README.md`.
+- **C. API.** Documentación OpenAPI generada por FastAPI en `/docs`; tabla de endpoints en `prototype/README.md`.
 - **D. Cumplimiento normativo.** `docs/CUMPLIMIENTO.md`.
 - **E. Análisis de reseñas.** `replica/fixes.md`, `replica/feedback-tp.md`, `replica/feedback-gc.md`.
