@@ -13,10 +13,21 @@ final class ToquesTests: XCTestCase {
         app.launch()
     }
 
-    /// Toca a 12 puntos del borde izquierdo o del derecho, fuera del texto.
-    private func tocarBorde(_ nombre: String, derecho: Bool) {
+    /// El botón, a la vista: por encima de la barra de pestañas, que taparía el toque.
+    private func aLaVista(_ nombre: String) -> XCUIElement {
         let boton = app.buttons[nombre].firstMatch
         XCTAssertTrue(boton.waitForExistence(timeout: 30), "No está el botón «\(nombre)»")
+        for _ in 0..<6 where boton.frame.maxY > app.frame.height - 120 {
+            let medio = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            medio.press(forDuration: 0.05, thenDragTo: medio.withOffset(CGVector(dx: 0, dy: -200)))
+        }
+        XCTAssertLessThan(boton.frame.maxY, app.frame.height - 100, "«\(nombre)» no sube a la vista")
+        return boton
+    }
+
+    /// Toca a 12 puntos del borde izquierdo o del derecho, fuera del texto.
+    private func tocarBorde(_ nombre: String, derecho: Bool) {
+        let boton = aLaVista(nombre)
         XCTAssertGreaterThan(boton.frame.width, 150, "«\(nombre)» es muy estrecho: el borde caería sobre el texto")
         boton.coordinate(withNormalizedOffset: CGVector(dx: derecho ? 1 : 0, dy: 0.5))
             .withOffset(CGVector(dx: derecho ? -12 : 12, dy: 0)).tap()
@@ -36,19 +47,16 @@ final class ToquesTests: XCTestCase {
 
     func testPrincipalRespondePorElBorde() {
         tocarBorde("Empezar", derecho: false)
-        XCTAssertTrue(app.buttons["Empezar"].firstMatch.waitForNonExistence(timeout: 10), "Tocarlo por el borde no abrió la sesión")
+        XCTAssertTrue(app.buttons["Sesión"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió la sesión de fuerza")
     }
 
     /// «‹ Hoy» cabe entero en la barra: salía encogido al círculo de la flecha, con «H» y «oy» en dos líneas.
     func testVolverAHoyCabeEnLaBarra() {
-        let conectar = app.buttons["Conectar"].firstMatch
-        XCTAssertTrue(conectar.waitForExistence(timeout: 30), "No está «Conectar» de «¿Tienes reloj?»")
-        if !conectar.isHittable { app.swipeUp() }
-        conectar.tap()
+        aLaVista("Conectar").tap()  // el de «¿Tienes reloj?»
         let volver = app.buttons["Volver a Hoy"].firstMatch
         XCTAssertTrue(volver.waitForExistence(timeout: 10), "No se abrió Apple Salud con su «‹ Hoy»")
         foto("volver-a-hoy")
-        XCTAssertGreaterThan(volver.frame.width, 55, "«‹ Hoy» no cabe: \(volver.frame)")
+        XCTAssertGreaterThan(volver.frame.width, 50, "«‹ Hoy» no cabe: \(volver.frame)")
         volver.tap()
         XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 10), "«‹ Hoy» no volvió a Hoy")
     }

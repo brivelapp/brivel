@@ -771,7 +771,7 @@ struct BackToToday: View {
                 Text("Hoy").font(.ui(.body, .semibold))
             }
             .fixedSize()  // la barra de iOS 26 lo encogía al círculo de la flecha y partía «Hoy» en dos líneas (Nicklas, 2026-12-22)
-            .frame(minHeight: 44).contentShape(Rectangle())
+            .padding(.trailing, Space.text).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(RowStyle()).accessibilityLabel("Volver a Hoy")
     }
