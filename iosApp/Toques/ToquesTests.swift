@@ -60,4 +60,24 @@ final class ToquesTests: XCTestCase {
         volver.tap()
         XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 10), "«‹ Hoy» no volvió a Hoy")
     }
+
+    /// Capturas a medio deslizar: los menús flotan sin franja del color del fondo. Las demás capturas del CI no deslizan.
+    func testMenusFlotanAlDeslizar() {
+        func deslizar(_ nombre: String) {
+            let medio = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            medio.press(forDuration: 0.05, thenDragTo: medio.withOffset(CGVector(dx: 0, dy: -230)))
+            sleep(2)
+            foto(nombre)
+        }
+        XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 30))
+        deslizar("menus-hoy")
+        for (nombre, args) in [("menus-biblioteca", ["-tab", "2", "-page", "library"]), ("menus-ajustes", ["-tab", "4", "-settings", "YES"]),
+                               ("menus-fuerza", ["-tab", "0", "-strength", "auto"])] {
+            app.terminate()
+            app.launchArguments = args
+            app.launch()
+            sleep(5)
+            deslizar(nombre)
+        }
+    }
 }

@@ -56,7 +56,7 @@ export function RoutineEditor({ core, act, id }: { core: WebApp; act: Act; id: s
   return (
     <main>
       <div className="row between editor-bar">
-        <button className="text" onClick={cancel}>Cancelar</button>
+        <button className="secondary" onClick={cancel}>Cancelar</button>
         <button className="primary" onClick={() => attempt(() => core.saveRoutineJson(JSON.stringify(r)), (m) => { setError(m); scrollTo(0, 0) }, () => act(back, "Rutina guardada"))}>Guardar</button>
       </div>
       <h1>{id ? "Editar rutina" : "Nueva rutina"}</h1>

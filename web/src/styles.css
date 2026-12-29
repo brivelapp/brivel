@@ -164,7 +164,8 @@ legend { font-size: var(--type-secondary); margin-bottom: 6px; }
 /* La barra de acción (R3b C2): fija abajo, en la zona del pulgar; de abajo arriba, la acción, el descanso y el aviso (R10w) */
 .action-bar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; display: flex; flex-direction: column; gap: var(--space-row);
   margin-inline: calc(-1 * var(--space-screen-x)); padding: var(--space-row) var(--space-screen-x) max(var(--space-row), env(safe-area-inset-bottom));
-  background: var(--bg); }
+  pointer-events: none; }  /* sin fondo: flota, y entre sus botones se toca lo de detrás (Gabriel, 2026-12-29) */
+.action-bar > * { pointer-events: auto; }
 .action-bar > button { min-height: var(--target-large); }
 .action-bar .rest-bar { position: static; }
 .action-bar.rest-actions { flex-flow: row wrap; }
@@ -416,10 +417,12 @@ button.option:hover .grow { text-decoration: underline; }
 .small-field { flex: 1 1 90px; min-width: 0; }
 .routine-exercise { padding: var(--space-group); display: flex; flex-direction: column; gap: var(--space-row); }
 /* El editor de rutina (Routines.tsx): «Cancelar» y «Guardar» arriba, siempre a la vista al desplazar (R3b C3) */
-.editor-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); margin: calc(-1 * var(--space-screen-y)) calc(-1 * var(--space-screen-x)) 0; padding: var(--space-row) var(--space-screen-x); }
+.editor-bar { position: sticky; top: 0; z-index: 5; pointer-events: none; margin: calc(-1 * var(--space-screen-y)) calc(-1 * var(--space-screen-x)) 0; padding: var(--space-row) var(--space-screen-x); }
+.editor-bar > * { pointer-events: auto; }
 /* «Añadir ejercicios» con casillas: toda la fila se pulsa; abajo, fija, «Añadir 4» */
 .check.pick { align-items: center; min-height: 48px; cursor: pointer; }
-.picker-bar { position: sticky; bottom: 0; background: var(--surface); padding-block: var(--space-row); }
+.picker-bar { position: sticky; bottom: 0; padding-block: var(--space-row); pointer-events: none; }
+.picker-bar > * { pointer-events: auto; }
 button[aria-busy="true"] { cursor: progress; opacity: .75; }
 
 /* Actividades propias, material y medallas (Activities.tsx) */

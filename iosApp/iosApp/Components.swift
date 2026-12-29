@@ -299,7 +299,13 @@ struct TitleRow<Title: View, Trailing: View>: View {
 
 extension View {
     /// En iPad o en horizontal, una columna centrada de 640 puntos: a todo lo ancho, botones y barras medían un palmo.
-    func readableWidth() -> some View { frame(maxWidth: 640).frame(maxWidth: .infinity).background(Palette.bg.ignoresSafeArea()) }
+    func readableWidth() -> some View { frame(maxWidth: 640).frame(maxWidth: .infinity).background(Palette.bg.ignoresSafeArea()).clearEdges() }
+
+    /// Sin el difuminado del color del fondo que iOS 26 pone alrededor de los menús flotantes: al deslizar, lo de detrás se
+    /// ve entero (Gabriel, 2026-12-29).
+    @ViewBuilder func clearEdges() -> some View {
+        if #available(iOS 26, *) { scrollEdgeEffectHidden() } else { self }
+    }
 }
 
 extension View {

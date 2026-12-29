@@ -306,8 +306,7 @@ struct StrengthSessionView: View {
                     }.buttonStyle(PrimaryStyle())
                 }
             }
-            .padding(.horizontal, Space.screenX).padding(.vertical, Space.row)
-            .background(Palette.bg)
+            .padding(.horizontal, Space.screenX).padding(.vertical, Space.row)  // sin fondo: flota, como la barra de pestañas
             // Lo que mide la barra: el aviso se pone por encima y nunca la tapa (R10w, conflicto 5)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { model.bottomBar = $0 }
             .onDisappear { model.bottomBar = 0 }
