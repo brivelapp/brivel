@@ -301,10 +301,11 @@ extension View {
     /// En iPad o en horizontal, una columna centrada de 640 puntos: a todo lo ancho, botones y barras medían un palmo.
     func readableWidth() -> some View { frame(maxWidth: 640).frame(maxWidth: .infinity).background(Palette.bg.ignoresSafeArea()).clearEdges() }
 
-    /// Sin el difuminado del color del fondo que iOS 26 pone alrededor de los menús flotantes: al deslizar, lo de detrás se
-    /// ve entero (Gabriel, 2026-12-29).
+    /// Abajo, sin el difuminado del color del fondo que iOS 26 pone alrededor de la barra de pestañas: al deslizar, lo de
+    /// detrás se ve entero (Gabriel, 2026-12-29). Arriba se queda, suave: sin él, el texto se montaba sobre la hora
+    /// (capturas `menus-*`, CI 52562990912).
     @ViewBuilder func clearEdges() -> some View {
-        if #available(iOS 26, *) { scrollEdgeEffectHidden() } else { self }
+        if #available(iOS 26, *) { scrollEdgeEffectHidden(true, for: .bottom).scrollEdgeEffectStyle(.soft, for: .top) } else { self }
     }
 }
 
