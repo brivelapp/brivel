@@ -146,7 +146,7 @@ struct ProfileView: View {
                             Image(systemName: "gearshape").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)  // fuera de la escala: icono de 20 en su círculo de 44, como Glyph
                                 .frame(width: 44, height: 44).glass(Palette.chip, in: Circle(), enabled: false)
                         }
-                        .buttonStyle(.plain).accessibilityLabel("Ajustes")
+                        .buttonStyle(RowStyle()).accessibilityLabel("Ajustes")
                     })
                     // Se guarda solo: cada cambio rehace el plan al momento (lienzo de Pulso, opción B). Sin plan, deportes,
                     // semana, fuerza y nivel no cambian nada: se preguntan si un día pide un plan

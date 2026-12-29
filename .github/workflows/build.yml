@@ -137,6 +137,33 @@ jobs:
           plutil -lint build/Build/Products/Debug-iphonesimulator/Brivel.app/PrivacyInfo.xcprivacy
           # La versión visible es 0.<menor>.<compilación>, como en Android y la web
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST" | grep -qx "$(cat ../VERSION).${{ github.run_number }}"
+      # Los botones responden en todo su ancho, tocados de verdad (iosApp/Toques). Antes que las capturas: si fallan, se sabe
+      # en minutos. En un iPhone de usar y tirar, para no dejar datos en el de las capturas
+      - name: Toques en el simulador
+        working-directory: iosApp
+        run: |
+          set -o pipefail
+          TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; print(next(t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if t['name'].startswith('iPhone 17')))")
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['platform'] == 'iOS' and r['isAvailable']][-1])")
+          D=$(xcrun simctl create toques "$TYPE" "$RUNTIME")
+          xcrun simctl boot "$D"
+          xcrun simctl bootstatus "$D" -b
+          xcodebuild build-for-testing -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination "id=$D" -quiet CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat ../VERSION).${{ github.run_number }}
+          xcrun simctl install "$D" build/Build/Products/Debug-iphonesimulator/Brivel.app
+          day() { LC_ALL=C date -v+"$1"d +%a | tr a-z A-Z; }
+          xcrun simctl spawn "$D" defaults write app.brivel brivel.data -string '{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"'$(day 0)'":60,"'$(day 2)'":45,"'$(day 4)'":45}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
+          xcodebuild test-without-building -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination "id=$D" -resultBundlePath toques.xcresult
+      - if: always()
+        working-directory: iosApp
+        run: |
+          xcrun xcresulttool export attachments --path toques.xcresult --output-path toques || true
+          xcrun simctl delete toques || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        if: always()
+        with:
+          name: ios-toques
+          path: iosApp/toques
       # Capturas en el simulador para revisar la interfaz de iOS sin un Mac
       - working-directory: iosApp
         run: |

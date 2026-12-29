@@ -216,6 +216,14 @@ const REGLAS = [
     mal: `Text(c.name, modifier = Modifier.clickable { pick(c) })`, bien: `Row(Modifier.clickable { pick(c) }) { Text(c.name); RowChevron() }`,
   },
   {
+    id: "boton-plain-ios",
+    origen: "Nicklas, tester, 2026-12-22 (vídeo): un botón solo respondía si tocabas su texto. Con el estilo del sistema, el hueco entre el texto y el borde no se puede tocar, y nadie se acuerda de añadirlo a mano en cada etiqueta",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    patron: /\.buttonStyle\(\.(plain|borderless)\)/,
+    mensaje: "Este estilo del sistema solo responde donde hay algo pintado: el hueco del botón no se puede tocar. Usa RowStyle() (Components.swift), que hace tocable todo el botón y al menos 44 × 44.",
+    mal: `Button { open = r.id } label: { fila }.buttonStyle(.plain)`, bien: `Button { open = r.id } label: { fila }.buttonStyle(RowStyle())`,
+  },
+  {
     id: "toque-vacio-android",
     origen: "Auditoría UX del 2026-12-03 (UX-R09-002, R3a P2; T3): la tarjeta de cada widget era un botón con onClick = {}: TalkBack la anunciaba como botón, tocarla no hacía nada y su nombre tapaba el valor",
     archivos: /^androidApp\/src\/main\/.*\.kt$/,
@@ -541,6 +549,16 @@ const REGLAS_ARCHIVO = [
     mal: ":root { --motion-short: 200ms; }", bien: ":root { --motion-short: 200ms; }\n@media (prefers-reduced-motion: reduce) {\n  :root { --motion-short: 0s; }\n}",
   },
   {
+    id: "estilo-de-boton-sin-zona-de-toque-ios",
+    origen: "Nicklas, tester, 2026-12-22 (vídeo): «Responder 3 preguntas» se iluminaba al tocarlo por un lado, pero no hacía nada. Ningún ButtonStyle decía qué zona se puede tocar, y el cristal de iOS 26 no la da",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    // De cada estilo, su cuerpo: desde su declaración hasta la llave que cierra en la primera columna
+    falla: (texto) => [...texto.matchAll(/^(?:private )?struct \w+: (?:Primitive)?ButtonStyle \{[\s\S]*?^\}/gm)].some(([estilo]) => !estilo.includes(".contentShape(")),
+    mensaje: "Un ButtonStyle sin .contentShape(TouchArea()): el botón se ve entero, pero solo responde sobre su texto. Añádelo al final de la etiqueta en makeBody.",
+    mal: "struct A: ButtonStyle {\n    func makeBody(configuration: Configuration) -> some View { configuration.label.glass(c, in: Capsule()) }\n}",
+    bien: "struct A: ButtonStyle {\n    func makeBody(configuration: Configuration) -> some View { configuration.label.glass(c, in: Capsule()).contentShape(TouchArea()) }\n}",
+  },
+  {
     id: "permiso-de-salud-sin-justificar",
     origen: "Play Console paró la versión 368 el 2026-12-23: al subir el AAB pidió una justificación escrita por cada android.permission.health.* del manifiesto (13 campos), y hubo que redactarlas con la versión ya bloqueada",
     archivos: /^androidApp\/src\/main\/AndroidManifest\.xml$/,
@@ -576,7 +594,7 @@ if (process.argv.includes("--probar")) {
     console.error("✗ el trinquete (tope) no cuenta bien"); mal++
   }
   for (const r of REGLAS) {
-    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
+    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "boton-plain-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

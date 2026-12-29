@@ -269,7 +269,7 @@ struct ActivitiesSection: View {
                         Spacer()
                         RowChevron()
                     }
-                }.buttonStyle(.plain)
+                }.buttonStyle(RowStyle())
             }
             if !all && rows.count > 5 { Button("Ver las \(rows.count)") { all = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
         }
@@ -572,7 +572,7 @@ struct BadgesSection: View {
                         .frame(maxWidth: .infinity, minHeight: 84).padding(Space.text).background(Palette.bg)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).stroke(shown == b.id ? Palette.ok : .clear, lineWidth: 2))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(RowStyle())
                 }
             }
             if let b = all.first(where: { $0.id == shown }) { BadgeRow(badge: b) }

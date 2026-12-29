@@ -20,7 +20,7 @@ private struct ExerciseRow: View {
                 Spacer()
                 RowChevron()
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(RowStyle())
     }
 }
 

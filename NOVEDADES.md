@@ -4,6 +4,14 @@ Lo de arriba del todo es lo que reciben los testers en TestFlight («Qué probar
 al subir a `master` (docs/PUBLICAR.md). Si la entrada no cambia, TestFlight recibe la versión pero no se avisa a nadie.
 Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el tope de Google Play).
 
+## 2026-12-29
+
+- Los botones responden en todo su ancho, no solo al tocar el texto (iPhone).
+- El buscador de ejercicios mira también los músculos: «bíceps» ya encuentra los curls. Vale sin tildes, en plural o con palabras como «isquios» o «abs».
+- El botón para volver a Hoy desde Apple Salud ya no sale cortado.
+
+Gracias por avisar: así se arregla antes. Si algo falla, haz una captura y envíala desde TestFlight o a hola@brivel.app.
+
 ## 2026-12-28
 
 - Detalle de actividad nuevo: recorrido con colores, kilómetros y gráficas que puedes tocar.

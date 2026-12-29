@@ -192,7 +192,7 @@ struct BackButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) { Glyph(name: "chevron_left", size: 24).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-            .buttonStyle(.plain).accessibilityLabel(label)
+            .buttonStyle(RowStyle()).accessibilityLabel(label)
     }
 }
 
@@ -362,7 +362,24 @@ struct PrimaryStyle: ButtonStyle {
             configuration.label.font(.ui(.body, .bold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
                 .foregroundStyle(enabled ? Palette.onOk : Palette.muted).glass(enabled ? Palette.ok : Palette.chip, tint: enabled ? Palette.ok : nil, in: Capsule())
                 .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
+                .contentShape(TouchArea())
         }
+    }
+}
+
+/// Lo que se puede tocar de un botón: todo él y, si es más pequeño, 44 × 44 a su alrededor, sin mover nada de sitio. La
+/// llevan todos los estilos (regla `estilo-de-boton-sin-zona-de-toque-ios`): sin ella solo responde sobre el texto, y el
+/// cristal de iOS 26 se ilumina al tocarlo aunque no haga nada (Nicklas, 2026-12-22).
+struct TouchArea: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: min(0, (rect.width - Target.min) / 2), dy: min(0, (rect.height - Target.min) / 2)))
+    }
+}
+
+/// Una fila, un icono o una tarjeta que se pulsa, sin adornos. En lugar del estilo plano del sistema (regla `boton-plain-ios`).
+struct RowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1).contentShape(TouchArea())
     }
 }
 
@@ -371,7 +388,7 @@ struct TextActionStyle: ButtonStyle {
     var color: Color = Palette.ok
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.underline().foregroundStyle(configuration.role == .destructive ? Palette.danger : color)
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .opacity(configuration.isPressed ? 0.6 : 1).contentShape(TouchArea())
     }
 }
 
@@ -393,6 +410,7 @@ struct SecondaryStyle: ButtonStyle {
         configuration.label.font(.ui(.body, .semibold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
             .foregroundStyle(Palette.text).glass(fill, in: Capsule(), enabled: false)  // relleno `chip`: el cristal es de lo que flota (R5 §P3)
             .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
+            .contentShape(TouchArea())
     }
 }
 
@@ -658,7 +676,7 @@ struct Chip: View {
                 .foregroundStyle(Palette.text)  // verde sobre verde suave daba 4,4:1: el borde verde marca la elección
                 .glass(selected ? Palette.okSoft : Palette.chip, tint: selected ? Palette.okSoft : nil, in: Capsule())
                 .overlay(Capsule().stroke(selected ? Palette.ok : .clear, lineWidth: 1.5))
-        }.buttonStyle(.plain)
+        }.buttonStyle(RowStyle())
     }
 }
 
@@ -693,7 +711,7 @@ struct Fold<Content: View>: View {
                     RowChevron(open: open)
                 }
             }
-        }.buttonStyle(.plain).accessibilityAddTraits(.isButton)
+        }.buttonStyle(RowStyle()).accessibilityAddTraits(.isButton)
         if open { content }
     }
 }
@@ -717,7 +735,7 @@ struct CheckList: View {
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         if on { Glyph(name: "check", size: 22, color: Palette.ok).accessibilityHidden(true) }
                     }.padding(.horizontal, Space.screenY).frame(minHeight: 52).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                }.buttonStyle(RowStyle()).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
@@ -752,9 +770,10 @@ struct BackToToday: View {
                 Glyph(name: "chevron_left", size: 24).accessibilityHidden(true)
                 Text("Hoy").font(.ui(.body, .semibold))
             }
+            .fixedSize()  // la barra de iOS 26 lo encogía al círculo de la flecha y partía «Hoy» en dos líneas (Nicklas, 2026-12-22)
             .frame(minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel("Volver a Hoy")
+        .buttonStyle(RowStyle()).accessibilityLabel("Volver a Hoy")
     }
 }
 
@@ -814,6 +833,6 @@ struct RowButton: View {
                     RowChevron()
                 }
             }
-        }.buttonStyle(.plain)
+        }.buttonStyle(RowStyle())
     }
 }

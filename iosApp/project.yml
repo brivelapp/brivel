@@ -54,3 +54,16 @@ targets:
       - name: Compilar el núcleo compartido (Kotlin)
         script: cd "$SRCROOT/.." && ./gradlew :shared:embedAndSignAppleFrameworkForXcode
         basedOnDependencyAnalysis: false
+    scheme:
+      testTargets: [Toques]
+  # Toques de verdad en el simulador (trabajo `ios` del CI); no va dentro de la app
+  Toques:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Toques]
+    dependencies:
+      - target: iosApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.brivel.toques

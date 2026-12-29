@@ -556,7 +556,7 @@ private struct FarStep: View {
             Glyph(name: icon, size: 28)
                 .frame(minWidth: Target.large, minHeight: Target.large).glass(Palette.chip, in: Capsule(), enabled: false)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowStyle())
         // Mantener pulsado repite, como el Stepper del sistema: 40 kg desde vacío es un gesto, no 16 toques (R4 P-03)
         .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(step.0)
@@ -610,7 +610,7 @@ private struct RestView: View {
                                     .foregroundStyle(on ? Palette.onOk : Palette.text)
                                     .glass(on ? Palette.ok : Palette.surface, tint: on ? Palette.ok : nil, in: Capsule())
                             }
-                            .buttonStyle(.plain).accessibilityLabel("Me quedaban \(n == 4 ? "4 o más" : "\(n)")")
+                            .buttonStyle(RowStyle()).accessibilityLabel("Me quedaban \(n == 4 ? "4 o más" : "\(n)")")
                             .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }

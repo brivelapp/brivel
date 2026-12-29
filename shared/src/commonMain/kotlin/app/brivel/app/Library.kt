@@ -149,18 +149,43 @@ val ZONES = listOf("pierna", "pecho", "espalda", "hombro", "brazos", "core", "cu
 /** Si el ejercicio se puede hacer con ese material; el peso corporal siempre se tiene. */
 fun doable(card: ExerciseCard, owned: Collection<String>): Boolean = card.equipment.all { it == "peso corporal" || it in owned }
 
+/** Cómo llama la gente a lo que la ficha dice de otra manera. */
+private val SYNONYMS = mapOf(
+    "abdominales" to "abs abdomen", "isquiotibiales" to "isquios femoral", "gemelos" to "pantorrilla",
+)
+
+/** Lo que se busca de un ejercicio, sin tildes: su nombre y, aparte, todo lo demás que enseña su ficha. */
+private class Findable(c: ExerciseCard) {
+    val name = plain(c.name)
+    val main = plain(c.muscles.firstOrNull().orEmpty().let { "$it ${SYNONYMS[it].orEmpty()}" } + " ${c.patternLabel} ${c.zone}")
+    val rest = plain((c.muscles.drop(1).flatMap { listOf(it, SYNONYMS[it].orEmpty()) } + c.equipment).joinToString(" "))
+}
+
+private val FINDABLE = mutableMapOf<String, Findable>()  // como CARDS: se busca a cada letra que se escribe
+
+private fun findable(c: ExerciseCard): Findable = if (c.name in LIBRARY) FINDABLE.getOrPut(c.name) { Findable(c) } else Findable(c)
+
+/** Una palabra buscada, en singular para que «curls» y «dorsales» encuentren lo mismo que «curl» y «dorsal». */
+private fun stem(word: String) = if (word.length > 4) word.removeSuffix("s").removeSuffix("e") else word
+
+/** Lo bien que un ejercicio responde a lo buscado: 0 por su nombre, 1 por lo que más trabaja, 2 por el resto; null si no. */
+private fun rank(c: ExerciseCard, words: List<String>): Int? {
+    val f = findable(c)
+    return words.maxOfOrNull { w -> if (w in f.name) 0 else if (w in f.main) 1 else if (w in f.rest) 2 else return null } ?: 0
+}
+
 /**
- * Buscar por nombre, patrón o zona y filtrar por patrón, por material y por zona; primero los propios y luego por patrón.
+ * Buscar por todo lo que enseña la ficha (nombre, músculos, zona, patrón y material) y filtrar por patrón, por material y
+ * por zona. Primero lo que mejor responde a lo buscado; a igualdad, los propios y luego por patrón.
  * `owned`: solo lo que se puede hacer con ese material (null: todo).
  */
 fun library(query: String = "", pattern: String? = null, equipment: String? = null, custom: List<CustomExercise> = emptyList(),
             zone: String? = null, owned: Collection<String>? = null): List<ExerciseCard> {
-    val words = plain(query).split(' ').filter { it.isNotBlank() }
+    val words = plain(query).split(' ').filter { it.isNotBlank() }.map(::stem)
     return (custom.map { it.name } + LIBRARY.keys).mapNotNull { exerciseCard(it, custom) }.filter { c ->
         (pattern == null || c.pattern == pattern) && (equipment == null || equipment in c.equipment) &&
-            (zone == null || c.zone == zone) && (owned == null || doable(c, owned)) &&
-            words.all { w -> plain(c.name).contains(w) || plain(c.patternLabel).contains(w) || plain(c.zone).contains(w) }
-    }
+            (zone == null || c.zone == zone) && (owned == null || doable(c, owned))
+    }.mapNotNull { c -> rank(c, words)?.let { it to c } }.sortedBy { it.first }.map { it.second }
 }
 
 /** Por qué otros se puede cambiar: mismo patrón y misma forma de medirlo (repeticiones o tiempo). */

@@ -32,7 +32,7 @@ private struct Question<Content: View>: View {
                         Image(systemName: "chevron.left").font(.ui(.headline, .semibold)).frame(width: 44, height: 44)
                             .glass(Palette.surface, in: Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowStyle())
                     .accessibilityLabel("Atrás")
                 }
                 if number > 0 {
@@ -176,7 +176,7 @@ struct OnboardingView: View {
                             Secondary(text)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowStyle())
                     .accessibilityAddTraits(goal == kind ? .isSelected : [])
                 }
                 if goal == .race {
@@ -196,7 +196,7 @@ struct OnboardingView: View {
                         Secondary(ownGoal.2)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowStyle())
                 .accessibilityAddTraits(own ? .isSelected : [])
             }
         case 2:

@@ -32,7 +32,7 @@ struct SportPicker: View {
                         .foregroundStyle(on ? Palette.onOk : Palette.text)
                         .glass(on ? Palette.ok : Palette.chip, tint: on ? Palette.ok : nil, in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowStyle())
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -92,7 +92,7 @@ struct WeekBars: View {
         Button(action: action) {
             Glyph(name: icon, size: 20, color: enabled ? Palette.text : Palette.muted).frame(width: 40, height: 40)
                 .background(Palette.chip.opacity(enabled ? 1 : 0.4)).clipShape(Circle())
-        }.buttonStyle(.plain).disabled(!enabled).accessibilityLabel(label)
+        }.buttonStyle(RowStyle()).disabled(!enabled).accessibilityLabel(label)
     }
 }
 
@@ -121,7 +121,7 @@ struct Segmented: View {
                     .foregroundStyle(on ? Palette.onOk : Palette.text)
                     .glass(on ? Palette.ok : Color.clear, tint: Palette.ok, in: RoundedRectangle(cornerRadius: Radius.badge, style: .continuous), enabled: on)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RowStyle())
             .accessibilityAddTraits(on ? .isSelected : [])
         }
     }
@@ -143,7 +143,7 @@ struct ChoiceCards: View {
                         Secondary(detail)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowStyle())
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }

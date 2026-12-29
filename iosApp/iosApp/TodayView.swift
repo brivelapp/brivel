@@ -37,7 +37,7 @@ struct TodayView: View {
                     Button { model.open("/perfil/objetivo") } label: {
                         HStack(spacing: Space.tight) { Secondary(goal).multilineTextAlignment(.leading); RowChevron() }
                             .frame(minHeight: 44)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(RowStyle())
                 }
                 if screen.noPlan { Button("Quiero un plan de Brivel", action: openGoal).buttonStyle(TextActionStyle()) }
                 if screen.goalFinished {

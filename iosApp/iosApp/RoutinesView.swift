@@ -265,7 +265,7 @@ struct RoutinesSection: View {
                 Spacer()
                 RowChevron()
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(RowStyle())
     }
 
     var body: some View {
