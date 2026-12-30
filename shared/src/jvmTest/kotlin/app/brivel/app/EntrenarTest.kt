@@ -3,6 +3,7 @@ package app.brivel.app
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -149,7 +150,7 @@ class EntrenarTest {
 
     @Test fun `Hoy dice «Seguir, 1 de 5 series» con la fuerza a medias y «Hecha» solo con todas o con «La he hecho»`() {
         val a = app()
-        assertEquals("Empezar", a.strengthAction(date))
+        assertEquals("Entrenar ahora", a.strengthAction(date))
         a.setDone(date, press, 1, 20.0, 8, null)
         assertEquals("Seguir · 1 de 5 series", a.strengthAction(date))
         assertFalse("strength" in a.day(date).doneSports)
@@ -173,6 +174,85 @@ class EntrenarTest {
         c.setDone(date, "Sentadilla con barra", 1, 60.0, 8, null)
         assertFalse("strength" in c.day(date).doneSports)
         assertEquals("Seguir · 1 de 3 series", c.strengthAction(date))
+    }
+
+    @Test fun `el entreno cuenta su tiempo, se pausa al salir y se termina con lo apuntado`() {
+        val store = MemoryStore()
+        val a = app(store)
+        assertEquals(StrengthButtons("Entrenar ahora", STRENGTH_AFTER, null), a.strengthButtons(date))
+        a.beginTraining(date)
+        now += 12 * 60_000
+        assertEquals("Entrenando · 12 min", a.trainingText(date))
+        assertEquals("Entrenando · 12 min", app(store).trainingText(date))  // cerrar y abrir la app
+        assertFailsWith<IllegalArgumentException> { a.finishTraining(date) }  // sin series no hay nada que guardar
+        a.setDone(date, press, 1, 20.0, 8, null)
+        a.pauseTraining()
+        assertNull(a.trainingText(date))
+        now += 60 * 60_000  // una hora fuera no cuenta
+        a.beginTraining(date)
+        assertEquals("Entrenando · 12 min", a.trainingText(date))
+        assertEquals(StrengthButtons("Seguir · 1 de 5 series", null, StrengthHalf(1, 5)), a.strengthButtons(date))
+
+        assertEquals("Fuerza guardada: 1 serie", a.act { finishTraining(date) })
+        assertTrue("strength" in a.day(date).doneSports)
+        assertNull(a.strengthHalf(date))
+        assertNull(a.trainingText(date))
+        assertNull(a.rest(date))
+        a.undo()
+        assertEquals(StrengthHalf(1, 5), a.strengthHalf(date))
+        assertNull(a.trainingText(date))
+        a.beginTraining(date)
+        assertEquals("Entrenando · 12 min", a.trainingText(date))
+    }
+
+    @Test fun `abrir la fuerza sin apuntar nada no deja un entreno en marcha`() {
+        val store = MemoryStore()
+        val a = app(store)
+        a.beginTraining(date)
+        a.closeStrength()
+        assertNull(store.read("brivel.training"))
+        a.beginTraining("2026-10-20")  // otro día no cuenta
+        assertNull(store.read("brivel.training"))
+    }
+
+    @Test fun `una fuerza a medias se cierra sola al pasar el día`() {
+        val store = MemoryStore()
+        val a = app(store)
+        a.setDone(date, press, 1, 20.0, 8, null)
+        assertFalse("strength" in a.day(date).doneSports)
+        val tomorrow = BrivelApp(store, MemoryStore(), { LocalDate(2026, 10, 20) })
+        assertTrue("strength" in tomorrow.day(date).doneSports)
+        assertEquals(StrengthButtons("Ver las series", null, null), tomorrow.strengthButtons(date))
+    }
+
+    @Test fun `«Ya la he hecho» se guarda tal cual o corregida, sin descanso, y se deshace`() {
+        val a = app()
+        val rows = a.strengthDoneRows(date)
+        assertEquals(listOf(press, "Plancha frontal"), rows.map { it.exercise })
+        assertEquals(listOf(3, 2), rows.map { it.sets })
+        assertTrue(rows[1].timed)
+        val fixed = listOf(rows[0].copy(weightKg = 42.5, reps = 9), rows[1].copy(sets = 0))
+        assertEquals("3 × 9 · 42,5 kg", doneRowText(fixed[0]))
+        assertEquals("No lo hice", doneRowText(fixed[1]))
+        assertEquals("Fuerza guardada: 3 series", a.act { saveStrengthDone(date, fixed) })
+        assertEquals(List(3) { 42.5 to 9 }, a.strengthScreen(date)!!.exercises.first().done.map { it.weightKg to it.reps })
+        assertTrue("strength" in a.day(date).doneSports)
+        assertNull(a.rest(date))
+        a.undo()
+        assertEquals(STRENGTH_AFTER, a.strengthButtons(date).after)
+        assertFailsWith<IllegalArgumentException> { a.saveStrengthDone(date, rows.map { it.copy(sets = 0) }) }
+        a.saveStrengthDone(date, rows)
+        assertTrue("strength" in a.day(date).doneSports)
+        assertFalse(a.isMarkedDone(date, "strength"))  // con todas las series no hace falta la marca a mano
+    }
+
+    @Test fun `un día pasado sin apuntar solo ofrece «Ya la he hecho»`() {
+        val store = MemoryStore()
+        app(store)
+        val tomorrow = BrivelApp(store, MemoryStore(), { LocalDate(2026, 10, 20) })
+        val b = tomorrow.strengthButtons(date)
+        assertNull(b.open)
+        assertEquals(STRENGTH_AFTER, b.after)
     }
 
     @Test fun `el borrador del editor de rutina sobrevive a cerrar y se va al guardar, al descartar o al borrar`() {

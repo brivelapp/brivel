@@ -206,16 +206,16 @@ private struct CompactSession: View {
             if item.chosen { Secondary("Elegida por ti") }
             if let note = item.doneNote { Secondary(note) }
             if item.isStrength {
-                // «Seguir · 1 de 5 series» con la fuerza a medias, que ya no sale «Hecha» (R3b C7)
-                Button { model.strengthDate = day.date } label: { Text(model.core.strengthAction(date: day.date)).frame(maxWidth: .infinity) }
-                    .buttonStyle(PrimaryStyle())
+                StrengthActions(date: day.date, card: true) { toDetails = true }
             }
             TitleRow {
                 FitRow(spacing: Space.cards) {
                     if !done {
-                        Button("La he hecho") {
-                            model.run(focus: { toDetails = true }) { try model.core.markDone(date: day.date, sport: item.sport) }
-                        }.buttonStyle(TextActionStyle())
+                        if !item.isStrength {
+                            Button("La he hecho") {
+                                model.run(focus: { toDetails = true }) { try model.core.markDone(date: day.date, sport: item.sport) }
+                            }.buttonStyle(TextActionStyle())
+                        }
                         // A la vista, con un toque: hoy, sin hacer y con adónde enviarla (R3a P7)
                         if day.isToday && SendToWatch.available(model.core) { SendToWatch(sport: item.sport) }
                     }
@@ -346,18 +346,12 @@ private struct SessionItem: View {
     var body: some View {
         let core = model.core
         let done = day.doneSports.contains(item.slot) || day.doneSports.contains(item.sport)
+        let strengthNow = item.isStrength && (day.isPast || today)
         SessionCard(item: item, done: done) {
+            // Fuera de la fila: con «Entrenar ahora» y «Ya la he hecho», uno debajo del otro
+            if strengthNow { StrengthActions(date: day.date) { toMark = true }.accessibilityFocused($toMark) }
             FitRow(spacing: Space.inCard) {
-                if item.isStrength && (day.isPast || today) {
-                    // Apuntar las series ya la cuenta como hecha
-                    Button { model.strengthDate = day.date } label: {
-                        Text(core.strengthAction(date: day.date)).frame(maxWidth: .infinity)
-                    }.buttonStyle(PrimaryStyle())
-                    if !done {
-                        Button("La he hecho") { model.run(focus: { toMark = true }) { try core.markDone(date: day.date, sport: item.sport) } }
-                            .buttonStyle(SecondaryStyle()).accessibilityFocused($toMark)
-                    }
-                } else if !done && (day.isPast || today) {
+                if !strengthNow && !done && (day.isPast || today) {
                     Button { model.run(focus: { toMark = true }) { try core.markDone(date: day.date, sport: item.sport) } } label: {
                         Text("La he hecho").frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryStyle()).accessibilityFocused($toMark)

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { WebApp } from "brivel-shared"
 import type { DayView, DoneActivity, MoveSheet, PlanItem, Readiness, Reason, TodayScreen, Tone } from "./types"
+import { StrengthActions } from "./StrengthFlow"
 import { sendToWatch } from "./garmin"
 import { Callout, Segmented } from "./ProfileParts"
 import { TodayWidgets } from "./Widgets"
@@ -269,10 +270,10 @@ function CompactSession({ core, day, item, brief, act, openStrength, wide, selec
       {item.doneNote && <p className="muted small-text">{item.doneNote}</p>}
       {/* En el ordenador las acciones van en el detalle de la derecha; en el móvil, aquí lo de todos los días */}
       {!wide && strengthToday && (
-        <button className="primary" data-strength={day.date} onClick={() => openStrength(day.date)}>{core.strengthAction(day.date)}</button>
+        <StrengthActions core={core} act={act} date={day.date} openStrength={openStrength} half />
       )}
       <div className="row wrap">
-        {!wide && !done && <button className="text" onClick={() => act(() => core.markDone(day.date, item.sport))}>La he hecho</button>}
+        {!wide && !done && !strengthToday && <button className="text" onClick={() => act(() => core.markDone(day.date, item.sport))}>La he hecho</button>}
         {/* A la vista, con un toque: con Garmin conectado (en la web, el único destino) y sin hacer (R3a P7) */}
         {!wide && !done && day.isToday && core.garminConnected && <SendToWatch core={core} sport={item.sport} synced={synced} />}
         <span className="grow" />
@@ -300,15 +301,14 @@ export function DayContent({ core, day, act, openStrength, synced, only }:
       {day.items.filter((item) => only == null || item.slot === only).map((item) => {
         const done = day.doneSports.includes(item.slot) || day.doneSports.includes(item.sport)
         const open = openSlot === item.slot
+        const strengthNow = item.sport === "strength" && day.date <= localToday()
         return (
           <SessionCard key={item.slot} core={core} item={item} done={done}>
-            <div className="row">
-              {/* Fuerza: apuntar las series ya la cuenta como hecha; "La he hecho" queda para quien no apunta */}
-              {item.sport === "strength" && day.date <= localToday() && (
-                <button className="primary grow" data-strength={day.date} onClick={() => openStrength(day.date)}>{core.strengthAction(day.date)}</button>
-              )}
-              {!done && (
-                <button className={item.sport === "strength" && day.date <= localToday() ? "secondary" : "primary grow"}
+            <div className={strengthNow ? "row wrap" : "row"}>
+              {/* Fuerza: «Entrenar ahora», serie a serie, o «Ya la he hecho», en una lista */}
+              {strengthNow && <StrengthActions core={core} act={act} date={day.date} openStrength={openStrength} />}
+              {!done && !strengthNow && (
+                <button className="primary grow"
                   onClick={() => act(() => core.markDone(day.date, item.sport))}>La he hecho</button>
               )}
               {/* El camino sin prisa para quitar «La he hecho», además del «Deshacer» del aviso (R4 P-02) */}

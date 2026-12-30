@@ -17,31 +17,35 @@ test.afterEach(() => { expect(errors, "errores en la consola del navegador").toE
 const notice = (page: Page) => page.locator(".notice")
 const undo = (page: Page) => notice(page).getByRole("button", { name: "Deshacer" })
 const fuerza = (page: Page) => page.getByRole("region", { name: "Fuerza" })
+// «La he hecho» es del cardio; la fuerza lleva «Ya la he hecho» (entrenar.spec.ts). El sábado 21 toca rodaje
+const rodaje = (page: Page) => page.getByRole("region", { name: "Rodaje suave" })
+const sabado = async (page: Page) => { await page.clock.setSystemTime(new Date("2026-11-21T10:00:00")); await page.goto("/hoy"); await expect(rodaje(page)).toBeVisible() }
 
 test("«La he hecho» se deshace en el aviso y, sin prisa, con «No la hice» en Detalles", async ({ page }) => {
+  await sabado(page)
   await expect(page.getByRole("status")).toHaveText("")  // la región ya está antes: así el lector oye lo que entra
-  const done = fuerza(page).getByRole("button", { name: "La he hecho" })
+  const done = rodaje(page).getByRole("button", { name: "La he hecho" })
   await done.focus()
   await page.keyboard.press("Enter")
-  await expect(page.getByRole("status")).toHaveText("Fuerza: hecha")
-  await expect(fuerza(page).getByText("Hecha")).toBeVisible()
+  await expect(page.getByRole("status")).toHaveText("Carrera: hecha")
+  await expect(rodaje(page).getByText("Hecha")).toBeVisible()
   // El botón pulsado ya no está: el foco pasa al siguiente de la tarjeta, no al principio de la página (R4 P-08)
-  await expect(fuerza(page).getByRole("button", { name: "Detalles" })).toBeFocused()
+  await expect(rodaje(page).getByRole("button", { name: "Detalles" })).toBeFocused()
 
   await undo(page).click()
   await expect(page.getByRole("status")).toHaveText("Deshecho")
   await expect(undo(page)).toHaveCount(0)
   await expect(done).toBeVisible()
-  await expect(fuerza(page).getByText("Hecha")).toHaveCount(0)
-  await expect(fuerza(page).getByRole("button", { name: "Detalles" })).toBeFocused()
+  await expect(rodaje(page).getByText("Hecha")).toHaveCount(0)
+  await expect(rodaje(page).getByRole("button", { name: "Detalles" })).toBeFocused()
 
   // El camino fijo, sin límite de tiempo
   await done.click()
   await page.clock.runFor(11_000)
   await expect(notice(page)).not.toHaveClass(/on/)
-  await fuerza(page).getByRole("button", { name: "Detalles" }).click()
+  await rodaje(page).getByRole("button", { name: "Detalles" }).click()
   await page.getByRole("button", { name: "No la hice" }).click()
-  await expect(page.getByRole("status")).toHaveText("Fuerza: pendiente")
+  await expect(page.getByRole("status")).toHaveText("Carrera: pendiente")
   await expect(page.getByRole("button", { name: "La he hecho" })).toBeVisible()
   await expect(page.getByRole("button", { name: "No la hice" })).toHaveCount(0)
 })
@@ -114,7 +118,8 @@ test("en la fuerza sin rutina, quitar un ejercicio sin series se deshace; con se
 })
 
 test("accesible: 10 s con acción y 4 s sin ella, y no se va con el foco o el puntero dentro", async ({ page }) => {
-  await fuerza(page).getByRole("button", { name: "La he hecho" }).click()
+  await sabado(page)
+  await rodaje(page).getByRole("button", { name: "La he hecho" }).click()
   await expect(notice(page)).toHaveClass(/on/)
   await page.clock.runFor(9_000)
   await expect(undo(page)).toBeVisible()
@@ -123,7 +128,7 @@ test("accesible: 10 s con acción y 4 s sin ella, y no se va con el foco o el pu
   await expect(page.getByRole("status")).toHaveText("")
 
   // Con el foco dentro no se va; al salir, vuelve a contar los 10 s enteros
-  await fuerza(page).getByRole("button", { name: "Detalles" }).click()
+  await rodaje(page).getByRole("button", { name: "Detalles" }).click()
   await page.getByRole("button", { name: "No la hice" }).click()
   await undo(page).focus()
   await page.clock.runFor(60_000)

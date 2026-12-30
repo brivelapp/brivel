@@ -7,6 +7,7 @@ import { Choice, Fold, Segmented } from "./ProfileParts"
 import { ExercisePicker, ExerciseSheet } from "./Library"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
 import { minus, plus } from "./icons"
+import { EndDialog } from "./StrengthFlow"
 
 const kgText = (w: number | null) => (w == null ? "Sin peso" : String(w).replace(".", ","))
 const amount = (reps: number, timed: boolean) => (timed ? `${reps} s` : String(reps))
@@ -56,6 +57,15 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   const [adding, setAdding] = useState(false)  // «Otra serie»: una de más en un ejercicio ya acabado
 
   useEffect(() => { if (!screen) close() }, [screen, close])
+  // El tiempo del entreno: corre con la sesión abierta y se para al salir, también con «atrás» del navegador
+  const [ending, setEnding] = useState(false)  // «¿Terminas aquí?»
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    core.beginTraining(date)
+    setTick(1)
+    const t = window.setInterval(() => setTick((n) => n + 1), 10_000)
+    return () => { clearInterval(t); core.pauseTraining() }
+  }, [core, date])
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => { title.current?.focus() }, [])  // al abrir, el foco en la sesión y no en la página de detrás
   // La pantalla no se apaga entre series, donde el navegador lo permite
@@ -146,16 +156,29 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
     </>
   )
 
+  const training = core.trainingText(date)
+  // «Terminar»: sin series, sale; con todas, las guarda; a medias, pregunta. Cerrar antes de guardar deja el «Deshacer» a la vista
+  const finish = () => { close(); act(() => core.finishTraining(date)) }
+  const end = () => {
+    if (!training || exercises.every((x) => x.done.length === 0)) close()
+    else if (core.strengthHalfText(date)) setEnding(true)
+    else finish()
+  }
+
   return (
     <main className="strength">
       <div className="row wrap">
-        {/* «Cerrar», con su nombre a la vista, en las tres (decisión 2 del director, R3b C2, UX-R10i-017) */}
-        <button className="secondary strength-close" onClick={close}>Cerrar</button>
-        <h1 className="grow strength-title" tabIndex={-1} ref={title}>{screen.title}</h1>
+        <div className="grow">
+          <h1 className="strength-title" tabIndex={-1} ref={title}>{screen.title}</h1>
+          {training && <p className="small-text training">{training}</p>}
+        </div>
         <span className="mono muted small">
           {exercises.reduce((a, x) => a + x.done.length, 0)}/{exercises.reduce((a, x) => a + x.sets, 0)} series
         </span>
+        {/* Con su nombre a la vista, en las tres (decisión 2 del director, R3b C2, UX-R10i-017) */}
+        <button className="secondary strength-close" onClick={end}>{training ? "Terminar" : "Cerrar"}</button>
       </div>
+      {ending && <EndDialog core={core} date={date} finish={finish} later={close} back={() => setEnding(false)} />}
       <Segmented options={[["set", "Serie"], ["session", "Sesión"]]} selected={mode} onSelect={setMode} label="Vista" />
       {mode === "session" && screen?.notes && <p className="muted small-text">{screen.notes}</p>}
       {empty
@@ -189,7 +212,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
                 restBar={restEnd != null && rest ? <RestBar end={restEnd} total={rest.seconds} /> : null}
                 remove={() => remove(e, setNo)} restOver={rest && restEnd == null ? rest.endsAt : null}
                 swap={!screen.free && date >= localToday() && e.done.length === 0 ? (r) => act(() => core.swapExercise(date, e.name, r), "Ejercicio cambiado") : undefined} />
-            : <Finished other={screen.other} close={close} />}
+            : <Finished other={screen.other} close={end} />}
       {!inRest && !inSet && tail}
       {picking && <ExercisePicker core={core} close={() => setPicking(false)}
         choose={(name) => { setPicking(false); setRestView(false); edit(() => core.addWorkoutExercise(name)) }} />}
@@ -279,7 +302,7 @@ function SetView({ core, e, setNo, next, done, swap, remove, restOver, restBar, 
           <p className="muted small-text">Serie {setNo} de {Math.max(e.sets, setNo)} · {e.repsLow}–{e.repsHigh} {e.timed ? "segundos" : "repeticiones"}</p>
           {e.original && <p className="muted small">En lugar de {e.original}</p>}
           {e.superset && <p className="muted small">Superserie {e.superset}: alterna sus ejercicios y descansa al acabar la ronda</p>}
-          <div className="row">
+          <div className="row wrap">
             {/* El historial va delante en la ficha: el enlace lo dice si ya lo has hecho (R3b C6) */}
             <button className="text" onClick={() => setSheet("card")}>Cómo se hace{e.previous.length > 0 || e.done.length > 0 ? " · Tu historial" : ""}</button>
             {swap && <button className="text" onClick={() => setSheet("swap")}>Cambiar ejercicio</button>}

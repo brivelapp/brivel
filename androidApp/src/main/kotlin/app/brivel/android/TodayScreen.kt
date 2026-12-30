@@ -320,9 +320,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
             // En flujo: con letra grande, «Empezar» se partía letra a letra al lado de «La he hecho»
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.inCard), verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
                 if (item.isStrength && (day.isPast || today)) {
-                    // Apuntar las series ya la cuenta como hecha
-                    PrimaryButton(app.strengthAction(day.date), Modifier.weight(1f)) { act.openStrength(day.date) }  // «Seguir · 1 de 5 series» (R3b C7)
-                    if (!done) SecondaryButton("La he hecho", Modifier.focusRequester(swap)) { act.run(next = swap) { app.markDone(day.date, item.sport) } }
+                    StrengthActions(app, act, day.date, app.strengthButtons(day.date), swap)
                 } else if (!done && (day.isPast || today)) {
                     PrimaryButton("La he hecho", Modifier.weight(1f).focusRequester(swap)) { act.run(next = swap) { app.markDone(day.date, item.sport) } }
                 }
@@ -407,11 +405,11 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
         Secondary(brief ?: item.doneDetail ?: item.target ?: item.hint)
         if (item.chosen) Secondary("Elegida por ti")
         item.doneNote?.let { Secondary(it) }
-        if (item.isStrength) PrimaryButton(app.strengthAction(day.date), Modifier.fillMaxWidth()) { act.openStrength(day.date) }  // a medias, «Seguir · 1 de 5 series» (R3b C7)
+        if (item.isStrength) StrengthCard(app, act, day.date, app.strengthButtons(day.date), details)
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             // 48 dp, no los 40 de TextButton: abajo, junto a la barra de pestañas, su zona de toque chocaba con ella
-            if (!done) ActionButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }) { ActionText("La he hecho") }
+            if (!done && !item.isStrength) ActionButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }) { ActionText("La he hecho") }
             if (!done) SendToWatch(app, act, item.sport)  // a la vista, con un toque (R3a P7)
             ActionButton(onClick = open, Modifier.focusRequester(details)) { ActionText("Detalles"); Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.text) }
         }

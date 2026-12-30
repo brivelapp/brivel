@@ -56,8 +56,8 @@ class LiftsTest {
         val day = (0 until 7).map { app.day(LocalDate(2026, 10, 19).plusDays(it).toString()) }
             .first { d -> d.date <= today.toString() && d.items.any { it.isStrength } }
         val lines = day.items.first { it.isStrength }.exercises.filter { prescription(it, null) != null }
-        app.logLift(day.date, lines.first(), 50.0, 10, 1)  // una serie suelta no hace la sesión
-        kotlin.test.assertTrue("strength" !in app.day(day.date).doneSports)
+        app.logLift(day.date, lines.first(), 50.0, 10, 1)  // una serie suelta no hace la sesión de hoy; pasado el día, se cierra con lo apuntado
+        kotlin.test.assertEquals(day.date < today.toString(), "strength" in app.day(day.date).doneSports)
         lines.forEach { app.logLift(day.date, it, 50.0, 10, prescription(it, null)!!.sets) }
         kotlin.test.assertTrue("strength" in app.day(day.date).doneSports)
         val date = LocalDate.parse(day.date)

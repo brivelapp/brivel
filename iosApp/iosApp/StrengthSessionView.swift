@@ -82,6 +82,19 @@ struct StrengthSessionView: View {
     // Lo que se apunta en la serie vive aquí, no en SetView: «Serie hecha» está en la barra de acción, fuera del
     // desplazamiento (R3b C2). Lo tecleado manda mientras sea de esta serie; si no, valen los valores de partida
     @State private var logging: Logging?
+    // El tiempo del entreno (StrengthFlow.kt): corre con la sesión a la vista y se para al salir
+    @State private var training: String?
+    @State private var ending = false  // «¿Terminas aquí?»
+    @State private var leave: (() -> Void)?  // lo elegido en esa hoja, cuando ya se ha cerrado
+
+    /// Cerrar antes de guardar: así el aviso con «Deshacer» es el último y se queda a la vista.
+    private func finish() { close(); model.run { try model.core.finishTraining(date: date) } }
+
+    /// «Terminar»: sin series, sale; con todas, las guarda; a medias, pregunta.
+    private func end() {
+        let none = model.core.strengthScreen(date: date)?.exercises.allSatisfy { $0.done.isEmpty } ?? true
+        if training == nil || none { close() } else if model.core.strengthHalf(date: date) != nil { ending = true } else { finish() }
+    }
 
     /// Lo que se apunta de una serie, con la serie a la que pertenece.
     private struct Logging {
@@ -111,12 +124,14 @@ struct StrengthSessionView: View {
                     // de accesibilidad (UX-R10i-002)
                     // En fila si cabe; con letra de accesibilidad, uno debajo de otro: se partían letra a letra
                     FitRow(spacing: Space.group) {
-                        // «Cerrar», con su nombre a la vista, en las tres (decisión 2 del director, R3b C2, UX-R10i-017)
-                        Button("Cerrar", action: close).buttonStyle(SecondaryStyle(compact: true))
-                        Text(screen.title).font(.ui(.headline, .heavy, relativeTo: .headline))
-                            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                        // «Terminar» (o «Cerrar», si ya estaba hecha), con su nombre a la vista, en las tres (decisión 2 del director, R3b C2, UX-R10i-017)
+                        VStack(alignment: .leading, spacing: Space.hair) {
+                            Text(screen.title).font(.ui(.headline, .heavy, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+                            if let training { Text(training).font(.ui(.caption, .semibold, relativeTo: .caption)).foregroundStyle(Palette.ok) }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
                         Text("\(exercises.reduce(0) { $0 + $1.done.count })/\(exercises.reduce(0) { $0 + Int($1.sets) }) series")
                             .font(.mono(.caption, relativeTo: .caption)).foregroundStyle(Palette.muted).fixedSize()
+                        Button(training == nil ? "Cerrar" : "Terminar", action: end).buttonStyle(SecondaryStyle(compact: true))
                     }
                     Segmented(options: [("set", "Serie"), ("session", "Sesión")], selected: mode) { mode = $0 }
                     content(exercises, other: screen.other, notes: screen.notes, rest: rest, left: left, free: screen.free,
@@ -184,6 +199,16 @@ struct StrengthSessionView: View {
                 adding = false
             }
             .task { notifyOk = await RestAlert.allowed() }
+            .task {
+                model.core.beginTraining(date: date)
+                while !Task.isCancelled {
+                    training = model.core.trainingText(date: date)
+                    try? await Task.sleep(for: .seconds(10))
+                }
+            }
+            .sheet(isPresented: $ending, onDismiss: { leave?(); leave = nil }) {
+                StrengthEndSheet(text: model.core.strengthHalf(date: date)?.endText ?? "", finish: { leave = finish }, later: { leave = close })
+            }
             .sheet(isPresented: $picking) {
                 ExercisePicker { name in
                     restView = false
@@ -256,7 +281,7 @@ struct StrengthSessionView: View {
                     typed: field(base, \.typed), reps: field(base, \.reps), kind: field(base, \.kind))
                 .id("\(e.name)-\(setNo)-\(e.done.count)")  // apuntada, deshecha o borrada, la serie se vuelve a pintar desde cero
         } else {
-            Finished(other: other, close: close)
+            Finished(other: other, close: end)
         }
         // «Otra serie de …» y «Añadir ejercicio» van antes de la barra de acción, nunca debajo (§1 punto 12)
         // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»

@@ -134,6 +134,7 @@ legend { font-size: var(--type-secondary); margin-bottom: 6px; }
 .strength { gap: var(--space-cards); min-height: 100dvh; padding-bottom: 0; }  /* la barra de acción, siempre abajo, también con poco contenido */
 .strength:not(:has(.action-bar)) { padding-bottom: var(--space-section); }  /* «Sesión» y «Sesión completa», sin barra */
 .strength-title { font-size: var(--type-headline); }
+.training { color: var(--ok); font-weight: 600; }
 .strength-title:focus, .rest-ring:focus, main h1:focus { outline: none; }  /* reciben el foco solo para que el teclado siga desde ahí (el h1, al cambiar de pantalla: src/ruta.ts) */
 .strength .strength-close { align-self: center; min-height: 44px; padding: 0 var(--space-cards); font-size: var(--type-secondary); }
 .set-dots { display: flex; gap: var(--space-text); }
@@ -494,6 +495,14 @@ button.text.widget-empty { padding-block: var(--space-text); border-radius: var(
 .move-day { display: flex; align-items: center; gap: var(--space-in-card); min-height: 56px; padding: var(--space-text) 0; border-top: 1px solid var(--chip); }
 .move-day:first-child { border-top: 0; }
 .move-day.off strong { color: var(--muted); }
+/* «Ya la he hecho»: cada ejercicio, una fila que se abre para corregirla */
+.done-row { border-top: 1px solid var(--chip); }
+.done-row:first-child { border-top: 0; }
+.done-open { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-text) var(--space-in-card); width: 100%; min-height: 56px; padding: var(--space-text) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.done-open .icon { transform: rotate(90deg); color: var(--muted); }
+.done-open[aria-expanded=true] .icon { transform: rotate(270deg); }
+.done-field { flex: 1 1 88px; min-width: 0; padding-bottom: var(--space-in-card); }
+.done-field input { width: 100%; }
 .icon-button { min-height: 44px; min-width: 44px; padding: 0; border-radius: var(--radius-pill); background: var(--chip); color: var(--text); display: grid; place-items: center; }
 .icon-button:disabled { opacity: .35; }
 .widget-menu { position: absolute; z-index: 5; top: 48px; right: 8px; min-width: 210px; display: flex; flex-direction: column;

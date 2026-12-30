@@ -40,6 +40,6 @@ internal fun setDeletedText(exercise: String, set: Int) = "$exercise: serie $set
 internal const val REST_SKIPPED = "Descanso: saltado"
 
 // El botón que abre la fuerza en Hoy y en el Calendario (R3b C7, con el texto de R8: «Seguir · 1 de 4» no decía de qué)
-internal const val STRENGTH_START = "Empezar"
+internal const val STRENGTH_START = "Entrenar ahora"
 internal const val STRENGTH_SEE = "Ver las series"
 internal fun strengthGoOn(done: Int, sets: Int) = "Seguir · $done de $sets ${if (sets == 1) "serie" else "series"}"

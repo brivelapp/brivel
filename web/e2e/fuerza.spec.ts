@@ -43,7 +43,7 @@ async function openSet(page: Page, letra = 1) {
     poner(); document.addEventListener("DOMContentLoaded", poner)
   }, `${letra * 100}%`)
   await alta(page)
-  await page.getByRole("button", { name: "Empezar" }).click()
+  await page.getByRole("button", { name: "Entrenar ahora" }).click()
   await expect(page.getByRole("button", { name: "Serie hecha" })).toBeVisible()
 }
 
@@ -61,7 +61,7 @@ for (const [ancho, alto, letra] of [[390, 844, 1], [320, 640, 1], [320, 640, 2],
     await inView(page, done)  // fija abajo, sin desplazar (UX-R01-015)
     await atLeast(done, 0, 56)
     expect(await noPageScrollX(page), "sin desplazamiento de lado a lado").toBe(true)
-    if (letra === 1) await inView(page, page.getByRole("button", { name: "Cerrar", exact: true }))  // con letra grande, la cabecera se desplaza (UX-R10i-002)
+    if (letra === 1) await inView(page, page.getByRole("button", { name: "Terminar", exact: true }))  // con letra grande, la cabecera se desplaza (UX-R10i-002)
     mkdirSync(CAPTURAS, { recursive: true })
     await page.screenshot({ path: `${CAPTURAS}serie-${ancho}-letra-${letra}.png` })
 
@@ -126,7 +126,7 @@ test("mantener pulsado − o + repite; con el teclado, flechas; un toque es un p
   await page.locator("summary", { hasText: "Tipo de serie" }).click()
   await page.getByRole("group", { name: "Tipo de serie" }).getByRole("button", { name: "Calentamiento" }).click()
   await expect(page.locator("summary", { hasText: "Tipo de serie" })).toContainText("Calentamiento")
-  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
+  await page.getByRole("button", { name: "Terminar", exact: true }).click()
   await expect(page.getByRole("heading", { level: 1, name: "Hoy" })).toBeVisible()  // vuelve adonde se abrió
 })
 

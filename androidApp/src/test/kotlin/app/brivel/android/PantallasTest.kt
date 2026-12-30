@@ -74,10 +74,14 @@ private val PANTALLAS: List<Triple<String, String, PantallasTest.() -> Unit>> = 
     }),
     // La serie a un metro (decisión 1 de Gabriel): cifras de Num.far que no encogen y «Serie hecha» en la barra de acción
     Triple("fuerza-serie", "StrengthSession.kt", {
-        rule.onNodeWithText("Empezar").performScrollTo().performClick()
+        rule.onNodeWithText("Entrenar ahora").performScrollTo().performClick()
+    }),
+    // Entrenar ahora o apuntarla después (n2, 2026-12-30)
+    Triple("fuerza-ya-hecha", "StrengthFlow.kt", {
+        rule.onNodeWithText("Ya la he hecho").performScrollTo().performClick()
     }),
     Triple("fuerza-descanso", "StrengthSession.kt", {
-        rule.onNodeWithText("Empezar").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Entrenar ahora").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Serie hecha").performClick(); rule.waitForIdle()  // en la barra de acción: ya está a la vista
         rule.mainClock.advanceTimeBy(11_000)  // sin el aviso de «Deshacer», que tapa la fila de la reserva
     }),

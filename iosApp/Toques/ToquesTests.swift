@@ -46,8 +46,34 @@ final class ToquesTests: XCTestCase {
     }
 
     func testPrincipalRespondePorElBorde() {
-        tocarBorde("Empezar", derecho: false)
+        tocarBorde("Entrenar ahora", derecho: false)
         XCTAssertTrue(app.buttons["Sesión"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió la sesión de fuerza")
+        // Sin apuntar nada, «Terminar» sale sin preguntar y Hoy sigue igual
+        app.buttons["Terminar"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Entrenar ahora"].waitForExistence(timeout: 10), "«Terminar» no volvió a Hoy")
+    }
+
+    /// La sesión de fuerza entera (Nicklas, 2026-12-22): entrenar, dejarla a medias, y darla por terminada desde Hoy. La Y,
+    /// para que vaya de las últimas: deja hecha la fuerza de hoy.
+    func testYFuerzaAMediasYDadaPorTerminada() {
+        aLaVista("Ya la he hecho").tap()
+        XCTAssertTrue(app.buttons["Guardar tal cual"].waitForExistence(timeout: 10), "«Ya la he hecho» no abrió la lista")
+        foto("fuerza-despues")
+        app.buttons["Cancelar"].firstMatch.tap()
+        aLaVista("Entrenar ahora").tap()
+        XCTAssertTrue(app.buttons["Serie hecha"].waitForExistence(timeout: 10), "No se abrió la sesión")
+        app.buttons["Serie hecha"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Entrenando")).firstMatch.waitForExistence(timeout: 15))
+        foto("fuerza-durante")
+        app.buttons["Terminar"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Seguir más tarde"].waitForExistence(timeout: 10), "«Terminar» a medias no preguntó")
+        sleep(1)
+        foto("fuerza-terminar")
+        app.buttons["Seguir más tarde"].tap()
+        let fin = aLaVista("Darla por terminada")
+        foto("fuerza-a-medias")
+        fin.tap()
+        XCTAssertTrue(app.buttons["Ver las series"].waitForExistence(timeout: 10), "La fuerza no quedó hecha")
     }
 
     /// «‹ Hoy» cabe entero en la barra: salía encogido al círculo de la flecha, con «H» y «oy» en dos líneas.

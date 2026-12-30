@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { alta } from "./alta"
-import { ANTES, DESPUES, type Pantalla } from "./mapa"
+import { ANTES, DESPUES, HOJAS, type Pantalla } from "./mapa"
 
 // Verificación de la web: recorre todas las pantallas del mapa (mapa.ts) en cuatro anchos, saca una captura de cada una y
 // apunta lo que se sale de ancho, lo que es difícil de pulsar y las filas desiguales. Deja todo en
@@ -105,7 +105,7 @@ for (const ancho of ANCHOS) {
 
     for (const pantalla of ANTES) await pasar(pantalla, () => page.goto("/"))
     await alta(page)
-    for (const pantalla of DESPUES) await pasar(pantalla, () => page.reload())
+    for (const pantalla of [...DESPUES, ...HOJAS]) await pasar(pantalla, () => page.reload())
 
     writeFileSync(`${carpeta}informe.md`, informe.join("\n"))
     expect(errores, "errores en la consola del navegador").toEqual([])

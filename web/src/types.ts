@@ -99,3 +99,7 @@ export interface WidgetView { key: string; title: string; wide: boolean; value: 
 export interface MoveDay { date: string; day: string; note: string; action: string | null }
 export interface MoveSheet { title: string; text: string; days: MoveDay[] }
 export interface WidgetChoice { key: string; title: string; description: string; inUse: boolean }
+
+// Entrenar ahora o apuntarla después (StrengthFlow.kt del núcleo)
+export interface StrengthButtons { open: string | null; after: string | null; half: { done: number; sets: number } | null }
+export interface DoneRow { exercise: string; sets: number; weightKg: number | null; reps: number; timed: boolean }

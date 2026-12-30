@@ -37,6 +37,19 @@ import app.brivel.app.CONNECT_LINE
 import app.brivel.app.CONNECT_TEXT
 import app.brivel.app.CONNECT_TITLE
 import app.brivel.app.DELETE_GARMIN_FAILED
+import app.brivel.app.DoneRow
+import app.brivel.app.STRENGTH_HALF_TITLE
+import app.brivel.app.STRENGTH_HALF_NOTE
+import app.brivel.app.STRENGTH_FINISH
+import app.brivel.app.STRENGTH_END_TITLE
+import app.brivel.app.STRENGTH_END_SAVE
+import app.brivel.app.STRENGTH_END_LATER
+import app.brivel.app.STRENGTH_END_BACK
+import app.brivel.app.STRENGTH_AFTER_TITLE
+import app.brivel.app.STRENGTH_AFTER_NOTE
+import app.brivel.app.STRENGTH_AFTER_SAVE
+import app.brivel.app.STRENGTH_AFTER_SAVE_EDITED
+import app.brivel.app.doneRowText as doneRowTextOf
 import app.brivel.app.TEST_FIELDS
 import app.brivel.app.EFFORTS
 import app.brivel.app.EFFORT_LABEL
@@ -381,8 +394,28 @@ class WebApp {
     val restDone: String get() = REST_DONE
     fun restOverText(secondsAgo: Int): String? = restOverTextOf(secondsAgo)
     fun resumeSetJson(date: String): String? = app.resumeSet(date)?.let { json.encodeToString(it) }
-    /** El botón de la fuerza en Hoy y en el Calendario: «Empezar», «Seguir · 1 de 4 series» o «Ver las series». */
-    fun strengthAction(date: String): String = app.strengthAction(date)
+    // Entrenar ahora o apuntarla después (StrengthFlow.kt)
+    fun strengthButtonsJson(date: String): String = json.encodeToString(app.strengthButtons(date))
+    fun strengthHalfText(date: String): String? = app.strengthHalf(date)?.endText
+    fun strengthCount(date: String): String? = app.strengthHalf(date)?.count
+    val strengthHalfTitle: String get() = STRENGTH_HALF_TITLE
+    val strengthHalfNote: String get() = STRENGTH_HALF_NOTE
+    val strengthFinish: String get() = STRENGTH_FINISH
+    val strengthEndTitle: String get() = STRENGTH_END_TITLE
+    val strengthEndSave: String get() = STRENGTH_END_SAVE
+    val strengthEndLater: String get() = STRENGTH_END_LATER
+    val strengthEndBack: String get() = STRENGTH_END_BACK
+    val strengthAfterTitle: String get() = STRENGTH_AFTER_TITLE
+    val strengthAfterNote: String get() = STRENGTH_AFTER_NOTE
+    val strengthAfterSave: String get() = STRENGTH_AFTER_SAVE
+    val strengthAfterSaveEdited: String get() = STRENGTH_AFTER_SAVE_EDITED
+    fun beginTraining(date: String) = app.beginTraining(date)
+    fun pauseTraining() = app.pauseTraining()
+    fun trainingText(date: String): String? = app.trainingText(date)
+    fun finishTraining(date: String) = app.finishTraining(date)
+    fun strengthDoneRowsJson(date: String): String = json.encodeToString(app.strengthDoneRows(date))
+    fun doneRowText(row: String): String = doneRowTextOf(read.decodeFromString(row))
+    fun saveStrengthDone(date: String, rows: String) = app.saveStrengthDone(date, read.decodeFromString<List<DoneRow>>(rows))
     fun plates(weight: String): String? = weight.replace(',', '.').toDoubleOrNull()?.let { app.plates(it) }
 
     // Fuerza sin rutina (BrivelApp; decisión 3 de Gabriel, 2026-12-09): la fuerza de hoy la monta el usuario

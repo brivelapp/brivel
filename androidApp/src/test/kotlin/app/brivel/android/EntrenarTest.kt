@@ -145,9 +145,9 @@ class EntrenarTest {
         return "%d:%02d".format(s / 60, s % 60)
     }
 
-    /** Hoy › «Empezar»: la sesión de fuerza de hoy, en su primera serie. Devuelve su primer ejercicio. */
+    /** Hoy › «Entrenar ahora»: la sesión de fuerza de hoy, en su primera serie. Devuelve su primer ejercicio. */
     private fun empezar(app: BrivelApp): String {
-        tocar("Empezar")
+        tocar("Entrenar ahora")
         return app.strengthScreen(hoy)!!.exercises.first().also { assertTrue(it.restSeconds > 0, "el primero descansa entre series") }.name
     }
 
@@ -330,9 +330,44 @@ class EntrenarTest {
         val ex = app.strengthScreen(hoy)!!.exercises
         app.logSet(hoy, ex.first().name, 1, 40.0, 10, null)
         abrir(app)
-        existe("Seguir · 1 de ${ex.sumOf { it.sets }} series")
+        existe("Fuerza a medias")
+        existe("1 de ${ex.sumOf { it.sets }} series")
         assertEquals(0, cuantos("Hecha"))
-        assertEquals(0, cuantos("Empezar"))
+        assertEquals(0, cuantos("Entrenar ahora"))
+        captura("fuerza-a-medias")
+        tocar("Darla por terminada")
+        existe("Fuerza guardada: 1 serie")
+        assertTrue("strength" in app.day(hoy).doneSports)
+    }
+
+    @Test fun terminarAMediasPreguntaYSeguirMasTardeLoDejaEnHoy() {
+        val app = cuenta()
+        abrir(app)
+        empezar(app)
+        existe("Entrenando · 0 min")
+        tocar("Serie hecha")
+        tocar("Terminar")
+        existe("¿Terminas aquí?")
+        captura("fuerza-terminar")
+        tocar("Seguir más tarde")
+        existe("Fuerza a medias")
+        assertNull(app.trainingText(hoy))
+        tocar("Seguir")
+        tocar("Terminar")
+        tocar("Terminar y guardar")
+        assertTrue("strength" in app.day(hoy).doneSports)
+        existe("Deshacer")
+    }
+
+    @Test fun yaLaHeHechoGuardaLaListaSinDescanso() {
+        val app = cuenta()
+        abrir(app)
+        tocar("Ya la he hecho")
+        captura("fuerza-ya-hecha")
+        tocar("Guardar tal cual")
+        assertTrue("strength" in app.day(hoy).doneSports)
+        assertNull(app.rest(hoy))
+        existe("Ver las series")
     }
 
     // ------------------------------------------- la fuerza sin rutina: un nombre y la del plan primero (decisión 3, R3b C1)

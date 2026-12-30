@@ -630,9 +630,10 @@ class Planner(private val data: AppData, private val today: LocalDate,
                         reasons: List<Reason>, adjustments: List<Reason>, phase: String?): DayView {
         val planned: List<Planned> = items.map { it.planned() }
         // En pantalla, hecha con todas las series o con «La he hecho»: a medias, Hoy dice «Seguir · 1 de 4 series» (R3b C7).
-        // La adherencia sí cuenta el trabajo parcial [Inferencia]
+        // La adherencia sí cuenta el trabajo parcial [Inferencia]. Pasado el día, a medias se cierra con lo apuntado (Gabriel,
+        // 2026-12-30): nadie vuelve al día siguiente a terminarla
         val due = items.filter { it.isStrength }.sumOf { i -> i.exercises.sumOf { prescription(it, i.raceStrength?.dose, data.customExercises)?.sets ?: 0 } }
-        val unfinished = date in strengthFromSets && (countedSetsByDay[date] ?: 0) < due
+        val unfinished = date in strengthFromSets && (countedSetsByDay[date] ?: 0) < if (date < today.toString()) minOf(due, 1) else due
         val matches = matchDay(planned, (done[date] ?: emptyList()).filterNot { unfinished && it.sport == "strength" })
         // Lo hecho sustituye a lo planificado en la tarjeta: cada actividad, en la sesión por la que cuenta
         val left = items.toMutableList()

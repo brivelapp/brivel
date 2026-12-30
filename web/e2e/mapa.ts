@@ -131,3 +131,10 @@ export const DESPUES: Pantalla[] = [
     (p) => titulo(p, "Nueva rutina"),
     async (p) => { await p.goto("/hoy"); await seccion(p, "Entrenar"); await fila(p, "Rutinas de fuerza"); await p.getByRole("button", { name: "Nueva rutina" }).click() }),
 ]
+
+/** Hojas que se abren encima de una pantalla: sin dirección propia, solo las mira verificar.spec.ts. */
+export const HOJAS: Pantalla[] = [
+  pantalla("fuerza-ya-hecha", "Hoy → Ya la he hecho (lista)", "StrengthFlow.tsx", "/hoy",
+    (p) => expect(p.getByRole("button", { name: "Guardar tal cual" })).toBeVisible(),
+    async (p) => { await p.goto("/hoy"); await p.getByRole("button", { name: "Ya la he hecho" }).first().click(); await p.getByRole("listitem").getByRole("button", { expanded: false }).first().click() }),
+]

@@ -59,7 +59,8 @@ private const val WATCH_DESTINATION_KEY = "brivel.watch.destination"  // el últ
 private const val REST_KEY = "brivel.rest"  // el descanso entre series en marcha en este dispositivo (Rest.kt)
 private const val ROUTINE_DRAFTS_KEY = "brivel.routine.drafts"  // los borradores del editor de rutina en este dispositivo
 // Lo de este dispositivo que una acción reversible puede cambiar, y que «Deshacer» devuelve: los widgets y el descanso
-private val UNDO_KEYS = listOf(WIDGETS_KEY, REST_KEY)
+private const val TRAINING_KEY = "brivel.training"  // el entreno de fuerza en marcha en este dispositivo (StrengthFlow.kt)
+private val UNDO_KEYS = listOf(WIDGETS_KEY, REST_KEY, TRAINING_KEY)
 
 /**
  * store: datos de la app; secrets: almacén seguro del sistema (solo la clave de intervals.icu).
@@ -531,6 +532,7 @@ class BrivelApp(
     /** Descarta el entreno libre de hoy y las series apuntadas hoy en sus ejercicios: el día vuelve a su plan. */
     /** Al salir de la sesión de fuerza: un entreno libre sin ejercicios se descarta, así abrirlo sin querer no quita la fuerza del plan. */
     fun closeStrength() {
+        pauseTraining()
         if (workoutToday?.exercises?.isEmpty() == true) discardWorkout()
     }
 
@@ -1010,7 +1012,7 @@ class BrivelApp(
     }
 
     /**
-     * El botón que abre la fuerza de ese día en Hoy y en el Calendario (R3b C7): «Empezar»; con series apuntadas y sin
+     * El botón que abre la fuerza de ese día en Hoy y en el Calendario (R3b C7): «Entrenar ahora»; con series apuntadas y sin
      * acabar, «Seguir · 1 de 4 series»; hecha (todas las series, o «La he hecho»), «Ver las series».
      */
     fun strengthAction(date: String): String = cached("strengthAction", date) {
@@ -1019,6 +1021,73 @@ class BrivelApp(
             data.sets.none { it.date == date } -> STRENGTH_START  // sin calcular la sesión: Hoy y el Calendario lo piden siempre
             else -> strengthScreen(date)?.exercises?.let { e -> strengthGoOn(e.sumOf { it.done.size }, e.sumOf { it.sets }) } ?: STRENGTH_START
         }
+    }
+
+    // ------------------------------------------------------------ entrenar ahora o apuntarla después (StrengthFlow.kt)
+
+    /** Los botones de la fuerza de un día que no es futuro. Un día pasado sin apuntar no se entrena: solo se apunta. */
+    fun strengthButtons(date: String): StrengthButtons {
+        val day = day(date)
+        val none = data.sets.none { it.date == date } && "strength" !in day.doneSports
+        return StrengthButtons(strengthAction(date).takeUnless { none && date != today().toString() },
+            STRENGTH_AFTER.takeIf { none && day.items.any { it.isStrength && it.exercises.isNotEmpty() } }, strengthHalf(date))
+    }
+
+    /** La fuerza de hoy con series y sin acabar; null si no se ha empezado, si ya está hecha o si el día ya pasó. */
+    fun strengthHalf(date: String): StrengthHalf? {
+        if (date != today().toString() || data.sets.none { it.date == date } || "strength" in day(date).doneSports) return null
+        return strengthScreen(date)?.exercises?.let { e -> StrengthHalf(e.sumOf { it.done.size }, e.sumOf { it.sets }) }?.takeIf { it.done > 0 }
+    }
+
+    private fun storedTraining(): TrainingState? = store.read(TRAINING_KEY)?.let { runCatching { json.decodeFromString<TrainingState>(it) }.getOrNull() }
+    private fun saveTraining(t: TrainingState?) = store.write(TRAINING_KEY, t?.let { json.encodeToString(it) })
+
+    /** Al abrir la sesión de hoy sin acabar: empieza a contar, o sigue por donde iba. Otro día o ya hecha, no cuenta. */
+    fun beginTraining(date: String) {
+        if (date != today().toString() || "strength" in day(date).doneSports) return
+        val t = storedTraining()?.takeIf { it.date == date }
+        if (t?.startedAt == null) saveTraining(TrainingState(date, nowMillis(), t?.elapsed ?: 0))
+    }
+
+    /** «Seguir más tarde», o salir de la pantalla: lo que lleva se guarda y deja de contar. Sin ninguna serie, se olvida. */
+    fun pauseTraining() {
+        val t = storedTraining() ?: return
+        val started = t.startedAt ?: return
+        saveTraining(TrainingState(t.date, null, t.elapsed + (nowMillis() - started).coerceAtLeast(0)).takeIf { data.sets.any { it.date == t.date } })
+    }
+
+    /** «Entrenando · 12 min» con la sesión de ese día en marcha; null si no. */
+    fun trainingText(date: String): String? =
+        storedTraining()?.takeIf { it.date == date && it.startedAt != null && date == today().toString() }?.let { trainingText(it.minutes(nowMillis())) }
+
+    /** «Terminar y guardar» y «Darla por terminada»: la fuerza de ese día queda hecha con las series apuntadas. */
+    @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
+    fun finishTraining(date: String) {
+        require(data.sets.any { it.date == date }) { "Aún no has apuntado ninguna serie" }
+        pauseTraining()  // antes: «Deshacer» devuelve el entreno parado, no contando desde que se cerró
+        undoable({ strengthSavedText(data.sets.count { it.date == date }) }) { closeStrengthDay(date) }
+    }
+
+    private fun closeStrengthDay(date: String) {
+        if ("strength" !in day(date).doneSports) save(data.copy(manualDone = data.manualDone + ManualDone(date, "strength")))
+        saveTraining(null)
+        saveRest(null)
+    }
+
+    /** La lista de «Ya la he hecho»: cada ejercicio de ese día con lo que tocaba. */
+    fun strengthDoneRows(date: String): List<DoneRow> = strengthScreen(date)?.exercises?.let(::doneRows) ?: emptyList()
+
+    /** Guarda la lista de «Ya la he hecho», tal cual o corregida; los ejercicios con 0 series no se apuntan. */
+    @Throws(Exception::class)
+    fun saveStrengthDone(date: String, rows: List<DoneRow>) = undoable({ rows.sumOf { it.sets }.let { if (it == 0) "Fuerza: hecha" else strengthSavedText(it) } }) {
+        require(date <= today().toString()) { "No se puede apuntar una sesión futura" }
+        // Sin filas, una sesión que no se apunta serie a serie (equilibrio): solo queda hecha
+        require(rows.isEmpty() || rows.any { it.sets > 0 }) { "Apunta al menos una serie" }
+        require(rows.all { it.sets in 0..20 && it.reps in 1..600 && (it.weightKg == null || it.weightKg in 0.0..500.0) }) { "Revisa el peso y las repeticiones" }
+        val names = rows.map { it.exercise }.toSet()
+        save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise in names } +
+            rows.flatMap { r -> (1..r.sets).map { SetLog(date, r.exercise, it, r.weightKg, r.reps) } }))
+        closeStrengthDay(date)
     }
 
     // ------------------------------------------------------------ el descanso entre series (Rest.kt)
@@ -1550,6 +1619,7 @@ class BrivelApp(
         store.write(CONNECT_CLOSED_KEY, null)
         store.write(WATCH_DESTINATION_KEY, null)
         store.write(REST_KEY, null)
+        store.write(TRAINING_KEY, null)
         store.write(ROUTINE_DRAFTS_KEY, null)
         forgetSync()
         data = AppData()

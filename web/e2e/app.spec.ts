@@ -226,7 +226,7 @@ test("la sesión de fuerza de hoy dice cómo calentar y se puede empezar", async
   await expect(page.getByText("Lunes 16 de noviembre")).toBeVisible()
   await page.getByRole("button", { name: "Detalles" }).click()  // en el móvil, el detalle es otra pantalla
   await expect(page.getByText(/^Calentamiento \(10 min\): /)).toBeVisible()
-  await page.getByRole("button", { name: "Empezar" }).click()
+  await page.getByRole("button", { name: "Entrenar ahora" }).click()
   await expect(page.getByText(/^0\/\d+ series$/)).toBeVisible()
   await expect(page.getByRole("button", { name: "Serie hecha" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Cómo se hace" })).toBeVisible()
@@ -279,7 +279,8 @@ test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y s
   await expect(page.getByRole("button", { name: "Saltar" })).toHaveCount(0)
 
   // Hoy enseña la fuerza sin rutina en lugar de la del plan, y al descartarla vuelve el plan
-  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
+  await page.getByRole("button", { name: "Terminar" }).click()
+  await page.getByRole("button", { name: "Seguir más tarde" }).click()
   await nav.getByRole("button", { name: "Hoy" }).click()
   await expect(page.getByRole("heading", { name: "Fuerza sin rutina" })).toBeVisible()
   await nav.getByRole("button", { name: "Entrenar" }).click()
@@ -294,7 +295,7 @@ test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y s
 
 test("en una sesión del plan se puede hacer otra serie de un ejercicio ya acabado", async ({ page }) => {
   await signUp(page)
-  await page.getByRole("button", { name: "Empezar" }).click()
+  await page.getByRole("button", { name: "Entrenar ahora" }).click()
   const total = Number((await page.getByText(/^Serie 1 de \d+ ·/).textContent())!.match(/de (\d+)/)![1])
   const first = (await page.getByRole("heading", { level: 2 }).first().textContent())!
   for (let n = 1; n <= total; n++) {
@@ -318,7 +319,7 @@ test("en una sesión del plan se puede hacer otra serie de un ejercicio ya acaba
 
 test("la ficha de un ejercicio enseña su historial y sus marcas tras apuntar una serie", async ({ page }) => {
   await signUp(page)
-  await page.getByRole("button", { name: "Empezar" }).click()
+  await page.getByRole("button", { name: "Entrenar ahora" }).click()
   await page.getByLabel("kg", { exact: true }).fill("40")
   await page.getByRole("button", { name: "Serie hecha" }).click()
   await page.getByRole("button", { name: "Saltar" }).click()

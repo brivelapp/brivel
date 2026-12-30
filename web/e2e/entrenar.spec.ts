@@ -29,7 +29,7 @@ const left = async (page: Page) => {
 
 /** Empieza la fuerza de hoy desde Hoy y apunta la primera serie con 40 kg. */
 async function firstSet(page: Page) {
-  await page.getByRole("button", { name: "Empezar" }).click()
+  await page.getByRole("button", { name: "Entrenar ahora" }).click()
   await page.getByLabel("kg", { exact: true }).fill("40")
   await page.getByRole("button", { name: "Serie hecha" }).click()
 }
@@ -95,12 +95,60 @@ test("«Serie hecha» y «Saltar» se deshacen, y la serie se borra también sin
 
 test("Hoy enseña la fuerza a medias: «Seguir · 1 de N series» y sin «Hecha» (R3b C7)", async ({ page }) => {
   await firstSet(page)
-  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
+  await page.getByRole("button", { name: "Terminar" }).click()
+  await page.getByRole("button", { name: "Seguir más tarde" }).click()
   await seccion(page, "Hoy")
   const fuerza = page.getByRole("region", { name: "Fuerza" })
-  await expect(fuerza.getByRole("button", { name: /^Seguir · 1 de \d+ series$/ })).toBeVisible()
+  await expect(fuerza.getByText("Fuerza a medias")).toBeVisible()
+  await expect(fuerza.getByText(/^1 de \d+ series$/)).toBeVisible()
   await expect(fuerza.getByText("Hecha")).toHaveCount(0)
-  await expect(fuerza.getByRole("button", { name: "La he hecho" })).toBeVisible()
+  await expect(fuerza.getByRole("button", { name: "Ya la he hecho" })).toHaveCount(0)
+
+  // «Seguir» vuelve donde estaba, sin contar el tiempo de fuera; «Darla por terminada» la cierra y se deshace
+  await page.clock.runFor(60 * 60_000)
+  await fuerza.getByRole("button", { name: "Seguir" }).click()
+  await expect(page.getByText("Entrenando · 0 min")).toBeVisible()
+  await page.clock.runFor(12 * 60_000)
+  await expect(page.getByText("Entrenando · 12 min")).toBeVisible()
+  await page.getByRole("button", { name: "Terminar" }).click()
+  const hoja = page.getByRole("dialog", { name: "¿Terminas aquí?" })
+  await expect(hoja.getByText(/^Has hecho 1 de \d+ series\. Se guardan las que has apuntado\.$/)).toBeVisible()
+  await hoja.getByRole("button", { name: "Volver al entreno" }).click()
+  await expect(page.getByRole("button", { name: "Serie hecha" })).toBeVisible()
+  await page.goBack()  // «atrás» del navegador: como «Seguir más tarde»
+  await fuerza.getByRole("button", { name: "Darla por terminada" }).click()
+  await expect(page.getByRole("status")).toHaveText("Fuerza guardada: 1 serie")
+  await expect(fuerza.getByText("Hecha")).toBeVisible()
+  await page.locator(".notice").getByRole("button", { name: "Deshacer" }).click()
+  await expect(fuerza.getByText("Fuerza a medias")).toBeVisible()
+})
+
+test("«Terminar y guardar» cierra la fuerza con lo apuntado y el aviso con «Deshacer» se queda a la vista (n2)", async ({ page }) => {
+  await firstSet(page)
+  await page.getByRole("button", { name: "Terminar" }).click()
+  await page.getByRole("button", { name: "Terminar y guardar" }).click()
+  await expect(page.getByRole("region", { name: "Fuerza" }).getByText("Hecha")).toBeVisible()
+  await expect(page.locator(".notice").getByRole("button", { name: "Deshacer" })).toBeVisible()
+})
+
+test("«Ya la he hecho» guarda la lista tal cual o corregida, sin descansos (n2)", async ({ page }) => {
+  const fuerza = page.getByRole("region", { name: "Fuerza" })
+  await fuerza.getByRole("button", { name: "Ya la he hecho" }).click()
+  const hoja = page.getByRole("dialog", { name: "Apuntar lo que ya hiciste" })
+  await expect(hoja.getByRole("button", { name: "Guardar tal cual" })).toBeVisible()
+  const primero = hoja.getByRole("listitem").first()
+  await primero.getByRole("button").click()
+  await primero.getByLabel("Series").fill("2")
+  await primero.getByLabel("Repeticiones").fill("9")
+  await primero.getByLabel("Peso (kg)").fill("42,5")
+  await expect(primero.getByText("2 × 9 · 42,5 kg")).toBeVisible()
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/fuerza-ya-hecha.png` })
+  await hoja.getByRole("button", { name: "Guardar", exact: true }).click()
+  await expect(page.getByRole("status")).toHaveText(/^Fuerza guardada: \d+ series$/)
+  await expect(fuerza.getByText("Hecha")).toBeVisible()
+  await fuerza.getByRole("button", { name: "Ver las series" }).click()
+  await expect(page.getByRole("button", { name: "Cerrar", exact: true })).toBeVisible()  // ya hecha: no se entrena, se mira
+  await expect(page.getByRole("timer")).toHaveCount(0)
 })
 
 test("Entrenar abre la fuerza del plan y deja «Entrenar sin rutina» debajo; a medias, solo «Seguir» (decisión 3, R3b C1)", async ({ page }) => {
@@ -111,7 +159,8 @@ test("Entrenar abre la fuerza del plan y deja «Entrenar sin rutina» debajo; a 
   await expect(page.getByRole("heading", { level: 1, name: "Fuerza", exact: true })).toBeVisible()  // la del plan
   await page.getByLabel("kg", { exact: true }).fill("40")
   await page.getByRole("button", { name: "Serie hecha" }).click()
-  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
+  await page.getByRole("button", { name: "Terminar" }).click()
+  await page.getByRole("button", { name: "Seguir más tarde" }).click()
   await seccion(page, "Entrenar")
   await expect(page.getByRole("button", { name: "Seguir con la fuerza" })).toBeVisible()
   // Una sin rutina escondería la del plan a medias: ni el enlace ni el aviso
@@ -167,7 +216,8 @@ test("la ficha pone tu historial delante, la Biblioteca tus ejercicios arriba y,
   await sheet.getByRole("button", { name: "Cerrar" }).click()
 
   // «Tus ejercicios», arriba de la Biblioteca: 3 toques sin buscar (T14)
-  await page.getByRole("button", { name: "Cerrar", exact: true }).click()
+  await page.getByRole("button", { name: "Terminar" }).click()
+  await page.getByRole("button", { name: "Seguir más tarde" }).click()
   await seccion(page, "Entrenar")
   await page.getByRole("button", { name: /^Biblioteca de ejercicios/ }).click()
   await expect(page.getByRole("heading", { name: "Tus ejercicios" })).toBeVisible()

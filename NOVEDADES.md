@@ -6,10 +6,10 @@ Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el t
 
 ## 2026-12-31
 
-- Hoy, con menos texto: arriba cómo has dormido, después tu semana en tres cifras y tus sesiones. El porqué sigue ahí, a un toque.
-- Los ejercicios de la sesión, en una línea y con su nombre corto.
-- Calendario: debajo del mes, la semana entera, y mueves una sesión con dos toques.
-- Todo lo que se pulsa parece un botón: «Editar», «Añadir a Hoy», «Detalles»…
+- Hoy, con menos texto: cómo has dormido, tu semana en tres cifras y tus sesiones. El porqué, a un toque.
+- Fuerza: «Entrenar ahora» o «Ya la he hecho». Si la dejas a medias, Hoy te deja seguir o darla por terminada, y por la noche se cierra sola.
+- Calendario: debajo del mes, la semana entera, para mover sesiones.
+- Lo que se pulsa parece un botón.
 - iPhone: la ficha del ejercicio ya no enseña texto raro.
 
 ¿Se entiende mejor? Cuéntanoslo desde TestFlight o a hola@brivel.app.

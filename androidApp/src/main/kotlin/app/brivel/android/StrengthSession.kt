@@ -152,6 +152,20 @@ internal var strengthPaints = 0
 fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close: () -> Unit) {
     val screen = remember(version) { app.strengthScreen(date) } ?: return close()
     val exercises = screen.exercises
+    // El tiempo del entreno (StrengthFlow.kt): corre con la sesión a la vista y se para al salir, también con «atrás»
+    var ending by rememberSaveable { mutableStateOf(false) }  // «¿Terminas aquí?»
+    val training by produceState(app.trainingText(date), version) {
+        app.beginTraining(date)
+        while (true) { value = app.trainingText(date); delay(10_000) }
+    }
+    // Cerrar antes de guardar: así el aviso con «Deshacer» es el último y se queda a la vista
+    val finish = { close(); act.run { app.finishTraining(date) } }
+    /** «Terminar»: sin series, sale; con todas, las guarda; a medias, pregunta. */
+    val end = {
+        if (training == null || exercises.all { it.done.isEmpty() }) close()
+        else if (app.strengthHalf(date) != null) ending = true
+        else finish()
+    }
     val rest = remember(version) { app.rest(date) }
     SideEffect { strengthPaints++ }
     BackHandler(onBack = close)
@@ -286,14 +300,17 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
             verticalArrangement = Arrangement.spacedBy(Space.cards),
         ) {
             // La cabecera se desplaza con el contenido: fija, con letra de accesibilidad se comía la pantalla
-            // (UX-R10i-002). «Cerrar» lleva su nombre a la vista (decisión 2 del director); si no cabe todo, «N/M
+            // (UX-R10i-002). «Terminar» (o «Cerrar», si ya estaba hecha) lleva su nombre a la vista (decisión 2 del director); si no cabe todo, «N/M
             // series» baja de fila
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.row), verticalArrangement = Arrangement.spacedBy(Space.text),
                 itemVerticalAlignment = Alignment.CenterVertically) {
-                SecondaryButton("Cerrar", onClick = close)
-                Text(screen.title, fontSize = Type.headline, fontWeight = FontWeight.ExtraBold)
+                Column(Modifier.weight(1f)) {
+                    Text(screen.title, fontSize = Type.headline, fontWeight = FontWeight.ExtraBold)
+                    training?.let { Text(it, fontSize = Type.caption, fontWeight = FontWeight.SemiBold, color = Palette.ok) }
+                }
                 Text("${exercises.sumOf { it.done.size }}/${exercises.sumOf { it.sets }} series", fontFamily = Mono,
                     fontSize = Type.caption, color = Palette.muted)
+                SecondaryButton(if (training != null) "Terminar" else "Cerrar", onClick = end)
             }
             Segmented(listOf("set" to "Serie", "session" to "Sesión"), mode) { mode = it }
             when {
@@ -342,7 +359,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                     swap = { r: String -> act.run { app.swapExercise(date, e.name, r) } }
                         .takeIf { !screen.free && app.canSwapExercises(date) && e.done.isEmpty() },
                     restOver = rest?.endsAt?.takeIf { !running }, remove = { removeSet(e, setNo) }, draft = draft)
-                else -> Finished(screen.other, close)
+                else -> Finished(screen.other, end)
             }
             // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
             val again = logged?.first?.name?.let { n -> exercises.indexOfFirst { it.name == n } }
@@ -365,6 +382,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
             rest != null && running -> RestBar(app, rest)
         }
     }
+    if (ending) app.strengthHalf(date)?.let { EndSheet(it.endText, finish, later = close) { ending = false } }
     if (picking) ExercisePicker(app, { picking = false }) { name ->
         picking = false
         restView = false
