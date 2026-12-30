@@ -95,12 +95,7 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
             TonalButton(onClick = { s = s.copy(steps = s.steps + OwnStep("", 10.0, "Z2")) }) { Text("Añadir paso") }
             Secondary("Total: ${s.minutes().roundToInt()} min. El pulso o el ritmo de cada paso salen de tus zonas, como en las sesiones del plan.")
             SectionTitle("Qué días la haces")
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
-                DAY_LETTERS.forEach { (k, l) ->
-                    val on = k in s.days
-                    Chip(selected = on, label = { Text(l) }, modifier = Modifier.weight(1f), onClick = { s = s.copy(days = if (on) s.days - k else s.days + k) })
-                }
-            }
+            DayChips(s.days) { s = s.copy(days = it) }
             Secondary("Esos días sustituye a la sesión de ese deporte de tu plan. Sin días, queda guardada para hacerla cuando quieras.")
             error?.let { Text(it, color = Palette.danger) }
             PrimaryButton("Guardar", Modifier.fillMaxWidth()) { attempt({ error = it }) { app.saveOwnSession(s); act.run("Sesión guardada") { close() } } }

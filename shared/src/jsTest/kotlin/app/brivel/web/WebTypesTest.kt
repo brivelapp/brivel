@@ -68,7 +68,7 @@ class WebTypesTest {
                 app.logSet(today.toString(), e.name, 1, 42.0, e.repsLow, null)
                 json.encodeToString(app.strengthScreen(today.toString()))
             }
-            (listOfNotNull(json.encodeToString(screen), strength, figureLinesJson("sentadilla"))).flatMap { keys(Json.parseToJsonElement(it)) }
+            (listOfNotNull(json.encodeToString(screen), strength, json.encodeToString(app.exerciseFigure("Sentadilla con barra")!!))).flatMap { keys(Json.parseToJsonElement(it)) }
         }.toSet() + keys(Json.parseToJsonElement(json.encodeToString(beginnerToday())))
         // Calendario y Progreso, con datos de Salud (días, entrenamientos con pulso, zonas y distancia)
         app.importHealth(HealthSnapshot("Apple Salud",

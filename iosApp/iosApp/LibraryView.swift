@@ -11,7 +11,7 @@ private struct ExerciseRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Space.group) {
-                ExerciseFigure(pattern: card.figure, size: 36).frame(width: 44, height: 44)
+                ExerciseFigure(name: card.name, size: 40).frame(width: 44, height: 44)
                     .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
                 VStack(alignment: .leading, spacing: Space.hair) {
                     Text(card.name).font(.ui(.body, .bold)).multilineTextAlignment(.leading)
@@ -42,7 +42,7 @@ struct ExerciseSheet: View {
                     let done = history.map { !$0.days.isEmpty } ?? false
                     VStack(alignment: .leading, spacing: Space.group) {
                         HStack(spacing: Space.group) {
-                            ExerciseFigure(pattern: card.figure).frame(width: 64, height: 64)
+                            ExerciseFigure(name: card.name, size: 56).frame(width: 64, height: 64)
                                 .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
                             Secondary([card.patternLabel, card.equipment.joined(separator: ", "), card.timed ? "por tiempo" : "por repeticiones"].filter { !$0.isEmpty }.joined(separator: " · "))
                         }
@@ -77,6 +77,7 @@ struct ExerciseSheet: View {
 
     /// Cómo se hace: zona, músculos, descripción y claves de técnica, con su fuente.
     @ViewBuilder private func technique(_ card: ExerciseCard) -> some View {
+        ExerciseFigureFull(name: card.name)
         if !card.muscles.isEmpty { Secondary("Zona: \(card.zone()) · Músculos: \(card.muscles.joined(separator: ", "))") }
         if !card.description_.isEmpty { Text(card.description_).font(.small) }  // `description` a secas es el volcado de Kotlin
         ForEach(card.cues, id: \.self) { Text("• \($0)").font(.small) }
@@ -118,7 +119,7 @@ private struct ExerciseHistoryRows: View {
         ForEach(history.records, id: \.title) { r in line(r.title, r.date.map { ScreensKt.dateLabel(date: $0) }, r.value) }
         Secondary("Últimos días")
         ForEach(history.days, id: \.date) { d in
-            line(ScreensKt.dateLabel(date: d.date), "\(d.sets) series" + (d.volumeKg > 0 ? " · \(Int(d.volumeKg.rounded())) kg movidos" : ""), d.best)
+            line(ScreensKt.dateLabel(date: d.date), FormatsKt.seriesText(n: d.sets) + (d.volumeKg > 0 ? " · \(Int(d.volumeKg.rounded())) kg movidos" : ""), d.best)
         }
     }
 }

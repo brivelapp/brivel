@@ -222,7 +222,7 @@ test("la ficha pone tu historial delante, la Biblioteca tus ejercicios arriba y,
   await seccion(page, "Entrenar")
   await page.getByRole("button", { name: /^Biblioteca de ejercicios/ }).click()
   await expect(page.getByRole("heading", { name: "Tus ejercicios" })).toBeVisible()
-  await page.locator("button.option", { hasText: "última vez: lunes 16 de noviembre" }).first().click()
+  await page.locator("button.row-button", { hasText: "última vez: lunes 16 de noviembre" }).first().click()
   await expect(page.getByRole("dialog", { name: "Ficha del ejercicio" }).getByRole("heading", { name: "Tu historial" })).toBeVisible()
 })
 
@@ -243,8 +243,8 @@ test("el editor de rutina tiene su dirección, no pierde lo escrito y añade var
   await page.reload()
   await expect(page.getByLabel("Nombre")).toHaveValue("Pierna")
   await page.goBack()
-  await expect(page.getByRole("button", { name: /^Pierna · borrador sin guardar/ })).toBeVisible()
-  await page.getByRole("button", { name: /^Pierna · borrador sin guardar/ }).click()
+  await expect(page.getByRole("button", { name: /^Pierna · Borrador sin guardar/ })).toBeVisible()
+  await page.getByRole("button", { name: /^Pierna · Borrador sin guardar/ }).click()
   await expect(page.getByRole("button", { name: "jueves" })).toHaveAttribute("aria-pressed", "true")
 
   // Varios ejercicios de una vez, con casillas
@@ -268,5 +268,5 @@ test("el editor de rutina tiene su dirección, no pierde lo escrito y añade var
   await expect(page.getByText("El lunes era de «Pierna»: al guardar, pasa a «Torso».")).toBeVisible()
   await page.getByRole("button", { name: "Cancelar" }).click()
   await page.getByRole("dialog", { name: "¿Descartar los cambios?" }).getByRole("button", { name: "Descartar" }).click()
-  await expect(page.getByRole("button", { name: /borrador sin guardar/ })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: /Borrador sin guardar/ })).toHaveCount(0)
 })

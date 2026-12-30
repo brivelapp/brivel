@@ -65,7 +65,7 @@ test("sin plan: «Ya tengo mi rutina» pide solo el año y el aviso, y Hoy invit
   // Sin plan no hay sesión de Brivel que ajustar: ni «Tu cuerpo hoy» ni preguntas, y nada de «ya está ajustado» (R3a P1)
   await expect(page.getByRole("region", { name: "Tu cuerpo hoy" })).toHaveCount(0)
   await expect(page.getByText(/ajustad/)).toHaveCount(0)
-  await page.getByRole("button", { name: "Crear mi rutina" }).click()
+  await page.getByRole("button", { name: "Nueva rutina" }).click()
   await expect(page.getByRole("heading", { level: 1, name: "Nueva rutina" })).toBeVisible()  // el editor, sin pasar por Entrenar (R3b C3)
   await page.getByRole("button", { name: "Cancelar" }).click()  // sin cambios no pregunta, y vuelve a Hoy
   await expect(page.getByRole("heading", { name: "Empieza por tu rutina" })).toBeVisible()
@@ -471,7 +471,7 @@ test("actividad propia: se importa un FIT, se apunta al material, sale su detall
 
   // El archivo es sintético (e2e/fixtures): 10 min de bici a 210 W y 140 ppm, 4,8 km, escrito con otra librería
   await nav.getByRole("button", { name: "Entrenar" }).click()
-  await page.getByRole("button", { name: "Subir actividad" }).click()  // abre «Actividades», con el botón de importar
+  await page.getByRole("button", { name: "Importar actividad" }).click()  // abre «Actividades», con el botón de importar
   const activities = page.getByRole("main")
   await activities.getByLabel("Archivo de actividad").setInputFiles("e2e/fixtures/salida.fit")
   await expect(page.getByRole("status")).toHaveText("Actividad importada")

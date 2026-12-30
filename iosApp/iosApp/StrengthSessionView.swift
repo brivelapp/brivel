@@ -3,36 +3,6 @@ import Shared
 
 // Sesión de fuerza a pantalla completa: Serie (una cada vez, números grandes) y Sesión (toda la sesión en tabla)
 
-/// Figura del patrón de movimiento: cuerpo en el color del texto y, en verde, lo que trabaja.
-struct ExerciseFigure: View {
-    let pattern: String
-    var size: CGFloat = 52
-
-    var body: some View {
-        if let figure = FiguresKt.FIGURES[pattern] {
-            Canvas { context, canvas in
-                let k = canvas.width / 48
-                func draw(_ d: String, _ color: Color, _ width: CGFloat) {
-                    for line in FiguresKt.polylines(path: d) {
-                        var path = Path()
-                        for (i, p) in line.enumerated() {
-                            let point = CGPoint(x: CGFloat(truncating: p.first!) * k, y: CGFloat(truncating: p.second!) * k)
-                            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
-                        }
-                        context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width * k, lineCap: .round, lineJoin: .round))
-                    }
-                }
-                draw(figure.body, Palette.text, 2.2)
-                draw(figure.work, Palette.ok, 3)
-                let head = CGRect(x: (CGFloat(figure.headX) - 3) * k, y: (CGFloat(figure.headY) - 3) * k, width: 6 * k, height: 6 * k)
-                context.stroke(Path(ellipseIn: head), with: .color(Palette.text), lineWidth: 2.2 * k)
-            }
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
-        }
-    }
-}
-
 private func kgText(_ w: Double?) -> String { w.map { LiftsKt.kg(v: $0).replacingOccurrences(of: " kg", with: "") } ?? "Sin peso" }
 private func amount(_ reps: Int, timed: Bool) -> String { timed ? FormatsKt.secondsText(seconds: Int32(reps)) : "\(reps)" }
 private func setText(_ s: LoggedSet, timed: Bool) -> String {
@@ -475,7 +445,7 @@ private struct SetView: View {
             }
         }
         HStack(alignment: .top, spacing: Space.group) {
-            ExerciseFigure(pattern: e.pattern).frame(width: 64, height: 64)
+            ExerciseFigure(name: e.name, size: 56).frame(width: 64, height: 64)
                 .background(Palette.band).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
             VStack(alignment: .leading, spacing: Space.hair) {
                 // fixedSize: con letra grande, el nombre se reparte en varias líneas en lugar de recortarse

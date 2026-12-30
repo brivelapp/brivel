@@ -29,4 +29,3 @@ se corta: «6»
 se corta: «7»
 se corta: «8»
 se corta: «9»
-se corta: «Calendario»

@@ -96,3 +96,15 @@ test.describe("por debajo de 900 px nada cambia", () => {
     expect(new Set(tops).size).toBeGreaterThan(1)
   })
 })
+
+// La semana del Calendario usaba la misma clase que esta tabla y le quitó las columnas (2026-12-30)
+test("Tu semana: los − y los + van en columna, midan lo que midan los nombres de los días", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await alta(page)
+  await page.goto("/perfil/semana")
+  const filas = page.locator(".week-row")
+  await expect(filas).toHaveCount(7)
+  const xs = (n: number) => filas.evaluateAll((els, n) => [...new Set(els.map((e) => Math.round(e.querySelectorAll("button")[n].getBoundingClientRect().left)))], n)
+  expect(await xs(0)).toHaveLength(1)
+  expect(await xs(1)).toHaveLength(1)
+})

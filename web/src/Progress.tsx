@@ -272,7 +272,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
       {!screen.linked && (
         <section className="module">
           <p className="muted">{core.emptyWebHealth}</p>
-          <button className="secondary" onClick={openProfile}>Ir a Ajustes</button>
+          <button className="secondary hug" onClick={openProfile}>Ir a Ajustes</button>
         </section>
       )}
   </>

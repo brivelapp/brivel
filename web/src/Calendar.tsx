@@ -35,10 +35,10 @@ function Week({ core, act, week, selected, pick }: { core: WebApp; act: Act; wee
   return (
     <section className="module week-card" aria-labelledby="semana-titulo">
       <div><h2 id="semana-titulo" className="week-title">{week.title}</h2>{week.totals && <p className="muted small-text">{week.totals}</p>}</div>
-      <ul className="week-rows">
+      <ul className="agenda">
         {week.days.map((d) => (
-          <li key={d.date} className={`week-row${d.date === selected ? " selected" : ""}`}>
-            <button className="week-day" aria-current={d.date === selected ? "date" : undefined} onClick={() => pick(d.date)}
+          <li key={d.date} className={`agenda-day${d.date === selected ? " selected" : ""}`}>
+            <button className="agenda-open" aria-current={d.date === selected ? "date" : undefined} onClick={() => pick(d.date)}
               aria-label={`${d.spoken}: ${d.sessions.map((s) => `${s.title}, ${s.detail}${s.done ? ", hecha" : ""}`).join("; ") || d.empty}`}>
               <span className={`week-label${d.isToday ? " today" : ""}`}>{d.label}</span>
               <span className="stack tight grow">

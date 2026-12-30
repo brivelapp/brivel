@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => errors.push(String(e)))
   await alta(page, "2026-11-21T20:00:00")
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Entrenar", exact: true }).click()
-  await page.getByRole("button", { name: "Subir actividad" }).click()
+  await page.getByRole("button", { name: "Importar actividad" }).click()
   await page.getByLabel("Archivo de actividad").setInputFiles([
     { name: "carrera.gpx", mimeType: "application/gpx+xml", buffer: gpx("running", "2026-11-21T07:00:00Z", 60) },
     { name: "bici.gpx", mimeType: "application/gpx+xml", buffer: gpx("cycling", "2026-11-21T17:00:00Z", 50, 6, 9) },

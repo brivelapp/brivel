@@ -95,3 +95,6 @@ fun metricRangeText(key: String, low: Double?, high: Double?): String? {
         else -> "$lo–$hi"
     }
 }
+
+/** «1 serie», «3 series». */
+fun seriesText(n: Int) = if (n == 1) "1 serie" else "$n series"

@@ -1,7 +1,8 @@
 // Sesión de fuerza a pantalla completa, como StrengthSession.kt: Serie (una cada vez) y Sesión (toda la sesión en tabla)
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
-import type { FigureLines, LoggedSet, NextSet, RestState, StrengthExercise, StrengthScreen } from "./types"
+import { Figure } from "./Figure"
+import type { LoggedSet, NextSet, RestState, StrengthExercise, StrengthScreen } from "./types"
 import { Icon, localToday, type Act } from "./Today"
 import { Choice, Fold, Segmented } from "./ProfileParts"
 import { ExercisePicker, ExerciseSheet } from "./Library"
@@ -19,21 +20,6 @@ const pendingIndex = (list: StrengthExercise[]) => list.findIndex((e) => e.done.
 // Marca del tipo de serie en la tabla (SET_KINDS del núcleo), con su nombre para quien no vea la letra
 const KIND_SHORT: Record<string, string> = { warmup: "C", drop: "D", failure: "F" }
 const KIND_LABEL: Record<string, string> = { warmup: "Calentamiento", drop: "Descendente", failure: "Al fallo" }
-
-/** Figura del patrón de movimiento: cuerpo en el color del texto y, en verde, lo que trabaja. */
-export function Figure({ core, pattern, size = 52 }: { core: WebApp; pattern: string; size?: number }) {
-  const json = core.figureJson(pattern)
-  if (!json) return null
-  const f: FigureLines = JSON.parse(json)
-  const points = (l: number[]) => l.map((v, i) => (i % 2 ? `${v} ` : `${v},`)).join("")
-  return (
-    <svg className="figure" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      {f.body.map((l, i) => <polyline key={`b${i}`} points={points(l)} className="fig-body" />)}
-      {f.work.map((l, i) => <polyline key={`w${i}`} points={points(l)} className="fig-work" />)}
-      <circle cx={f.head[0]} cy={f.head[1]} r="3" className="fig-body" />
-    </svg>
-  )
-}
 
 export function Strength({ core, date, act, close }: { core: WebApp; date: string; act: Act; close: () => void }) {
   const json = core.strengthJson(date)
@@ -267,7 +253,6 @@ function SetView({ core, e, setNo, next, done, swap, remove, restOver, restBar, 
   next?: StrengthExercise; done: (weight: string, reps: number, kind: string | null) => void; swap?: (replacement: string) => void
   remove: () => void; restOver: number | null; restBar: ReactNode; tail: ReactNode }) {
   const kinds = useMemo<[string, string][]>(() => Object.entries(JSON.parse(core.setKindsJson())), [core])
-  const hasFigure = useMemo(() => !!core.figureJson(e.pattern), [core, e.pattern])
   const [sheet, setSheet] = useState<"card" | "swap" | null>(null)
   const today = e.done.find((d) => d.set === setNo)
   const previous = e.previous.find((d) => d.set === setNo)
@@ -297,7 +282,7 @@ function SetView({ core, e, setNo, next, done, swap, remove, restOver, restBar, 
       </div>
       {!today && restOver != null && <RestOver core={core} end={restOver} />}
       <div className="row wrap">  {/* con letra grande, el nombre baja bajo el dibujo antes que salirse */}
-        {hasFigure && <span className="figure-box"><Figure core={core} pattern={e.pattern} /></span>}
+        <Figure core={core} name={e.name} />
         <div className="grow">
           <h2>{e.name}</h2>
           <p className="muted small-text">Serie {setNo} de {Math.max(e.sets, setNo)} · {e.repsLow}–{e.repsHigh} {e.timed ? "segundos" : "repeticiones"}</p>

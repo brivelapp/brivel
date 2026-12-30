@@ -23,7 +23,7 @@ export interface StrengthExercise { name: string; pattern: string; sets: number;
   restSeconds: number; rir: number | null; suggestion: string | null; weightKg: number | null; previous: LoggedSet[]; done: LoggedSet[]
   original: string | null; superset: string | null; barbell: boolean }
 export interface ExerciseCard { name: string; pattern: string; patternLabel: string; equipment: string[]; timed: boolean
-  cues: string[]; cueSource: string; figure: string; zone: string; muscles: string[]; description: string }
+  cues: string[]; cueSource: string; zone: string; muscles: string[]; description: string }
 export interface StrengthScreen { date: string; title: string; exercises: StrengthExercise[]; other: string[]; notes: string | null; free: boolean }
 export interface CustomExercise { name: string; pattern: string; timed: boolean }
 export interface RoutineExercise { name: string; sets: number; low: number; high: number; linked: boolean }
@@ -43,7 +43,9 @@ export interface OwnSession { id: string; name: string; sport: string; steps: Ow
 export interface ExerciseDay { date: string; best: string; sets: number; volumeKg: number; e1rm: number | null }
 export interface ExerciseHistory { name: string; days: ExerciseDay[]; chart: Metric | null; records: Milestone[] }
 export interface Routine { id: string; name: string; exercises: RoutineExercise[]; days: string[]; rir: number; since: string }
-export interface FigureLines { head: [number, number]; body: number[][]; work: number[][] }
+/** Una marca del dibujo de un ejercicio (FigureG.kt): trazo o área con `d`; sin él, un círculo. */
+export interface Mark { role: string; d: string; w: number; x: number; y: number; r: number; fill: boolean }
+export interface FigureView { start: Mark[]; end: Mark[]; startLabel: string; endLabel: string; front: Mark[]; back: Mark[] }
 
 // Calendario y Progreso (Screens.kt): solo lo que pinta la web
 export interface DoneActivity { title: string; sport: string; minutes: number; start: string | null; source: string | null

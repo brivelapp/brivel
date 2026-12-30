@@ -284,12 +284,12 @@ private fun NoRoutineToday(app: BrivelApp, next: String?, version: Int, act: Act
         if (routines.isEmpty()) {
             Text("Empieza por tu rutina", fontSize = Type.cardTitle, fontWeight = FontWeight.ExtraBold)
             Secondary("Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.")
-            PrimaryButton("Crear mi rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }  // el editor, no Entrenar: dos toques menos (R3b C3)
+            PrimaryButton("Nueva rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }  // el editor, no Entrenar: dos toques menos (R3b C3)
             SecondaryButton(NO_ROUTINE_ACTION, Modifier.fillMaxWidth()) { start(null) }
         } else {
             Text("Hoy no te toca rutina", fontSize = Type.cardTitle, fontWeight = FontWeight.ExtraBold)
             next?.let { Secondary("$it. $NO_ROUTINE_TODAY") }
-            routines.forEach { r -> TonalButton(onClick = { start(r.id) }, modifier = Modifier.fillMaxWidth()) { Text("Hacer «${r.name}» hoy") } }
+            routines.forEach { r -> TonalButton(onClick = { start(r.id) }, modifier = Modifier.fillMaxWidth()) { Text("Empezar «${r.name}»") } }
             SecondaryButton(NO_ROUTINE_ACTION, Modifier.fillMaxWidth()) { start(null) }
         }
     }

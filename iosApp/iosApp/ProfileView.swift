@@ -155,8 +155,8 @@ struct ProfileView: View {
                     if model.core.data.goal?.kind != .own {
                         // Revisión de los desplegables (2026-11-23): lo que se elige, aquí mismo con ✓; Tu semana, en su pantalla
                         let cardio = draft.cardio.filter { TextsKt.PICKABLE_CARDIO.contains($0) }
-                        Fold(title: "Deportes", line: cardio.isEmpty ? "Solo caminar" : cardio.map { sportLabel($0) }.joined(separator: ", ")) {
-                            CheckList(options: TextsKt.PICKABLE_CARDIO.map { ($0, sportLabel($0), nil) }, selected: draft.cardio) {
+                        Fold(title: "Deportes", line: cardio.isEmpty ? "Solo caminar" : cardio.map { sportNames[$0] ?? sportLabel($0) }.joined(separator: ", ")) {
+                            CheckList(options: TextsKt.PICKABLE_CARDIO.map { ($0, sportNames[$0] ?? sportLabel($0), nil) }, selected: draft.cardio) {
                                 draft.cardio = TextsKt.toggleCardio(cardio: draft.cardio, sport: $0); save()
                             }
                         }

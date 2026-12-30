@@ -167,7 +167,7 @@ class NavegacionTest {
         val app = cuenta()
         app.saveRoutine(Routine("", "Pierna", listOf(RoutineExercise("Sentadilla frontal con barra", 3, 8, 12)), emptyList(), since = ""))
         val tester = abrir(app)
-        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza"); tocar("Empezar «Pierna» hoy")
+        pestana("Entrenar").performClick(); tocar("Rutinas de fuerza"); tocar("Empezar «Pierna»")
         // El peso se escribe en la tarjeta (decisión 1 de Gabriel): su campo lleva la etiqueta «kg»
         fun peso() = rule.onNode(hasSetTextAction() and hasContentDescription("kg")).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.EditableText)?.text
@@ -288,12 +288,12 @@ class NavegacionTest {
     @Test fun crearMiRutinaDesdeHoyAbreElEditorYAtrasVuelveAHoy() {
         val app = cuenta(conPlan = false).apply { startWithoutPlan(1990) }
         abrir(app)
-        tocar("Crear mi rutina")  // el editor, no Entrenar: dos toques menos (R3b C3)
+        tocar("Nueva rutina")  // el editor, no Entrenar: dos toques menos (R3b C3)
         existe("Nueva rutina")
         existe("Qué días la haces")
         atras()  // sin cambios, cierra sin preguntar
         pestana("Hoy").assertIsSelected()
-        existe("Crear mi rutina")
+        existe("Nueva rutina")
     }
 
     /** Los destinos de los widgets de Hoy (WidgetView.target, R3a P2): cada uno en su pantalla y, atrás, a Hoy en un paso (K9). */

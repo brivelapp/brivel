@@ -176,7 +176,7 @@ private struct ProgressTiles: View {
                 ForEach(tiles, id: \.key) { t in
                     // La tesela abre su métrica, con «Tu cuerpo» y la fila ya desplegadas: la VFC a 90 días baja de 4
                     // toques a 2 (R3c P5, UX-R03c-004). El destino lo da el núcleo (widgetTarget en Widgets.kt)
-                    Module {
+                    Module(fills: true) {
                         Text(t.title).font(.section)
                         if let value = t.value {
                             (Text(value).font(.num(.m, .semibold, relativeTo: .title2))
@@ -185,7 +185,7 @@ private struct ProgressTiles: View {
                         } else {
                             Secondary(t.empty ?? "")
                         }
-                    }.frame(maxHeight: .infinity, alignment: .top)
+                    }
                         .contentShape(Rectangle())
                         .onTapGesture { if let route = t.target { model.open(route) } }
                         .accessibilityElement(children: .combine)

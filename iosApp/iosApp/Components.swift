@@ -21,6 +21,11 @@ enum Palette {
     static let zones: [String: Color] = ["Z1": Color(hex: 0x4ECDC4), "Z2": Color(hex: 0x45B7D1), "Z3": Color(hex: 0xFFA500),
                                          "Z4": Color(hex: 0xFF6B35), "Z5": Color(hex: 0xFF4757), "Z6": Color(hex: 0xC0392B)]
     static let onZone = Color(hex: 0x0B1F22)
+    /// Los dibujos de los ejercicios: el papel de cada marca (FigureG.kt), como roleColors de Figure.kt.
+    static let figure: [String: Color] = ["floor": Color(light: 0xC9C2B3, dark: 0x34423B), "equip": Color(light: 0xC9C2B3, dark: 0x34423B),
+                                          "far": Color(light: 0x8C968F, dark: 0x7E8B84), "okFar": Color(light: 0x5E9C84, dark: 0x3C8A6B),
+                                          "near": text, "ok": ok, "plate": Color(light: 0x7D766A, dark: 0x5C6B63), "hub": surface,
+                                          "sil": Color(light: 0xE4DED2, dark: 0x2A3630)]
 }
 
 extension UIColor {
@@ -147,11 +152,12 @@ func sportIcon(_ sport: String) -> String {
 struct Module<Content: View>: View {
     var accent: Color? = nil
     var background: Color = Palette.surface
+    var fills = false  // en una rejilla: tan alta como la de al lado
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.inCard) { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
             .padding(Space.screenX)
             .background(background)
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))

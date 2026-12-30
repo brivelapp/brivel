@@ -647,9 +647,17 @@ const REGLAS = [
     id: "texto-toca-boton",
     origen: "Auditoría UX del 2026-12-03 (R8 §P1, regla 11): «Toca «Guardar»» no vale para ratón ni teclado; «Pulsa» sí. «Toca» solo es «te toca» (T7.1)",
     archivos: INTERFAZ,
-    patron: enTexto("\\b[Tt]oca (?:el |la |los |las |en |«|\\\\?\")"), soloTexto: true,
+    patron: enTexto("\\b[Tt]oca (?:el |la |los |las |en |un ejercicio|una fila|«|\\\\?\")"), soloTexto: true,
     mensaje: "«Toca» para pulsar: usa «Pulsa» (vale para dedo, ratón y teclado). «Toca» solo en el sentido de «te toca» («Hoy toca»).",
     mal: `Text("Toca «Guardar» para terminar.")`, bien: `Text("Pulsa «Guardar» para terminar.")`,
+  },
+  {
+    id: "verbo-retirado",
+    origen: "docs/DISENO_PULSO.md, tabla de verbos; revisión del 2026-12-30: «Subir actividad», «Crear mi rutina» y «Hacer «X» hoy» seguían en pantalla",
+    archivos: INTERFAZ,
+    patron: /[Ss]ubir (?:actividad|FIT)|Crear mi rutina|(?:Hacer|Empezar) «[^»]*» hoy/, soloTexto: true,
+    mensaje: "Verbo retirado: «Importar actividad», «Nueva rutina», «Empezar «X»» (docs/DISENO_PULSO.md, tabla de verbos).",
+    mal: `<button onClick={abrir}>Subir actividad</button>`, bien: `<button onClick={abrir}>Importar actividad</button>`,
   },
   {
     id: "texto-vale",

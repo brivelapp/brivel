@@ -4,6 +4,16 @@ Lo de arriba del todo es lo que reciben los testers en TestFlight («Qué probar
 al subir a `master` (docs/PUBLICAR.md). Si la entrada no cambia, TestFlight recibe la versión pero no se avisa a nadie.
 Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el tope de Google Play).
 
+## 2027-01-02
+
+- Cada ejercicio tiene su dibujo, con el inicio, el final y lo que trabaja, también en iPhone y en la web.
+- Web, Android e iPhone se parecen más: mismos textos, filas y botones.
+- Tus datos, más protegidos: si algo guardado no se puede leer, Brivel lo aparta y te deja guardarlo en vez de perderlo.
+- Conectar Garmin es más seguro: hay que tener la última versión.
+- Va más rápido con años de datos.
+
+Si algo falla, haz una captura y envíala desde TestFlight o a hola@brivel.app.
+
 ## 2026-12-31
 
 - Hoy, con menos texto: cómo has dormido, tu semana en tres cifras y tus sesiones. El porqué, a un toque.

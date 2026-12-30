@@ -51,6 +51,7 @@ import app.brivel.app.ExerciseHistory
 import app.brivel.app.HISTORY_EMPTY
 import app.brivel.app.ZONES
 import app.brivel.app.dateLabel
+import app.brivel.app.seriesText
 import kotlin.math.roundToInt
 
 // Biblioteca de ejercicios (Library.kt del núcleo), como web/src/Library.tsx
@@ -143,7 +144,7 @@ private fun ExerciseHistoryRows(h: ExerciseHistory) {
     h.records.forEach { r -> Line(r.title, r.date?.let { dateLabel(it) }, r.value) }
     Secondary("Últimos días")
     h.days.forEach { d ->
-        Line(dateLabel(d.date), "${d.sets} series" + if (d.volumeKg > 0) " · ${d.volumeKg.roundToInt()} kg movidos" else "", d.best)
+        Line(dateLabel(d.date), seriesText(d.sets) + if (d.volumeKg > 0) " · ${d.volumeKg.roundToInt()} kg movidos" else "", d.best)
     }
 }
 

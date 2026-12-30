@@ -4,7 +4,7 @@ import Shared
 // Piezas del perfil (lienzo de Pulso, opción B, 2026-11-03), compartidas por el Perfil y la bienvenida: deportes sin
 // «Caminar» (siempre cuenta), la semana como barras que se suben y bajan con el dedo, fuerza, nivel y año.
 
-private let sportNames = ["running": "Correr", "cycling": "Bici", "swimming_pool": "Nadar"]
+let sportNames = ["running": "Correr", "cycling": "Bici", "swimming_pool": "Nadar"]
 private let weekDays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 let strengthChoices = [("gym", "Gimnasio", "Con máquinas, barras y mancuernas"),
                        ("bodyweight", "En casa", "Con tu peso y poco material"),

@@ -454,7 +454,7 @@ fun weekPlan(p: HealthProfile, start: LocalDate, step: WeekStep = firstStep(p)):
     val plannedSets = listOf("sentadilla", "bisagra", "empuje horizontal", "tracción horizontal")
         .map { pt -> strength.values.filter { pt in it.patterns }.sumOf { it.setsPerExercise } }
     if (strength.isNotEmpty() && plannedSets.min() < dose.sets) {
-        info += "Con tu tiempo haces ${plannedSets.min()} series por grupo muscular a la semana; " +
+        info += "Con tu tiempo haces ${plannedSets.min()} ${if (plannedSets.min() == 1) "serie" else "series"} por grupo muscular a la semana; " +
             "si algún día tienes más, el plan añade más."
     }
     val minutes = fmt(doneEq, 0)

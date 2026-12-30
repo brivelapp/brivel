@@ -11,11 +11,10 @@ import kotlin.test.assertTrue
 class LibraryRulesTest {
     private val cards = LIBRARY.keys.map { exerciseCard(it)!! }
 
-    @Test fun everyPatternHasLabelZoneAndFigure() {
+    @Test fun everyPatternHasLabelAndZone() {
         assertEquals(PATTERN_LABEL.keys, PATTERN_ZONE.keys)
         assertEquals(ZONES.toSet(), PATTERN_ZONE.values.toSet())
         assertEquals(PATTERN_LABEL.keys, LIBRARY.values.map { it.pattern }.toSet())
-        PATTERN_LABEL.keys.forEach { assertNotNull(FIGURES[it], it) }
     }
 
     @Test fun namesAreUniqueCleanAndSearchable() {

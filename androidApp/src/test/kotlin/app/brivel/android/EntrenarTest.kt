@@ -430,9 +430,9 @@ class EntrenarTest {
         actual = cuenta(store, conPlan = false)
         rule.waitForIdle()
         pestana("Entrenar"); tocar("Rutinas de fuerza")
-        existe("Torso · borrador sin guardar")
+        existe("Torso · Borrador sin guardar")
         existe("Pierna · 1 ejercicio · lunes")
-        tocar("Torso · borrador sin guardar")
+        tocar("Torso · Borrador sin guardar")
         dos.forEach { existe(it) }
         tocar("Guardar")
         aviso("Rutina guardada")
@@ -440,7 +440,7 @@ class EntrenarTest {
         assertEquals(listOf("MON"), guardadas.single { it.name == "Torso" }.days)
         assertEquals(emptyList(), guardadas.single { it.name == "Pierna" }.days)
         assertEquals(emptyList(), actual!!.routineDraftList)
-        assertEquals(0, cuantos("borrador sin guardar"))
+        assertEquals(0, cuantos("Borrador sin guardar"))
     }
 
     @Test fun cancelarSinCambiosCierraYConCambiosPregunta() {

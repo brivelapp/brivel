@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -64,6 +66,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
@@ -197,14 +200,14 @@ fun ZoneChip(zone: String) {
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.heightIn(min = 50.dp), enabled) { Text(text, fontSize = Type.body) }
+    Button(onClick, modifier.heightIn(min = 50.dp), enabled) { Text(text, fontSize = Type.body, textAlign = TextAlign.Center) }
 
 /** `container`: Palette.surface sobre una tarjeta teñida («Tu cuerpo hoy»), donde el gris no se distingue. */
 @Composable
 fun SecondaryButton(text: String, modifier: Modifier = Modifier, container: Color = Palette.chip, onClick: () -> Unit) =
     Button(onClick, modifier.heightIn(min = 50.dp),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = Palette.text)) {
-        Text(text, fontSize = Type.body, fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 
 /** Botón secundario con contenido propio: la cápsula gris de iOS, en lugar del botón con borde de Material. */
@@ -487,6 +490,16 @@ fun TitleRow(content: @Composable () -> Unit) =
 @Composable
 fun ChipRow(content: @Composable () -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.row), verticalArrangement = Arrangement.spacedBy(Space.row)) { content() }
+
+/** Dos píldoras a medias, como en iOS y la web; en una pantalla estrecha o con letra grande, cada una en su línea. */
+@Composable
+fun ButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) = BoxWithConstraints {
+    if (maxWidth / LocalDensity.current.fontScale < 300.dp) Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
+        first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth())
+    } else Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
+        first(Modifier.weight(1f).fillMaxHeight()); second(Modifier.weight(1f).fillMaxHeight())
+    }
+}
 
 /** De dónde sale un dato («Garmin Forerunner 965»): las normas de marca de Garmin lo piden bajo el título, siempre a la vista. */
 @Composable

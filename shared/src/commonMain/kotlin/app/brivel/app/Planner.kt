@@ -517,7 +517,7 @@ class Planner(private val data: AppData, private val today: LocalDate,
             pull >= 2 * push && pull - push >= 4 -> " Tiras el doble de lo que empujas: añade algún press."
             else -> ""
         }
-        return "Fuerza de la semana por zona: " + ZONES.filter { it in sets }.joinToString(", ") { "$it ${sets[it]} series" } + "." + uneven
+        return "Fuerza de la semana por zona: " + ZONES.filter { it in sets }.joinToString(", ") { "$it ${seriesText(sets.getValue(it))}" } + "." + uneven
     }
 
     /**

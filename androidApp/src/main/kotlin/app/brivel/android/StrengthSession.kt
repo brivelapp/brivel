@@ -108,7 +108,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brivel.app.BrivelApp
-import app.brivel.app.FIGURES
 import app.brivel.app.LoggedSet
 import app.brivel.app.REST_DONE
 import app.brivel.app.restNextText

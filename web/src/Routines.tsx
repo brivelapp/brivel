@@ -66,7 +66,7 @@ export function RoutineEditor({ core, act, id }: { core: WebApp; act: Act; id: s
       <label className="field">Nombre
         <input className="text" value={r.name} onChange={(e) => change({ ...r, name: e.target.value })} placeholder="Torso, Pierna…" />
       </label>
-      <h2 className="settings-title" id="routine-days">Qué días la haces</h2>
+      <h2 className="section-title" id="routine-days">Qué días la haces</h2>
       <div className="day-chips" role="group" aria-labelledby="routine-days">
         {DAYS.map(([k, l]) => {
           const on = r.days.includes(k)
@@ -79,7 +79,7 @@ export function RoutineEditor({ core, act, id }: { core: WebApp; act: Act; id: s
         {notes.map((n) => <p key={n} className="caution-text small-text">{n}</p>)}
         <p className="muted small">Esos días sustituye a la fuerza de tu plan. Un día solo puede tener una rutina.</p>
       </div>
-      <h2 className="settings-title">Ejercicios</h2>
+      <h2 className="section-title">Ejercicios</h2>
       {r.exercises.length === 0 && <p className="muted small-text">Añade los ejercicios: puedes elegir varios a la vez.</p>}
       {r.exercises.map((e, i) => (
         <div key={e.name} className="module routine-exercise">
@@ -98,7 +98,7 @@ export function RoutineEditor({ core, act, id }: { core: WebApp; act: Act; id: s
           )}
         </div>
       ))}
-      <button className="secondary" onClick={() => setPicking(true)}>Añadir ejercicios</button>
+      <button className="secondary hug" onClick={() => setPicking(true)}>Añadir ejercicios</button>
       {picking && <ExercisePicker core={core} close={() => setPicking(false)} many={(names) => { setPicking(false); add(names) }} />}
       <Choice label="Reserva al acabar cada serie" options={[0, 1, 2, 3, 4, 5].map((n): [number, string] => [n, n === 0 ? "Hasta no poder más" : `${n}`])}
         value={r.rir} onChange={(rir) => change({ ...r, rir })} />
@@ -148,7 +148,7 @@ export function RoutinesCard({ core, act }: { core: WebApp; act: Act }) {
       {/* Lo escrito y sin guardar se ve y se retoma: el atrás no lo pierde (R2 sobre R3b C3) */}
       {draftNew && (
         <button className="row option" onClick={() => ir("/entrenar/rutinas/nueva")}>
-          <span className="grow">{draftNew.name.trim() || "Rutina nueva"}<span className="muted small"> · borrador sin guardar</span></span>
+          <span className="grow">{draftNew.name.trim() || "Rutina nueva"}<span className="muted small"> · Borrador sin guardar</span></span>
         </button>
       )}
       {routines.length === 0 && !draftNew && <p className="muted small-text">{core.emptyRoutines}</p>}

@@ -52,7 +52,7 @@ function revisar(minimo: number): Hallazgo[] {
     const s = getComputedStyle(el)
     const pinta = (e: Element) => { const c = getComputedStyle(e); return !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(c.backgroundColor) || c.boxShadow !== "none" || (c.borderTopStyle !== "none" && c.borderTopColor !== "rgba(0, 0, 0, 0)" && parseFloat(c.borderTopWidth) > 0) }
     const icono = el.querySelector(".icon, svg, img") || getComputedStyle(el, "::after").content !== "none"
-    const contenedor = el.closest("[role=tablist], [role=radiogroup], [role=menu], [role=grid], nav, .tabs, .segmented, .settings-list, .week-rows")
+    const contenedor = el.closest("[role=tablist], [role=radiogroup], [role=menu], [role=grid], nav, .tabs, .segmented, .settings-list, .agenda")
     if (s.textDecorationLine.includes("underline") || !(pinta(el) || icono || contenedor || [...el.children].some(pinta))) hallazgos.push({ tipo: "no-parece-boton", detalle: nombre(el) })
   }
   // Filas de una misma lista (las que abren pantalla y las que se despliegan, cerradas) con la misma altura

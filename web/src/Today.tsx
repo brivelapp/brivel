@@ -166,7 +166,7 @@ function CardHead({ core, sport, label, title, done, minutes }:
       {/* En Hoy, el nombre de la sesión en la cabecera, sin repetir antes el deporte: lo dice el icono (Gabriel, 2026-12-29) */}
       {title ? <h2 className="grow">{title}</h2> : <span className="sport">{label}</span>}
       {done && <span className="hecha"><Icon src={check} size={18} />Hecha</span>}
-      <span className="mono big">{minutes}</span><span className="mono muted">&nbsp;min</span>
+      <span className="nowrap"><span className="mono big">{minutes}</span><span className="mono muted small-text">&nbsp;min</span></span>
     </div>
   )
 }
@@ -402,7 +402,7 @@ export function OtherRaces({ core, act }: { core: WebApp; act: Act }) {
 function RateRun({ core, act, run }: { core: WebApp; act: Act; run: NonNullable<TodayScreen["rateRun"]> }) {
   return (
     <section className="module">
-      <h2 className="settings-title">{run.question}</h2>
+      <h2 className="section-title">{run.question}</h2>
       {run.source && <p className="muted small source">{run.source}</p>}
       <p className="mono">{run.detail}</p>
       <div className="row wrap" role="group" aria-label={run.question}>
@@ -439,7 +439,7 @@ function NoRoutineToday({ core, next, act, openStrength }:
       <h3>Empieza por tu rutina</h3>
       <p className="muted">Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.</p>
       {/* Abre el editor, no Entrenar (R3b C3: dos toques menos) */}
-      <button className="primary" onClick={() => ir("/entrenar/rutinas/nueva")}>Crear mi rutina</button>
+      <button className="primary" onClick={() => ir("/entrenar/rutinas/nueva")}>Nueva rutina</button>
       <button className="secondary" onClick={() => start(null)}>{core.noRoutineAction}</button>
     </section>
   )
@@ -447,7 +447,7 @@ function NoRoutineToday({ core, next, act, openStrength }:
     <section className="module">
       <h3>Hoy no te toca rutina</h3>
       {next && <p className="muted">{next}. {core.noRoutineToday}</p>}
-      {routines.map((r) => <button key={r.id} className="secondary" onClick={() => start(r.id)}>Hacer «{r.name}» hoy</button>)}
+      {routines.map((r) => <button key={r.id} className="secondary" onClick={() => start(r.id)}>Empezar «{r.name}»</button>)}
       <button className="secondary" onClick={() => start(null)}>{core.noRoutineAction}</button>
     </section>
   )

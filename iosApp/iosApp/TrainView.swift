@@ -28,7 +28,7 @@ struct TrainView: View {
             SubScreen(title: "Rutinas de fuerza", back: { page = nil }) {
                 if model.core.workoutToday == nil {
                     ForEach(model.core.routines, id: \.id) { r in
-                        Button { start(r.id) } label: { Text("Empezar «\(r.name)» hoy").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
+                        Button { start(r.id) } label: { Text("Empezar «\(r.name)»").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
                     }
                 }
                 RoutinesSection()
@@ -75,7 +75,7 @@ struct TrainView: View {
                 RowButton(title: "Grabar con GPS", value: "Carrera, bici o caminata, desde el iPhone") { page = "record" }
                 RowButton(title: "Sesiones", value: count(model.core.ownSessions.count, "sesión", "sesiones") + " · carrera, bici, natación") { page = "sessions" }
                 RowButton(title: "Rutinas de fuerza", value: count(routines.count, "rutina", "rutinas") + " · sustituyen a la del plan") { page = "routines" }
-                RowButton(title: "Actividades", value: count(model.core.activities().count, "actividad", "actividades") + " · subir FIT, GPX o TCX") { page = "activities" }
+                RowButton(title: "Actividades", value: count(model.core.activities().count, "actividad", "actividades") + " · importar FIT, GPX o TCX") { page = "activities" }
                 groupTitle("Consultar")
                 RowButton(title: "Biblioteca de ejercicios", value: "Busca por zona del cuerpo o material") { page = "library" }
             }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)

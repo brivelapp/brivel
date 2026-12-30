@@ -488,13 +488,13 @@ private struct NoRoutineToday: View {
             if routines.isEmpty {
                 Text("Empieza por tu rutina").font(.cardTitle)
                 Secondary("Apunta sus ejercicios y los días que la haces. Esos días te saldrá aquí, lista para empezar, y Brivel guardará cada serie.")
-                Button { creating = true } label: { Text("Crear mi rutina").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
+                Button { creating = true } label: { Text("Nueva rutina").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
                 Button { start(nil) } label: { Text(TextsKt.NO_ROUTINE_ACTION).frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             } else {
                 Text("Hoy no te toca rutina").font(.cardTitle)
                 if let next { Secondary("\(next). \(TextsKt.NO_ROUTINE_TODAY)") }
                 ForEach(routines, id: \.id) { r in
-                    Button { start(r.id) } label: { Text("Hacer «\(r.name)» hoy").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
+                    Button { start(r.id) } label: { Text("Empezar «\(r.name)»").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
                 }
                 Button { start(nil) } label: { Text(TextsKt.NO_ROUTINE_ACTION).frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             }

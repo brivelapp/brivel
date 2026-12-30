@@ -47,7 +47,7 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         "sessions" -> return SubScreen("Sesiones", nav::back) { SessionsCard(app, act, version) }
         "routines" -> return SubScreen("Rutinas de fuerza", nav::back) {
             if (workout == null) routines.forEach { r ->
-                TonalButton(onClick = { start(r.id) }, modifier = Modifier.fillMaxWidth()) { Text("Empezar «${r.name}» hoy") }
+                TonalButton(onClick = { start(r.id) }, modifier = Modifier.fillMaxWidth()) { Text("Empezar «${r.name}»") }
             }
             RoutinesCard(app, act, version)
         }
@@ -58,10 +58,8 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         verticalArrangement = Arrangement.spacedBy(Space.cards)) {
         ScreenTitle("Entrenar", subtitle = "Por tu cuenta")
         // Por secciones (2026-11-23): arriba, las dos píldoras de lo que se hace ya; debajo, lo tuyo plegado en una línea
-        ChipRow {
-            PrimaryButton(action) { act.run { act.openStrength(app.openTrainStrength()) } }
-            SecondaryButton("Grabar con GPS") { go("record") }
-        }
+        ButtonPair({ PrimaryButton(action, it) { act.run { act.openStrength(app.openTrainStrength()) } } },
+            { SecondaryButton("Grabar con GPS", it) { go("record") } })
         // Los días con fuerza del plan o de una rutina, la píldora abre esa; sin rutina, debajo (R3b C1, decisión 3)
         if (action == TODAY_STRENGTH_START || note != null) Column {
             if (action == TODAY_STRENGTH_START) ActionButton(onClick = { start(null) }) { ActionText(NO_ROUTINE_ACTION) }
@@ -76,7 +74,7 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         RowButton("Grabar con GPS", "Carrera, bici o caminata, desde el móvil") { go("record") }
         RowButton("Sesiones", count(sessions, "sesión", "sesiones") + " · carrera, bici, natación") { go("sessions") }
         RowButton("Rutinas de fuerza", count(routines.size, "rutina", "rutinas") + " · sustituyen a la del plan") { go("routines") }
-        RowButton("Actividades", count(activities, "actividad", "actividades") + " · subir FIT, GPX o TCX") { go("activities") }
+        RowButton("Actividades", count(activities, "actividad", "actividades") + " · importar FIT, GPX o TCX") { go("activities") }
         GroupTitle("Consultar")
         RowButton("Biblioteca de ejercicios", "Busca por zona del cuerpo o material") { go("library") }
         Spacer(Modifier.height(24.dp))

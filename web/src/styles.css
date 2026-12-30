@@ -11,6 +11,9 @@
   --bg: #F3F0E9; --surface: #FFFFFF; --chip: #ECE7DC; --text: #1B2420; --muted: #5D6762;
   --ok: #1F7A5C; --on-ok: #FFFFFF; --ok-soft: #DCEFE5; --inverse-ok: #5FD3A4; --caution: #8C5A00; --caution-soft: #F6E7C8; --danger: #B3402A;
   --band: #CDE8DA; --z1: #4ECDC4; --z2: #45B7D1; --z3: #FFA500; --z4: #FF6B35; --z5: #FF4757; --z6: #C0392B; --on-zone: #0B1F22; --on-z6: #FFFFFF;
+  /* Los dibujos de los ejercicios: el papel de cada marca (FigureG.kt), como roleColors de Figure.kt */
+  --fig-floor: #C9C2B3; --fig-equip: #C9C2B3; --fig-far: #8C968F; --fig-okFar: #5E9C84; --fig-near: var(--text); --fig-ok: var(--ok);
+  --fig-plate: #7D766A; --fig-hub: var(--surface); --fig-sil: #E4DED2;
   /* Escala única (R6 §3 reconciliada; decisión 4 de Gabriel, 2026-12-09): los mismos valores y nombres en Theme.kt y
      Components.swift; ni un tamaño suelto en las reglas de abajo (scripts/reglas.mjs). La letra va en rem y crece con la
      del navegador; el espacio y el radio, en px como los dp y pt de las apps, que no crecen con la letra: en rem, al 200 %
@@ -33,6 +36,7 @@
   :root {
     --bg: #0F1412; --surface: #18201C; --chip: #243029; --text: #EEF2EE; --muted: #A3B0A8;
     --ok: #5FD3A4; --on-ok: #0B1F16; --ok-soft: #16302A; --inverse-ok: #1F7A5C; --band: #1E4A3B; --caution: #F2B95A; --caution-soft: #3A2E17; --danger: #FF8A73;
+    --fig-floor: #34423B; --fig-equip: #34423B; --fig-far: #7E8B84; --fig-okFar: #3C8A6B; --fig-plate: #5C6B63; --fig-sil: #2A3630;
   }
 }
 
@@ -89,7 +93,7 @@ button:active:not(:disabled) { opacity: 0.8; transform: scale(var(--press-scale)
 .check { display: flex; gap: var(--space-in-card); align-items: flex-start; font-size: var(--type-secondary); }
 .check input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--ok); }
 .field { display: flex; flex-direction: column; gap: var(--space-text); font-size: var(--type-label); color: var(--muted); }
-.field input { min-height: 48px; padding: 0 var(--space-group); border-radius: var(--radius-badge); border: 1px solid var(--muted); background: var(--bg);
+.field input { font-family: inherit; min-height: 48px; padding: 0 var(--space-group); border-radius: var(--radius-badge); border: 1px solid var(--muted); background: var(--bg);
   color: var(--text); font-size: var(--type-headline); letter-spacing: 0.08em; text-transform: uppercase; }
 .field input.text { letter-spacing: normal; text-transform: none; }  /* texto normal, no un código */
 .code { font-size: var(--num-m); font-weight: 600; letter-spacing: 0.06em; word-spacing: 0.3em; user-select: all; }
@@ -110,8 +114,8 @@ label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: var
 .grow { flex: 1; }
 button.secondary { background: var(--chip); color: var(--text); font-weight: 600; }
 /* Toda acción parece un botón (Gabriel, 2026-12-30): la menor es una cápsula de 36 px, que se toca en 44 por su borde
-   transparente. El subrayado queda para los enlaces a páginas (a). Lo comprueba e2e/verificar.spec.ts en cada pantalla */
-button.text, button.link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 var(--space-group); border: 4px solid transparent;
+   transparente de arriba y abajo (a los lados no: quedaba 4 px metida respecto a lo demás). El subrayado queda para los enlaces a páginas (a). Lo comprueba e2e/verificar.spec.ts en cada pantalla */
+button.text, button.link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 var(--space-group); border: solid transparent; border-width: 4px 0;
   background: var(--chip); background-clip: padding-box; color: var(--text); font-size: var(--type-secondary); font-weight: 600; text-align: left; align-self: flex-start; }
 button.text.muted { color: var(--muted); }
 /* Lo que se pulsa se ve: acción de texto subrayada, fila que abre algo con chevron, fila que se despliega con flecha */
@@ -142,9 +146,10 @@ legend { font-size: var(--type-secondary); margin-bottom: 6px; }
 .set-dots span { flex: 1; height: 5px; border-radius: var(--radius-mark); background: var(--chip); }
 .set-dots span.on { background: var(--ok); }
 .figure-box { width: 64px; height: 64px; border-radius: var(--radius-inset); background: var(--band); display: grid; place-items: center; flex: none; }
-.figure polyline, .figure circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.fig-body { stroke: var(--text); stroke-width: 2.2; }
-.fig-work { stroke: var(--ok); stroke-width: 3; }
+.small-figure { width: 44px; height: 44px; border-radius: var(--radius-badge); }
+.figure { display: block; flex: none; stroke-linecap: round; stroke-linejoin: round; }
+.figure-full { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-text); }
+.figure-pose { display: flex; flex-direction: column; align-items: center; font-size: var(--type-caption); color: var(--muted); }
 .hint { background: var(--ok-soft); border-radius: var(--radius-inset); padding: var(--space-group); font-size: var(--type-secondary); }
 /* Una cifra por fila, de num-far (64) sin encoger. Crece con la letra del navegador mientras quepa: el tope (20vw, 64 a
    320 px) la deja en 64 en cualquier móvil y no la saca de la pantalla al 200 % */
@@ -210,7 +215,7 @@ tr.done .tick { background: var(--ok); color: var(--on-ok); }
 .notice.on { pointer-events: auto; min-height: 48px; padding: var(--space-hair) var(--space-text) var(--space-hair) var(--space-screen-y); border-radius: var(--radius-inset); background: var(--text); color: var(--bg); }
 .notice p { flex: 1; }
 .notice.on p { padding-block: var(--space-in-card); }
-.notice-action { min-height: 44px; padding: 0 var(--space-group); border: 4px solid transparent; background: color-mix(in srgb, var(--bg) 16%, transparent);
+.notice-action { min-height: 44px; padding: 0 var(--space-group); border: solid transparent; border-width: 4px 0; background: color-mix(in srgb, var(--bg) 16%, transparent);
   background-clip: padding-box; color: var(--inverse-ok); font-weight: 700; }
 .notice-action:focus-visible { outline-color: var(--bg); outline-offset: -4px; }
 body:has(.rest-bar) .notice { bottom: 84px; }
@@ -221,7 +226,7 @@ body:has(.rest-bar) .notice { bottom: 84px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-tight) var(--space-section); }
 .page-head h1 { min-height: 44px; display: flex; align-items: center; }
 /* La línea del objetivo lleva a Perfil → Objetivo (decisión 7): se ve como antes, con › y 44 px de toque */
-button.goal-link { min-height: 44px; padding: 0; background: none; color: var(--muted); text-align: left; }
+button.goal-link { display: inline-flex; align-items: center; gap: var(--space-tight); align-self: flex-start; min-height: 44px; padding: 0; background: none; color: var(--muted); text-align: left; }
 @media (min-width: 600px) and (max-width: 899px) { main.wide { max-width: 760px; padding: var(--space-section) var(--space-screen-x); } }
 @media (min-width: 900px) {
   main.wide { max-width: 1180px; padding: var(--space-screen-x-wide) var(--space-screen-x-wide) var(--space-section); gap: var(--space-section); }
@@ -279,7 +284,7 @@ button.goal-link { min-height: 44px; padding: 0; background: none; color: var(--
 .step-bar span { height: 6px; border-radius: var(--radius-mark); background: var(--chip); }
 .step-bar span.on { background: var(--ok); }
 .next { margin-top: auto; min-height: 54px; font-size: var(--type-headline); font-weight: 700; }
-.field input[type=date], .field input[type=search] { text-transform: none; letter-spacing: 0; font-family: inherit; }
+.field input[type=date], .field input[type=search] { text-transform: none; letter-spacing: 0; }
 .field select { min-height: 48px; padding: 0 var(--space-in-card); border-radius: var(--radius-badge); border: 1px solid var(--muted); background: var(--bg); color: var(--text); font: inherit; font-size: var(--type-headline); }
 
 /* Portada (Landing.tsx, lienzo de Pulso, opción A) */
@@ -407,6 +412,7 @@ button.option:hover .grow { color: var(--ok); }
 .week-key.current { background: transparent; border: 2px dashed var(--ok); }
 /* La tesela de Progreso abre su métrica (R3c P5): se ve y se enfoca como las demás tarjetas */
 .tile-link { text-align: left; border: 0; cursor: pointer; color: inherit; font: inherit; }
+.tile-link > h3 { flex: none; }  /* la tesela más baja de la fila, con su texto arriba */
 .topbar { flex-wrap: wrap; gap: var(--space-in-card); }
 .rir { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-text); }  /* a 320 px se salía de la pantalla */
 .rir legend { padding: 0; margin-bottom: var(--space-row); }
@@ -446,6 +452,12 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 .settings { display: flex; flex-direction: column; gap: var(--space-cards); max-width: 560px; }
 .settings-group { display: flex; flex-direction: column; gap: var(--space-text); }
 .settings-title { font-size: var(--type-caption); line-height: 1.3; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-left: 4px; }
+main > .settings-title, .col > .settings-title { margin-top: var(--space-in-card); }  /* con el hueco de las tarjetas, 24: como GroupTitle */
+/* Título de un apartado dentro de una pantalla (SectionTitle de Android, .ui(.section) de iOS): sin mayúsculas */
+.section-title { font-size: var(--type-body); line-height: 1.3; font-weight: 700; }
+.exercise-name { display: flex; flex-direction: column; font-weight: 600; }
+.exercise-name .small-text { font-weight: 400; }
+.hug { align-self: flex-start; }  /* el botón mide lo que su texto, como en las apps */
 .settings-list { background: var(--surface); border-radius: var(--radius-group); overflow: hidden; display: flex; flex-direction: column; }
 .settings-row { display: flex; align-items: center; gap: var(--space-in-card); min-height: 52px; padding: var(--space-row) var(--space-screen-y); border-radius: 0; background: none;
   color: var(--text); font: 600 var(--type-body) Figtree, system-ui, sans-serif; text-align: left; width: 100%; }
@@ -490,7 +502,7 @@ button.text.danger, button.secondary.danger { color: var(--danger); }
 button.text.widget-empty { padding-block: var(--space-text); border-radius: var(--radius-inset); }
 /* «Tu cuerpo hoy»: las acciones de texto, en el color del texto (con el verde sobre la tarjeta teñida no llegaban a 4,5:1, R9) */
 .state button.text { background-color: var(--surface); }
-.state button.secondary { background: var(--surface); align-self: flex-start; }
+.state button.secondary { background: var(--surface); }
 /* La hoja «Mover» (R3a P4): un día por fila; sin acción, el motivo en gris y sin botón (no solo el color lo dice) */
 .move-days { list-style: none; padding: 0; display: flex; flex-direction: column; }
 .move-day { display: flex; align-items: center; gap: var(--space-in-card); min-height: 56px; padding: var(--space-text) 0; border-top: 1px solid var(--chip); }
@@ -528,12 +540,13 @@ button.text.widget-empty { padding-block: var(--space-text); border-radius: var(
 /* La sesión de hoy compacta; en el ordenador, la que se ve a la derecha va remarcada */
 /* La semana del día elegido, debajo del mes (Calendar.tsx) */
 .week-title { font-size: var(--type-headline); font-weight: 700; }
-.week-rows { list-style: none; padding: 0; margin-inline: calc(-1 * var(--space-row)); }
-.week-row { display: flex; align-items: center; gap: var(--space-row); padding-inline: var(--space-row); border-radius: var(--radius-inset); }
-.week-row + .week-row { border-top: 1px solid var(--chip); }
-.week-row.selected { background: var(--ok-soft); }
-.week-row.selected button.text { background-color: var(--surface); }
-button.week-day { flex: 1; min-width: 0; min-height: 48px; padding: var(--space-row) 0; border-radius: 0; background: none; color: var(--text); text-align: left; display: flex; align-items: center; gap: var(--space-in-card); }
+.agenda { list-style: none; padding: 0; margin-inline: calc(-1 * var(--space-row)); }
+.agenda-day { display: flex; align-items: center; gap: var(--space-row); padding-inline: var(--space-row); }
+.agenda-day + .agenda-day { box-shadow: 0 -1px var(--chip); }
+.agenda-day.selected { background: var(--ok-soft); border-radius: var(--radius-inset); box-shadow: none; }
+.agenda-day.selected + .agenda-day { box-shadow: none; }
+.agenda-day.selected button.text { background-color: var(--surface); }
+.agenda-open { flex: 1; min-width: 0; min-height: 48px; padding: var(--space-row) 0; border-radius: 0; background: none; color: var(--text); text-align: left; display: flex; align-items: center; gap: var(--space-in-card); }
 .week-label { flex: none; width: 3.4rem; font-size: var(--type-label); color: var(--muted); }
 .week-label.today { color: var(--ok); font-weight: 700; }
 .week-session { display: flex; align-items: center; gap: var(--space-row); }
@@ -548,10 +561,10 @@ button.week-day { flex: 1; min-width: 0; min-height: 48px; padding: var(--space-
 .module.fold { padding: 0; gap: 0; }  /* toda la fila se pulsa: el relleno va en el summary, no en la tarjeta */
 .fold > summary { list-style: none; display: flex; align-items: center; gap: var(--space-in-card); cursor: pointer; padding: var(--space-screen-y) var(--space-screen-x); min-height: 44px; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > summary .chev { color: var(--muted); display: inline-flex; transition: transform var(--motion-short) var(--motion-ease); }
-.fold[open] > summary .chev { transform: rotate(90deg); }
+.fold > summary .chev { color: var(--muted); display: inline-flex; transform: rotate(90deg); transition: transform var(--motion-short) var(--motion-ease); }
+.fold[open] > summary .chev { transform: rotate(270deg); }
 .fold-body { padding: 0 var(--space-screen-x) var(--space-screen-x); }
-details:not(.fold) > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-group); border: 4px solid transparent; border-radius: var(--radius-pill);
+details:not(.fold) > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-group); border: solid transparent; border-width: 4px 0; border-radius: var(--radius-pill);
   background: var(--chip); background-clip: padding-box; font-size: var(--type-secondary); font-weight: 600; cursor: pointer; }  /* «¿Qué relojes?» y demás: 44 px de alto */
 .fold-body > .module { padding: 0; background: none; box-shadow: none; }
 /* Con letra grande, las cabeceras de la tabla de series se parten en vez de salirse */

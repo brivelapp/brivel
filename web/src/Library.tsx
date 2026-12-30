@@ -1,10 +1,10 @@
 // Biblioteca de ejercicios (Library.kt): buscar y filtrar, la ficha de cada uno y cambiar un ejercicio de la sesión
-import { Callout, Fold } from "./ProfileParts"
+import { Callout, Fold, RowButton } from "./ProfileParts"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import type { ChartView, ExerciseCard, ExerciseHistory, MyExercise } from "./types"
 import type { Act } from "./Today"
-import { Figure } from "./Strength"
+import { Figure, FigureFull } from "./Figure"
 import { Sparkline } from "./Progress"
 import { NewExercise } from "./Routines"
 
@@ -12,7 +12,7 @@ import { NewExercise } from "./Routines"
 function CardHead({ core, card }: { core: WebApp; card: ExerciseCard }) {
   return (
     <div className="row">
-      {core.figureJson(card.figure) && <span className="figure-box"><Figure core={core} pattern={card.figure} /></span>}
+      <Figure core={core} name={card.name} />
       <div className="grow">
         <h2>{card.name}</h2>
         <p className="muted small-text">{[card.patternLabel, card.equipment.join(", "), card.timed ? "por tiempo" : "por repeticiones"].filter(Boolean).join(" · ")}</p>
@@ -22,9 +22,10 @@ function CardHead({ core, card }: { core: WebApp; card: ExerciseCard }) {
 }
 
 /** Cómo se hace: zona, músculos y claves de técnica, con su fuente. */
-function Technique({ card }: { card: ExerciseCard }) {
+function Technique({ core, card }: { core: WebApp; card: ExerciseCard }) {
   return (
     <>
+      <FigureFull core={core} name={card.name} />
       {card.muscles.length > 0 && <p className="muted small-text">Zona: {card.zone} · Músculos: {card.muscles.join(", ")}</p>}
       {card.description && <p>{card.description}</p>}
       <ul>{card.cues.map((c) => <li key={c}>{c}</li>)}</ul>
@@ -103,14 +104,14 @@ export function ExercisePicker({ core, close, choose, many }: { core: WebApp; cl
           <label key={c.name} className="check pick">
             <input type="checkbox" checked={picked.includes(c.name)}
               onChange={() => setPicked(picked.includes(c.name) ? picked.filter((n) => n !== c.name) : [...picked, c.name])} />
-            <Figure core={core} pattern={c.figure} size={36} />
-            <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
+            <Figure core={core} name={c.name} small />
+            <span className="grow exercise-name">{c.name}<span className="muted small-text">{c.patternLabel}</span></span>
           </label>
         )
         : (
           <button key={c.name} className="row option" onClick={() => choose?.(c.name)}>
-            {core.figureJson(c.figure) && <span className="figure-box"><Figure core={core} pattern={c.figure} size={36} /></span>}
-            <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
+            <Figure core={core} name={c.name} small />
+            <span className="grow exercise-name">{c.name}<span className="muted small-text">{c.patternLabel}</span></span>
           </button>
         ))}
       {many
@@ -146,7 +147,7 @@ export function ExerciseSheet({ core, name, close, swap }: { core: WebApp; name:
       {card && <CardHead core={core} card={card} />}
       {/* Si ya lo has hecho, tu historial va delante y la técnica se pliega (R3b C6) */}
       {history && done && <History core={core} h={history} />}
-      {card && (done ? <Fold title="Cómo se hace" line={card.zone || null}><Technique card={card} /></Fold> : <Technique card={card} />)}
+      {card && (done ? <Fold title="Cómo se hace" line={card.zone || null}><Technique core={core} card={card} /></Fold> : <Technique core={core} card={card} />)}
       {history && !done && <History core={core} h={history} />}
       {swap && (
         <>
@@ -154,8 +155,8 @@ export function ExerciseSheet({ core, name, close, swap }: { core: WebApp; name:
           {swap.original && <button className="secondary" onClick={() => swap.choose(swap.original!)}>Volver a {swap.original}</button>}
           {options.filter((o) => o.name !== name).map((o) => (
             <button key={o.name} className="row option" onClick={() => swap.choose(o.name)}>
-              {core.figureJson(o.figure) && <span className="figure-box"><Figure core={core} pattern={o.figure} size={36} /></span>}
-              <span className="grow">{o.name}<span className="muted small"> · {o.equipment.join(", ")}</span></span>
+              <Figure core={core} name={o.name} small />
+              <span className="grow exercise-name">{o.name}<span className="muted small-text">{o.equipment.join(", ")}</span></span>
             </button>
           ))}
           <p className="muted small">El cambio vale desde esta sesión; las anteriores siguen con el que hiciste.</p>
@@ -190,21 +191,23 @@ export function LibraryCard({ core, act }: { core: WebApp; act: Act }) {
     setOwned(JSON.parse(core.myEquipmentJson()))
   }
   return (
-    <section className="module">
-      <label className="field">Buscar
-        <input type="search" value={query} onChange={(e) => filter(setQuery)(e.target.value)} placeholder="Sentadilla, remo, espalda…" />
-      </label>
-      <div className="chips scroll" role="group" aria-label="Zona">
-        {["", ...(JSON.parse(core.zonesJson()) as string[])].map((z) => (
-          <button key={z || "todas"} className="chip" aria-pressed={zone === z} onClick={() => filter(setZone)(z)}>{z || "Todas"}</button>
-        ))}
-      </div>
-      <div className="chips scroll" role="group" aria-label="Material">
-        {owned.length > 0 && <button className="chip" aria-pressed={mine} onClick={() => filter(setMine)(!mine)}>Mi material</button>}
-        {tags.map((t) => (
-          <button key={t} className="chip" aria-pressed={equipment === t} onClick={() => filter(setEquipment)(equipment === t ? "" : t)}>{t}</button>
-        ))}
-      </div>
+    <div className="col">
+      <section className="module">
+        <label className="field">Buscar
+          <input type="search" value={query} onChange={(e) => filter(setQuery)(e.target.value)} placeholder="Sentadilla, remo, espalda…" />
+        </label>
+        <div className="chips scroll" role="group" aria-label="Zona">
+          {["", ...(JSON.parse(core.zonesJson()) as string[])].map((z) => (
+            <button key={z || "todas"} className="chip" aria-pressed={zone === z} onClick={() => filter(setZone)(z)}>{z || "Todas"}</button>
+          ))}
+        </div>
+        <div className="chips scroll" role="group" aria-label="Material">
+          {owned.length > 0 && <button className="chip" aria-pressed={mine} onClick={() => filter(setMine)(!mine)}>Mi material</button>}
+          {tags.map((t) => (
+            <button key={t} className="chip" aria-pressed={equipment === t} onClick={() => filter(setEquipment)(equipment === t ? "" : t)}>{t}</button>
+          ))}
+        </div>
+      </section>
       {/* Lo que tienes, arriba: el plan solo te propone variantes que puedas hacer con ello (el peso corporal siempre cuenta) */}
       <Fold title="Tu material" line={owned.length ? owned.join(", ") : "Solo tu peso"}>
         <div className="chips">
@@ -216,29 +219,27 @@ export function LibraryCard({ core, act }: { core: WebApp; act: Act }) {
       {/* Lo que ya has hecho, a un toque: su ficha abre con tu historial delante (R3b C6) */}
       {myExercises.length > 0 && (
         <>
-          <h2 className="settings-title">Tus ejercicios</h2>
-          {myExercises.map((m) => (
-            <button key={m.name} className="row option" onClick={() => setShown(m.name)}>
-              <span className="grow">{m.name}<span className="muted small"> · última vez: {core.dateLabel(m.last).toLowerCase()}</span></span>
-            </button>
-          ))}
-          <h2 className="settings-title">Todos</h2>
+          <h2 className="section-title">Tus ejercicios</h2>
+          {myExercises.map((m) => <RowButton key={m.name} title={m.name} value={`última vez: ${core.dateLabel(m.last).toLowerCase()}`} onClick={() => setShown(m.name)} />)}
+          <h2 className="section-title">Todos</h2>
         </>
       )}
-      <p className="muted small-text" aria-live="polite">{list.length} ejercicios</p>
-      {list.length === 0 && query.trim() !== "" && (
-        <Callout title={`Ningún ejercicio con «${query.trim()}»`} text="Si lo haces y no está en la biblioteca, créalo: luego lo añades a tus rutinas y entrenos."
-          action={`Nuevo ejercicio «${query.trim()}»`} onAction={() => setCreating(true)} />
-      )}
-      {list.slice(0, limit).map((c) => (
-        <button key={c.name} className="row option" onClick={() => setShown(c.name)}>
-          {core.figureJson(c.figure) && <span className="figure-box"><Figure core={core} pattern={c.figure} size={36} /></span>}
-          <span className="grow">{c.name}<span className="muted small"> · {c.patternLabel}</span></span>
-        </button>
-      ))}
-      {list.length > limit && <button className="secondary" onClick={() => setLimit(limit + PAGE)}>Ver más</button>}
+      <section className="module">
+        <p className="muted small-text" aria-live="polite">{list.length} ejercicios</p>
+        {list.length === 0 && query.trim() !== "" && (
+          <Callout title={`Ningún ejercicio con «${query.trim()}»`} text="Si lo haces y no está en la biblioteca, créalo: luego lo añades a tus rutinas y entrenos."
+            action={`Nuevo ejercicio «${query.trim()}»`} onAction={() => setCreating(true)} />
+        )}
+        {list.slice(0, limit).map((c) => (
+          <button key={c.name} className="row option" onClick={() => setShown(c.name)}>
+            <Figure core={core} name={c.name} small />
+            <span className="grow exercise-name">{c.name}<span className="muted small-text">{c.patternLabel}</span></span>
+          </button>
+        ))}
+        {list.length > limit && <button className="secondary" onClick={() => setLimit(limit + PAGE)}>Ver más</button>}
+      </section>
       {shown && <ExerciseSheet core={core} name={shown} close={() => setShown(null)} />}
       {creating && <NewExercise core={core} act={act} name={query.trim()} close={() => setCreating(false)} />}
-    </section>
+    </div>
   )
 }

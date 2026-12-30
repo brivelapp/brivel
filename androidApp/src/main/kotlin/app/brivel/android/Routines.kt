@@ -60,6 +60,24 @@ import app.brivel.app.WEEKDAY_LABEL
 
 internal val DAY_LETTERS = listOf("MON" to "L", "TUE" to "M", "WED" to "X", "THU" to "J", "FRI" to "V", "SAT" to "S", "SUN" to "D")
 
+/** Los siete días, a 48 dp: en un móvil de 360 dp no caben en una fila y van en dos (L M X J / V S D), como en la web. */
+@Composable
+internal fun DayChips(days: List<String>, change: (List<String>) -> Unit) = BoxWithConstraints {
+    val rows = if (maxWidth < 48.dp * 7 + 8.dp * 6) DAY_LETTERS.chunked(4) else listOf(DAY_LETTERS)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.row)) {
+                row.forEach { (k, l) ->
+                    val on = k in days
+                    Chip(selected = on, label = { Text(l) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        onClick = { change(if (on) days - k else days + k) })
+                }
+                repeat(rows.first().size - row.size) { Spacer(Modifier.weight(1f)) }  // la última fila, con el mismo ancho
+            }
+        }
+    }
+}
+
 /** El aviso general queda detrás de la hoja: los errores al guardar se enseñan dentro de ella. */
 internal inline fun attempt(onError: (String?) -> Unit, block: () -> Unit) =
     try { block() } catch (e: IllegalArgumentException) { onError(e.message) }
@@ -117,22 +135,7 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
             error?.let { Text(it, color = Palette.caution, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             OutlinedTextField(r.name, { change(r.copy(name = it)) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             SectionTitle("Qué días la haces")
-            // De 48 dp: en un móvil de 360 dp no caben los siete en una fila, y van en dos (L M X J / V S D), como en la web
-            BoxWithConstraints {
-                val rows = if (maxWidth < 48.dp * 7 + 8.dp * 6) DAY_LETTERS.chunked(4) else listOf(DAY_LETTERS)
-                Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
-                    rows.forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Space.row)) {
-                            row.forEach { (k, l) ->
-                                val on = k in r.days
-                                Chip(selected = on, label = { Text(l) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    onClick = { change(r.copy(days = if (on) r.days - k else r.days + k)) })
-                            }
-                            repeat(rows.first().size - row.size) { Spacer(Modifier.weight(1f)) }  // la última fila, con el mismo ancho
-                        }
-                    }
-                }
-            }
+            DayChips(r.days) { change(r.copy(days = it)) }
             // Qué rutina pierde ese día al guardar; se anuncia al elegirlo (R9)
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                 app.routineDayNotes(r).forEach { Secondary(it, Palette.caution) }

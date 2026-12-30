@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   page.on("request", (r) => pedidos.push(r.url()))
   await alta(page, "2026-11-21T20:00:00")
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Entrenar", exact: true }).click()
-  await page.getByRole("button", { name: "Subir actividad" }).click()
+  await page.getByRole("button", { name: "Importar actividad" }).click()
   await page.getByLabel("Archivo de actividad").setInputFiles({ name: "carrera.gpx", mimeType: "application/gpx+xml", buffer: gpx("running", "2026-11-21T07:00:00Z", 60) })
   await expect(page.getByRole("heading", { level: 1, name: "Carrera", exact: true })).toBeVisible()
 })

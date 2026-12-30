@@ -305,7 +305,7 @@ private fun ReminderCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER")
         if (granted) set(8) else act.show(PERMISSION_NOTIFICATIONS_DENIED, PERMISSION_OPEN_SETTINGS) { openNotificationSettings(context) }
     }
     val hour = app.data.reminderHour
-    Column(Modifier.fillMaxWidth().padding(horizontal = Space.screenY, vertical = Space.text)) {  // fila dentro del grupo «Avisos»
+    Column(Modifier.fillMaxWidth().background(Palette.surface).padding(horizontal = Space.screenY, vertical = Space.text)) {  // fila dentro del grupo «Avisos»
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
             Box(Modifier.weight(1f)) { SectionTitle("Recordatorio diario") }
             Switch(checked = hour != null, onCheckedChange = { on ->
@@ -403,13 +403,14 @@ private const val HEALTH_READS = "Tu sueño y sus fases, tu variabilidad del pul
 @Composable
 private fun SettingsGroup(title: String, rows: @Composable ColumnScope.() -> Unit) {
     GroupTitle(title)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(Palette.surface), content = rows)
+    // Entre filas, 1 dp del fondo de chip: la raya de iOS y la web
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(Palette.chip), verticalArrangement = Arrangement.spacedBy(1.dp), content = rows)  // fuera de la escala: la raya
 }
 
 /** Una fila de Ajustes: punto de estado, nombre y estado en una palabra; se toca entera. */
 @Composable
 private fun SettingsRow(name: String, state: String? = null, on: Boolean = false, color: Color = Palette.text, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = Space.screenY),
+    Row(Modifier.fillMaxWidth().background(Palette.surface).heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = Space.screenY),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inCard)) {
         if (state != null) Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) Palette.ok else Palette.chip))
         // En flujo: con letra grande, «Conectado» aplastaba el nombre («Health / Con- / nect»); ahora baja debajo

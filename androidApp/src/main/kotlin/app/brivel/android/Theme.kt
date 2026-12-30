@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -132,17 +133,17 @@ val Mono = FontFamily(
     Font(R.font.plex_mono_semi_bold, FontWeight.SemiBold),
 )
 
-// Guion al partir palabras largas («Calenta-miento»): con letra grande, una palabra no siempre cabe en su línea
+// Guion al partir palabras largas («Calenta-miento»): con letra grande, una palabra no siempre cabe en su línea.
+// Sin el espaciado entre letras de Material (hasta 0,5): iOS y la web no lo llevan, y aquí la misma frase ocupaba más
+private fun TextStyle.pulso(weight: FontWeight? = fontWeight) = copy(fontFamily = Figtree, fontWeight = weight, letterSpacing = 0.sp, hyphens = Hyphens.Auto)
 private val typography = Typography().run {
     copy(
-        displayLarge = displayLarge.copy(fontFamily = Figtree, hyphens = Hyphens.Auto), displayMedium = displayMedium.copy(fontFamily = Figtree, hyphens = Hyphens.Auto),
-        displaySmall = displaySmall.copy(fontFamily = Figtree, hyphens = Hyphens.Auto), headlineLarge = headlineLarge.copy(fontFamily = Figtree, hyphens = Hyphens.Auto),
-        headlineMedium = headlineMedium.copy(fontFamily = Figtree, hyphens = Hyphens.Auto), headlineSmall = headlineSmall.copy(fontFamily = Figtree, hyphens = Hyphens.Auto),
-        titleLarge = titleLarge.copy(fontFamily = Figtree, hyphens = Hyphens.Auto), titleMedium = titleMedium.copy(fontFamily = Figtree, hyphens = Hyphens.Auto),
-        titleSmall = titleSmall.copy(fontFamily = Figtree, hyphens = Hyphens.Auto), bodyLarge = bodyLarge.copy(fontFamily = Figtree, hyphens = Hyphens.Auto),
-        bodyMedium = bodyMedium.copy(fontFamily = Figtree, hyphens = Hyphens.Auto), bodySmall = bodySmall.copy(fontFamily = Figtree, hyphens = Hyphens.Auto),
-        labelLarge = labelLarge.copy(fontFamily = Figtree, hyphens = Hyphens.Auto, fontWeight = FontWeight.Bold),
-        labelMedium = labelMedium.copy(fontFamily = Figtree, hyphens = Hyphens.Auto), labelSmall = labelSmall.copy(fontFamily = Figtree, hyphens = Hyphens.Auto),
+        displayLarge = displayLarge.pulso(), displayMedium = displayMedium.pulso(), displaySmall = displaySmall.pulso(),
+        headlineLarge = headlineLarge.pulso(), headlineMedium = headlineMedium.pulso(), headlineSmall = headlineSmall.pulso(FontWeight.ExtraBold).copy(fontSize = Type.cardTitle, lineHeight = 28.sp),  // el título de los diálogos
+       
+        titleLarge = titleLarge.pulso(), titleMedium = titleMedium.pulso(), titleSmall = titleSmall.pulso(),
+        bodyLarge = bodyLarge.pulso(), bodyMedium = bodyMedium.pulso(), bodySmall = bodySmall.pulso(),
+        labelLarge = labelLarge.pulso(FontWeight.Bold), labelMedium = labelMedium.pulso(), labelSmall = labelSmall.pulso(),
     )
 }
 

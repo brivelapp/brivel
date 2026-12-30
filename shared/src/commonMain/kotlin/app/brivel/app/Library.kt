@@ -89,12 +89,12 @@ val EQUIPMENT = listOf("peso corporal", "mancuernas", "barra", "banco o cajón",
     "balón medicinal", "fitball", "suspensión o anillas", "comba", "rodillo de espuma", "otro material")
 
 /**
- * La ficha de un ejercicio. `figure`: el patrón cuya figura lo dibuja (FIGURES). `zone`, `muscles` y `description` salen de
+ * La ficha de un ejercicio; su dibujo, en `figureView`. `zone`, `muscles` y `description` salen de
  * reglas sobre el patrón, el material y el nombre (ExerciseGuide.kt).
  */
 @Serializable
 data class ExerciseCard(val name: String, val pattern: String, val patternLabel: String, val equipment: List<String>,
-    val timed: Boolean, val cues: List<String>, val cueSource: String, val figure: String,
+    val timed: Boolean, val cues: List<String>, val cueSource: String,
     val zone: String = "", val muscles: List<String> = emptyList(), val description: String = "")
 
 const val CUE_SOURCE = "Pautas generales de técnica de la NSCA (Haff y Triplett, 2016). No sustituyen a un entrenador."
@@ -124,7 +124,7 @@ private fun buildCard(name: String, custom: List<CustomExercise>): ExerciseCard?
         else -> NO_CUES
     }
     ExerciseCard(name, info.pattern, PATTERN_LABEL[info.pattern]!!, EXERCISE_EQUIPMENT[name] ?: CATALOG_EQUIPMENT[name] ?: emptyList(), info.timed,
-        cues ?: emptyList(), source, info.pattern)
+        cues ?: emptyList(), source)
         .let { c -> c.copy(zone = PATTERN_ZONE[c.pattern] ?: "", muscles = muscles(name, c.pattern),
             description = describeExercise(name, c.pattern)) }
 }

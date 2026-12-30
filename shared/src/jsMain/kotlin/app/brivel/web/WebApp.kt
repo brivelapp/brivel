@@ -80,7 +80,6 @@ import app.brivel.app.dateLabel as dateLabelCore
 import app.brivel.app.chartDate as chartDateCore
 import app.brivel.app.INTERVALS_ACCESS
 import app.brivel.app.conflictMessage
-import app.brivel.app.FIGURES
 import app.brivel.app.ZONES
 import app.brivel.app.polylines
 import app.brivel.app.EQUIPMENT
@@ -128,16 +127,6 @@ private class WebStore(private val storage: Storage) : KeyValueStore {
 
 // La fecha local del navegador; TimeZone.currentSystemDefault() en JS necesita la base de zonas horarias aparte
 private fun browserToday() = Date().let { LocalDate(it.getFullYear(), it.getMonth() + 1, it.getDate()) }
-
-/** Figura de un patrón como polilíneas: lo que dibuja la web en SVG (Figures.kt). */
-internal fun figureLinesJson(pattern: String): String? = FIGURES[pattern]?.let { f ->
-    fun lines(d: String) = JsonArray(polylines(d).map { l -> JsonArray(l.flatMap { (x, y) -> listOf(JsonPrimitive(x), JsonPrimitive(y)) }) })
-    buildJsonObject {
-        put("head", JsonArray(listOf(JsonPrimitive(f.headX), JsonPrimitive(f.headY))))
-        put("body", lines(f.body))
-        put("work", lines(f.work))
-    }.toString()
-}
 
 @JsExport
 /** `leer` y `escribir`: dónde guarda la web (web/src/almacen.ts, localStorage e IndexedDB). */
@@ -354,9 +343,7 @@ class WebApp(leer: (String) -> String?, escribir: (String, String?) -> Unit) {
     /** La sesión de fuerza de ese día serie a serie (StrengthScreen), o null si ese día no tiene fuerza. */
     fun strengthJson(date: String): String? = app.strengthScreen(date)?.let { s -> cachedJson("strength", date) { s } }
     fun lastStrengthDate(): String? = app.lastStrengthDate()
-    // Las figuras no cambian: cada lista de ejercicios las pide fila a fila en cada pintado (crítica de R10w a R3b C3)
-    private val figures = HashMap<String, String?>()
-    fun figureJson(pattern: String): String? = if (pattern in figures) figures[pattern] else figureLinesJson(pattern).also { figures[pattern] = it }
+    fun exerciseFigureJson(name: String): String? = app.exerciseFigure(name)?.let { json.encodeToString(it) }
 
     // Rutinas propias (Routines.kt): la web las manda y las recibe en JSON
     fun routinesJson(): String = json.encodeToString(app.routines)
@@ -375,7 +362,6 @@ class WebApp(leer: (String) -> String?, escribir: (String, String?) -> Unit) {
     // Biblioteca de ejercicios (Library.kt)
     fun libraryJson(query: String, pattern: String?, equipment: String?): String = json.encodeToString(app.library(query, pattern, equipment))
     fun exerciseCardJson(name: String): String? = app.exerciseCard(name)?.let { json.encodeToString(it) }
-    fun exerciseFigureJson(name: String): String? = app.exerciseFigure(name)?.let { json.encodeToString(it) }
     fun swapOptionsJson(name: String): String = json.encodeToString(app.swapOptions(name))
     fun patternLabelsJson(): String = json.encodeToString(PATTERN_LABEL)
     fun equipmentJson(): String = json.encodeToString(EQUIPMENT)

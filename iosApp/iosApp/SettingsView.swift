@@ -37,14 +37,14 @@ struct SettingsView: View {
                                 state: core.syncNeedsConsent ? "En pausa" : core.syncCode != nil ? "Sincronizado" : "Solo aquí",
                                 on: core.syncCode != nil && !core.syncNeedsConsent)
                 }
-                Button("Exportar mis datos") { exportFile = JSONFile(text: core.exportJson()) }.foregroundStyle(Palette.text)
-                Button("Borrar mis datos", role: .destructive) { confirmDelete = true }.foregroundStyle(Palette.danger)  // la lista lo pintaba en negro
+                Button("Exportar mis datos") { exportFile = JSONFile(text: core.exportJson()) }.font(.ui(.body, .semibold)).foregroundStyle(Palette.text)
+                Button("Borrar mis datos", role: .destructive) { confirmDelete = true }.font(.ui(.body, .semibold)).foregroundStyle(Palette.danger)  // la lista lo pintaba en negro
             }
             Section {
                 NavigationLink("Aviso de salud") {
                     ScrollPage(title: "Aviso de salud") { Module { Secondary(TextsKt.HEALTH_NOTICE) } }
-                }
-                NavigationLink("Privacidad, términos y código") { AboutPage() }
+                }.font(.ui(.body, .semibold))
+                NavigationLink("Privacidad, términos y código") { AboutPage() }.font(.ui(.body, .semibold))
             } header: {
                 Text("Sobre Brivel")
             } footer: {
