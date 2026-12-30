@@ -163,7 +163,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
     /** «Terminar»: sin series, sale; con todas, las guarda; a medias, pregunta. */
     val end = {
         if (training == null || exercises.all { it.done.isEmpty() }) close()
-        else if (app.strengthHalf(date) != null) ending = true
+        else if (app.strengthHalf(date) != null) act.run { ending = true }  // otra acción: quita el aviso de la serie, que taparía la hoja
         else finish()
     }
     val rest = remember(version) { app.rest(date) }

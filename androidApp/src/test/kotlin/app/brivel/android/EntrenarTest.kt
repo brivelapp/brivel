@@ -348,6 +348,7 @@ class EntrenarTest {
         tocar("Serie hecha")
         tocar("Terminar")
         existe("¿Terminas aquí?")
+        assertEquals(0, cuantos("Deshacer"))  // el aviso de la serie no tapa la hoja
         captura("fuerza-terminar")
         tocar("Seguir más tarde")
         existe("Fuerza a medias")
