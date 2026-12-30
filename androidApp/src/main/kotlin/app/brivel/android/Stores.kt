@@ -3,9 +3,12 @@ package app.brivel.android
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.AtomicFile
 import android.util.Base64
 import app.brivel.app.KeyValueStore
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -22,15 +25,18 @@ class PrefsStore(context: Context) : KeyValueStore {
 
     override fun read(key: String): String? {
         val f = file(key) ?: return prefs.getString(key, null)
-        return f.takeIf { it.exists() }?.readText()
+        return try { AtomicFile(f).readFully().decodeToString() } catch (_: FileNotFoundException) { null }
     }
 
     override fun write(key: String, value: String?) {
         val f = file(key)
         when {
             f == null -> prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
-            value == null -> f.delete()
-            else -> f.writeText(value)
+            value == null -> AtomicFile(f).delete()
+            else -> AtomicFile(f).run {  // si la app se cierra a mitad, queda el de antes y no medio fichero
+                val out = startWrite()
+                try { out.write(value.encodeToByteArray()); finishWrite(out) } catch (e: IOException) { failWrite(out); throw e }
+            }
         }
     }
 

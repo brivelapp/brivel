@@ -1,7 +1,7 @@
 // Piezas del perfil (lienzo de Pulso, opción B), las mismas que ProfileParts.kt y ProfileParts.swift de las apps
 import { useSyncExternalStore, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
-import { Icon, SPORT_ICON } from "./Today"
+import { Icon, SPORT_ICON, type Act } from "./Today"
 import { check, chevronLeft, chevronRight, minus, plus } from "./icons"
 
 /** Forma del JSON de UserProfile (shared/.../app/Data.kt). */
@@ -185,15 +185,31 @@ export function Fold({ title, line, children, open, id }: { title: string; line:
  * Una tarjeta que invita a algo, con su acción y, si se puede, «Cerrar» (Callout de R6; decisión 7 del director: una sola
  * invitación a conectar por pantalla, que se puede cerrar). La misma pieza servirá para los vacíos de Progreso (R3c P4).
  */
-export function Callout({ title, text, action, onAction, onClose }:
-  { title: string; text: string; action: string; onAction: () => void; onClose?: () => void }) {
+/** Baja un archivo de texto. */
+export function descargar(texto: string, nombre: string) {
+  const a = document.createElement("a")
+  a.href = URL.createObjectURL(new Blob([texto], { type: "application/json" }))
+  a.download = nombre
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+/** Lo guardado que no se pudo leer (núcleo: Rescue.kt): en Hoy y, si no se salvó ni el perfil, en la portada. */
+export function Rescate({ core, act }: { core: WebApp; act: Act }) {
+  const text = core.rescueText
+  return text ? <Callout title={core.rescueTitle} text={text} action={core.rescueSave} onAction={() => descargar(core.rescueJson() ?? "", core.rescueFileName())}
+    closeText={core.rescueDiscard} onClose={() => act(() => core.forgetRescue())} /> : null
+}
+
+export function Callout({ title, text, action, onAction, onClose, closeText = "Cerrar" }:
+  { title: string; text: string; action: string; onAction: () => void; onClose?: () => void; closeText?: string }) {
   return (
     <section className="module callout" aria-label={title}>
       <h3>{title}</h3>
       <p className="muted small-text">{text}</p>
       <div className="row wrap">
         <button className="secondary" onClick={onAction}>{action}</button>
-        {onClose && <button className="secondary" onClick={onClose}>Cerrar</button>}
+        {onClose && <button className="secondary" onClick={onClose}>{closeText}</button>}
       </div>
     </section>
   )

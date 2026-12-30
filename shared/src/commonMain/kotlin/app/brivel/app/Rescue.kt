@@ -15,6 +15,10 @@ import kotlinx.serialization.json.intOrNull
 /** Lo que se pudo leer, y si algo se quedó fuera. */
 internal class Loaded(val data: AppData, val damaged: Boolean)
 
+const val RESCUE_TITLE = "Datos sin leer"
+const val RESCUE_SAVE = "Guardar una copia"
+const val RESCUE_DISCARD = "Descartar"
+const val RESCUE_SAVED = "Copia guardada"
 internal const val RESCUE_TEXT = "Parte de tus datos no se ha podido leer. No se ha borrado: guarda una copia y escríbenos a hola@brivel.app."
 
 internal fun loadData(raw: String, json: Json): Loaded {

@@ -269,13 +269,13 @@ fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? =
  * invitación a conectar por pantalla, que se puede cerrar). La misma pieza servirá para los vacíos de Progreso (R3c P4).
  */
 @Composable
-fun Callout(title: String, text: String, action: String, onAction: () -> Unit, close: (() -> Unit)? = null) = Module {
+fun Callout(title: String, text: String, action: String, onAction: () -> Unit, close: (() -> Unit)? = null, closeText: String = "Cerrar") = Module {
     Text(title, fontSize = Type.body, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
     Secondary(text)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.inCard), verticalArrangement = Arrangement.spacedBy(Space.text),
         itemVerticalAlignment = Alignment.CenterVertically) {
         SecondaryButton(action, onClick = onAction)
-        close?.let { SecondaryButton("Cerrar", onClick = it) }
+        close?.let { SecondaryButton(closeText, onClick = it) }
     }
 }
 

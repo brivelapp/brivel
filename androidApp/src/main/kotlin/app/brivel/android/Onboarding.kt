@@ -134,6 +134,7 @@ private fun Welcome(app: BrivelApp, act: Act, onStart: () -> Unit, openPrivacy: 
         }
     }
     val bottom: @Composable ColumnScope.() -> Unit = {
+        RescueCard(app, act, 0)
         Text("Gratis, sin cuenta y con tus datos en este móvil.", fontSize = Type.secondary, color = Palette.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         PrimaryButton("Empezar", Modifier.fillMaxWidth(), onClick = onStart)
         ActionButton(onClick = { joining = true }, Modifier.align(Alignment.CenterHorizontally)) { ActionText("Ya uso Brivel en otro dispositivo") }

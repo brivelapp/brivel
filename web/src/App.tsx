@@ -1,10 +1,11 @@
 // Raíz de la web: portada, bienvenida e inicio de sesión para quien no tiene datos aquí; después, Hoy y Perfil
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { WebApp } from "brivel-shared"
 import { Footer, Icon, Today, type Act } from "./Today"
 import { Landing, Pulse } from "./Landing"
 import { Onboarding } from "./Onboarding"
 import { Profile } from "./Profile"
+import { Rescate } from "./ProfileParts"
 import { Calendar } from "./Calendar"
 import { Progress } from "./Progress"
 import { Strength } from "./Strength"
@@ -21,8 +22,7 @@ import { chevronLeft } from "./icons"
 // Cada sección, con su dirección (src/ruta.ts)
 const TABS: [string, string][] = [["hoy", "Hoy"], ["calendario", "Calendario"], ["entrenar", "Entrenar"], ["progreso", "Progreso"], ["perfil", "Perfil"]]
 
-export function App() {
-  const core = useMemo(() => new WebApp(), [])
+export function App({ core }: { core: WebApp }) {
   const [, setVersion] = useState(0)
   const [notice, setNotice] = useState<NoticeData | null>(null)
   const setMessage = (text: string | null, action?: NoticeData["action"]) => setNotice(text ? { text, action } : null)
@@ -54,6 +54,11 @@ export function App() {
     else if (lastStrength.current) document.querySelector<HTMLElement>(`[data-strength="${lastStrength.current}"]`)?.focus()
   }, [strengthDate])
   const refresh = () => setVersion((v) => v + 1)
+  useEffect(() => {  // lo que guarda otra pestaña (main.tsx ya lo ha leído): se pinta
+    const otra = (e: StorageEvent) => { if (e.key === "brivel.data" || e.key === null) refresh() }
+    addEventListener("storage", otra)
+    return () => removeEventListener("storage", otra)
+  }, [])
 
   // Con la sincronización activada, cada cambio se sube poco después (varios seguidos, de una vez)
   const syncTimer = useRef<number | undefined>(undefined)
@@ -137,6 +142,7 @@ export function App() {
     if (!existe(ruta)) return <NotFound home="/" />
     return (
       <>
+        <Rescate core={core} act={act} />
         <Landing onStart={() => ir("/bienvenida")} onLogin={() => ir("/iniciar-sesion")} />
         <Footer />
       </>

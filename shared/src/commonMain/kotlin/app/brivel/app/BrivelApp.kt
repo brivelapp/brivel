@@ -105,11 +105,19 @@ class BrivelApp(
         return loaded.data
     }
 
+    /** Vuelve a leer lo guardado: en la web, otra pestaña lo ha cambiado. Lo que se podía deshacer era de antes. */
+    fun reload() {
+        data = store.read(DATA_KEY)?.let(::open) ?: AppData()
+        lastUndo = null
+    }
+
     /** El aviso de que hay datos apartados sin leer, con la copia (`rescueJson`) para guardarla; null si todo se leyó. */
     val rescueText: String? get() = RESCUE_TEXT.takeIf { store.read(RESCUE_KEY) != null }
 
     /** Lo apartado, tal como estaba guardado. */
     fun rescueJson(): String? = store.read(RESCUE_KEY)
+
+    fun rescueFileName(): String = "brivel-sin-leer-${today()}.json"
 
     /** «Descartar»: ya tiene su copia, o no la quiere. */
     fun forgetRescue() = store.write(RESCUE_KEY, null)

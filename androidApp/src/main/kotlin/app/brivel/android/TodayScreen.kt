@@ -113,6 +113,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
                 ActionText(if (editing) EDIT_TODAY_DONE else EDIT_TODAY_ENTER)
             }
         })
+        RescueCard(app, act, version)
         // El objetivo vive en un solo sitio, Perfil › Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí
         screen.goalLine?.let { goal ->
             Row(Modifier.heightIn(min = Target.min).clickable(role = Role.Button) { nav.openWeb("/perfil/objetivo") },

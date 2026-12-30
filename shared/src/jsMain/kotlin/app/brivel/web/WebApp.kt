@@ -93,6 +93,9 @@ import app.brivel.app.SET_KINDS
 import app.brivel.app.GEAR_LABEL
 import app.brivel.app.SYNC_POLICY_CHANGED
 import app.brivel.app.HISTORY_EMPTY
+import app.brivel.app.RESCUE_DISCARD
+import app.brivel.app.RESCUE_SAVE
+import app.brivel.app.RESCUE_TITLE
 import app.brivel.app.REST_DONE
 import app.brivel.app.restOverText as restOverTextOf
 import app.brivel.app.importingText as importingTextOf
@@ -105,7 +108,6 @@ import app.brivel.sync.Syncer
 import app.brivel.sync.joining
 import kotlinx.browser.window
 import kotlin.js.Promise
-import kotlinx.browser.localStorage
 import kotlinx.browser.sessionStorage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
@@ -119,15 +121,7 @@ import org.w3c.dom.Storage
 
 private class WebStore(private val storage: Storage) : KeyValueStore {
     override fun read(key: String) = storage.getItem(key)
-    override fun write(key: String, value: String?) {
-        if (value == null) return storage.removeItem(key)
-        try {
-            storage.setItem(key, value)
-        } catch (e: dynamic) {
-            // El navegador da unos 5 MB: si se llena, las gráficas de una actividad se quedan sin guardar; lo demás sí debe fallar
-            if (!key.startsWith("brivel.activity.")) throw e
-        }
-    }
+    override fun write(key: String, value: String?) = if (value == null) storage.removeItem(key) else storage.setItem(key, value)
 }
 
 // La fecha local del navegador; TimeZone.currentSystemDefault() en JS necesita la base de zonas horarias aparte
@@ -144,10 +138,14 @@ internal fun figureLinesJson(pattern: String): String? = FIGURES[pattern]?.let {
 }
 
 @JsExport
-class WebApp {
+/** `leer` y `escribir`: dónde guarda la web (web/src/almacen.ts, localStorage e IndexedDB). */
+class WebApp(leer: (String) -> String?, escribir: (String, String?) -> Unit) {
     // La clave de intervals.icu no se queda en el navegador: sessionStorage se borra al cerrar la pestaña. Cifrarla no
     // serviría (la llave estaría en el mismo navegador); contra scripts ajenos protege la CSP de web/vite.config.ts
-    private val local = WebStore(localStorage)
+    private val local = object : KeyValueStore {
+        override fun read(key: String) = leer(key)
+        override fun write(key: String, value: String?) = escribir(key, value)
+    }
     private val app = BrivelApp(local, WebStore(sessionStorage), ::browserToday).apply {
         // La hora local de una actividad, con el desfase que da el navegador para ese momento
         utcOffsetSeconds = { epoch -> -Date(epoch * 1000.0).getTimezoneOffset() * 60 }
@@ -161,6 +159,17 @@ class WebApp {
     private inline fun <reified T> cachedJson(vararg key: Any?, crossinline value: () -> T): String =
         app.cached("json", *key) { json.encodeToString(value()) }
 
+    /** Otra pestaña ha guardado cambios: se parte de ellos. */
+    fun reload() = app.reload()
+
+    // Lo que no se pudo leer (Rescue.kt)
+    val rescueText: String? get() = app.rescueText
+    val rescueTitle: String get() = RESCUE_TITLE
+    val rescueSave: String get() = RESCUE_SAVE
+    val rescueDiscard: String get() = RESCUE_DISCARD
+    fun rescueJson(): String? = app.rescueJson()
+    fun rescueFileName(): String = app.rescueFileName()
+    fun forgetRescue() = app.forgetRescue()
     val needsOnboarding: Boolean get() = app.needsOnboarding
 
     val healthNotice: String get() = HEALTH_NOTICE

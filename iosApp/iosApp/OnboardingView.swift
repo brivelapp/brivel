@@ -148,6 +148,7 @@ struct OnboardingView: View {
                 }.accessibilityElement(children: .combine).accessibilityLabel("Ejemplo de Hoy")
             }
             let bottom = VStack(spacing: Space.row) {
+                RescueCard()
                 Text("Gratis, sin cuenta y con tus datos en este móvil.").font(.ui(.secondary)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                 Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
                 Button("Ya uso Brivel en otro dispositivo") { joining = true }.buttonStyle(TextActionStyle()).frame(minHeight: 44)

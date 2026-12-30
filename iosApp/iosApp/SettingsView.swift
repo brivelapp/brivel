@@ -262,6 +262,25 @@ private struct StateLine: View {
 
 /// El JSON de «Exportar mis datos» como archivo («Guardar en Archivos»). Antes, ShareLink lo mandaba como texto y además
 /// lo volvía a montar entero en cada repintado de Ajustes.
+/// Lo guardado que no se pudo leer (núcleo: Rescue.kt): en Hoy y, si no se salvó ni el perfil, en la bienvenida.
+struct RescueCard: View {
+    @EnvironmentObject var model: AppModel
+    @State private var file: JSONFile?
+
+    var body: some View {
+        let _ = model.version
+        let core = model.core
+        if let text = core.rescueText {
+            Callout(title: RescueKt.RESCUE_TITLE, text: text, action: RescueKt.RESCUE_SAVE, onAction: { file = JSONFile(text: core.rescueJson() ?? "") },
+                    onClose: { model.run { core.forgetRescue() } }, closeText: RescueKt.RESCUE_DISCARD)
+                .fileExporter(isPresented: Binding(get: { file != nil }, set: { if !$0 { file = nil } }),
+                              document: file, contentType: .json, defaultFilename: core.rescueFileName()) { result in
+                    if case .failure(let error) = result { model.show(error.localizedDescription) } else { model.show(RescueKt.RESCUE_SAVED) }
+                }
+        }
+    }
+}
+
 struct JSONFile: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
     var text: String

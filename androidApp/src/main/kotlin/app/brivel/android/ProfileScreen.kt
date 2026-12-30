@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import android.net.Uri
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.health.connect.client.PermissionController
@@ -79,6 +80,10 @@ import app.brivel.app.ageAllowed
 import app.brivel.app.systemToday
 import app.brivel.app.goalLabel
 import app.brivel.app.GoalKind
+import app.brivel.app.RESCUE_DISCARD
+import app.brivel.app.RESCUE_SAVE
+import app.brivel.app.RESCUE_SAVED
+import app.brivel.app.RESCUE_TITLE
 import app.brivel.app.RaceInfo
 import app.brivel.app.dateLabel
 import app.brivel.app.weekTimeText
@@ -90,22 +95,38 @@ private fun weekLine(days: Map<String, Int>): String {
     return "${on.size} ${if (on.size == 1) "día" else "días"} · ${weekTimeText(days)}"
 }
 
+/**
+ * Guardar `text` en un archivo («Guardar como»), no como texto en un Intent: con actividades, el JSON pasaba del límite de
+ * Binder (~1 MB) y la app se cerraba (UX-R10a-030). Se escribe fuera del hilo principal. Se lanza con el nombre propuesto.
+ */
+@Composable
+fun rememberSaveFile(act: Act, done: String, text: () -> String): ManagedActivityResultLauncher<String, Uri?> {
+    val context = LocalContext.current
+    return rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) act.suspend(done) {
+            withContext(Dispatchers.IO) {
+                val out = context.contentResolver.openOutputStream(uri) ?: error("No se ha podido guardar el archivo")
+                out.use { it.write(text().encodeToByteArray()) }
+            }
+        }
+    }
+}
+
+/** Lo guardado que no se pudo leer (núcleo: Rescue.kt): en Hoy y, si no se salvó ni el perfil, en la bienvenida. */
+@Composable
+fun RescueCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: Int) {
+    val text = app.rescueText ?: return
+    val save = rememberSaveFile(act, RESCUE_SAVED) { app.rescueJson().orEmpty() }
+    Callout(RESCUE_TITLE, text, RESCUE_SAVE, { save.launch(app.rescueFileName()) }, { act.run { app.forgetRescue() } }, RESCUE_DISCARD)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> Unit = {}) {
     val context = LocalContext.current
     var draft by remember(version) { mutableStateOf(app.data.profile ?: UserProfile()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    // Un archivo («Guardar como»), no texto en un Intent: con actividades, el JSON pasaba del límite de Binder (~1 MB) y
-    // la app se cerraba (UX-R10a-030). Se escribe fuera del hilo principal.
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) act.suspend("Datos exportados") {
-            withContext(Dispatchers.IO) {
-                val out = context.contentResolver.openOutputStream(uri) ?: error("No se ha podido guardar el archivo")
-                out.use { it.write(app.exportJson().encodeToByteArray()) }
-            }
-        }
-    }
+    val export = rememberSaveFile(act, "Datos exportados") { app.exportJson() }
     // La ruta vive en Root (Nav.kt): «week», «goal» o «gear»; Ajustes es «settings», y cada fila abre su página
     // («settings/health»: health, intervals, garmin, sync, notice, about). Atrás, de Root
     val route = nav.shownPage(Tab.PERFIL)

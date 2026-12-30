@@ -32,6 +32,7 @@ struct TodayView: View {
                     Button(editing ? WidgetsKt.EDIT_TODAY_DONE : WidgetsKt.EDIT_TODAY_ENTER) { setEditing(!editing) }
                         .buttonStyle(TextActionStyle()).frame(minHeight: 44).accessibilityFocused($widgetFocus, equals: "editar")
                 })
+                RescueCard()
                 // El objetivo vive en un solo sitio, Perfil › Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí
                 if let goal = screen.goalLine {
                     Button { model.open("/perfil/objetivo") } label: {

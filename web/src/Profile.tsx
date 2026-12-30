@@ -7,7 +7,7 @@ import type { NoticeData } from "./Notice"
 import { GarminCard } from "./Garmin"
 import { IntervalsCard } from "./Intervals"
 import { GearCard } from "./Activities"
-import { CheckList, Fold, LEVEL_CHOICES, RowButton, SPORT_NAME, STRENGTH_CHOICES, Split, SubScreen, useAncho, WeekBars, type Profile as ProfileData } from "./ProfileParts"
+import { CheckList, Fold, LEVEL_CHOICES, RowButton, SPORT_NAME, STRENGTH_CHOICES, Split, SubScreen, useAncho, WeekBars, type Profile as ProfileData, descargar } from "./ProfileParts"
 import { changeGoal, OtherRaces, Icon } from "./Today"
 import { ir, useRuta, volver } from "./ruta"
 import { clearKeys } from "./sync"
@@ -40,13 +40,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
   const setPage = (p: string) => ir(`/perfil/ajustes/${p}`)
   const setScreen = (p: string) => ir(`/perfil/${p}`)
 
-  const exportData = () => {
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob([core.exportJson()], { type: "application/json" }))
-    a.download = core.exportFileName()
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
+  const exportData = () => descargar(core.exportJson(), core.exportFileName())
 
   // En Ajustes › Tus datos, como en las apps (decisión 8 de Gabriel, R3c P6): antes estaba en el pie de cada pantalla
   const erase = async () => {

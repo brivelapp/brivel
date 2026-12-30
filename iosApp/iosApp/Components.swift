@@ -850,6 +850,7 @@ struct Callout: View {
     let action: String
     let onAction: () -> Void
     var onClose: (() -> Void)? = nil
+    var closeText = "Cerrar"
 
     var body: some View {
         Module {
@@ -858,7 +859,7 @@ struct Callout: View {
             FitRow(spacing: Space.cards) {
                 Button(action, action: onAction).buttonStyle(SecondaryStyle())
                 if let onClose {
-                    Button("Cerrar", action: onClose).buttonStyle(SecondaryStyle())
+                    Button(closeText, action: onClose).buttonStyle(SecondaryStyle())
                 }
             }
         }

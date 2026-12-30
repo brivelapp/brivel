@@ -3,7 +3,7 @@ import { WebApp } from "brivel-shared"
 import type { DayView, DoneActivity, MoveSheet, PlanItem, Readiness, Reason, TodayScreen, Tone } from "./types"
 import { StrengthActions } from "./StrengthFlow"
 import { sendToWatch } from "./garmin"
-import { Callout, Segmented } from "./ProfileParts"
+import { Callout, Rescate, Segmented } from "./ProfileParts"
 import { TodayWidgets } from "./Widgets"
 import { cambiar, ir, rutaActividad, useRuta, volver } from "./ruta"
 import running from "../../iosApp/iosApp/Assets.xcassets/sport_running.imageset/sport_running.svg"
@@ -498,6 +498,7 @@ export function Today({ core, act, synced, openStrength }:
           {screen.goalLine}<Icon src={chevronRight} size={18} /></button>}
         {screen.noPlan && <p className="goal"><button className="link" onClick={changeGoal}>Quiero un plan de Brivel</button></p>}
       </header>
+      <Rescate core={core} act={act} />
       {/* Las carreras preparatorias, con el objetivo, en Perfil → Objetivo (2026-11-23) */}
       <div className="layout">
       <div className="col">
