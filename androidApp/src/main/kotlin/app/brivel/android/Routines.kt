@@ -144,8 +144,8 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
                 Module(background = Palette.surface) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(e.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { change(r.copy(exercises = r.exercises.filterIndexed { j, _ -> j != i })) },
-                            modifier = Modifier.semantics { contentDescription = "Quitar ${e.name}" }) { LinkText("Quitar") }
+                        ActionButton(onClick = { change(r.copy(exercises = r.exercises.filterIndexed { j, _ -> j != i })) },
+                            modifier = Modifier.semantics { contentDescription = "Quitar ${e.name}" }) { ActionText("Quitar") }
                     }
                     val unit = if (timed(e.name)) "s" else "reps"
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.row)) {
@@ -168,7 +168,7 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
                 }
             }
             Secondary("Brivel te propone el peso con lo que apuntes, sin subir nunca más de un 10 % de una vez.")
-            if (id.isNotEmpty()) TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar rutina") }
+            if (id.isNotEmpty()) ActionButton(onClick = { confirmDelete = true }) { ActionText("Borrar rutina") }
         }
     }
     if (picking) ExercisePicker(app, { picking = false }, added = r.exercises.map { it.name }.toSet(), many = { names ->
@@ -239,7 +239,7 @@ fun RoutinesCard(app: BrivelApp, act: Act, version: Int) {
         app.customExercises.forEach { e ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(e.name, modifier = Modifier.weight(1f))
-                TextButton(onClick = { act.run("Ejercicio borrado") { app.deleteCustomExercise(e.name) } }) { LinkText("Borrar") }
+                ActionButton(onClick = { act.run("Ejercicio borrado") { app.deleteCustomExercise(e.name) } }) { ActionText("Borrar") }
             }
         }
         TonalButton(onClick = { adding = true }, Modifier.fillMaxWidth()) { Text("Nuevo ejercicio") }

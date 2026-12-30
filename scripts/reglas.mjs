@@ -321,6 +321,23 @@ const REGLAS = [
     mal: `OutlinedButton(onClick = save) { Text("Guardar") }`, bien: `SecondaryButton("Guardar", onClick = save)`,
   },
   {
+    id: "accion-subrayada",
+    origen: "Gabriel, 2026-12-30: «sigue habiendo botones con etiquetas a directamente, como Editar, Quiero un plan de Brivel y Añadir a Hoy». La regla de antes solo miraba cerrar, cancelar y guardar",
+    archivos: /^(iosApp\/iosApp\/.*\.swift|androidApp\/src\/main\/.*\.kt)$/,
+    patron: /\.underline\(\)|TextDecoration\.Underline(?!.*\bWebLink\b)/,
+    mensaje: "Subrayado, solo un enlace que abre una página web (Link en iOS, WebLink en Android). Una acción parece un botón: TextActionStyle en iOS, ActionButton con ActionText en Android.",
+    mal: `Text("Editar").underline()`, bien: `TextButton(onClick, modifier) { Text(text, textDecoration = TextDecoration.Underline) }  // WebLink`,
+  },
+  {
+    id: "accion-sin-capsula-android",
+    origen: "Gabriel, 2026-12-30: «sigue habiendo botones con etiquetas a directamente, como Editar, Quiero un plan de Brivel y Añadir a Hoy». La regla de antes solo miraba cerrar, cancelar y guardar",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/,
+    excepto: /\/Components\.kt$/,
+    patron: /^(?!.*(?:dismissButton|confirmButton)).*(?<![\w.])TextButton\(/,
+    mensaje: "TextButton es solo texto: parece una etiqueta. Usa ActionButton { ActionText(…) }, o WebLink si abre una página. En los diálogos (confirmButton, dismissButton) sí vale.",
+    mal: `TextButton(onClick = openGoal) { Text("Quiero un plan de Brivel") }`, bien: `ActionButton(onClick = openGoal) { ActionText("Quiero un plan de Brivel") }`,
+  },
+  {
     id: "toque-vacio-android",
     origen: "Auditoría UX del 2026-12-03 (UX-R09-002, R3a P2; T3): la tarjeta de cada widget era un botón con onClick = {}: TalkBack la anunciaba como botón, tocarla no hacía nada y su nombre tapaba el valor",
     archivos: /^androidApp\/src\/main\/.*\.kt$/,
@@ -689,6 +706,15 @@ const REGLAS_ARCHIVO = [
     mal: `<button onClick={() => pick()}>Medio</button>`, bien: `<button role="menuitem"\n  className="menu-item" onClick={() => pick()}>Medio</button>`,
   },
   {
+    id: "accion-subrayada-web",
+    origen: "Gabriel, 2026-12-30: «sigue habiendo botones con etiquetas a directamente, como Editar, Quiero un plan de Brivel y Añadir a Hoy». La regla de antes solo miraba cerrar, cancelar y guardar",
+    archivos: /^web\/src\/.*\.css$/,
+    donde: (css) => [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, selector, cuerpo]) => /text-decoration(-line)?: underline/.test(cuerpo) && !/(^|[\s,>])a\b/.test(selector.replace(/\/\*[\s\S]*?\*\//g, "")))
+      .map((m) => lineaDe(css, m.index + m[0].indexOf("{"))),
+    mensaje: "Subrayado, solo los enlaces (a). Un botón parece un botón: primary, secondary o text (cápsula pequeña).",
+    mal: "button.text { text-decoration: underline; }", bien: ".legal a { text-decoration: underline; }",
+  },
+  {
     id: "barra-que-corta-ios",
     origen: "Gabriel, 2026-12-29 y 30: «los menús superiores e inferiores tienen un margen del color del fondo». Se quitó de la sesión de fuerza y siguió en la pantalla de elegir plan, donde los botones iban fuera del ScrollView",
     archivos: /^iosApp\/iosApp\/.*\.swift$/,
@@ -742,7 +768,7 @@ if (process.argv.includes("--probar")) {
     console.error("✗ el trinquete (tope) no cuenta bien"); mal++
   }
   for (const r of REGLAS) {
-    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "boton-plain-ios": "iosApp/iosApp/X.swift", "boton-de-material-android": "androidApp/src/main/X.kt", "accion-de-pantalla-como-enlace-android": "androidApp/src/main/X.kt", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
+    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "boton-plain-ios": "iosApp/iosApp/X.swift", "accion-subrayada": "iosApp/iosApp/X.swift", "accion-sin-capsula-android": "androidApp/src/main/X.kt", "boton-de-material-android": "androidApp/src/main/X.kt", "accion-de-pantalla-como-enlace-android": "androidApp/src/main/X.kt", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

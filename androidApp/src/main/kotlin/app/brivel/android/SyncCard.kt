@@ -85,10 +85,10 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 SectionTitle("Sincronización en pausa")
                 Secondary(SYNC_POLICY_CHANGED)
                 PrimaryButton(SYNC_ACCEPT) { app.acceptSyncPolicy(); act.syncNow() }
-                TextButton(onClick = { act.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { app.forgetSync() } }) {
-                    LinkText("Dejar de sincronizar aquí")
+                ActionButton(onClick = { act.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { app.forgetSync() } }) {
+                    ActionText("Dejar de sincronizar aquí")
                 }
-                TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar la copia del servidor", color = Palette.danger) }
+                ActionButton(onClick = { confirmDelete = true }) { ActionText("Borrar la copia del servidor", color = Palette.danger) }
             }
             code != null && view != SyncView.JOIN -> {
                 SectionTitle("Sincronización activada")
@@ -101,10 +101,10 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                     PrimaryButton("Sincronizar ahora") { act.syncNow() }
                     TonalButton(onClick = { showCode = !showCode }) { Text(if (showCode) "Ocultar código" else "Ver código") }
                 }
-                TextButton(onClick = { act.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { app.forgetSync() } }) {
-                    LinkText("Dejar de sincronizar aquí")
+                ActionButton(onClick = { act.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { app.forgetSync() } }) {
+                    ActionText("Dejar de sincronizar aquí")
                 }
-                TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar la copia del servidor", color = Palette.danger) }
+                ActionButton(onClick = { confirmDelete = true }) { ActionText("Borrar la copia del servidor", color = Palette.danger) }
             }
             view == SyncView.IDLE -> {
                 SectionTitle(if (allowCreate) "Usar en otros dispositivos" else "¿Ya usas Brivel en otro dispositivo?")
@@ -147,12 +147,10 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
         AlertDialog(onDismissRequest = { confirmDelete = false },
             title = { Text("¿Borrar la copia del servidor?") },
             text = { Text("Los demás dispositivos dejarán de sincronizar. Los datos de este móvil se quedan.") },
-            confirmButton = {
-                TextButton(onClick = {
+            confirmButton = { TextButton(onClick = {
                     confirmDelete = false
                     act.suspend("Copia borrada del servidor. Tus datos siguen en este móvil") { app.deleteSync() }
-                }) { Text("Borrar", color = Palette.danger) }
-            },
+                }) { Text("Borrar", color = Palette.danger) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } })
     }
 }

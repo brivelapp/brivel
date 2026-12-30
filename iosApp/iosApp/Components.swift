@@ -404,11 +404,14 @@ struct RowStyle: ButtonStyle {
     }
 }
 
-/// Acción de texto: siempre subrayada, para que no se confunda con una etiqueta.
+/// La acción menor: una cápsula pequeña. Toda acción parece un botón; el subrayado queda para los enlaces a páginas web
+/// (Gabriel, 2026-12-30; regla `accion-subrayada`). `fill`: `surface` sobre una tarjeta teñida.
 struct TextActionStyle: ButtonStyle {
-    var color: Color = Palette.ok
+    var color: Color = Palette.text
+    var fill: Color = Palette.chip
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.underline().foregroundStyle(configuration.role == .destructive ? Palette.danger : color)
+        configuration.label.font(.ui(.secondary, .semibold)).foregroundStyle(configuration.role == .destructive ? Palette.danger : color)
+            .padding(.horizontal, Space.group).frame(minHeight: 36).background(fill).clipShape(Capsule())
             .opacity(configuration.isPressed ? 0.6 : 1).contentShape(TouchArea())
     }
 }
@@ -468,7 +471,7 @@ struct StateCard<Actions: View>: View {
                     } trailing: {
                         if !why.isEmpty {
                             Button(open ? "Ocultar" : "Por qué") { withAnimation(Motion.short) { open.toggle() } }
-                                .font(.ui(.body, .semibold)).buttonStyle(TextActionStyle(color: Palette.text))
+                                .buttonStyle(TextActionStyle(fill: Palette.surface))
                                 .accessibilityValue(open ? "abierto" : "cerrado")
                         }
                     }

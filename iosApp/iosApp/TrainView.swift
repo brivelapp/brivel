@@ -58,7 +58,7 @@ struct TrainView: View {
                 if action == TextsKt.TODAY_STRENGTH_START || note != nil {
                     VStack(alignment: .leading, spacing: Space.tight) {
                         if action == TextsKt.TODAY_STRENGTH_START {
-                            Button(TextsKt.NO_ROUTINE_ACTION) { start(nil) }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                            Button(TextsKt.NO_ROUTINE_ACTION) { start(nil) }.buttonStyle(TextActionStyle())
                                 .frame(minHeight: Target.min).contentShape(Rectangle())
                         }
                         if let note { Secondary(note) }
@@ -68,7 +68,7 @@ struct TrainView: View {
                     Module {
                         Text("Hoy: \(workout.name)").font(.ui(.body, .bold))
                         Secondary(workout.exercises.count == 1 ? "1 ejercicio" : "\(workout.exercises.count) ejercicios")
-                        Button("Descartar el entreno") { confirmDiscard = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                        Button("Descartar el entreno") { confirmDiscard = true }.buttonStyle(TextActionStyle())
                     }
                 }
                 groupTitle("Lo tuyo")

@@ -302,14 +302,14 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                     screen.notes?.let { Secondary(it) }  // calentamiento y esfuerzo, como en la tarjeta de Hoy
                     exercises.forEachIndexed { i, ex ->
                         SessionRows(ex, i == current, setNo, extra = {
-                            if (!screen.free) TextButton(onClick = { more(i) }) { LinkText("Otra serie") }
+                            if (!screen.free) ActionButton(onClick = { more(i) }) { ActionText("Otra serie") }
                             if (screen.free) {
                                 ChipRow {
-                                    TextButton(onClick = { more(i) }) { LinkText("Otra serie") }
-                                    if (ex.sets > maxOf(1, ex.done.size)) TextButton(onClick = { edit { app.changeWorkoutSets(ex.name, -1) } }) { LinkText("Una serie menos") }
-                                    TextButton(onClick = {
+                                    ActionButton(onClick = { more(i) }) { ActionText("Otra serie") }
+                                    if (ex.sets > maxOf(1, ex.done.size)) ActionButton(onClick = { edit { app.changeWorkoutSets(ex.name, -1) } }) { ActionText("Una serie menos") }
+                                    ActionButton(onClick = {
                                         if (ex.done.isEmpty()) edit { app.removeWorkoutExercise(ex.name) } else removing = ex.name  // sin series se deshace
-                                    }, modifier = Modifier.semantics { contentDescription = "Quitar ${ex.name}" }) { LinkText("Quitar") }
+                                    }, modifier = Modifier.semantics { contentDescription = "Quitar ${ex.name}" }) { ActionText("Quitar") }
                                 }
                                 if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                                     Text("En superserie con el anterior", fontSize = Type.secondary, modifier = Modifier.weight(1f))
@@ -322,12 +322,12 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                     }
                 }
                 inRest && rest != null -> {
-                    if (!notifyOk && Build.VERSION.SDK_INT >= 33) TextButton(onClick = { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                        LinkText("Avisarme al acabar el descanso si salgo de la app")
+                    if (!notifyOk && Build.VERSION.SDK_INT >= 33) ActionButton(onClick = { askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                        ActionText("Avisarme al acabar el descanso si salgo de la app")
                     } else if (notifyOk && !exactOk && !askedExact) {
                         // El porqué, delante del permiso (T6 §P12): lo pide una pantalla del sistema
                         Secondary("Sin este permiso, el aviso de fin de descanso puede llegar algo tarde si sales de la app.")
-                        TextButton(onClick = { askedExact = true; askExactAlarms(context) }) { LinkText("Avisarme justo al acabar") }
+                        ActionButton(onClick = { askedExact = true; askExactAlarms(context) }) { ActionText("Avisarme justo al acabar") }
                     }
                     RestView(app, rest, e, setNo, logged,
                         remove = ::removeSet,
@@ -347,10 +347,10 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
             // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
             val again = logged?.first?.name?.let { n -> exercises.indexOfFirst { it.name == n } }
                 ?.takeIf { it >= 0 && mode == "set" && !adding && exercises[it].done.size >= exercises[it].sets }
-            if (again != null) TextButton(onClick = { more(again) }) { LinkText("Otra serie de ${exercises[again].name}") }
+            if (again != null) ActionButton(onClick = { more(again) }) { ActionText("Otra serie de ${exercises[again].name}") }
             if (screen.free) ChipRow {
                 SecondaryButton("Añadir ejercicio") { picking = true }
-                if (mode == "session") TextButton(onClick = { confirmDiscard = true }) { LinkText("Descartar el entreno") }
+                if (mode == "session") ActionButton(onClick = { confirmDiscard = true }) { ActionText("Descartar el entreno") }
             }
         }
         // La barra de acción: fija abajo, en la zona del pulgar y fuera del desplazamiento (R3b C2). «Sesión», «Sesión
@@ -436,8 +436,8 @@ private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: Stren
     }
     ChipRow {
         // Si ya lo has hecho, la ficha abre con tu historial delante y el enlace lo dice (R3b C6)
-        TextButton(onClick = { sheet = "card" }) { LinkText(if (e.previous.isNotEmpty() || e.done.isNotEmpty()) "Cómo se hace · Tu historial" else "Cómo se hace") }
-        if (swap != null) TextButton(onClick = { sheet = "swap" }) { LinkText("Cambiar ejercicio") }
+        ActionButton(onClick = { sheet = "card" }) { ActionText(if (e.previous.isNotEmpty() || e.done.isNotEmpty()) "Cómo se hace · Tu historial" else "Cómo se hace") }
+        if (swap != null) ActionButton(onClick = { sheet = "swap" }) { ActionText("Cambiar ejercicio") }
     }
     sheet?.let { s ->
         ExerciseSheet(app, e.name, e.original, { sheet = null }, swap?.takeIf { s == "swap" }?.let { f -> { r: String -> sheet = null; f(r) } })
@@ -486,7 +486,7 @@ private fun SetView(app: BrivelApp, e: StrengthExercise, setNo: Int, next: Stren
             SET_KINDS.forEach { (k, label) -> Chip(selected = kind == k, label = { Text(label) }, onClick = { draft.kind.value = k }) }
         }
     }
-    if (today != null) TextButton(onClick = remove) { LinkText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
+    if (today != null) ActionButton(onClick = remove) { ActionText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
     next?.let {
         Text(buildAnnotatedString {
             withStyle(SpanStyle(color = Palette.muted)) { append("Después: ") }
@@ -662,7 +662,7 @@ private fun RestView(app: BrivelApp, rest: RestState, e: StrengthExercise?, setN
         Module(background = Palette.okSoft) {
             Secondary("${ex.name} · serie ${s.set} apuntada")
             Text(setText(s, ex.timed), fontSize = Type.headline, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { remove(ex, s.set) }) { LinkText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
+            ActionButton(onClick = { remove(ex, s.set) }) { ActionText("Borrar la serie") }  // el camino fijo de «Deshacer» (R4 P-02)
             // Opcional: con lo que te quedaba, Brivel no sube el peso si fuiste más cerca del fallo de lo indicado
             ex.rir?.let {
                 Secondary("¿Cuántas más podías hacer?")

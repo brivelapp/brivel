@@ -73,8 +73,8 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
                     Module(background = Palette.bg) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Paso ${i + 1}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            if (s.steps.size > 1) TextButton(onClick = { s = s.copy(steps = s.steps.filterIndexed { j, _ -> j != i }) },
-                                modifier = Modifier.semantics { contentDescription = "Quitar el paso ${i + 1}" }) { LinkText("Quitar") }
+                            if (s.steps.size > 1) ActionButton(onClick = { s = s.copy(steps = s.steps.filterIndexed { j, _ -> j != i }) },
+                                modifier = Modifier.semantics { contentDescription = "Quitar el paso ${i + 1}" }) { ActionText("Quitar") }
                         }
                         OutlinedTextField(step.name, { setStep(i, step.copy(name = it)) }, label = { Text("Nombre del paso (opcional)") },
                             singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -104,7 +104,7 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
             Secondary("Esos días sustituye a la sesión de ese deporte de tu plan. Sin días, queda guardada para hacerla cuando quieras.")
             error?.let { Text(it, color = Palette.danger) }
             PrimaryButton("Guardar", Modifier.fillMaxWidth()) { attempt({ error = it }) { app.saveOwnSession(s); act.run("Sesión guardada") { close() } } }
-            if (start.id.isNotEmpty()) TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar sesión") }
+            if (start.id.isNotEmpty()) ActionButton(onClick = { confirmDelete = true }) { ActionText("Borrar sesión") }
         }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, containerColor = Palette.surface,
@@ -126,8 +126,8 @@ fun SessionsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version
                     Text(s.name, fontWeight = FontWeight.Bold)
                     Secondary("${SPORT_LABEL[s.sport] ?: s.sport} · ${s.minutes().roundToInt()} min · ${if (s.days.isEmpty()) "sin días fijos" else daysText(s.days)}")
                 }
-                TextButton(onClick = { act.run("Puesta hoy: la tienes en Hoy") { app.doOwnSessionToday(s.id) } },
-                    modifier = Modifier.semantics { contentDescription = "Hacer ${s.name} hoy" }) { LinkText("Hoy") }
+                ActionButton(onClick = { act.run("Puesta hoy: la tienes en Hoy") { app.doOwnSessionToday(s.id) } },
+                    modifier = Modifier.semantics { contentDescription = "Hacer ${s.name} hoy" }) { ActionText("Hoy") }
             }
         }
     }

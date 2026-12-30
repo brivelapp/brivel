@@ -346,7 +346,7 @@ private struct RecentRow: View {
                         HStack(spacing: Space.hair) { Text("Ver la actividad"); Glyph(name: "chevron_right", size: 18, color: Palette.ok).accessibilityHidden(true) }
                             .frame(minHeight: 44)
                     }
-                    .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).accessibilityLabel("Ver la actividad: \(activity.title)")
+                    .buttonStyle(TextActionStyle()).accessibilityLabel("Ver la actividad: \(activity.title)")
                 }
                 if let text = activity.detail { Secondary(text) }
                 Zones(rows: activity.zones)

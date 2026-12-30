@@ -136,8 +136,8 @@ private fun Welcome(app: BrivelApp, act: Act, onStart: () -> Unit, openPrivacy: 
     val bottom: @Composable ColumnScope.() -> Unit = {
         Text("Gratis, sin cuenta y con tus datos en este móvil.", fontSize = Type.secondary, color = Palette.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         PrimaryButton("Empezar", Modifier.fillMaxWidth(), onClick = onStart)
-        TextButton(onClick = { joining = true }, Modifier.align(Alignment.CenterHorizontally).heightIn(min = Target.min)) { LinkText("Ya uso Brivel en otro dispositivo") }
-        TextButton(onClick = openPrivacy, Modifier.align(Alignment.CenterHorizontally).heightIn(min = Target.min)) { LinkText("Política de privacidad", color = Palette.muted) }
+        ActionButton(onClick = { joining = true }, Modifier.align(Alignment.CenterHorizontally)) { ActionText("Ya uso Brivel en otro dispositivo") }
+        WebLink("Política de privacidad", Modifier.align(Alignment.CenterHorizontally).heightIn(min = Target.min), Palette.muted, openPrivacy)
     }
     if (big) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.screenX), verticalArrangement = Arrangement.spacedBy(Space.cards)) { top(); bottom() }
     else Column(Modifier.fillMaxSize().padding(Space.screenX)) {

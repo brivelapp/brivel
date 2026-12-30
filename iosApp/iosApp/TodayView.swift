@@ -155,8 +155,6 @@ private struct CheckIn: View {
     }
 
     var body: some View {
-        // En la tarjeta teñida, las acciones de texto van en el color del texto: el verde daba 4,29–4,38:1 (crítica de R9)
-        let color = compact ? Palette.ok : Palette.text
         if open {
             ForEach([("Sueño", $sleep), ("Energía", $energy), ("Agujetas o molestias", $soreness)], id: \.0) { label, value in
                 VStack(alignment: .leading, spacing: Space.text) {
@@ -175,7 +173,7 @@ private struct CheckIn: View {
             }
         } else if compact && screen.askReadiness {
             Button(ScreensKt.READINESS_ACTION) { start() }
-                .buttonStyle(TextActionStyle(color: color)).frame(minHeight: 44)
+                .buttonStyle(TextActionStyle(fill: compact ? Palette.chip : Palette.surface)).frame(minHeight: 44)
                 .onAppear { if UserDefaults.standard.bool(forKey: "checkin") { start() } }  // `-checkin YES`: capturas del CI
         } else {
             if !screen.readinessNote.isEmpty { Text(screen.readinessNote).font(.small) }
@@ -184,7 +182,7 @@ private struct CheckIn: View {
                     .buttonStyle(SecondaryStyle(fill: Palette.surface))
                     .onAppear { if UserDefaults.standard.bool(forKey: "checkin") { start() } }  // `-checkin YES`: capturas del CI
             } else if screen.readinessAnswers != nil {
-                Button("Cambiar mis respuestas") { start() }.buttonStyle(TextActionStyle(color: color)).frame(minHeight: 44)
+                Button("Cambiar mis respuestas") { start() }.buttonStyle(TextActionStyle(fill: compact ? Palette.chip : Palette.surface)).frame(minHeight: 44)
             }
         }
     }
@@ -223,7 +221,7 @@ private struct CompactSession: View {
                     }
                 }
             } trailing: {
-                Button(action: open) { HStack(spacing: Space.hair) { Text("Detalles"); Glyph(name: "chevron_right", size: 18, color: Palette.ok).accessibilityHidden(true) } }.buttonStyle(TextActionStyle()).accessibilityFocused($toDetails)
+                Button(action: open) { HStack(spacing: Space.hair) { Text("Detalles"); Glyph(name: "chevron_right", size: 18, color: Palette.text).accessibilityHidden(true) } }.buttonStyle(TextActionStyle()).accessibilityFocused($toDetails)
             }
         }
     }
@@ -257,10 +255,10 @@ struct SendToWatch: View {
                     Text(sending ? "Enviando…" : "Enviar al reloj")
                 }
             }
-            .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+            .buttonStyle(TextActionStyle()).frame(minHeight: 44)
             if change && both {
                 Button("Cambiar destino") { thenSend = false; choosing = true }
-                    .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+                    .buttonStyle(TextActionStyle()).frame(minHeight: 44)
             }
         }
         .confirmationDialog("¿Adónde la envías?", isPresented: $choosing, titleVisibility: .visible) {
@@ -325,7 +323,7 @@ struct DayContent: View {
                 ForEach(Array(day.reasons.enumerated()), id: \.offset) { _, r in ReasonRow(reason: r, color: Palette.ok) }
             }
             if changeable && !day.items.isEmpty {
-                Button(today ? "Hoy no puedo entrenar" : "Este día no puedo entrenar") { model.run { try core.changeDay(date: day.date, minutes: 0) } }.buttonStyle(TextActionStyle(color: Palette.muted))
+                Button(today ? "Hoy no puedo entrenar" : "Este día no puedo entrenar") { model.run { try core.changeDay(date: day.date, minutes: 0) } }.buttonStyle(TextActionStyle())
                     .font(.ui(.secondary, .semibold)).foregroundStyle(Palette.muted)
             }
         }
@@ -367,7 +365,7 @@ private struct SessionItem: View {
                 // El camino sin prisa para quitar «La he hecho», además del «Deshacer» del aviso (R4 P-02)
                 if done && core.isMarkedDone(date: day.date, sport: item.sport) {
                     Button("No la hice") { model.run(focus: { toMark = true }) { core.unmarkDone(date: day.date, sport: item.sport) } }
-                        .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44).accessibilityFocused($toMark)
+                        .buttonStyle(TextActionStyle()).frame(minHeight: 44).accessibilityFocused($toMark)
                 }
                 if !done && !day.isPast && !item.alternatives.isEmpty {
                     Button(open ? "Cerrar" : "Cambiar") { open.toggle() }.buttonStyle(SecondaryStyle())
@@ -381,7 +379,7 @@ private struct SessionItem: View {
                         Spacer()
                         Button("Haré esta") {
                             model.run { try core.chooseAlternative(date: day.date, plannedSport: item.slot, chosenSport: alt.sport) }
-                        }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                        }.buttonStyle(TextActionStyle())
                     }
                 }
             }
@@ -392,15 +390,15 @@ private struct SessionItem: View {
                     SendToWatch(sport: item.sport, change: true)
                 } else if !core.connectInvite {
                     Button(TextsKt.CONNECT_LINE) { model.open(core.connectRoute) }
-                        .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).frame(minHeight: 44)
+                        .buttonStyle(TextActionStyle()).frame(minHeight: 44)
                 }
             }
             if let kind = item.testKind, today || day.isPast { TestResultButton(date: day.date, kind: kind) }
-            if item.chosen { Button("Volver a la planificada") { model.run { core.clearChoice(date: day.date) } }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
+            if item.chosen { Button("Volver a la planificada") { model.run { core.clearChoice(date: day.date) } }.buttonStyle(TextActionStyle()) }
             if let from = item.movedFrom { Secondary("La has movido aquí desde el \(ScreensKt.dateLabel(date: from).lowercased()).") }
             // La hoja dice también por qué no se puede elegir un día (UX-R01-008): sale aunque no quede ninguno
             if !done && !day.isPast {
-                Button("Moverla a otro día") { moving = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                Button("Moverla a otro día") { moving = true }.buttonStyle(TextActionStyle())
                     .frame(minHeight: 44).accessibilityFocused($toMove)
             }
         }
@@ -457,7 +455,7 @@ private struct MoveSheetView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 if let action = d.action {
                                     Button(action) { pick(d.date); dismiss() }
-                                        .font(.ui(.body, .bold)).buttonStyle(TextActionStyle()).fixedSize()
+                                        .buttonStyle(TextActionStyle()).fixedSize()
                                         .frame(minWidth: 44, minHeight: 44).accessibilityLabel("\(action): \(d.day)")
                                 }
                             }

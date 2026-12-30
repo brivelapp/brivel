@@ -163,7 +163,7 @@ fun RecordCard(app: BrivelApp, act: Act, version: Int) {
                     }
                 }
             }
-            TextButton(onClick = { confirmDiscard = true }) { LinkText("Descartar la grabación") }
+            ActionButton(onClick = { confirmDiscard = true }) { ActionText("Descartar la grabación") }
         }
     }
     if (confirmDiscard) AlertDialog(onDismissRequest = { confirmDiscard = false }, containerColor = Palette.surface,

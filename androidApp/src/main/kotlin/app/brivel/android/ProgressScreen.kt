@@ -203,7 +203,7 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act, nav: Nav) {
     val tiles = remember(version) { app.progressTiles() }
     var editing by rememberSaveable { mutableStateOf<List<String>?>(null) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = { editing = tiles.map { it.key } }) { LinkText("Editar") }
+        ActionButton(onClick = { editing = tiles.map { it.key } }) { ActionText("Editar") }
     }
     val pairs = LocalDensity.current.fontScale < 1.5f
     tiles.chunked(if (pairs) 2 else 1).forEach { row ->
@@ -330,8 +330,8 @@ private fun RecentRow(r: RecentActivity, openActivity: (String) -> Unit) {
         }
         if (open) {
             r.own?.let { id ->
-                TextButton(onClick = { openActivity(id) }, Modifier.heightIn(min = Target.min).semantics { contentDescription = "Ver la actividad: ${r.title}" }) {
-                    LinkText("Ver la actividad")
+                ActionButton(onClick = { openActivity(id) }, Modifier.semantics { contentDescription = "Ver la actividad: ${r.title}" }) {
+                    ActionText("Ver la actividad")
                     Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.ok)
                 }
             }

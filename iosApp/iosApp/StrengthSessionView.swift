@@ -236,7 +236,7 @@ struct StrengthSessionView: View {
                     Task { notifyOk = (try? await Reminders.requestAccess()) == true
                         notifyDenied = !notifyOk
                     }
-                }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).notificationsDeniedAlert($notifyDenied)
+                }.buttonStyle(TextActionStyle()).notificationsDeniedAlert($notifyDenied)
             }
             // −15 s, +15 s y «Saltar» van en la barra de acción (§1.2); ±15 s es otra acción y quita el «Deshacer» de la
             // serie, que sigue teniendo «Borrar la serie» (T4 §1.2)
@@ -262,13 +262,13 @@ struct StrengthSessionView: View {
         // Tras acabar un ejercicio, la serie de más: ya ha pasado al siguiente o a «Sesión completa»
         if mode == "set", !adding, let name = logged?.0.name, let i = exercises.firstIndex(where: { $0.name == name }),
            exercises[i].done.count >= Int(exercises[i].sets) {
-            Button("Otra serie de \(name)") { more(exercises[i], i, free: free) }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+            Button("Otra serie de \(name)") { more(exercises[i], i, free: free) }.buttonStyle(TextActionStyle())
         }
         if free {
             FitRow(spacing: Space.cards) {
                 Button("Añadir ejercicio") { picking = true }.buttonStyle(SecondaryStyle())
                 if mode == "session" {
-                    Button("Descartar el entreno") { confirmDiscard = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                    Button("Descartar el entreno") { confirmDiscard = true }.buttonStyle(TextActionStyle())
                 }
             }
         }
@@ -462,8 +462,8 @@ private struct SetView: View {
         FitRow(spacing: Space.cards) {
             // El historial va delante en la ficha: el enlace lo dice si ya lo has hecho (R3b C6)
             Button(e.previous.isEmpty && e.done.isEmpty ? "Cómo se hace" : "Cómo se hace · Tu historial") { sheet = "card" }
-                .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
-            if swap != nil { Button("Cambiar ejercicio") { sheet = "swap" }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
+                .buttonStyle(TextActionStyle())
+            if swap != nil { Button("Cambiar ejercicio") { sheet = "swap" }.buttonStyle(TextActionStyle()) }
         }
         .sheet(isPresented: Binding(get: { sheet != nil }, set: { if !$0 { sheet = nil } })) {
             ExerciseSheet(name: e.name, original: e.original, onSwap: sheet == "swap" ? swap : nil)
@@ -495,7 +495,7 @@ private struct SetView: View {
         Fold(title: "Tipo de serie", line: DataKt.SET_KINDS[kind ?? ""] ?? "Normal", startOpen: kind != nil) {
             ChipChoice(title: "Tipo de serie", options: [(String?.none, "Normal")] + DataKt.SET_KIND_KEYS.map { (String?.some($0), DataKt.SET_KINDS[$0] ?? $0) }, selection: $kind)
         }
-        if today != nil { Button("Borrar la serie", action: remove).font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
+        if today != nil { Button("Borrar la serie", action: remove).buttonStyle(TextActionStyle()) }
         if let next {
             (Text("Después: ").foregroundColor(Palette.muted) + Text(next.name).bold()).font(.small).padding(.top, Space.text)
         }
@@ -595,7 +595,7 @@ private struct RestView: View {
                 Secondary("\(ex.name) · serie \(s.set) apuntada")
                 Text(setText(s, timed: ex.timed)).font(.ui(.headline, .bold, relativeTo: .headline))
                 // El camino fijo de «Deshacer», sin límite de tiempo (R4 P-02)
-                Button("Borrar la serie") { remove(ex, Int(s.set)) }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                Button("Borrar la serie") { remove(ex, Int(s.set)) }.buttonStyle(TextActionStyle())
                 // Opcional: con lo que te quedaba, Brivel no sube el peso si fuiste más cerca del fallo de lo indicado
                 if ex.rir != nil {
                     Secondary("¿Cuántas más podías hacer?")
@@ -694,13 +694,13 @@ private struct SessionRows: View {
                 }
             }
             if controls == nil, let more {
-                Button("Otra serie", action: more).font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                Button("Otra serie", action: more).buttonStyle(TextActionStyle())
             }
             if let c = controls {
                 FitRow(spacing: Space.cards) {
-                    Button("Otra serie", action: c.addSet).font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
-                    if c.canRemoveSet { Button("Una serie menos", action: c.removeSet).font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
-                    Button("Quitar", action: c.remove).font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).accessibilityLabel("Quitar \(e.name)")
+                    Button("Otra serie", action: c.addSet).buttonStyle(TextActionStyle())
+                    if c.canRemoveSet { Button("Una serie menos", action: c.removeSet).buttonStyle(TextActionStyle()) }
+                    Button("Quitar", action: c.remove).buttonStyle(TextActionStyle()).accessibilityLabel("Quitar \(e.name)")
                 }
                 if let linked = c.linked {
                     Toggle("En superserie con el anterior", isOn: Binding(get: { linked }, set: c.link)).font(.small)

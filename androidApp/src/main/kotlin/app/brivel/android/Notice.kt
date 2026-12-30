@@ -104,10 +104,9 @@ private fun Notice(data: SnackbarData) {
         actionOnNewLine = LocalDensity.current.fontScale >= 1.5f,
         action = action?.let { label ->
             {
-                // «Deshacer» en inverseOk, negrita y subrayado: no solo por el color (R9)
-                TextButton(onClick = data::performAction,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) {
-                    Text(label, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
+                // «Deshacer» en inverseOk, negrita y en su cápsula: no solo por el color (R9)
+                ActionButton(onClick = data::performAction, container = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.16f)) {
+                    Text(label, color = MaterialTheme.colorScheme.inversePrimary, fontWeight = FontWeight.Bold)
                 }
             }
         },

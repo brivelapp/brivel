@@ -166,7 +166,7 @@ struct SessionsSection: View {
                         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }.buttonStyle(RowStyle())
                     Button("Hoy") { model.run("Puesta hoy: la tienes en Hoy") { try model.core.doOwnSessionToday(id: s.id) } }
-                        .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).accessibilityLabel("Hacer \(s.name) hoy")
+                        .buttonStyle(TextActionStyle()).accessibilityLabel("Hacer \(s.name) hoy")
                 }
             }
         }

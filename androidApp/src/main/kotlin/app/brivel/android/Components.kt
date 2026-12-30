@@ -148,10 +148,28 @@ fun sportIcon(sport: String): Int = when (sport) {
 fun Glyph(@DrawableRes id: Int, size: Dp = 22.dp, tint: Color = Palette.text, label: String? = null) =
     Icon(painterResource(id), contentDescription = label, tint = tint, modifier = Modifier.size(size))
 
-/** Acción de texto: siempre subrayada, para que no se confunda con una etiqueta. */
+/**
+ * La acción menor: una cápsula de 36 dp que se toca en 48. Toda acción parece un botón; el subrayado queda
+ * para los enlaces a páginas web (Gabriel, 2026-12-30; regla `accion-subrayada`). [container]: surface sobre una tarjeta teñida.
+ */
 @Composable
-fun LinkText(text: String, color: Color = Color.Unspecified, fontSize: TextUnit = TextUnit.Unspecified) =
-    Text(text, color = color, fontSize = fontSize, textDecoration = TextDecoration.Underline)
+fun ActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, container: Color = Palette.chip, content: @Composable RowScope.() -> Unit) =
+    Box(modifier.heightIn(min = Target.min).clip(CircleShape).clickable(enabled, role = Role.Button, onClick = onClick)
+        .semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalContentColor provides if (enabled) Palette.text else Palette.muted) {
+            Row(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(container).padding(horizontal = Space.group, vertical = Space.tight),
+                verticalAlignment = Alignment.CenterVertically, content = content)
+        }
+    }
+
+/** El texto de una [ActionButton]. */
+@Composable
+fun ActionText(text: String, color: Color = Color.Unspecified) = Text(text, color = color, fontSize = Type.secondary, fontWeight = FontWeight.SemiBold)
+
+/** Un enlace de verdad: abre una página web en el navegador. */
+@Composable
+fun WebLink(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, onClick: () -> Unit) =
+    TextButton(onClick, modifier) { Text(text, color = color, textDecoration = TextDecoration.Underline) }  // WebLink
 
 /** Flecha de una fila que se despliega o, con `open` nulo, chevron de una fila que abre algo. */
 @Composable
@@ -235,8 +253,7 @@ fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? =
                 if (why.isEmpty()) Text(title, fontSize = Type.headline, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                 else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(title, fontSize = Type.headline, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-                    TextButton(onClick = { open = !open }, Modifier.heightIn(min = Target.min)
-                        .semantics { stateDescription = if (open) "abierto" else "cerrado" }) { LinkText(if (open) "Ocultar" else "Por qué", color = Palette.text) }
+                    ActionButton(onClick = { open = !open }, Modifier.semantics { stateDescription = if (open) "abierto" else "cerrado" }, container = Palette.surface) { ActionText(if (open) "Ocultar" else "Por qué") }
                 }
                 source?.let { Source(it) }
                 (if (open) detail + why else detail).forEach { ReasonRow(it, fg) }
@@ -313,8 +330,8 @@ fun CardHead(sport: String, label: String, done: Boolean, minutes: Int, check: B
 @Composable
 fun OpenActivity(app: BrivelApp, act: Act, id: String, title: String, label: String = "Ver la actividad") {
     var open by rememberSaveable(id) { mutableStateOf(false) }
-    TextButton(onClick = { open = true }, Modifier.heightIn(min = Target.min).semantics { contentDescription = "Ver la actividad: $title" }) {
-        LinkText(label)
+    ActionButton(onClick = { open = true }, Modifier.semantics { contentDescription = "Ver la actividad: $title" }) {
+        ActionText(label)
         Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.ok)
     }
     if (open) ActivitySheet(app, act, id) { open = false }
@@ -397,7 +414,7 @@ fun SessionCard(app: BrivelApp, act: Act, item: PlanItem, done: Boolean, actions
             }
         }
         actions()
-        TextButton(onClick = { details = !details }) { LinkText(if (details) "Menos detalles" else "Más detalles", fontSize = Type.label) }
+        ActionButton(onClick = { details = !details }) { ActionText(if (details) "Menos detalles" else "Más detalles") }
         if (details) {
             Secondary("Nombre técnico: ${item.technicalName}")
             item.notes?.let { Secondary(it) }

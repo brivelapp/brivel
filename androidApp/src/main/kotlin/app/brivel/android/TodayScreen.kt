@@ -109,8 +109,8 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
         verticalArrangement = Arrangement.spacedBy(Space.cards),
     ) {
         ScreenTitle("Hoy", subtitle = screen.dateLabel, trailing = {
-            TextButton(onClick = { editing = !editing }, Modifier.heightIn(min = Target.min).focusRequester(editButton)) {
-                LinkText(if (editing) EDIT_TODAY_DONE else EDIT_TODAY_ENTER)
+            ActionButton(onClick = { editing = !editing }, Modifier.focusRequester(editButton)) {
+                ActionText(if (editing) EDIT_TODAY_DONE else EDIT_TODAY_ENTER)
             }
         })
         // El objetivo vive en un solo sitio, Perfil › Objetivo (decisión 7 de Gabriel, 2026-12-09): esta línea lleva allí
@@ -121,7 +121,7 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
                 Glyph(R.drawable.ic_chevron_right, 18.dp, Palette.muted)
             }
         }
-        if (screen.noPlan) TextButton(onClick = openGoal) { LinkText("Quiero un plan de Brivel") }
+        if (screen.noPlan) ActionButton(onClick = openGoal) { ActionText("Quiero un plan de Brivel") }
         if (screen.goalFinished) {
             Module {
                 SectionTitle("Tu carrera ya pasó")
@@ -163,7 +163,6 @@ private fun CheckIn(act: Act, screen: TodayScreen, below: Boolean) {
     var energy by rememberSaveable { mutableIntStateOf(3) }
     var soreness by rememberSaveable { mutableIntStateOf(3) }
     val answered = screen.readinessAnswers
-    val link = if (below) Color.Unspecified else Palette.text  // en la tarjeta teñida, el verde no llega a 4,5:1 (R9)
     fun start() {
         sleep = answered?.sleep ?: 3; energy = answered?.energy ?: 3; soreness = answered?.soreness ?: 3
         open = true
@@ -183,13 +182,13 @@ private fun CheckIn(act: Act, screen: TodayScreen, below: Boolean) {
                 SecondaryButton("Cancelar", container = Palette.surface) { open = false }
             }
         }
-        below && screen.askReadiness -> TextButton(onClick = { start() }) {
-            LinkText(READINESS_ACTION, color = link)
+        below && screen.askReadiness -> ActionButton(onClick = { start() }) {
+            ActionText(READINESS_ACTION)
         }
         else -> {
             if (screen.readinessNote.isNotEmpty()) Secondary(screen.readinessNote, Palette.text)
             if (screen.askReadiness) SecondaryButton(READINESS_ACTION, Modifier.fillMaxWidth(), container = Palette.surface) { start() }
-            else if (answered != null) TextButton(onClick = { start() }) { LinkText("Cambiar mis respuestas", color = link) }
+            else if (answered != null) ActionButton(onClick = { start() }, container = if (below) Palette.chip else Palette.surface) { ActionText("Cambiar mis respuestas") }
         }
     }
 }
@@ -329,7 +328,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
                 }
                 // El camino sin prisa para quitar «La he hecho», además del «Deshacer» del aviso (R4 P-02)
                 if (done && app.isMarkedDone(day.date, item.sport)) {
-                    TextButton(onClick = { act.run(next = swap) { app.unmarkDone(day.date, item.sport) } }, Modifier.focusRequester(swap)) { LinkText("No la hice") }
+                    ActionButton(onClick = { act.run(next = swap) { app.unmarkDone(day.date, item.sport) } }, Modifier.focusRequester(swap)) { ActionText("No la hice") }
                 }
                 if (canChange) SecondaryButton(if (open) "Cerrar" else "Cambiar") { open = !open }
             }
@@ -338,25 +337,25 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
                     SportBadge(alt.sport, 32.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("${alt.title} · ${alt.durationMin} min", modifier = Modifier.weight(1f), fontSize = Type.secondary)
-                    TextButton(onClick = { act.run { app.chooseAlternative(day.date, item.slot, alt.sport) } }) { LinkText("Haré esta") }
+                    ActionButton(onClick = { act.run { app.chooseAlternative(day.date, item.slot, alt.sport) } }) { ActionText("Haré esta") }
                 }
             }
             if (today && !done) SendToWatch(app, act, item.sport, nav)
             item.testKind?.takeIf { today || day.isPast }?.let { TestResult(app, act, day.date, it) }
-            if (item.chosen) TextButton(onClick = { act.run { app.clearChoice(day.date) } }) { LinkText("Volver a la planificada") }
+            if (item.chosen) ActionButton(onClick = { act.run { app.clearChoice(day.date) } }) { ActionText("Volver a la planificada") }
             item.movedFrom?.let { Secondary("La has movido aquí desde el ${dateLabel(it).lowercase()}.") }
             // La hoja dice también por qué no se puede elegir un día (UX-R01-008): sale aunque no quede ninguno
             var moving by rememberSaveable { mutableStateOf(false) }
             val move = remember { FocusRequester() }
-            if (!done && !day.isPast) TextButton(onClick = { moving = true }, Modifier.focusRequester(move)) { LinkText("Moverla a otro día") }
+            if (!done && !day.isPast) ActionButton(onClick = { moving = true }, Modifier.focusRequester(move)) { ActionText("Moverla a otro día") }
             if (moving) MoveSheet(app, act, day.date, item.slot, close = { moving = false }) { swap -> if (swap) move else after }
         }
     }
     day.matches.forEach { ReasonRow(Reason(it.text, null), if (it.counts) Palette.ok else Palette.caution) }
     if (!today || day.adjustments.isNotEmpty()) day.reasons.forEach { ReasonRow(it, Palette.ok) }  // en Hoy, sin ajuste, ya van en la tarjeta de estado
     if (changeable && day.items.isNotEmpty()) {
-        TextButton(onClick = { act.run { app.changeDay(day.date, 0) } }, Modifier.focusRequester(after)) {
-            LinkText(if (today) "Hoy no puedo entrenar" else "Este día no puedo entrenar", color = Palette.muted)
+        ActionButton(onClick = { act.run { app.changeDay(day.date, 0) } }, Modifier.focusRequester(after)) {
+            ActionText(if (today) "Hoy no puedo entrenar" else "Este día no puedo entrenar")
         }
     }
 }
@@ -389,8 +388,8 @@ private fun MoveSheet(app: BrivelApp, act: Act, date: String, slot: String, clos
                         Secondary(d.note)
                     }
                     d.action?.let { a ->
-                        TextButton(onClick = { close(); act.run(next = next(a == MOVE_SWAP)) { app.moveSession(date, slot, d.date) } },
-                            Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$a: ${d.day}" }) { LinkText(a) }
+                        ActionButton(onClick = { close(); act.run(next = next(a == MOVE_SWAP)) { app.moveSession(date, slot, d.date) } },
+                            Modifier.semantics { contentDescription = "$a: ${d.day}" }) { ActionText(a) }
                     }
                 }
             }
@@ -412,9 +411,9 @@ private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.Pl
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             // 48 dp, no los 40 de TextButton: abajo, junto a la barra de pestañas, su zona de toque chocaba con ella
-            if (!done) TextButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }, Modifier.heightIn(min = Target.min)) { LinkText("La he hecho") }
+            if (!done) ActionButton(onClick = { act.run(next = details) { app.markDone(day.date, item.sport) } }) { ActionText("La he hecho") }
             if (!done) SendToWatch(app, act, item.sport)  // a la vista, con un toque (R3a P7)
-            TextButton(onClick = open, Modifier.heightIn(min = Target.min).focusRequester(details)) { LinkText("Detalles"); Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.ok) }
+            ActionButton(onClick = open, Modifier.focusRequester(details)) { ActionText("Detalles"); Glyph(R.drawable.ic_chevron_right, 18.dp, tint = Palette.text) }
         }
     }
 }

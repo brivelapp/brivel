@@ -206,7 +206,7 @@ fun SendToWatch(app: BrivelApp, act: Act, sport: String, nav: Nav? = null) {
     val route = app.watchRoute
     val targets = listOfNotNull(route?.let { if (app.garminConnected) "garmin" else "intervals" }, HEALTH_CONNECT.takeIf { healthConnect })
     if (targets.isEmpty()) {
-        if (nav != null && !app.connectInvite) TextButton(onClick = { nav.openWeb(app.connectRoute) }) { LinkText(CONNECT_LINE) }
+        if (nav != null && !app.connectInvite) ActionButton(onClick = { nav.openWeb(app.connectRoute) }) { ActionText(CONNECT_LINE) }
         return
     }
     var choosing by rememberSaveable { mutableStateOf<Boolean?>(null) }  // null: cerrada; true: elegir y enviar; false: solo elegir
@@ -229,21 +229,21 @@ fun SendToWatch(app: BrivelApp, act: Act, sport: String, nav: Nav? = null) {
     }
     val saved = app.watchDestination?.takeIf { it in targets } ?: targets.singleOrNull()
     // Con TalkBack, «Enviando…» se anuncia al cambiar (región viva); el botón sigue ahí, sin un segundo envío
-    TextButton(onClick = { if (!sending) saved?.let(::send) ?: run { choosing = true } },
+    ActionButton(onClick = { if (!sending) saved?.let(::send) ?: run { choosing = true } },
         Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        Glyph(R.drawable.ic_watch, 18.dp, Palette.ok)
+        Glyph(R.drawable.ic_watch, 18.dp, Palette.text)
         Spacer(Modifier.width(6.dp))
-        LinkText(if (sending) "Enviando…" else "Enviar al reloj")
+        ActionText(if (sending) "Enviando…" else "Enviar al reloj")
     }
-    if (nav != null && targets.size > 1) TextButton(onClick = { choosing = false }) { LinkText("Cambiar destino") }
+    if (nav != null && targets.size > 1) ActionButton(onClick = { choosing = false }) { ActionText("Cambiar destino") }
     choosing?.let { andSend ->
         fun pick(target: String) { choosing = null; if (andSend) send(target) else app.watchDestination = target }
         AlertDialog(onDismissRequest = { choosing = null }, containerColor = Palette.surface,
             title = { Text("¿Adónde la envías?") },
             text = {
                 Column {
-                    TextButton(onClick = { pick(targets.first()) }) { LinkText(route ?: "") }
-                    TextButton(onClick = { pick(HEALTH_CONNECT) }) { LinkText("Health Connect") }
+                    ActionButton(onClick = { pick(targets.first()) }) { ActionText(route ?: "") }
+                    ActionButton(onClick = { pick(HEALTH_CONNECT) }) { ActionText("Health Connect") }
                 }
             },
             confirmButton = { TextButton(onClick = { choosing = null }) { Text("Cancelar") } })

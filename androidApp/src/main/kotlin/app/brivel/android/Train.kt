@@ -64,13 +64,13 @@ fun TrainTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         }
         // Los días con fuerza del plan o de una rutina, la píldora abre esa; sin rutina, debajo (R3b C1, decisión 3)
         if (action == TODAY_STRENGTH_START || note != null) Column {
-            if (action == TODAY_STRENGTH_START) TextButton(onClick = { start(null) }, contentPadding = PaddingValues(0.dp)) { LinkText(NO_ROUTINE_ACTION) }
+            if (action == TODAY_STRENGTH_START) ActionButton(onClick = { start(null) }) { ActionText(NO_ROUTINE_ACTION) }
             note?.let { Secondary(it) }
         }
         if (workout != null) Module {
             Text("Hoy: ${workout.name}", fontWeight = FontWeight.Bold)
             Secondary(if (workout.exercises.size == 1) "1 ejercicio" else "${workout.exercises.size} ejercicios")
-            TextButton(onClick = { confirmDiscard = true }) { LinkText("Descartar el entreno") }
+            ActionButton(onClick = { confirmDiscard = true }) { ActionText("Descartar el entreno") }
         }
         GroupTitle("Lo tuyo")
         RowButton("Grabar con GPS", "Carrera, bici o caminata, desde el móvil") { go("record") }

@@ -181,7 +181,7 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
             a.gear?.let { Secondary("Material: $it") }
             PrimaryButton("Cerrar", Modifier.fillMaxWidth(), onClick = close)
             // Sin confirmación: se borra y el aviso, con «Deshacer», dice todo lo que se lleva (decisión D, 2026-12-16)
-            if (a.deletable) TextButton(onClick = { act.run { app.deleteActivity(id) }; close() }) { LinkText("Borrar la actividad") }
+            if (a.deletable) ActionButton(onClick = { act.run { app.deleteActivity(id) }; close() }) { ActionText("Borrar la actividad") }
         }
     }
 }
@@ -270,7 +270,7 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
                 RowChevron()
             }
         }
-        if (!all && rows.size > 5) TextButton(onClick = { all = true }) { LinkText("Ver las ${rows.size}") }
+        if (!all && rows.size > 5) ActionButton(onClick = { all = true }) { ActionText("Ver las ${rows.size}") }
     }
 }
 
@@ -301,17 +301,17 @@ fun GearCard(app: BrivelApp, act: Act, version: Int) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(u.text, Modifier.weight(1f), fontSize = Type.label)
                         others.forEach { o ->
-                            TextButton(onClick = { act.run("Actividad cambiada de material") { app.moveGearUse(u.activity, o.id) } }) {
-                                LinkText("A «${o.name}»", fontSize = Type.label)
+                            ActionButton(onClick = { act.run("Actividad cambiada de material") { app.moveGearUse(u.activity, o.id) } }) {
+                                ActionText("A «${o.name}»")
                             }
                         }
                     }
                 }
                 Row {
-                    if (!g.inUse) TextButton(onClick = { act.run("${g.name} está en uso") { app.useGear(g.id) } }) { LinkText("Poner en uso") }
-                    if (!g.retired) TextButton(onClick = { act.run("${g.name} está retirado: conserva sus kilómetros") { app.retireGear(g.id) } }) { LinkText("Retirar") }
-                    TextButton(onClick = { editing = g }) { LinkText("Cambiar") }
-                    TextButton(onClick = { deleting = g }) { LinkText("Borrar") }
+                    if (!g.inUse) ActionButton(onClick = { act.run("${g.name} está en uso") { app.useGear(g.id) } }) { ActionText("Poner en uso") }
+                    if (!g.retired) ActionButton(onClick = { act.run("${g.name} está retirado: conserva sus kilómetros") { app.retireGear(g.id) } }) { ActionText("Retirar") }
+                    ActionButton(onClick = { editing = g }) { ActionText("Cambiar") }
+                    ActionButton(onClick = { deleting = g }) { ActionText("Borrar") }
                 }
             }
         }
@@ -369,7 +369,7 @@ private fun GearEditor(app: BrivelApp, act: Act, old: GearRow?, close: () -> Uni
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Cuenta las actividades desde el ${dateLabel(since).substringAfter(' ')}", Modifier.weight(1f), fontSize = Type.secondary)
-                TextButton(onClick = { picking = true }) { LinkText("Cambiar") }
+                ActionButton(onClick = { picking = true }) { ActionText("Cambiar") }
             }
             OutlinedTextField(startKm, { startKm = decimal(it) }, label = { Text("Kilómetros que ya llevaba") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())

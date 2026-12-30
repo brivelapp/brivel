@@ -66,10 +66,9 @@ private struct NoticeView: View {
                         .accessibilityFocused($spoken, equals: .text)
                     if notice.undo || notice.action != nil {
                         Button { if let action = notice.action { model.notice = nil; action.run() } else { model.undo() } } label: {
-                            Text(notice.action?.title ?? "Deshacer").font(.ui(.secondary, .bold, relativeTo: .subheadline)).fixedSize()
-                                .padding(.horizontal, Space.inCard).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                            Text(notice.action?.title ?? "Deshacer").fixedSize()
                         }
-                        .buttonStyle(TextActionStyle(color: Palette.inverseOk))
+                        .buttonStyle(TextActionStyle(color: Palette.inverseOk, fill: Palette.bg.opacity(0.16)))
                         .accessibilityFocused($spoken, equals: .undo).focused($typed)
                     }
                 }

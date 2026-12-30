@@ -8,6 +8,7 @@ Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el t
 
 - Hoy, con menos texto: arriba cómo has dormido, después tu semana en tres cifras y tus sesiones. El porqué sigue ahí, a un toque.
 - Los ejercicios de la sesión, en una línea y con su nombre corto.
+- Todo lo que se pulsa parece un botón: «Editar», «Añadir a Hoy», «Detalles»…
 
 ¿Se entiende mejor? Cuéntanoslo desde TestFlight o a hola@brivel.app.
 

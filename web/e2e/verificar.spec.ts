@@ -18,7 +18,7 @@ const SUFIJO = LETRA === 1 ? "" : `-letra-${LETRA}`
 const SALIDA = fileURLToPath(new URL("../verificacion/", import.meta.url))
 const TOQUE_MINIMO = 44  // px: Apple pide 44 pt y Material 48 dp; WCAG 2.5.5 (AAA) 44 px
 
-type Hallazgo = { tipo: "desborde-pagina" | "se-sale" | "toque-pequeno" | "filas-desiguales"; detalle: string }
+type Hallazgo = { tipo: "desborde-pagina" | "se-sale" | "toque-pequeno" | "filas-desiguales" | "no-parece-boton"; detalle: string }
 
 /** Lo que se revisa en cada pantalla, dentro del navegador. */
 function revisar(minimo: number): Hallazgo[] {
@@ -44,6 +44,16 @@ function revisar(minimo: number): Hallazgo[] {
     // Los días del calendario: 7 columnas no caben a 44 px en 320; Gabriel aceptó ahí el mínimo de WCAG 2.5.8 (AA), 24 px (2026-11-26)
     const min = el.matches("[role=gridcell]") ? 24 : minimo
     if (r.width < min || r.height < min) hallazgos.push({ tipo: "toque-pequeno", detalle: `${nombre(el)} (${Math.round(r.width)}×${Math.round(r.height)})` })
+  }
+  // Todo botón lo parece (Gabriel, 2026-12-30: «sigue habiendo botones con etiquetas a»): sin subrayar y con fondo, borde o
+  // icono propios, o dentro de algo que se los da (pestañas, menú, selector, una fila con su flecha)
+  for (const el of document.querySelectorAll("button, summary, [role=button]")) {
+    if (!visible(el)) continue
+    const s = getComputedStyle(el)
+    const pinta = (e: Element) => { const c = getComputedStyle(e); return !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(c.backgroundColor) || c.boxShadow !== "none" || (c.borderTopStyle !== "none" && c.borderTopColor !== "rgba(0, 0, 0, 0)" && parseFloat(c.borderTopWidth) > 0) }
+    const icono = el.querySelector(".icon, svg, img") || getComputedStyle(el, "::after").content !== "none"
+    const contenedor = el.closest("[role=tablist], [role=radiogroup], [role=menu], [role=grid], nav, .tabs, .segmented, .settings-list")
+    if (s.textDecorationLine.includes("underline") || !(pinta(el) || icono || contenedor || [...el.children].some(pinta))) hallazgos.push({ tipo: "no-parece-boton", detalle: nombre(el) })
   }
   // Filas de una misma lista (las que abren pantalla y las que se despliegan, cerradas) con la misma altura
   for (const lista of new Set([...document.querySelectorAll(".row-button, details.fold:not([open])")].map((f) => f.parentElement!))) {
@@ -84,7 +94,7 @@ for (const ancho of ANCHOS) {
         informe.push(`## ${pantalla.nombre} · \`${pantalla.id}\` · ${pantalla.archivo}`, "")
         informe.push(...(hallazgos.length ? hallazgos.map((h) => `- ${h.tipo}: ${h.detalle}`) : ["- sin hallazgos"]), "")
         for (const h of hallazgos) {
-          if (h.tipo === "desborde-pagina" || h.tipo === "se-sale") graves.push(`${pantalla.id}: ${h.tipo}: ${h.detalle}`)
+          if (h.tipo === "desborde-pagina" || h.tipo === "se-sale" || h.tipo === "no-parece-boton") graves.push(`${pantalla.id}: ${h.tipo}: ${h.detalle}`)
           else {
             const clave = `${h.tipo}: ${h.detalle.replace(/ \([^)]*\)$/, "")}`
             vistos.set(clave, [...(vistos.get(clave) ?? []), pantalla.id])
@@ -99,7 +109,7 @@ for (const ancho of ANCHOS) {
 
     writeFileSync(`${carpeta}informe.md`, informe.join("\n"))
     expect(errores, "errores en la consola del navegador").toEqual([])
-    expect(graves, "algo se sale de la pantalla o de su caja: que quepa (que baje de fila, no que se corte)").toEqual([])
+    expect(graves, "algo se sale de la pantalla o de su caja (que quepa: que baje de fila, no que se corte) o un botón no lo parece (className primary, secondary o text)").toEqual([])
 
     // Trinquete: lo pequeño o desigual que ya había está en e2e/pendientes/<ancho>.txt; lo nuevo falla y lo arreglado
     // obliga a quitarlo de la lista, que así solo puede menguar. PENDIENTES=1 la reescribe con lo que hay ahora.

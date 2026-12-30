@@ -206,9 +206,9 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
                 Text("Gratis y de código abierto (AGPL-3.0). Sin pagos, sin anuncios.", fontSize = Type.body)
                 Secondary(PRIVACY_NOTE)
                 val links = LocalUriHandler.current
-                TextButton(onClick = { links.openUri(PRIVACY_URL) }) { LinkText("Política de privacidad") }
-                TextButton(onClick = { links.openUri(TERMS_URL) }) { LinkText("Términos") }
-                TextButton(onClick = { links.openUri(SOURCE_URL) }) { LinkText("Código fuente") }
+                WebLink("Política de privacidad") { links.openUri(PRIVACY_URL) }
+                WebLink("Términos") { links.openUri(TERMS_URL) }
+                WebLink("Código fuente") { links.openUri(SOURCE_URL) }
             }
             else -> {
                 val health = app.data.health != null
@@ -258,7 +258,7 @@ internal fun OtherRaces(app: BrivelApp, act: Act) {
                 Text(r.name, fontWeight = FontWeight.Medium)
                 Secondary("${dateLabel(r.date)} · ${if (r.priority == "B") "importante" else "de preparación"}")
             }
-            TextButton(onClick = { act.run { app.removeRace(r.date) } }) { LinkText("Quitar") }
+            ActionButton(onClick = { act.run { app.removeRace(r.date) } }) { ActionText("Quitar") }
         }
     }
     if (adding) {
@@ -414,6 +414,6 @@ private fun StateLine(label: String, value: String, ok: Boolean = false) {
 @Composable
 private fun MoreInfo(title: String, text: String) {
     var open by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { open = !open }, contentPadding = PaddingValues(0.dp)) { LinkText(if (open) "Ocultar" else title, Palette.ok) }
+    ActionButton(onClick = { open = !open }) { ActionText(if (open) "Ocultar" else title) }
     if (open) Secondary(text)
 }

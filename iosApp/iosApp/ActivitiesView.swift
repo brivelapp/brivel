@@ -147,7 +147,7 @@ struct ActivitySheet: View {
             if let gear = a.gear { Secondary("Material: \(gear)") }
             Button { dismiss() } label: { Text("Cerrar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
             // Sin confirmación: se borra y el aviso, con «Deshacer», dice todo lo que se lleva (decisión D, 2026-12-16)
-            if a.deletable { Button("Borrar la actividad") { model.run { model.core.deleteActivity(id: id) }; dismiss() }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
+            if a.deletable { Button("Borrar la actividad") { model.run { model.core.deleteActivity(id: id) }; dismiss() }.buttonStyle(TextActionStyle()) }
         }.padding(Space.screenX)
     }
 
@@ -271,7 +271,7 @@ struct ActivitiesSection: View {
                     }
                 }.buttonStyle(RowStyle())
             }
-            if !all && rows.count > 5 { Button("Ver las \(rows.count)") { all = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
+            if !all && rows.count > 5 { Button("Ver las \(rows.count)") { all = true }.buttonStyle(TextActionStyle()) }
         }
         // Sin tipos propios: el sistema da los .fit como datos sin más y filtrar los escondería; se valida el contenido (R12)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
@@ -369,7 +369,7 @@ struct RecordSection: View {
                     Text("Pausar").frame(maxWidth: .infinity)
                 }.buttonStyle(PrimaryStyle())
             }
-            Button("Descartar la grabación") { confirmDiscard = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+            Button("Descartar la grabación") { confirmDiscard = true }.buttonStyle(TextActionStyle())
         }
     }
 
@@ -441,7 +441,7 @@ struct GearSection: View {
                 if !g.retired { Button("Retirar") { model.run("\(g.name) está retirado: conserva sus kilómetros") { model.core.retireGear(id: g.id) } } }
                 Button("Cambiar") { editing = g }
                 Button("Borrar") { deleting = g }
-            }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+            }.buttonStyle(TextActionStyle())
         }
     }
 }

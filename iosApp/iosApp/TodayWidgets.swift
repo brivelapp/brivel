@@ -181,8 +181,8 @@ private struct ValueWidget: View {
             if let detail = widget.detail { Secondary(detail) }
         } else {
             if let open {
-                Button(action: open) { Secondary(widget.empty ?? "", color: Palette.text).underline().frame(minHeight: 44, alignment: .leading) }
-                    .buttonStyle(RowStyle())
+                Button(action: open) { Text(widget.empty ?? "").multilineTextAlignment(.leading) }
+                    .buttonStyle(TextActionStyle())
             } else { Secondary(widget.empty ?? "") }
         }
     }

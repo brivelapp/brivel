@@ -100,7 +100,7 @@ fun TodayWidgets(app: BrivelApp, version: Int, act: Act, screen: TodayScreen, na
     // Con letra muy grande, dos por fila no caben: cada uno a lo ancho (regla de tamaños del 2026-11-18)
     val pairs = LocalDensity.current.fontScale < 1.5f && !editing  // editando, uno por fila: la lista que se mueve
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = { adding = true }, Modifier.heightIn(min = Target.min).focusRequester(focus(widgets.size))) { LinkText("Añadir a Hoy") }
+        ActionButton(onClick = { adding = true }, Modifier.focusRequester(focus(widgets.size))) { ActionText("Añadir a Hoy") }
     }
     Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = said })
     if (widgets.isEmpty()) Secondary("Sin widgets. Con «Añadir a Hoy» pones los que quieras.")
@@ -201,8 +201,8 @@ private fun WidgetCard(app: BrivelApp, act: Act, screen: TodayScreen, nav: Nav, 
                         SizeShape(wide, if (on) Palette.ok else Palette.text)
                     }
                 }
-                TextButton(onClick = { act.run(next = focus(index + 1)) { app.removeWidget(w.key) } },
-                    Modifier.heightIn(min = Target.min).focusRequester(focus(index))) { LinkText(WIDGET_REMOVE, Palette.danger) }
+                ActionButton(onClick = { act.run(next = focus(index + 1)) { app.removeWidget(w.key) } },
+                    Modifier.focusRequester(focus(index))) { ActionText(WIDGET_REMOVE, color = Palette.danger) }
             }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Palette.surface,
@@ -231,7 +231,7 @@ private fun ColumnScope.ValueWidget(w: WidgetView, open: (() -> Unit)?) {
     if (w.value == null) {
         if (open == null) Secondary(w.empty ?: "")
         else Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = open), contentAlignment = Alignment.CenterStart) {
-            LinkText(w.empty ?: "", Palette.text, Type.secondary)
+            ActionText(w.empty ?: "")
         }
         return
     }
@@ -285,7 +285,7 @@ private fun AddWidgetSheet(app: BrivelApp, act: Act, close: () -> Unit) {
                             }
                         }
                     }
-                    TextButton(onClick = { pickedKey = null }) { LinkText("Elegir otro") }
+                    ActionButton(onClick = { pickedKey = null }) { ActionText("Elegir otro") }
                 }
                 choices.isEmpty() -> Secondary("Ya tienes todos en Hoy.")
                 else -> choices.forEach { c ->
