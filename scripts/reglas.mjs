@@ -321,6 +321,14 @@ const REGLAS = [
     mal: `OutlinedButton(onClick = save) { Text("Guardar") }`, bien: `SecondaryButton("Guardar", onClick = save)`,
   },
   {
+    id: "volcado-de-kotlin-ios",
+    origen: "2026-12-30: la ficha del ejercicio de iPhone enseñaba «ExerciseCard(name=…)»: en Swift, `description` es el texto interno del objeto y el campo de Kotlin se llama `description_`",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/, ruta: "iosApp/iosApp/X.swift",
+    patron: /(?<!systemToday\(\))\.description\b/,
+    mensaje: "`.description` de un objeto de Kotlin es su volcado interno. El campo se llama `description_` en Swift.",
+    mal: `Text(card.description)`, bien: `Text(card.description_)`,
+  },
+  {
     id: "accion-subrayada",
     origen: "Gabriel, 2026-12-30: «sigue habiendo botones con etiquetas a directamente, como Editar, Quiero un plan de Brivel y Añadir a Hoy». La regla de antes solo miraba cerrar, cancelar y guardar",
     archivos: /^(iosApp\/iosApp\/.*\.swift|androidApp\/src\/main\/.*\.kt)$/,
@@ -768,7 +776,7 @@ if (process.argv.includes("--probar")) {
     console.error("✗ el trinquete (tope) no cuenta bien"); mal++
   }
   for (const r of REGLAS) {
-    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "boton-plain-ios": "iosApp/iosApp/X.swift", "accion-subrayada": "iosApp/iosApp/X.swift", "accion-sin-capsula-android": "androidApp/src/main/X.kt", "boton-de-material-android": "androidApp/src/main/X.kt", "accion-de-pantalla-como-enlace-android": "androidApp/src/main/X.kt", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
+    const ruta = r.ruta ?? { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "boton-plain-ios": "iosApp/iosApp/X.swift", "accion-subrayada": "iosApp/iosApp/X.swift", "accion-sin-capsula-android": "androidApp/src/main/X.kt", "boton-de-material-android": "androidApp/src/main/X.kt", "accion-de-pantalla-como-enlace-android": "androidApp/src/main/X.kt", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

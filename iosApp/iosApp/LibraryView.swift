@@ -78,7 +78,7 @@ struct ExerciseSheet: View {
     /// Cómo se hace: zona, músculos, descripción y claves de técnica, con su fuente.
     @ViewBuilder private func technique(_ card: ExerciseCard) -> some View {
         if !card.muscles.isEmpty { Secondary("Zona: \(card.zone()) · Músculos: \(card.muscles.joined(separator: ", "))") }
-        if !card.description.isEmpty { Text(card.description).font(.small) }
+        if !card.description_.isEmpty { Text(card.description_).font(.small) }  // `description` a secas es el volcado de Kotlin
         ForEach(card.cues, id: \.self) { Text("• \($0)").font(.small) }
         Source(text: card.cueSource)
     }

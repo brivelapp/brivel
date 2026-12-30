@@ -10,6 +10,7 @@ Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el t
 - Los ejercicios de la sesión, en una línea y con su nombre corto.
 - Calendario: debajo del mes, la semana entera, y mueves una sesión con dos toques.
 - Todo lo que se pulsa parece un botón: «Editar», «Añadir a Hoy», «Detalles»…
+- iPhone: la ficha del ejercicio ya no enseña texto raro.
 
 ¿Se entiende mejor? Cuéntanoslo desde TestFlight o a hola@brivel.app.
 

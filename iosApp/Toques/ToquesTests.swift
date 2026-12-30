@@ -71,8 +71,8 @@ final class ToquesTests: XCTestCase {
     }
 
     /// La ficha y el detalle, abiertos con el dedo: con argumentos al arrancar, SwiftUI a veces no los abría y las capturas
-    /// salían con la lista (CI 52323337254).
-    func testLaFichaYLaActividadSeAbrenConElDedo() {
+    /// salían con la lista (CI 52323337254). La Z, para que vaya la última: importa una actividad que cambia lo que toca hoy.
+    func testZLaFichaYLaActividadSeAbrenConElDedo() {
         func abrir(_ args: [String], fila: String, espera: XCUIElementQuery, _ dentro: String, _ nombre: String) {
             app.terminate()
             app.launchArguments = args
@@ -84,6 +84,8 @@ final class ToquesTests: XCTestCase {
             foto(nombre)
         }
         abrir(["-tab", "2", "-page", "library"], fila: "Sentadilla copa", espera: app.buttons, "Cerrar", "ficha")
+        let volcado = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "ExerciseCard(")).firstMatch
+        XCTAssertFalse(volcado.exists, "La ficha enseña el texto interno de Kotlin en vez de la descripción")
         app.terminate()
         app.launchArguments = ["-tab", "2", "-page", "activities", "-activity", "YES"]  // importa la de ejemplo
         app.launch()
