@@ -53,7 +53,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -327,10 +326,8 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
                                         if (ex.done.isEmpty()) edit { app.removeWorkoutExercise(ex.name) } else removing = ex.name  // sin series se deshace
                                     }, modifier = Modifier.semantics { contentDescription = "Quitar ${ex.name}" }) { ActionText("Quitar") }
                                 }
-                                if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
-                                    Text("En superserie con el anterior", fontSize = Type.secondary, modifier = Modifier.weight(1f))
-                                    Switch(ex.superset != null && exercises[i - 1].superset == ex.superset, { on -> edit { app.linkWorkoutExercise(ex.name, on) } })
-                                }
+                                if (i > 0) SwitchRow(ex.superset != null && exercises[i - 1].superset == ex.superset,
+                                    { on -> edit { app.linkWorkoutExercise(ex.name, on) } }) { Text("En superserie con el anterior", fontSize = Type.secondary) }
                             }
                         }) { set ->
                             current = i; setNo = set; mode = "set"; restView = false

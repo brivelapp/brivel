@@ -212,7 +212,8 @@ private struct WeekCard: View {
         // Con letra de accesibilidad, el día encima: al lado aplastaba el nombre de la sesión
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.hair)) : AnyLayout(HStackLayout(spacing: Space.row))
         layout {
-            Text(d.label).font(.ui(.label, d.isToday ? .bold : .regular, relativeTo: .footnote)).foregroundStyle(d.isToday ? Palette.ok : Palette.muted)
+            Text(d.label).font(.ui(.label, d.isToday ? .bold : .regular, relativeTo: .footnote))
+                .foregroundStyle(!d.isToday ? Palette.muted : d.date == selected ? Palette.text : Palette.ok)  // el verde sobre okSoft se queda en 4,4:1
                 .fixedSize().frame(minWidth: 56, alignment: .leading)
             VStack(alignment: .leading, spacing: Space.tight) {
                 if d.sessions.isEmpty { Secondary(d.empty) }

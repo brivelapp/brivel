@@ -304,7 +304,7 @@ button.goal-link { display: inline-flex; align-items: center; gap: var(--space-t
 .big-button { min-height: 54px; padding: 0 var(--space-section); font-size: var(--type-headline); font-weight: 700; }
 .hero-card { background: var(--surface); border-radius: var(--radius-card); padding: var(--space-section); display: flex; flex-direction: column; gap: var(--space-group); box-shadow: 0 0 0 1px var(--chip); }
 .hero-card-title { font-size: var(--type-screen-title); font-weight: 800; }
-.hero-state { background: var(--ok-soft); color: var(--ok); border-radius: var(--radius-inset); padding: var(--space-cards); font-weight: 700; }
+.hero-state { background: var(--ok-soft); color: var(--text); border-radius: var(--radius-inset); padding: var(--space-cards); font-weight: 700; }
 .hero-session { background: var(--bg); border-radius: var(--radius-group); padding: var(--space-screen-y); display: flex; flex-direction: column; gap: var(--space-in-card); font-size: var(--type-secondary); }
 .hero-session-title { font-size: var(--type-card-title); font-weight: 800; }
 .features { display: grid; gap: var(--space-screen-y); padding-bottom: 48px; }  /* fuera de la escala: el aire de la portada */
@@ -348,6 +348,7 @@ button.option:hover .grow { color: var(--ok); }
 .month-title { flex: 1; text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-tight); }
 .month-letter { padding-left: var(--space-text); }
+.month-week { display: contents; }
 .day-cell { min-height: 52px; padding: var(--space-tight); border-radius: var(--radius-badge); background: var(--surface); color: var(--text);
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-hair); font-size: var(--type-caption); }
 .day-cell.out { background: transparent; color: var(--muted); }
@@ -549,6 +550,7 @@ button.text.widget-empty { padding-block: var(--space-text); border-radius: var(
 .agenda-open { flex: 1; min-width: 0; min-height: 48px; padding: var(--space-row) 0; border-radius: 0; background: none; color: var(--text); text-align: left; display: flex; align-items: center; gap: var(--space-in-card); }
 .week-label { flex: none; width: 3.4rem; font-size: var(--type-label); color: var(--muted); }
 .week-label.today { color: var(--ok); font-weight: 700; }
+.agenda-day.selected .week-label.today { color: var(--text); }  /* el verde sobre ok-soft se queda en 4,4:1 */
 .week-session { display: flex; align-items: center; gap: var(--space-row); }
 .week-session .icon { color: var(--muted); }
 .week-moves { display: flex; flex-direction: column; }

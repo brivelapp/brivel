@@ -38,13 +38,12 @@ function Week({ core, act, week, selected, pick }: { core: WebApp; act: Act; wee
       <ul className="agenda">
         {week.days.map((d) => (
           <li key={d.date} className={`agenda-day${d.date === selected ? " selected" : ""}`}>
-            <button className="agenda-open" aria-current={d.date === selected ? "date" : undefined} onClick={() => pick(d.date)}
-              aria-label={`${d.spoken}: ${d.sessions.map((s) => `${s.title}, ${s.detail}${s.done ? ", hecha" : ""}`).join("; ") || d.empty}`}>
-              <span className={`week-label${d.isToday ? " today" : ""}`}>{d.label}</span>
+            <button className="agenda-open" aria-current={d.date === selected ? "date" : undefined} onClick={() => pick(d.date)}>
+              <span className={`week-label${d.isToday ? " today" : ""}`} aria-hidden>{d.label}</span><span className="sr-only">{d.spoken}: </span>
               <span className="stack tight grow">
                 {d.sessions.length === 0 && <span className="muted">{d.empty}</span>}
                 {d.sessions.map((s, i) => (
-                  <span key={i} className="week-session"><Icon src={s.done ? check : SPORT_ICON[s.sport] ?? SPORT_ICON.strength} size={16} />
+                  <span key={i} className="week-session"><Icon src={s.done ? check : SPORT_ICON[s.sport] ?? SPORT_ICON.strength} label={s.done ? "Hecha" : undefined} size={16} />
                     <span><strong>{s.title}</strong> <span className="muted small nowrap">{s.detail}</span></span></span>
                 ))}
               </span>
@@ -140,7 +139,7 @@ function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStreng
           {subtitle && <WholePlan subtitle={subtitle} />}
           <div className="month" role="grid" aria-label={screen.title} ref={grid} onKeyDown={onKey}>
             {LETTERS.map((l) => <span key={l} className="muted small month-letter" aria-hidden>{l}</span>)}
-            {screen.weeks.flat().map((d) => {
+            {screen.weeks.map((week) => <div key={week[0].date} role="row" className="month-week">{week.map((d) => {
               const doneSports = [...d.done.map((a) => a.sport), ...d.manual]
               return (
                 <button key={d.date} role="gridcell" aria-selected={d.date === selected} data-date={d.date}
@@ -153,7 +152,7 @@ function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStreng
                   {doneSports.length > 0 && <span className="row day-done"><Icon src={check} size={14} />{doneSports.length > 1 && doneSports.length}</span>}
                 </button>
               )
-            })}
+            })}</div>)}
           </div>
           <p className="row muted small-text legend">
             <Icon src={SPORT_ICON.running} size={16} />planificada <Icon src={check} size={16} />hecha

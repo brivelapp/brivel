@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -156,10 +155,7 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
                         NumberField("Desde ($unit)", e.low, Modifier.weight(1f)) { setEx(i, e.copy(low = it)) }
                         NumberField("Hasta ($unit)", e.high, Modifier.weight(1f)) { setEx(i, e.copy(high = it)) }
                     }
-                    if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
-                        Text("En superserie con el anterior", modifier = Modifier.weight(1f))
-                        Switch(e.linked, { setEx(i, e.copy(linked = it)) })
-                    }
+                    if (i > 0) SwitchRow(e.linked, { setEx(i, e.copy(linked = it)) }) { Text("En superserie con el anterior") }
                 }
             }
             TonalButton(onClick = { picking = true }) { Text("Añadir ejercicios") }
@@ -202,10 +198,7 @@ internal fun NewExercise(app: BrivelApp, act: Act, start: String = "", close: ()
             OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             SectionTitle("Tipo")
             ChipRow { PATTERN_LABEL.forEach { (k, l) -> Chip(selected = pattern == k, label = { Text(l) }, onClick = { pattern = k }) } }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
-                Text("Va por tiempo, no por repeticiones", modifier = Modifier.weight(1f))
-                Switch(timed, { timed = it })
-            }
+            SwitchRow(timed, { timed = it }) { Text("Va por tiempo, no por repeticiones") }
             error?.let { Text(it, color = Palette.danger) }
             PrimaryButton("Guardar", Modifier.fillMaxWidth()) {
                 attempt({ error = it }) { app.saveCustomExercise(CustomExercise(name, pattern, timed)); act.run("Ejercicio guardado") { close() } }

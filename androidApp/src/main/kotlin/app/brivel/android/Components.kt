@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
@@ -490,6 +492,15 @@ fun TitleRow(content: @Composable () -> Unit) =
 @Composable
 fun ChipRow(content: @Composable () -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.row), verticalArrangement = Arrangement.spacedBy(Space.row)) { content() }
+
+/** Un texto con su interruptor: se pulsa toda la fila, y TalkBack lee los dos juntos (suelto decía «interruptor», sin de qué). */
+@Composable
+fun SwitchRow(checked: Boolean, change: (Boolean) -> Unit, text: @Composable () -> Unit) =
+    Row(Modifier.fillMaxWidth().heightIn(min = Target.min).toggleable(checked, role = Role.Switch, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+        Box(Modifier.weight(1f)) { text() }
+        Switch(checked, onCheckedChange = null)
+    }
 
 /** Dos píldoras a medias, como en iOS y la web; en una pantalla estrecha o con letra grande, cada una en su línea. */
 @Composable

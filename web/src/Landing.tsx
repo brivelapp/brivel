@@ -23,6 +23,7 @@ export function Landing({ onStart, onLogin }: { onStart: () => void; onLogin: ()
         <span className="brand"><span className="brand-mark"><Pulse /></span>brivel</span>
         <button className="primary" onClick={onLogin}>Iniciar sesión</button>
       </header>
+      <div role="main">  {/* no <main>: su ancho y su transición son los de las pantallas de la app */}
       <section className="hero">
         <div className="hero-text">
           <h1>El sistema operativo de tu cuerpo</h1>
@@ -55,6 +56,7 @@ export function Landing({ onStart, onLogin }: { onStart: () => void; onLogin: ()
           </div>
         ))}
       </section>
+      </div>
     </div>
   )
 }

@@ -337,6 +337,14 @@ const REGLAS = [
     mal: `AlertDialog(onDismissRequest = { open = false },`, bien: `AlertDialog(onDismissRequest = { open = false }, containerColor = Palette.surface,`,
   },
   {
+    id: "interruptor-sin-nombre-android",
+    origen: "2026-12-30: TalkBack leía «interruptor», sin decir de qué, en los cinco que había",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/, ruta: "androidApp/src/main/X.kt",
+    patron: /\bSwitch\((?!.*onCheckedChange = null)/,
+    mensaje: "Un interruptor va en SwitchRow (Components.kt): se pulsa toda la fila y el lector de pantalla dice qué enciende.",
+    mal: `Switch(timed, { timed = it })`, bien: `SwitchRow(timed, { timed = it }) { Text("Va por tiempo") }`,
+  },
+  {
     id: "nombre-unico",
     origen: "2026-12-30: la misma cosa con dos nombres en pantalla («variabilidad cardiaca» y «variabilidad del pulso»; «Usar en otros dispositivos», que ya no es el nombre del menú)",
     archivos: /^(androidApp\/src\/main\/.*\.kt|iosApp\/(iosApp\/.*\.swift|project\.yml)|web\/src\/.*\.tsx|shared\/src\/commonMain\/.*\/app\/.*\.kt)$/, soloTexto: true,

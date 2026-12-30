@@ -148,8 +148,9 @@ private fun WeekCard(app: BrivelApp, act: Act, week: CalendarWeek, selected: Str
                     }
                 }
             }
-            @Composable fun label() = Text(d.label, Modifier.widthIn(min = 56.dp), fontSize = Type.label, softWrap = false,
-                color = if (d.isToday) Palette.ok else Palette.muted, fontWeight = if (d.isToday) FontWeight.Bold else FontWeight.Normal)
+            @Composable fun label() = Text(d.label, Modifier.widthIn(min = 56.dp).semantics { contentDescription = d.spoken }, fontSize = Type.label, softWrap = false,
+                color = if (d.isToday && !on) Palette.ok else if (d.isToday) Palette.text else Palette.muted,  // el verde sobre okSoft se queda en 4,4:1
+                fontWeight = if (d.isToday) FontWeight.Bold else FontWeight.Normal)
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(if (on) Palette.okSoft else Palette.surface)
                 .selectable(on, role = Role.Button) { pick(d.date) }.heightIn(min = Target.min).padding(horizontal = Space.row, vertical = Space.tight),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {

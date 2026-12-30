@@ -45,6 +45,24 @@ final class ToquesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Ajustar hoy"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió las preguntas")
     }
 
+    /// La auditoría de accesibilidad de Apple en cada pestaña: nombres para VoiceOver, contraste, zonas de toque y texto que se
+    /// corta. De momento apunta lo que encuentra («AUDITORIA …» en el registro) sin fallar; lo que quede limpio, que falle.
+    func testAuditoriaDeAccesibilidad() throws {
+        var hallazgos: [String] = []
+        for pestana in ["Hoy", "Calendario", "Entrenar", "Progreso", "Perfil"] {
+            app.tabBars.buttons[pestana].firstMatch.tap()
+            try app.performAccessibilityAudit { h in
+                hallazgos.append("AUDITORIA \(pestana): \(h.compactDescription) · \(h.element?.label ?? "sin nombre")")
+                return true
+            }
+        }
+        hallazgos.forEach { print($0) }
+        let nota = XCTAttachment(string: hallazgos.joined(separator: "\n"))
+        nota.name = "auditoria-accesibilidad"
+        nota.lifetime = .keepAlways
+        add(nota)
+    }
+
     func testPrincipalRespondePorElBorde() {
         tocarBorde("Entrenar ahora", derecho: false)
         XCTAssertTrue(app.buttons["Sesión"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió la sesión de fuerza")

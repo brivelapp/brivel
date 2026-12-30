@@ -137,7 +137,7 @@ class PantallasTest {
         assertEquals(emptyList(), arreglados, "Ya arreglado: quítalo de androidApp/verificacion-pendientes/$tamano.txt (o PENDIENTES=1)")
     }
 
-    /** Textos que se cortan o parten palabras y controles de menos de 48 dp en lo que está dibujado ahora. */
+    /** Textos que se cortan o parten palabras, controles sin nombre y controles de menos de 48 dp en lo que está dibujado ahora. */
     private fun revisar(): List<String> {
         val fuera = mutableListOf<String>()
         val densidad = RuntimeEnvironment.getApplication().resources.displayMetrics.density
@@ -166,6 +166,7 @@ class PantallasTest {
         fun dentro(a: Rect, b: Rect) = a.intersect(b) == a
         for (n in clics) {
             val b = n.boundsInRoot
+            if (nombre(n) == "sin nombre") fuera += "sin nombre para el lector de pantalla: ${n.config.getOrNull(SemanticsProperties.Role) ?: "control"} en ${b.left.toInt()},${b.top.toInt()}"
             if (b.width <= 0 || b.height <= 0) continue  // fuera de la pantalla
             // Su tamaño de verdad, sin recortar: uno de 48 dp a medias bajo el borde de la pantalla no es pequeño (T3)
             val (an, al) = (n.size.width / densidad) to (n.size.height / densidad)
@@ -182,6 +183,7 @@ class PantallasTest {
 
     private fun nombre(n: SemanticsNode): String =
         (n.config.getOrNull(SemanticsProperties.ContentDescription) ?: n.config.getOrNull(SemanticsProperties.Text)?.map { it.text }
+            ?: n.config.getOrNull(SemanticsProperties.EditableText)?.let { listOf("campo de texto") }
             ?: n.children.flatMap { c -> c.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList() })
             ?.joinToString(" ")?.take(40)?.ifBlank { null } ?: "sin nombre"
 }

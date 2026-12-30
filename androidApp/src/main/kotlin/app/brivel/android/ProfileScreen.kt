@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -210,12 +209,11 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
             "intervals" -> {
                 IntervalsCard(app, act, version)
                 Module {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                    SwitchRow(draft.renameActivities, { save(draft.copy(renameActivities = it)) }) {
+                        Column {
                             SectionTitle("Renombrar mis actividades")
                             Secondary("Les pone un título que dice lo que fueron.")
                         }
-                        Switch(checked = draft.renameActivities, onCheckedChange = { save(draft.copy(renameActivities = it)) })
                     }
                 }
             }
@@ -306,16 +304,13 @@ private fun ReminderCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER")
     }
     val hour = app.data.reminderHour
     Column(Modifier.fillMaxWidth().background(Palette.surface).padding(horizontal = Space.screenY, vertical = Space.text)) {  // fila dentro del grupo «Avisos»
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.group)) {
-            Box(Modifier.weight(1f)) { SectionTitle("Recordatorio diario") }
-            Switch(checked = hour != null, onCheckedChange = { on ->
-                when {
-                    !on -> set(null)
-                    Build.VERSION.SDK_INT >= 33 && !canNotify(context) -> request.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    else -> set(8)
-                }
-            })
-        }
+        SwitchRow(hour != null, { on ->
+            when {
+                !on -> set(null)
+                Build.VERSION.SDK_INT >= 33 && !canNotify(context) -> request.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> set(8)
+            }
+        }) { SectionTitle("Recordatorio diario") }
         if (hour != null) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("A las", fontSize = Type.secondary)
             IconButton(onClick = { set((hour + 23) % 24) }) { Glyph(R.drawable.ic_minus, 20.dp, label = "Una hora antes") }
