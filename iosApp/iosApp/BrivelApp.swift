@@ -203,6 +203,7 @@ struct BrivelMain: App {
                 .tint(Palette.ok)
                 .font(.ui(.headline))
                 .foregroundStyle(Palette.text)
+                .environment(\.locale, Locale(identifier: "es_ES"))  // la app está en español: un selector de fecha en inglés desentona
         }
     }
 }

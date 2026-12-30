@@ -380,13 +380,15 @@ extension View {
 }
 
 struct PrimaryStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { Primary(configuration: configuration) }
+    var wide = false  // a todo el ancho: un .frame por fuera del botón no lo ensancha, solo lo centra
+    func makeBody(configuration: Configuration) -> some View { Primary(configuration: configuration, wide: wide) }
 
     private struct Primary: View {
         let configuration: ButtonStyleConfiguration
+        let wide: Bool
         @Environment(\.isEnabled) private var enabled
         var body: some View {
-            configuration.label.font(.ui(.body, .bold)).multilineTextAlignment(.center)
+            configuration.label.font(.ui(.body, .bold)).multilineTextAlignment(.center).frame(maxWidth: wide ? .infinity : nil)
                 .padding(.horizontal, Space.screenX).padding(.vertical, Space.text).frame(minHeight: 50)  // dos líneas con letra grande, sin tocar el borde
                 .foregroundStyle(enabled ? Palette.onOk : Palette.muted).glass(enabled ? Palette.ok : Palette.chip, tint: enabled ? Palette.ok : nil, in: Capsule())
                 .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
@@ -438,8 +440,9 @@ struct RowChevron: View {
 struct SecondaryStyle: ButtonStyle {
     var fill: Color = Palette.chip
     var compact = false  // en una cabecera, junto al título
+    var wide = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.ui(compact ? .secondary : .body, .semibold)).multilineTextAlignment(.center)
+        configuration.label.font(.ui(compact ? .secondary : .body, .semibold)).multilineTextAlignment(.center).frame(maxWidth: wide ? .infinity : nil)
             .padding(.horizontal, compact ? Space.cards : Space.screenX).padding(.vertical, Space.text)
             .frame(minHeight: compact ? Target.min : Target.button)
             .foregroundStyle(Palette.text).glass(fill, in: Capsule(), enabled: false)  // relleno `chip`: el cristal es de lo que flota (R5 §P3)

@@ -198,7 +198,7 @@ const val MIN_AGE = 14  // LOPDGDD art. 7: edad mínima para consentir en Españ
 fun ageAllowed(birthYear: Int, currentYear: Int): Boolean = birthYear >= 1900 && currentYear - birthYear >= MIN_AGE
 
 const val PRIVACY_NOTE = "Tus datos se guardan en este móvil. Solo si activas «Otros dispositivos», Brivel guarda " +
-    "además una copia cifrada que solo tus dispositivos pueden leer. Si vinculas intervals.icu, la app habla directamente " +
+    "además una copia cifrada que solo tus dispositivos pueden leer. Si conectas intervals.icu, la app habla directamente " +
     "con intervals.icu con tu clave, que se guarda cifrada en el almacén seguro del sistema."
 
 private val CONFLICT_LABEL = mapOf("profile" to "tu perfil", "goal" to "tu objetivo", "weekChanges" to "los cambios de la semana",

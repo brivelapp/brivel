@@ -774,7 +774,7 @@ class BrivelApp(
         }
         401, 403 -> {
             unlinkIntervals()
-            IllegalStateException("intervals.icu ya no da permiso a Brivel: se ha desvinculado y se ha borrado su copia. Si quieres seguir, pulsa «Conectar con intervals.icu».", e)
+            IllegalStateException("intervals.icu ya no da permiso a Brivel: se ha desconectado y se ha borrado su copia. Si quieres seguir, pulsa «Conectar con intervals.icu».", e)
         }
         else -> e
     }

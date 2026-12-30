@@ -353,6 +353,14 @@ const REGLAS = [
     mal: `KotlinInt(int: Int32($0))`, bien: `KotlinInt(int: Int32(clamping: $0))`,
   },
   {
+    id: "boton-que-no-se-ensancha-ios",
+    origen: "2026-12-30: «Empezar», «Siguiente» y siete más salían como una píldora pequeña en iPhone y a todo el ancho en Android y la web",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/, ruta: "iosApp/iosApp/X.swift",
+    patron: /(?:Primary|Secondary)Style\([^)]*\)\)\.frame\(maxWidth: \.infinity\)/,
+    mensaje: "Un .frame por fuera del botón lo centra, no lo ensancha: PrimaryStyle(wide: true).",
+    mal: `Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)`, bien: `Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle(wide: true))`,
+  },
+  {
     id: "nombre-unico",
     origen: "2026-12-30: la misma cosa con dos nombres en pantalla («variabilidad cardiaca» y «variabilidad del pulso»; «Usar en otros dispositivos», que ya no es el nombre del menú)",
     archivos: /^(androidApp\/src\/main\/.*\.kt|iosApp\/(iosApp\/.*\.swift|project\.yml)|web\/src\/.*\.tsx|shared\/src\/commonMain\/.*\/app\/.*\.kt)$/, soloTexto: true,
@@ -671,8 +679,8 @@ const REGLAS = [
     id: "verbo-retirado",
     origen: "docs/DISENO_PULSO.md, tabla de verbos; revisión del 2026-12-30: «Subir actividad», «Crear mi rutina» y «Hacer «X» hoy» seguían en pantalla",
     archivos: INTERFAZ,
-    patron: /[Ss]ubir (?:actividad|FIT)|Crear mi rutina|(?:Hacer|Empezar) «[^»]*» hoy/, soloTexto: true,
-    mensaje: "Verbo retirado: «Importar actividad», «Nueva rutina», «Empezar «X»» (docs/DISENO_PULSO.md, tabla de verbos).",
+    patron: /[Ss]ubir (?:actividad|FIT)|Crear mi rutina|(?:Hacer|Empezar) «[^»]*» hoy|[Dd]esvincul|[Vv]inculas /, soloTexto: true,
+    mensaje: "Verbo retirado: «Importar actividad», «Nueva rutina», «Empezar «X»», «Conectar» y «Desconectar» (docs/DISENO_PULSO.md, tabla de verbos).",
     mal: `<button onClick={abrir}>Subir actividad</button>`, bien: `<button onClick={abrir}>Importar actividad</button>`,
   },
   {

@@ -168,15 +168,15 @@ private struct HealthPage: View {
                         try await HealthKitReader.shared.requestAccess()  // pide solo los permisos que falten (los datos nuevos)
                         try await HealthKitReader.shared.sync(core)
                     }
-                }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
-                Button("Desconectar") { model.run { core.clearHealth() } }.buttonStyle(SecondaryStyle()).frame(maxWidth: .infinity)
+                }.buttonStyle(PrimaryStyle(wide: true))
+                Button("Desconectar") { model.run { core.clearHealth() } }.buttonStyle(SecondaryStyle(wide: true))
             } else if HealthKitReader.shared.available {
                 Button("Conectar Apple Salud") {
                     model.runAsync("Datos de Apple Salud leídos") {
                         try await HealthKitReader.shared.requestAccess()
                         try await HealthKitReader.shared.sync(core)
                     }
-                }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
+                }.buttonStyle(PrimaryStyle(wide: true))
             } else {
                 Secondary("Apple Salud no está disponible en este dispositivo.")
             }
@@ -213,9 +213,9 @@ private struct IntervalsPage: View {
             }
             if core.linkedAthlete != nil {
                 Button("Actualizar ahora") { model.runAsync("Datos actualizados") { try await core.sync() } }
-                    .buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
-                Button("Desconectar") { model.runAsync("intervals.icu desvinculado") { try await core.disconnectIntervals() } }
-                    .buttonStyle(SecondaryStyle()).frame(maxWidth: .infinity)
+                    .buttonStyle(PrimaryStyle(wide: true))
+                Button("Desconectar") { model.runAsync("intervals.icu desconectado") { try await core.disconnectIntervals() } }
+                    .buttonStyle(SecondaryStyle(wide: true))
             } else {
                 Secondary(TextsKt.INTERVALS_ACCESS)
                 // La pantalla de permisos de intervals.icu dentro de la app; se cierra sola al volver a brivel://intervals
@@ -226,7 +226,7 @@ private struct IntervalsPage: View {
                         let back = try await webAuth.authenticate(using: start, callbackURLScheme: "brivel")
                         try await core.finishIntervals(callback: back.absoluteString)
                     }
-                }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
+                }.buttonStyle(PrimaryStyle(wide: true))
             }
         }
     }

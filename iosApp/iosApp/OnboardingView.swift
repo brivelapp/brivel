@@ -57,7 +57,7 @@ private struct Question<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading).fadingBar(.top)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button(next, action: onNext).buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity).disabled(!nextEnabled)
+            Button(next, action: onNext).buttonStyle(PrimaryStyle(wide: true)).disabled(!nextEnabled)
                 .padding(.horizontal, Space.screenX).padding(.vertical, Space.row)
         }
         .background(Palette.bg)
@@ -150,7 +150,7 @@ struct OnboardingView: View {
             let bottom = VStack(spacing: Space.row) {
                 RescueCard()
                 Text("Gratis, sin cuenta y con tus datos en este móvil.").font(.ui(.secondary)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-                Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)
+                Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle(wide: true))
                 Button("Ya uso Brivel en otro dispositivo") { joining = true }.buttonStyle(TextActionStyle()).frame(minHeight: 44)
                 Link("Política de privacidad", destination: URL(string: TextsKt.PRIVACY_URL)!).font(.ui(.secondary)).foregroundStyle(Palette.muted).frame(minHeight: 44)
             }

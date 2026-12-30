@@ -25,7 +25,7 @@ export function IntervalsCard({ core, onDone }: { core: WebApp; onDone: (message
           <p className="ok-text">Conectado · {athlete}</p>
           <p className="muted small-text">Al cerrar la pestaña hay que volver a conectar.</p>
           <button className="link" disabled={busy}
-            onClick={() => run(async () => { await core.disconnectIntervals(); return "intervals.icu desvinculado" })}>Desconectar</button>
+            onClick={() => run(async () => { await core.disconnectIntervals(); return "intervals.icu desconectado" })}>Desconectar</button>
         </>
       ) : (
         <>

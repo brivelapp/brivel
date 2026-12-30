@@ -375,7 +375,7 @@ private fun IntervalsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER"
             app.data.cache?.let { StateLine("Al día", it.syncedAt) }
             ChipRow {
                 PrimaryButton("Actualizar ahora") { act.suspend("Datos actualizados") { app.sync() } }
-                TonalButton(onClick = { act.suspend("intervals.icu desvinculado") { app.disconnectIntervals() } }) { Text("Desconectar") }
+                TonalButton(onClick = { act.suspend("intervals.icu desconectado") { app.disconnectIntervals() } }) { Text("Desconectar") }
             }
         } else {
             Text("Gratis; recoge los datos de cualquier reloj.", fontSize = Type.body)

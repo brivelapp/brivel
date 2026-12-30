@@ -63,9 +63,11 @@ struct SyncSection: View {
                 Text(joining ? "Unirse con un código" : "Activar la sincronización").font(.section)
                 if joining {
                     // Mientras se escribe, en grupos de tres y en mayúsculas; al núcleo va sin espacios (`typed`)
-                    TextField("Código del otro dispositivo", text: Binding(get: { grouped(typed) },
-                                                                          set: { typed = $0.filter { !$0.isWhitespace }.uppercased() }))
+                    Secondary("Código del otro dispositivo")  // encima, como en la web: dentro del campo no cabía
+                    TextField("", text: Binding(get: { grouped(typed) },
+                                                set: { typed = $0.filter { !$0.isWhitespace }.uppercased() }))
                         .textFieldStyle(.roundedBorder).font(.num(.m))
+                        .accessibilityLabel("Código del otro dispositivo")
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     Secondary(TextsKt.SYNC_JOIN_NOTE)
                 }
