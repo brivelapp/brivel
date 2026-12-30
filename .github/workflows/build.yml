@@ -9,6 +9,7 @@ on:
 # El token del CI solo lee el repo: ningún paso escribe en él (los artefactos no lo necesitan)
 permissions:
   contents: read
+  actions: read  # saber si el commit ya salió en verde en otra rama
 
 # Un push nuevo a la misma rama cancela el anterior, salvo en master
 concurrency:
@@ -16,11 +17,13 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
-  # Solo pide un Mac si la rama toca lo que iOS compila (scripts/toca-ios.sh); en master, siempre
+  # Qué hace falta de verdad (scripts/que-probar.sh): lo que la rama toca, y en master nada de lo ya probado en ese commit
   cambios:
     runs-on: ubuntu-latest
     outputs:
       ios: ${{ steps.ver.outputs.ios }}
+      servidor: ${{ steps.ver.outputs.servidor }}
+      prototipo: ${{ steps.ver.outputs.prototipo }}
       testflight: ${{ steps.ver.outputs.testflight }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
@@ -30,9 +33,10 @@ jobs:
       # Aquí solo llega si existen, no su valor
       - id: ver
         env:
+          GH_TOKEN: ${{ github.token }}
           ASC: "${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8_B64 != '' && secrets.IOS_DIST_P12_B64 != '' && secrets.IOS_DIST_P12_PASSWORD != '' && secrets.IOS_APPSTORE_PROFILE_B64 != '' }}"
         run: |
-          echo "ios=$(scripts/toca-ios.sh "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}")" >> "$GITHUB_OUTPUT"
+          scripts/que-probar.sh "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" | tee -a "$GITHUB_OUTPUT"
           echo "testflight=$ASC" >> "$GITHUB_OUTPUT"
 
   android:
@@ -52,7 +56,7 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/brivel.jks"
           echo "BRIVEL_KEYSTORE=$RUNNER_TEMP/brivel.jks" >> "$GITHUB_ENV"
       - env: { BRIVEL_KEYSTORE_PASSWORD: "${{ secrets.BRIVEL_KEYSTORE_PASSWORD }}" }
-        run: ./gradlew detekt :shared:compileCommonMainKotlinMetadata :shared:jvmTest :shared:jsNodeTest :shared:jsBrowserProductionLibraryDistribution :androidApp:testDebugUnitTest :androidApp:assembleDebug --console=plain
+        run: ./gradlew detekt :shared:compileCommonMainKotlinMetadata :shared:koverVerifyJvm :shared:jsNodeTest :shared:jsBrowserProductionLibraryDistribution :androidApp:testDebugUnitTest :androidApp:assembleDebug --console=plain
       # Google Play (docs/PUBLICAR.md): el AAB con R8, firmado con la clave de subida, solo si están sus secretos
       - name: Clave de subida a Google Play
         env: { UPLOAD_KEYSTORE_B64: "${{ secrets.BRIVEL_UPLOAD_KEYSTORE_B64 }}" }
@@ -216,15 +220,13 @@ jobs:
             xcrun simctl terminate "$DEVICE" app.brivel
           done
           # Tamaños: todos los anchos de iPhone e iPad con iOS 26 (375, 402 y 440 puntos; iPad mini y Pro 13) y, en el más
-          # estrecho, el texto del sistema de normal a accesibilidad máxima. Cada pantalla dos veces (a los 7 y a los 15 s):
-          # si la primera sale en blanco y la segunda no, es lentitud; si salen las dos en blanco, la app se cuelga
+          # estrecho, el texto del sistema de normal a accesibilidad máxima. `foto` espera a que la app pinte: ya no hace falta
+          # otra captura a los 15 s, que doblaba el tiempo de este paso
           shoot() {  # dispositivo, nombre, argumentos de lanzamiento
             local dev=$1 name=$2; shift 2
             xcrun simctl launch "$dev" app.brivel "$@"
             sleep 7
             foto "$dev" "screenshots/$name.png"
-            sleep 8
-            foto "$dev" "screenshots/$name-15s.png"
             xcrun simctl terminate "$dev" app.brivel
           }
           sizes() {  # dispositivo, prefijo
@@ -490,22 +492,10 @@ jobs:
           pip install --quiet google-auth==2.38.0 requests==2.32.3
           python3 scripts/subir-a-play.py aab/*.aab --canal "$CANAL" --notas "$(python3 scripts/novedades.py)"
 
-  # Cuánto del núcleo ejecutan los tests de la JVM: el informe queda como artefacto y el resumen, en el registro
-  coverage:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6
-        with: { distribution: temurin, java-version: "21" }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6
-      - run: ./gradlew :shared:koverLogJvm :shared:koverXmlReportJvm :shared:koverHtmlReportJvm :shared:koverVerifyJvm --console=plain
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
-        with:
-          name: cobertura
-          path: shared/build/reports/kover
-
   # La API de la bóveda contra `wrangler dev` con una base de datos local nueva
   server:
+    needs: cambios
+    if: needs.cambios.outputs.servidor == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -514,11 +504,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
         with: { node-version: "24" }
-      - run: mkdir -p ../web/dist && npm ci && npm test
+      - run: mkdir -p ../web/dist && npm ci && npm test && (cd ../web && npm ci) && npm run types
       # Revisión de cada cambio (skill revisar-cambio, 2026-12-02): ninguna dependencia, ni de desarrollo, con avisos altos
       - run: npm audit --audit-level=high && (cd ../web && npm audit --audit-level=high)
 
   prototype:
+    needs: cambios
+    if: needs.cambios.outputs.prototipo == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:

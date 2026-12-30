@@ -5,14 +5,23 @@
 # Urgencia de verdad (por ejemplo, revertir master roto): git push --no-verify, y la revisión después.
 set -euo pipefail
 dir="$(git rev-parse --git-common-dir)/revision"
+comprobado="$(git rev-parse --git-common-dir)/comprobado"
 cero=0000000000000000000000000000000000000000
 faltan=()
+sin_probar=()
 while read -r _ sha _ _; do
   [[ $sha == "$cero" ]] && continue  # borrar una rama no sube código
   [[ -s $dir/$sha.md ]] || faltan+=("$sha")
+  # Las pruebas que no piden un Mac se pasan aquí, no en GitHub (Gabriel, 2026-12-30). Un cambio solo de textos no las pide
+  if [[ ! -s $comprobado/$sha ]] && git diff --name-only "$(git merge-base origin/master "$sha")" "$sha" | grep -qvE '\.md$'; then sin_probar+=("$sha"); fi
 done
 if (( ${#faltan[@]} )); then
   echo "✗ Sin revisión de ingeniería: ${faltan[*]}" >&2
   echo "  Pasa la skill revisar-cambio sobre la rama y deja $dir/<sha>.md; después, vuelve a subir." >&2
+  exit 1
+fi
+if (( ${#sin_probar[@]} )); then
+  echo "✗ Sin comprobar en local: ${sin_probar[*]}" >&2
+  echo "  Pasa scripts/comprobar.sh con todo guardado (unos 10 minutos); después, vuelve a subir." >&2
   exit 1
 fi

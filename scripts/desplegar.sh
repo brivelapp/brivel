@@ -13,7 +13,7 @@ if [[ $ensayo != --ensayo ]]; then
   [[ $(git rev-parse HEAD) == $(git rev-parse origin/master) ]] || { echo "Esto no es master de GitHub" >&2; exit 1; }
 fi
 
-paso "2. Construir desde cero"
+paso "2 y 3. Construir y comprobarlo todo"
 export JAVA_HOME=${JAVA_HOME:-$HOME/.local/opt/jdk-21.0.12.1+1} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
 # El número de compilación, el mismo que llevan las apps de ese commit: el de su ejecución del CI
 if [[ $ensayo != --ensayo && -z ${GITHUB_RUN_NUMBER:-} ]]; then
@@ -22,18 +22,10 @@ if [[ $ensayo != --ensayo && -z ${GITHUB_RUN_NUMBER:-} ]]; then
 fi
 export GITHUB_RUN_NUMBER=${GITHUB_RUN_NUMBER:-1}
 version="$(cat VERSION).$GITHUB_RUN_NUMBER"
-[[ -d web/node_modules ]] || (cd web && npm ci --silent)
-[[ -d server/node_modules ]] || (cd server && npm ci --silent)
-(cd web && npm run core --silent && npm run build --silent)
-./gradlew --stop > /dev/null
+scripts/comprobar.sh  # construye con ese número de versión y lo comprueba todo
 
-paso "3. Reglas, servidor y ataques, y la web en un navegador"
-node scripts/reglas.mjs
-(cd server && npm run types --silent && npm test --silent)
-(cd web && CHANNEL=${CHANNEL:-chrome} npx playwright test --trace off --reporter=line)
-
-paso "4. Lo construido, servido en local como en Cloudflare"
-(cd server && node ../scripts/humo-local.mjs "$version")
+paso "4. Lo construido lleva la versión $version"
+node scripts/humo-local.mjs "$version"
 [[ $ensayo == --ensayo ]] && { echo "Ensayo: todo bien; no se ha publicado nada"; exit 0; }
 
 paso "5. Publicar la versión $version"
