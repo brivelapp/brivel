@@ -55,7 +55,7 @@ struct TodayView: View {
                     }
                     .accessibilityElement(children: .contain).accessibilityLabel("Tu cuerpo hoy")
                 }
-                Figures(figures: screen.figures, stacked: big)
+                Figures(figures: screen.figures)
                 if let run = screen.rateRun { RateRunCard(run: run) }
                 if screen.noPlan && day.items.isEmpty { NoRoutineToday(next: screen.nextRoutine) }
                 if day.items.isEmpty {
@@ -94,12 +94,13 @@ struct TodayView: View {
 /// La semana en tres cifras (Gabriel, 2026-12-29): cardio, fuerza y qué toca mañana; las escribe el núcleo.
 private struct Figures: View {
     let figures: [TodayFigure]
-    let stacked: Bool  // con letra de accesibilidad, una debajo de otra
+    // Con letra grande, una debajo de otra: en tres columnas, «Descanso» se partía en el iPhone SE (CI 52742571055)
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if figures.isEmpty {
             EmptyView()
-        } else if stacked {
+        } else if typeSize >= .xxLarge {
             // Cada una en su línea y en una sola tarjeta: si no, empujaban la sesión fuera de la pantalla
             VStack(alignment: .leading, spacing: Space.tight) {
                 ForEach(figures, id: \.label) { f in

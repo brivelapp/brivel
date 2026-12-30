@@ -380,7 +380,8 @@ struct PrimaryStyle: ButtonStyle {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isEnabled) private var enabled
         var body: some View {
-            configuration.label.font(.ui(.body, .bold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
+            configuration.label.font(.ui(.body, .bold)).multilineTextAlignment(.center)
+                .padding(.horizontal, Space.screenX).padding(.vertical, Space.text).frame(minHeight: 50)  // dos líneas con letra grande, sin tocar el borde
                 .foregroundStyle(enabled ? Palette.onOk : Palette.muted).glass(enabled ? Palette.ok : Palette.chip, tint: enabled ? Palette.ok : nil, in: Capsule())
                 .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
                 .contentShape(TouchArea())
@@ -411,7 +412,7 @@ struct TextActionStyle: ButtonStyle {
     var fill: Color = Palette.chip
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.ui(.secondary, .semibold)).foregroundStyle(configuration.role == .destructive ? Palette.danger : color)
-            .padding(.horizontal, Space.group).frame(minHeight: 36).background(fill).clipShape(Capsule())
+            .multilineTextAlignment(.center).padding(.horizontal, Space.group).padding(.vertical, Space.text).frame(minHeight: 36).background(fill).clipShape(Capsule())
             .opacity(configuration.isPressed ? 0.6 : 1).contentShape(TouchArea())
     }
 }
@@ -432,7 +433,8 @@ struct SecondaryStyle: ButtonStyle {
     var fill: Color = Palette.chip
     var compact = false  // en una cabecera, junto al título
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.ui(compact ? .secondary : .body, .semibold)).padding(.horizontal, compact ? Space.cards : Space.screenX)
+        configuration.label.font(.ui(compact ? .secondary : .body, .semibold)).multilineTextAlignment(.center)
+            .padding(.horizontal, compact ? Space.cards : Space.screenX).padding(.vertical, Space.text)
             .frame(minHeight: compact ? Target.min : Target.button)
             .foregroundStyle(Palette.text).glass(fill, in: Capsule(), enabled: false)  // relleno `chip`: el cristal es de lo que flota (R5 §P3)
             .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
