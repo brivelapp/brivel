@@ -19,3 +19,12 @@ detekt {
     baseline = file("config/detekt-baseline.xml")
     parallel = true
 }
+
+// Las herramientas con que se prueban los tests en JavaScript (no llegan a la app): las versiones sin fallos conocidos
+// que el plugin de Kotlin aún no pide. Al subir Kotlin, probar a quitarlas (./gradlew kotlinUpgradeYarnLock)
+plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().apply {
+        mapOf("cross-spawn" to "7.1.1", "engine.io" to "6.6.13", "serialize-javascript" to "7.1.3", "ws" to "8.23.0",
+            "terser" to "5.51.3", "ua-parser-js" to "0.7.42", "diff" to "8.0.3").forEach { (name, version) -> resolution(name, version) }
+    }
+}

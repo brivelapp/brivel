@@ -22,7 +22,7 @@ Brivel no da consejo médico.
 | `androidApp/` | App de Android (Jetpack Compose) |
 | `iosApp/` | App de iPhone (SwiftUI). El proyecto de Xcode se genera con XcodeGen (`iosApp/project.yml`) |
 | `web/` | App web (React y Vite), con el núcleo compilado a JavaScript |
-| `server/` | Cloudflare Worker con D1: sirve la web y guarda la copia cifrada de quien sincroniza |
+| `server/` | Cloudflare: los archivos de la web y un Worker con D1 que guarda la copia cifrada de quien sincroniza |
 | `docs/` | Visión, motor, diseño, cumplimiento y publicación |
 | `scripts/` | Reglas del código, verificación con capturas y publicación |
 | `prototype/` | El primer prototipo (FastAPI y Next.js), congelado: [`prototype/README.md`](prototype/README.md) |
@@ -46,6 +46,7 @@ mkdir -p web/dist && (cd server && npm ci && npm test)
 
 node scripts/reglas.mjs                   # las reglas del código que se comprueban solas
 scripts/verificar-web.sh                  # todas las pantallas de la web a cuatro anchos, con capturas
+scripts/comprobar.sh                      # todo lo que no pide un Mac; el hook lo exige antes de subir
 ```
 
 iOS solo compila en macOS; lo hace el CI ([`.github/workflows/build.yml`](.github/workflows/build.yml)) cuando cambia
