@@ -11,6 +11,9 @@ import app.brivel.app.GARMIN_DOWN
 import app.brivel.app.GARMIN_EXPIRED
 import app.brivel.app.GARMIN_NEWER
 import app.brivel.app.GARMIN_NOT_LINKED
+import app.brivel.app.GARMIN_ACCEPT
+import app.brivel.app.GARMIN_PAUSED_TITLE
+import app.brivel.app.GARMIN_POLICY_CHANGED
 import app.brivel.app.GARMIN_SLOW
 import app.brivel.app.GARMIN_UNLINKED
 import app.brivel.app.NETWORK_TEXT
@@ -460,6 +463,11 @@ class WebApp {
     fun clearGarmin() = app.clearGarmin()
     fun garminSyncedAt(): String? = app.garminSyncedAt()
     val garminConnected: Boolean get() = app.garminConnected
+    val garminNeedsConsent: Boolean get() = app.garminNeedsConsent
+    val garminPausedTitle: String get() = GARMIN_PAUSED_TITLE
+    val garminPolicyChanged: String get() = GARMIN_POLICY_CHANGED
+    val garminAcceptText: String get() = GARMIN_ACCEPT
+    fun acceptGarminPolicy() = app.acceptGarminPolicy()
     fun garminLinkJson(): String? = app.garminLinkJson()
 
     /** Las sesiones de hoy (o la de ese deporte) para «Enviar al reloj», en JSON; lanza un error si no hay ninguna. */

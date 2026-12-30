@@ -14,8 +14,7 @@
    populares (estudiar qué APIs hay y en qué condiciones).
 5. **El producto final es una app** (móvil + web). Cada usuario vincula una vez cada servicio (OAuth con token que se
    renueva solo); Apple Salud y Health Connect se leen desde la app móvil, que es la vía principal de integración.
-   El alta de la app en cada programa de desarrolladores se hace una vez por marca (Polar inmediato; Suunto con acuerdo;
-   Garmin solo empresas y con altas pausadas).
+   El alta de la app en cada programa de desarrolladores se hace una vez por marca (Polar inmediato; Suunto con acuerdo).
 6. **Seguridad:** aviso legal y de salud visible al crear el perfil (decisión del 2026-10-21: un cuestionario no encaja
    con el público general). El cribado del ACSM queda en el backend como dato opcional, sin formulario. Nada de consejo médico ni dietas (ver `docs/CUMPLIMIENTO.md`).
 

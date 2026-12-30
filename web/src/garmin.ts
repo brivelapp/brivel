@@ -60,7 +60,7 @@ export async function finishGarmin(core: WebApp): Promise<void> {
 /** Descarga lo pendiente, lo abre aquí y lo entrega al núcleo; después el servidor lo borra. Cuántos envíos llegaron. */
 export async function pullGarmin(core: WebApp): Promise<number> {
   const json = core.garminLinkJson()
-  if (!json) return 0
+  if (!json || core.garminNeedsConsent) return 0  // en pausa: su tarjeta pide aceptar la política nueva
   const link: Link = JSON.parse(json)
   const der = new Uint8Array(48)
   der.set(PKCS8)

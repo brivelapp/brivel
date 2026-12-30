@@ -31,6 +31,7 @@ const val GARMIN_SLOW = "Garmin tarda en responder. Pulsa «Conectar Garmin Conn
 const val GARMIN_EXPIRED = "La conexión con Garmin ha caducado. Pulsa «Conectar Garmin Connect™» para empezar de nuevo."
 const val GARMIN_UNLINKED = "Garmin se ha desconectado. Pulsa «Conectar Garmin Connect™» si quieres seguir."
 const val GARMIN_NEWER = "Este envío de Garmin es de una versión más nueva de Brivel. Actualiza Brivel y vuelve a intentarlo."
+const val GARMIN_PAUSED = "Garmin está en pausa: la política de privacidad ha cambiado. Acéptala en Perfil → Ajustes → Garmin Connect™."
 const val GARMIN_NOT_LINKED = "No hay ningún reloj conectado. Conecta Garmin en Perfil → Ajustes."
 
 /** Nombre de la clase y de sus padres: así se reconoce un fallo de red sin depender del motor (OkHttp, Darwin, JS). */

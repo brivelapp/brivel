@@ -609,11 +609,10 @@ Clave: `plan:{user_id}:{fecha}`. Se invalida cuando: [Memoria RF-05/Fase 3 + Inf
 
 - Polarizado/piramidal frente a umbral, fuerza obligatoria y su dosis, mantenimiento en peak y eliminación en taper, taper de 2 semanas con −41–60 % (prioridad A), protocolo CSS 200/400, uso de sRPE como medida válida de carga.
 
-## 12. Reparto de la carga (el "load focus" de Garmin)
+## 12. Reparto de la carga
 
-Garmin elige la sesión sugerida según el tipo de carga que te falta: aeróbico bajo, aeróbico alto o anaeróbico
-[Verificado: Garmin, "Daily Suggested Workouts"; Forerunner 965, "Training Status"]. Firstbeat no publica sus rangos
-objetivo, así que Brivel los toma de su propio modelo polarizado (§1, Memoria §8.4).
+La sesión de calidad se elige según el tipo de carga que falta: aeróbico bajo, aeróbico alto o anaeróbico. Los rangos
+objetivo salen del modelo polarizado de Brivel (§1, Memoria §8.4).
 
 - **Medida:** la carga (`icu_training_load`) de cada actividad de los últimos 28 días se reparte según su tiempo en las
   7 zonas de FC de intervals.icu: Z1–Z2 aeróbico bajo, Z3–Z5a aeróbico alto, Z5b+ anaeróbico. [Inferencia: las zonas
@@ -625,10 +624,9 @@ objetivo, así que Brivel los toma de su propio modelo polarizado (§1, Memoria 
   - aeróbico alto → `tempo` si el objetivo es media maratón o maratón en construcción o peak; si no, VO2max o umbral.
 - Solo se aplica al día de hoy, que es el único con datos reales; los días siguientes muestran la plantilla.
 
-## 13. Ritmos desde la FC (como Garmin)
+## 13. Ritmos desde la FC
 
-Garmin propone las sesiones de carrera con ritmos calculados a partir de la FC. [Práctica: experiencia del usuario
-con Garmin; Garmin no publica la fórmula. Verificado solo que los objetivos pueden ser FC o ritmo: manual del Forerunner 55]
+Las sesiones de carrera llevan un ritmo calculado a partir de la FC del propio usuario.
 
 - **Modelo:** recta velocidad = a + b·FC con los datos segundo a segundo (`/activity/{id}/streams`) de las 12 carreras
   más recientes: solo llano (|pendiente| ≤ 2 %), corriendo (> 1,5 m/s) y sin los 5 primeros minutos; mediana por tramos de
@@ -649,28 +647,15 @@ con Garmin; Garmin no publica la fórmula. Verificado solo que los objetivos pue
 - **Una métrica por sesión:** según usuarios del foro de intervals.icu, al reloj solo llega la métrica principal; mezclar
   ritmo y FC pierde la segunda. [Práctica: foro de intervals.icu, sin confirmar por el desarrollador]
 - **FC:** en % de la FC máx. con decimales, porque intervals.icu no acepta ppm y "% LTHR" usaría la LTHR guardada allí.
-- **Potencia:** % del FTP (Coggan, Memoria §8.3) si hay FTP; sin FTP la bici va por FC (Garmin no propone bici sin potenciómetro).
+- **Potencia:** % del FTP (Coggan, Memoria §8.3) si hay FTP; sin FTP la bici va por FC.
 - **Natación:** ritmo absoluto desde el CSS (umbral de natación de intervals.icu); los descansos, sin objetivo.
 - Formatos comprobados contra la API el 2026-10-21 (`prototype/backend/app/services/workout_text.py`).
 
-## 15. Brivel frente a Garmin
-
-Objetivo del proyecto: una fórmula propia, determinista y documentada, igual o mejor que las sugerencias de Garmin y su
-competencia, sin depender de una IA para proponer sesiones.
-
-| Pieza | Garmin | Brivel |
-|---|---|---|
-| Tipos de sesión | Recuperación, base, tempo, umbral, VO2max, anaeróbico, sprint [Verificado: Garmin] | Los mismos (tempo y anaeróbico desde v0.5) + larga, específico de carrera, brick, test y fuerza |
-| Elección diaria | Carga, load focus, tiempo de recuperación, sueño, sesiones recientes [Verificado] | Reparto de la carga (§12), TSB, HRV, sueño, RPE, días seguidos y vuelta tras una parada (§3) |
-| Hacia una carrera | Sugerencias específicas con fecha; fases no publicadas [Verificado parcial] | Fases, taper por distancia y prioridad A/B/C, todo citado (§8) |
-| Objetivos | Carrera por FC (o ritmo); bici solo con potenciómetro [Verificado] | Carrera por ritmo desde tu FC (§13); bici por potencia o FC; natación por CSS (§14) |
-| Transparencia | Fórmulas cerradas (Firstbeat) | Cada regla con etiqueta de evidencia y motivos visibles en la app |
-
-No replicable: el EPOC y el Training Effect de Firstbeat (algoritmos cerrados) y los rangos de objetivo de Garmin.
+## 15. El plan y lo que el usuario hace de verdad
 
 ### 15.1 Días del usuario y sesiones hechas
 
-Queja en Garmin Coach y TrainingPeaks (`replica/fixes.md` #4): el plan no respeta los días elegidos y no explica cuándo
+Queja habitual en las reseñas de apps de entrenamiento: el plan no respeta los días elegidos y no explica cuándo
 da una sesión por hecha.
 
 - **Días.** `fit_days` coloca la plantilla (§8) en los días que el usuario puede entrenar: lo que cae en un día sin
@@ -789,7 +774,7 @@ Python del prototipo queda congelado. Cada regla está cubierta por `ValidationT
 | 0.8 | 2026-11-14 | Entrenar por tu cuenta (§5.5): entreno libre, tipos de serie, superseries, 1RM estimado (Epley, hasta 10 repeticiones), historial del ejercicio, discos y medidas corporales. Sesiones propias de resistencia (§4.4). Esquema 10. |
 | 0.7 | 2026-10-29 | El núcleo de Kotlin es la única fuente; reglas nuevas de §15.2 tras la validación ampliada (carreras, ajuste del día, natación, 600 combinaciones generadas y 100 usuarios simulados). |
 | 0.6 | 2026-10-21 | Plantilla ajustada a los días del usuario (`fit_days`) y emparejado de lo hecho con lo planificado con motivo visible (`match_day`) (§15.1). |
-| 0.5 | 2026-10-21 | Reparto de la carga como el load focus de Garmin (§12), sesiones tempo y anaeróbicas, vuelta a la base tras 7 días sin entrenar, ritmos de carrera desde la FC con la relación FC-velocidad propia (§13), envío al reloj con una métrica por sesión (§14) y comparación con Garmin (§15). |
+| 0.5 | 2026-10-21 | Reparto de la carga (§12), sesiones tempo y anaeróbicas, vuelta a la base tras 7 días sin entrenar, ritmos de carrera desde la FC con la relación FC-velocidad propia (§13), envío al reloj con una métrica por sesión (§14) y comparación con Garmin (§15). |
 | 0.4 | 2026-10-19 | RPE verificado e implementado (§3.3). Todas las pruebas: running por distancia (5K→ultra), trail (§4.1.b), ciclismo de fondo, natación en piscina y aguas abiertas, triatlón/duatlón (§6.4). Taper por distancia (§8.2), topes de larga 5K/ultra (§8.4). Implementados: neuromusculares, tests de onboarding, brick, notas si te sientes mal/bien, pesos por tipo de sesión (§9.1) e intermitentes con fracción de trabajo. Corregido: sin PLAN_START la fase no avanzaba. 12 referencias nuevas. |
 | 0.3 | 2026-10-19 | Catálogo implementado en `prototype/backend/app/services/session_catalog.py`. Añadida C-OPENER y S-RACE en taper (huecos de la plantilla). En código: S-TECH cubre el slot `recovery`; natación en minutos (~1:45/100 m) mientras no se use el CSS; con poco volumen las series se reducen (mínimo 2, o 1 en bloques ≥ 10′). Pendiente en código: sesiones neuromusculares, tests de campo, bricks, notas "si te sientes mal/bien" y pesos por tipo de sesión (§9.1). |
 | 0.2 | 2026-10-19 | Verificación de todas las [Inferencia] contra bibliografía. Nuevas reglas de HRV (§3.1) y TSB (§3.2); zonas de running separadas; techo LTHR − 30 en sesiones fáciles; Z4 contada como moderada; rampa de CTL según TrainingPeaks; TSB de carrera +15/+25; taper B/C; regla de Daniels para la tirada larga; orden fuerza/resistencia (Eddens 2018); descartado 30/15 en carrera; 14 referencias nuevas. Sección 11 reescrita sin revisor externo. |

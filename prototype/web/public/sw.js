@@ -1,4 +1,4 @@
-// Sin conexión (replica/fixes.md #6): las páginas de la app se guardan al verlas y, sin red, se muestra la última copia.
+// Sin conexión: las páginas de la app se guardan al verlas y, sin red, se muestra la última copia.
 // Solo GET: las acciones (marcar hecha, mover…) necesitan conexión. Las páginas guardadas tienen datos de salud: se
 // borran al ir a /entrar (cerrar sesión, sesión caducada o cuenta borrada).
 const PAGES = "brivel-pages-v1";

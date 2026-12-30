@@ -228,15 +228,20 @@ const val SYNC_NO_RECOVERY = "Nadie puede recuperar el código. Si lo pierdes y 
 const val SYNC_JOIN_NOTE = "Se juntan los datos de este móvil con los de la copia."
 
 // Garmin Connect (política de privacidad, apartado 5): los mismos textos que web/src/Garmin.tsx
-const val GARMIN_POLICY_VERSION = "2026-11-04.5"
+const val GARMIN_POLICY_VERSION = "2026-12-30.8"
 const val GARMIN_TITLE = "Garmin Connect™"
-const val GARMIN_INTRO = "Opcional y en pruebas. Tus actividades, sueño, pasos, pulso en reposo y variabilidad cardiaca del reloj, " +
+const val GARMIN_INTRO = "Opcional y en pruebas. Tus actividades con su recorrido, sueño, pasos, pulso en reposo y variabilidad cardiaca del reloj, " +
     "para adaptar tu plan."
 const val GARMIN_HOW = "Garmin manda tus datos al servidor de Brivel, que los cifra al llegar para tus dispositivos y los borra en " +
     "cuanto uno los descarga (o a los 30 días). Brivel no puede leerlos ni los vende. Si sincronizas, la conexión vale para " +
     "todos tus dispositivos."
-const val GARMIN_CONSENT = "Acepto que Brivel reciba mis datos de Garmin, también los de salud, para adaptar mi plan. Puedo retirarlo " +
-    "cuando quiera desconectando. Detalles en brivel.app/privacidad."
+const val GARMIN_CONSENT = "Acepto que Brivel reciba mis datos de Garmin, también los de salud y el recorrido de mis actividades, para " +
+    "enseñármelos y adaptar mi plan. Puedo retirarlo cuando quiera desconectando. Detalles en brivel.app/privacidad."
+const val GARMIN_PAUSED_TITLE = "Garmin en pausa"
+const val GARMIN_POLICY_CHANGED = "La política de privacidad ha cambiado: de cada actividad llega ahora también su fichero, con tu " +
+    "recorrido por GPS y la altitud si tu reloj los graba. Pasa cifrado por el servidor, que lo borra al descargarlo, y se queda " +
+    "solo en el dispositivo que lo descarga. Hasta que lo aceptes, aquí no entra nada nuevo de Garmin. Detalles en brivel.app/privacidad."
+const val GARMIN_ACCEPT = "Acepto y sigo con Garmin"
 const val GARMIN_DISCONNECT = "Se desconecta en todos tus dispositivos: el servidor borra al momento lo pendiente y deja de recibir tus datos. " +
     "Lo ya descargado se queda."
 

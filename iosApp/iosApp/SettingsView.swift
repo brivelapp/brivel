@@ -22,7 +22,9 @@ struct SettingsView: View {
                     SettingsRow(name: "Apple Salud", state: core.data.health != nil ? "Conectado" : "Sin conectar", on: core.data.health != nil)
                 }
                 NavigationLink { ScrollPage(title: "Garmin Connect™") { GarminSection() } } label: {
-                    SettingsRow(name: "Garmin Connect™", state: core.garminConnected ? "Conectado" : "Sin conectar", on: core.garminConnected)
+                    SettingsRow(name: "Garmin Connect™",
+                                state: core.garminNeedsConsent ? "En pausa" : core.garminConnected ? "Conectado" : "Sin conectar",
+                                on: core.garminConnected && !core.garminNeedsConsent)
                 }
                 NavigationLink { IntervalsPage() } label: {
                     SettingsRow(name: "intervals.icu", state: core.linkedAthlete != nil ? "Conectado" : "Sin conectar", on: core.linkedAthlete != nil)

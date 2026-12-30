@@ -406,7 +406,7 @@ def position(block_start: date, monday: date) -> tuple[int, int]:
 
 def week_with_changes(p: HealthProfile, start: date, adherence: list[float], week_in_block: int,
                       changes: dict[str, int] | None = None, since: date | None = None) -> dict:
-    """Semana con cambios de disponibilidad (mejora 3 de replica/fixes.md): `changes` = minutos por día solo para esta
+    """Semana con cambios de disponibilidad: `changes` = minutos por día solo para esta
     semana (0 = ese día no puede). Se recalcula la semana con las mismas reglas; los días anteriores a `since` (cuando se
     hizo el cambio) se quedan como estaban, porque ya pasaron.
 
@@ -432,7 +432,7 @@ MIN_SHARE = 0.5  # una actividad del reloj con menos de la mitad de lo planifica
 
 
 def match_day(sessions: list[dict], done: list[dict]) -> list[dict]:
-    """Empareja lo hecho un día con lo planificado y explica por qué cuenta o no (mejora 4 de replica/fixes.md).
+    """Empareja lo hecho un día con lo planificado y explica por qué cuenta o no.
 
     done: {"sport", "source": "watch" | "manual", "minutes" (None a mano), "start" ("HH:MM" o None)}. Reglas, en orden:
     mismo deporte; si no, otro cardio por una sesión de cardio (mismo trabajo aeróbico, §3); si no, extra. Lo del reloj

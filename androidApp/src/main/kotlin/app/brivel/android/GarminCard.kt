@@ -23,10 +23,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.brivel.app.BrivelApp
+import app.brivel.app.GARMIN_ACCEPT
 import app.brivel.app.GARMIN_CONSENT
 import app.brivel.app.GARMIN_DISCONNECT
 import app.brivel.app.GARMIN_HOW
 import app.brivel.app.GARMIN_INTRO
+import app.brivel.app.GARMIN_PAUSED_TITLE
+import app.brivel.app.GARMIN_POLICY_CHANGED
 import app.brivel.app.GARMIN_TITLE
 import app.brivel.app.SYNC_AGE
 import app.brivel.app.garminStatus
@@ -53,7 +56,13 @@ fun GarminCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: 
         }
         when {
             app.garminConnected -> {
-                Secondary(garminStatus(app.garminSyncedAt()))
+                if (app.garminNeedsConsent) {
+                    SectionTitle(GARMIN_PAUSED_TITLE)
+                    Secondary(GARMIN_POLICY_CHANGED)
+                    PrimaryButton(GARMIN_ACCEPT) { act.suspend("Garmin sigue conectado") { app.acceptGarminPolicy(); app.pullGarmin() } }
+                } else {
+                    Secondary(garminStatus(app.garminSyncedAt()))
+                }
                 TextButton(onClick = { confirm = true }) { LinkText("Desconectar Garmin", color = Palette.danger) }
             }
             !asking -> {

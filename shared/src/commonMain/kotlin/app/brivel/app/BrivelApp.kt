@@ -1191,8 +1191,14 @@ class BrivelApp(
     /** Guarda la conexión recién hecha (la web, tras recoger el buzón); la sincronización la lleva a los demás. */
     fun setGarminLink(privateKey: String, publicKey: String, token: String) {
         save(data.copy(garminLink = GarminLink(privateKey, publicKey, token, today().toString())))
-        store.write(GARMIN_CONSENT_KEY, "${today()} $GARMIN_POLICY_VERSION")
+        acceptGarminPolicy()
     }
+
+    /** Conectado con una política anterior a la vigente: no se descarga nada hasta que se acepte (política, apartado 13). */
+    val garminNeedsConsent: Boolean
+        get() = garminConnected && store.read(GARMIN_CONSENT_KEY)?.endsWith(" $GARMIN_POLICY_VERSION") != true
+
+    fun acceptGarminPolicy() = store.write(GARMIN_CONSENT_KEY, "${today()} $GARMIN_POLICY_VERSION")
 
     /** Sin conexión con Garmin (desconectada aquí o desde Garmin Connect); lo descargado se queda. */
     fun clearGarminLink() {
@@ -1231,6 +1237,7 @@ class BrivelApp(
     @Throws(Exception::class)
     suspend fun pullGarmin(): Int {
         val link = data.garminLink ?: return 0
+        if (garminNeedsConsent) throw GarminException(0, GARMIN_PAUSED)  // los envíos esperan cifrados en el relevo
         val keys = GarminKeys(decodeKey(link.privateKey), decodeKey(link.publicKey))
         var count = 0
         while (true) {

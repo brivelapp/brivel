@@ -124,7 +124,7 @@ export async function deleteAccountAction(form: FormData) {
   redirect("/entrar");
 }
 
-// Mejora 3 (replica/fixes.md): cambiar la semana desde el móvil; el backend la recalcula desde hoy
+// cambiar la semana desde el móvil; el backend la recalcula desde hoy
 export async function moveSessionAction(form: FormData) {
   await api("/me/week/move", { method: "POST", body: JSON.stringify({ from_date: form.get("from"), to_date: form.get("to") }) });
   revalidatePath("/salud");

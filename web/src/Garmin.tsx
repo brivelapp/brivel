@@ -40,8 +40,13 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
     return (
       <section className="module">
         <GarminTitle />
-        <p className="muted">Conectado. {since ? `Último envío: ${core.dateLabel(since)}.` : "Aún no ha llegado nada: sincroniza el reloj."}
-          {" "}Se actualiza solo al abrir Brivel y al volver a esta pestaña.</p>
+        {core.garminNeedsConsent ? <>
+          <h4>{core.garminPausedTitle}</h4>
+          <p className="muted">{core.garminPolicyChanged} <a href="/privacidad#garmin">Política de privacidad</a></p>
+          <button className="primary" disabled={busy}
+            onClick={() => run(async () => { core.acceptGarminPolicy(); await pullGarmin(core); return "Garmin sigue conectado" })}>{core.garminAcceptText}</button>
+        </> : <p className="muted">Conectado. {since ? `Último envío: ${core.dateLabel(since)}.` : "Aún no ha llegado nada: sincroniza el reloj."}
+          {" "}Se actualiza solo al abrir Brivel y al volver a esta pestaña.</p>}
         <button className="link" disabled={busy} onClick={() => confirm("¿Desconectar Garmin? Se desconecta en todos tus dispositivos: el servidor borra al momento lo pendiente y deja de recibir tus datos. Lo ya descargado se queda.")
           && run(async () => { await disconnectGarmin(core); return "Garmin desconectado" })}>Desconectar Garmin</button>
       </section>
@@ -51,7 +56,7 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
     return (
       <section className="module">
         <GarminTitle />
-        <p className="muted">Opcional y en pruebas. Tus actividades, sueño, pasos, pulso en reposo y variabilidad cardiaca
+        <p className="muted">Opcional y en pruebas. Tus actividades con su recorrido, sueño, pasos, pulso en reposo y variabilidad cardiaca
           del reloj, para adaptar tu plan.</p>
         <button className="secondary" onClick={() => setAsking(true)}>Conectar Garmin Connect™</button>
       </section>
@@ -65,8 +70,8 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
         conexión vale para todos tus dispositivos.</p>
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>Acepto que Brivel reciba mis datos de Garmin, también los de salud, para adaptar mi plan. Puedo retirarlo
-          cuando quiera desconectando. {" "}<a href="/privacidad#garmin">Política de privacidad</a></span>
+        <span>Acepto que Brivel reciba mis datos de Garmin, también los de salud y el recorrido de mis actividades, para
+          enseñármelos y adaptar mi plan. Puedo retirarlo cuando quiera desconectando. {" "}<a href="/privacidad#garmin">Política de privacidad</a></span>
       </label>
       <label className="check">
         <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />

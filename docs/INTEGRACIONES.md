@@ -7,7 +7,7 @@ Nada de esto está probado con cuentas reales salvo Garmin, intervals.icu, Apple
 
 ## 1. Resumen
 
-Ya conectado: **Garmin** (directo, Starter), **intervals.icu** (OAuth), **Apple Salud** y **Health Connect**.
+Ya conectado: **Garmin** (directo), **intervals.icu** (OAuth), **Apple Salud** y **Health Connect**.
 
 Idea clave: casi todas las marcas **ya escriben en Apple Salud o Health Connect**, así que sus actividades, sueño y
 pulso ya llegan a Brivel sin integración propia. La conexión directa solo compensa para **mandar sesiones al
@@ -116,7 +116,7 @@ Bryton, Withings y Xiaomi.
 ### Zwift
 - Training API («Zwift Link»): mete sesiones en el calendario de Zwift y devuelve las actividades. **Solo socios**
   (TrainerRoad, Xert, TriDot, Final Surge…); hay plataformas esperando respuesta en 2026 [Secundaria].
-- Mientras: intervals.icu ya manda sesiones a Zwift [Secundaria: VIABILIDAD_SIN_INTERVALS §7].
+- Mientras: intervals.icu ya manda sesiones a Zwift [Secundaria].
 
 ### Withings
 - Public API gratis y sin contrato con OAuth; límites de usuarios según plan y webhooks [Oficial + Secundaria].
@@ -152,7 +152,7 @@ Bryton, Withings y Xiaomi.
    libre (Polar, Oura, Whoop, Withings) podrían ir sin relevo si admiten PKCE [Inferencia: comprobar cada una].
 
 ### Solicitudes (las envía Gabriel)
-Datos comunes, los mismos que en Garmin Starter: Brivel, Founder & Developer, `hola@brivel.app`, https://brivel.app,
+Datos comunes: Brivel, Founder & Developer, `hola@brivel.app`, https://brivel.app,
 app gratuita y open source (AGPL-3.0), sin ánimo de lucro, 0–100 usuarios, datos en la UE (Cloudflare
 D1), cifrado de extremo a extremo, política en https://brivel.app/privacidad.
 
@@ -177,11 +177,10 @@ Texto base para las solicitudes (adaptar el campo de cada formulario):
 > it, never sold or shared, and never used to train AI models. Expected users: 0–100 in the first year.
 
 ### Legal (antes de abrir cada marca a otros; ver `CUMPLIMIENTO.md`)
-- Leer y guardar el acuerdo de cada API (como Garmin, fuera del repo si es confidencial).
+- Leer y guardar el acuerdo de cada API (fuera del repo si es confidencial).
 - EIPD por marca que pase por el servidor (plantilla: `legal/EIPD_GARMIN.md`); actualizar `REGISTRO_ACTIVIDADES.md`.
 - Política de privacidad: un apartado por marca y nueva versión del consentimiento.
 - Atribución y logos según las normas de marca de cada una.
-- Garmin: **nada con datos de Garmin a otros antes del 2026-12-07** (aviso de 30 días).
 
 ## 4. Pendiente de comprobar
 1. Qué es «Remaker».
@@ -204,7 +203,7 @@ marca lleguen a Brivel), no por tener la misma lista de conexiones directas.
 
 | Marca de la lista de Strava | Cómo llega a Brivel | Depende de terceros |
 |---|---|---|
-| Garmin | Directo (hecho) | Aviso de 30 días hasta el 2026-12-07 |
+| Garmin | Directo (hecho) | No |
 | Apple Watch | Salud (hecho) + WorkoutKit (por hacer) | No |
 | Wear OS, Google Health/Fitbit | Health Connect (hecho) + planes (por hacer) | No |
 | Amazfit, Huawei, Peloton, Samsung | Salud / Health Connect (hecho) | No (directo: sí) |
