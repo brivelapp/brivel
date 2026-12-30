@@ -111,6 +111,8 @@ private val SETTING_TYPE = mapOf("running" to "Run", "cycling" to "Ride")
 private val LOAD_PER_HOUR = mapOf("walking" to 25.0, "running" to 60.0, "cycling" to 45.0, "swimming_pool" to 50.0,
     "strength" to 35.0)
 
+private const val HISTORY_DAYS = 3660  // diez años: una fecha vieja suelta no hace rellenar décadas de días vacíos
+
 /**
  * Los datos del móvil en el formato de intervals.icu que usa el motor. La carga de cada entrenamiento se estima con la
  * FC media (hrTSS, con tu umbral estimado o el 90 % de la FC máx.) o, sin pulso, por hora según el deporte
@@ -128,7 +130,7 @@ fun healthCache(snapshot: HealthSnapshot, profile: UserProfile?, today: LocalDat
 
     val loadByDay = snapshot.workouts.groupBy { it.start.take(10) }.mapValues { (_, ws) -> ws.sumOf { load(it) } }
     val byDay = snapshot.days.associateBy { it.date }
-    val first = (snapshot.days.map { it.date } + loadByDay.keys).minOrNull()?.let { LocalDate.parse(it) } ?: today
+    val first = (snapshot.days.map { it.date } + loadByDay.keys).minOrNull()?.let { maxOf(LocalDate.parse(it), today.plusDays(-HISTORY_DAYS)) } ?: today
     var ctl = 0.0
     var atl = 0.0
     val wellness = mutableListOf<JsonObject>()

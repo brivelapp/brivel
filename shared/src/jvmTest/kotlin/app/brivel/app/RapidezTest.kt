@@ -1,9 +1,9 @@
 package app.brivel.app
 
 import kotlinx.datetime.LocalDate
+import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.measureTime
 
 /** Cuánto tarda cada cosa con años de uso, con un tope: para que un cambio no vuelva lenta la app sin que se note. */
 class RapidezTest {
@@ -35,8 +35,10 @@ class RapidezTest {
         val app = usuario(1)
         repeat(3) { app.markDone(day(1), "running"); app.unmarkDone(day(1), "running"); app.todayScreen(); app.progress(); app.lastStrengthDate() }  // calentar la JVM
         var n = 0
-        // Cada medida parte de datos recién cambiados: si no, respondería lo ya calculado
-        fun ms(f: () -> Unit) = (1..5).map { app.markDone(day(1), "x${n++}"); measureTime(f).inWholeMilliseconds }.sorted()[2]
+        // Cada medida parte de datos recién cambiados: si no, respondería lo ya calculado. Tiempo de procesador de este hilo, y el
+        // mejor de cinco: el de reloj cuenta lo que hagan a la vez los demás (en GitHub falló así el 2026-12-30)
+        val hilo = ManagementFactory.getThreadMXBean()
+        fun ms(f: () -> Unit) = (1..5).minOf { app.markDone(day(1), "x${n++}"); val t = hilo.currentThreadCpuTime; f(); (hilo.currentThreadCpuTime - t) / 1_000_000 }
         val medido = mapOf<String, () -> Unit>("guardar" to { app.markDone(day(0), "running"); app.unmarkDone(day(0), "running") }, "hoy" to { app.todayScreen() },
             "calendario" to { app.month(2026, 11) }, "progreso" to { app.progress() }, "ejercicio" to { app.exerciseHistory("Sentadilla con barra") },
             "mis ejercicios" to { app.myExercises() }, "abrir la fuerza" to { app.lastStrengthDate() }, "plan entero" to { app.planOverview() }).mapValues { ms(it.value) }

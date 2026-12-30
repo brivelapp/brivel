@@ -162,7 +162,7 @@ data class AppData(
  */
 fun migrate(data: AppData): AppData = migrateSchema(data).let {
     if (it.goal?.kind == GoalKind.HEALTH) it.copy(goal = it.goal.copy(kind = GoalKind.FITNESS)) else it
-}.withRenamedExercises()
+}.withRenamedExercises().plausible()
 
 /** Ejercicios que cambian de nombre: lo apuntado con el viejo sigue siendo suyo (series, rutinas, entrenos y cambios). */
 private val RENAMED_EXERCISES = mapOf("Subida a cajón alto" to "Subida a cajón")  // 2026-11-19: «alto» invitaba a más de 46 cm

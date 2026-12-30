@@ -851,7 +851,7 @@ class BrivelApp(
                 if (id != null && id in renamed && title != null) kotlinx.serialization.json.JsonObject(
                     a + ("name" to kotlinx.serialization.json.JsonPrimitive(title))) else a
             }
-            save(data.copy(cache = IntervalsCache(athlete, wellness, fixed, now.toString()), renamed = renamed))
+            save(data.copy(cache = IntervalsCache(athlete, wellness, fixed, now.toString()).plausible(), renamed = renamed))
         } catch (e: IntervalsException) {
             throw intervalsFailed(e)
         } finally {
@@ -1247,17 +1247,18 @@ class BrivelApp(
     fun importHealth(snapshot: HealthSnapshot) {
         // Una lectura vacía (permiso retirado, Health Connect no disponible) no borra lo que ya había: para eso, "Olvidar"
         if (snapshot.days.isEmpty() && snapshot.workouts.isEmpty() && data.health != null) return
-        save(data.copy(health = snapshot))
+        save(data.copy(health = snapshot.plausible()))
     }
 
     fun clearHealth() = save(data.copy(health = null))
 
     /** Un envío de Garmin ya descifrado en el dispositivo (el JSON que prepara el relevo). */
     @Throws(Exception::class)
-    fun importGarmin(delivery: String) {
-        val d = json.decodeFromString<GarminDelivery>(delivery)
-        require(d.v == 1) { GARMIN_NEWER }
-        save(data.copy(garmin = mergeGarmin(data.garmin, d, today())))
+    fun importGarmin(delivery: String) = importGarmin(json.decodeFromString<GarminDelivery>(delivery))
+
+    private fun importGarmin(d: GarminDelivery) {
+        if (d.v != 1) throw GarminException(0, GARMIN_NEWER)
+        save(data.copy(garmin = mergeGarmin(data.garmin, d, today()).plausible()))
         for (f in d.files) addGarminFile(f)
     }
 
@@ -1358,11 +1359,23 @@ class BrivelApp(
                 throw e
             }
             if (items.isEmpty()) return count
-            for ((_, sealed) in items) importGarmin(openGarmin(sealed, keys))
+            for ((_, sealed) in items) readOrNull(sealed, keys)?.let(::importGarmin)
             garminClient.ack(link.token, items.last().first)
             count += items.size
             if (!more) return count
         }
+    }
+
+    /** Un envío que no se puede leer no atasca los de detrás: null, y el buzón lo borra. Si es de una versión más nueva, espera. */
+    @Suppress("TooGenericExceptionCaught")  // cada plataforma falla a su manera al descifrar
+    private suspend fun readOrNull(sealed: ByteArray, keys: GarminKeys): GarminDelivery? = try {
+        json.decodeFromString<GarminDelivery>(openGarmin(sealed, keys))
+    } catch (e: GarminException) {
+        throw e
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     /** Desconecta en Garmin y en el servidor, para todos los dispositivos de la sesión; lo descargado se queda. */

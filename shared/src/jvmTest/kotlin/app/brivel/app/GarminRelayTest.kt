@@ -137,6 +137,26 @@ class GarminRelayTest {
     }
 
     @Test
+    fun oneBrokenDeliveryDoesNotBlockTheMailbox() = runTest {
+        val relay = FakeRelay().apply { pendingClaims = 0 }
+        val app = BrivelApp(MemoryStore(), MemoryStore(), { LocalDate(2026, 12, 30) }, relay.engine)
+        app.startGarmin()
+        app.finishGarmin("brivel://garmin?codigo=vuelta")
+        val good = seal(relay.publicKey!!, """{"v":1,"days":[{"date":"2026-12-29","steps":5000.0}]}""")
+        relay.inbox += 1L to seal(relay.publicKey!!, "{roto")
+        relay.inbox += 2L to good.copyOf().also { it[60] = (it[60] + 1).toByte() }  // alterado por el camino: no descifra
+        relay.inbox += 3L to byteArrayOf(1, 2, 3)
+        relay.inbox += 4L to good
+        app.pullGarmin()
+        assertEquals(5000.0, app.data.garmin!!.days.single().steps)
+        assertTrue(relay.inbox.isEmpty())
+        // De una versión más nueva: se queda hasta actualizar
+        relay.inbox += 5L to seal(relay.publicKey!!, """{"v":2}""")
+        assertEquals(GARMIN_NEWER, assertFailsWith<GarminException> { app.pullGarmin() }.message)
+        assertEquals(1, relay.inbox.size)
+    }
+
+    @Test
     fun deletingEverythingDisconnectsGarminFirst() = runTest {
         val relay = FakeRelay().apply { pendingClaims = 0 }
         val app = BrivelApp(MemoryStore(), MemoryStore(), { LocalDate(2026, 11, 3) }, relay.engine)
