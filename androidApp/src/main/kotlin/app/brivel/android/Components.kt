@@ -6,6 +6,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Switch
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePicker
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -501,6 +505,23 @@ fun SwitchRow(checked: Boolean, change: (Boolean) -> Unit, text: @Composable () 
         Box(Modifier.weight(1f)) { text() }
         Switch(checked, onCheckedChange = null)
     }
+
+/** El selector de fecha de Android. Las fechas, AAAA-MM-DD; [allowed] dice cuáles se pueden elegir. Trabaja en UTC. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayPicker(day: String?, allowed: (String) -> Boolean, close: () -> Unit, pick: (String) -> Unit) {
+    fun text(utc: Long) = java.time.Instant.ofEpochMilli(utc).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = day?.let { java.time.LocalDate.parse(it).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() },
+        selectableDates = object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = allowed(text(utcTimeMillis)) })
+    DatePickerDialog(onDismissRequest = close,
+        confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { pick(text(it)) }; close() }) { Text("Aceptar") } },  // control nativo: el selector de fecha de Android
+        dismissButton = { TextButton(onClick = close) { Text("Cancelar") } }) { DatePicker(state) }
+}
+
+/** El nombre de un control, encima, como en los formularios de la web y de iOS. */
+@Composable
+fun FieldLabel(text: String) = Text(text, color = Palette.muted, fontSize = Type.label, fontWeight = FontWeight.SemiBold)
 
 /** Dos píldoras a medias, como en iOS y la web; en una pantalla estrecha o con letra grande, cada una en su línea. */
 @Composable

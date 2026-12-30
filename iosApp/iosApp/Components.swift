@@ -365,6 +365,37 @@ extension View {
     }
 }
 
+/// El campo de texto de Brivel, como el de la web: fondo de la pantalla, borde y esquinas de `badge`. El del sistema, en
+/// oscuro, era un rectángulo negro que no parecía de la app (Gabriel, 2026-12-31). Se toca toda la caja, no solo el texto.
+private struct FieldBox: ViewModifier {
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
+        content.textFieldStyle(.plain).focused($focused)
+            .padding(.horizontal, Space.group).padding(.vertical, Space.row).frame(minHeight: Target.min)
+            .background(Palette.bg, in: shape)
+            .overlay(shape.stroke(focused ? Palette.ok : Palette.muted, lineWidth: focused ? 2 : 1))
+            .contentShape(shape).onTapGesture { focused = true }
+    }
+}
+
+extension View {
+    func fieldBox() -> some View { modifier(FieldBox()) }
+}
+
+/// Un control con su nombre encima, como los campos de la web y las opciones de `ChipChoice`.
+struct Labeled<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.text) {
+            Text(title).font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted).accessibilityHidden(true)
+            content
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 extension View {
     /// Hoja con formulario (UX-R10i-001): con cambios sin guardar, deslizar hacia abajo ya no la cierra y se perdía lo
     /// escrito. «Cancelar» y el gesto de escape de VoiceOver preguntan antes de descartar; sin cambios, cierran sin más.

@@ -142,16 +142,20 @@ export function Segmented({ options, selected, onSelect, label }:
 }
 
 /** Opciones con explicación, una por tarjeta (bienvenida). */
-export function ChoiceCards({ options, selected, onSelect, label }:
-  { options: [string, string, string][]; selected: string | null; onSelect: (k: string) => void; label: string }) {
+export function ChoiceCards({ options, selected, onSelect, label, inside }:
+  { options: [string, string, string][]; selected: string | null; onSelect: (k: string) => void; label: string; inside?: Record<string, ReactNode> }) {
   return (
     <div className="stack" role="radiogroup" aria-label={label}>
-      {options.map(([k, title, detail]) => (
-        <button key={k} type="button" role="radio" aria-checked={k === selected} className={`choice${k === selected ? " on" : ""}`} onClick={() => onSelect(k)}>
-          <span className="choice-title">{title}</span>
-          <span className="muted">{detail}</span>
-        </button>
-      ))}
+      {options.map(([k, title, detail]) => {
+        const card = (
+          <button key={k} type="button" role="radio" aria-checked={k === selected} className={`choice${k === selected ? " on" : ""}`} onClick={() => onSelect(k)}>
+            <span className="choice-title">{title}</span>
+            <span className="muted">{detail}</span>
+          </button>
+        )
+        // Elegida, lo que pregunta va dentro de su tarjeta (Gabriel, 2026-12-31)
+        return k === selected && inside?.[k] ? <div key={k} className="choice-open">{card}{inside[k]}</div> : card
+      })}
     </div>
   )
 }

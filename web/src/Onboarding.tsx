@@ -1,7 +1,7 @@
 // Bienvenida con una pregunta por pantalla, como OnboardingView.swift y Onboarding.kt de las apps. Sin atajos.
 import { useState, type ReactNode } from "react"
 import type { WebApp } from "brivel-shared"
-import { ChoiceCards, LEVEL_CHOICES, Segmented, SportPicker, STRENGTH_CHOICES, WeekBars, type Profile } from "./ProfileParts"
+import { ChoiceCards, LEVEL_CHOICES, Choice, SportPicker, STRENGTH_CHOICES, WeekBars, type Profile } from "./ProfileParts"
 import { chevronLeft } from "./icons"
 import { Icon } from "./Today"
 
@@ -37,6 +37,33 @@ function Question({ number, total = QUESTIONS, title, subtitle, onBack, next = "
       <div className="stack">{children}</div>
       <button className="primary next" disabled={!nextEnabled} onClick={onNext}>{next}</button>
     </main>
+  )
+}
+
+/** Lo que pregunta «Preparar una carrera», dentro de su tarjeta. */
+function RaceFields({ race, change, min }: { race: Race; change: (r: Race) => void; min: string }) {
+  const [km, setKm] = useState(race.distanceKm == null ? "" : String(race.distanceKm).replace(".", ","))  // el texto aparte: con el número, la coma se borraba al teclearla
+  return (
+    <>
+      <label className="field">Nombre de la carrera
+        <input value={race.name} placeholder="Maratón de Valencia" onChange={(e) => change({ ...race, name: e.target.value })} />
+      </label>
+      <Choice label="Deporte" options={RACE_SPORTS} value={race.sport} onChange={(sport) => change({ ...race, sport })} />
+      <label className="field">Fecha
+        <input type="date" min={min} value={race.date} onChange={(e) => change({ ...race, date: e.target.value })} />
+      </label>
+      <label className="field">Distancia en km (opcional)
+        <input inputMode="decimal" placeholder="42,2" value={km} onChange={(e) => {
+          setKm(e.target.value)
+          change({ ...race, distanceKm: parseFloat(e.target.value.replace(",", ".")) || null })
+        }} />
+      </label>
+      {race.sport === "running" && (
+        <label className="check"><input type="checkbox" checked={race.trail}
+          onChange={(e) => change({ ...race, trail: e.target.checked })} /><span>Es por montaña (trail)</span></label>
+      )}
+      <Choice label="Prioridad" options={PRIORITIES} value={race.priority} onChange={(priority) => change({ ...race, priority })} />
+    </>
   )
 }
 
@@ -79,29 +106,9 @@ export function Onboarding({ core, onExit, onDone }: { core: WebApp; onExit?: ()
           onNext={() => (goalOnly ? finish() : setStep(own ? 6 : 2))}>
           {/* Muestra B (2026-11-18): los objetivos con plan juntos y «sin plan» aparte, para que no parezca otro objetivo */}
           <p className="settings-title">Con un plan que Brivel ajusta cada día</p>
-          <ChoiceCards options={GOALS} selected={goal} onSelect={setGoal} label="Objetivo con plan" />
+          <ChoiceCards options={GOALS} selected={goal} onSelect={setGoal} label="Objetivo con plan" inside={{ RACE: <RaceFields race={race} change={setRace} min={today} /> }} />
           <p className="settings-title">Sin plan</p>
           <ChoiceCards options={OWN} selected={goal} onSelect={setGoal} label="Sin plan" />
-          {goal === "RACE" && (
-            <section className="module">
-              <label className="field">Nombre de la carrera
-                <input value={race.name} onChange={(e) => setRace({ ...race, name: e.target.value })} />
-              </label>
-              <Segmented options={RACE_SPORTS} selected={race.sport} onSelect={(sport) => setRace({ ...race, sport })} label="Deporte" />
-              <label className="field">Fecha
-                <input type="date" min={today} value={race.date} onChange={(e) => setRace({ ...race, date: e.target.value })} />
-              </label>
-              <label className="field">Distancia en km (opcional)
-                <input inputMode="decimal" value={race.distanceKm ?? ""}
-                  onChange={(e) => setRace({ ...race, distanceKm: parseFloat(e.target.value.replace(",", ".")) || null })} />
-              </label>
-              {race.sport === "running" && (
-                <label className="check"><input type="checkbox" checked={race.trail}
-                  onChange={(e) => setRace({ ...race, trail: e.target.checked })} /><span>Es por montaña (trail)</span></label>
-              )}
-              <Segmented options={PRIORITIES} selected={race.priority} onSelect={(priority) => setRace({ ...race, priority })} label="Prioridad" />
-            </section>
-          )}
         </Question>
       )
     case 2:

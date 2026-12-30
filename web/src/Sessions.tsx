@@ -38,7 +38,7 @@ function Editor({ core, act, start, close }: { core: WebApp; act: Act; start: Ow
     <dialog ref={dialog} className="sheet" onClose={close} aria-label={title}>
       <h2>{title}</h2>
       <label className="field">Nombre
-        <input className="text" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} placeholder="Series de 3 minutos, rodaje…" />
+        <input value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} placeholder="Series de 3 minutos, rodaje…" />
       </label>
       <Choice label="Deporte" options={sports.map((k): [string, string] => [k, core.sportLabel(k)])} value={s.sport} onChange={(sport) => setS({ ...s, sport })} />
       <h3>Pasos</h3>
@@ -50,7 +50,7 @@ function Editor({ core, act, start, close }: { core: WebApp; act: Act; start: Ow
               onClick={() => setS({ ...s, steps: s.steps.filter((_, j) => j !== i) })}>Quitar</button>}
           </div>
           <label className="field">Nombre del paso (opcional)
-            <input className="text" value={step.name} onChange={(e) => setStep(i, { ...step, name: e.target.value })} placeholder="Calentamiento, rápido…" />
+            <input value={step.name} onChange={(e) => setStep(i, { ...step, name: e.target.value })} placeholder="Calentamiento, rápido…" />
           </label>
           <Choice label="Intensidad" options={zones.map(([k, label]): [string, string] => [k, `${label} (${k})`])} value={step.intensityZone}
             onChange={(intensityZone) => setStep(i, { ...step, intensityZone })} />

@@ -55,7 +55,7 @@ struct OtherRacesView: View {
                     }
                 }
                 if adding {
-                    TextField("Nombre de la carrera", text: $name).textFieldStyle(.roundedBorder)
+                    TextField("Nombre de la carrera", text: $name).fieldBox()
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     ChipChoice(title: "Prioridad", options: [("B", "Importante (B)"), ("C", "De preparación (C)")], selection: $priority)
                     HStack {
@@ -74,18 +74,6 @@ struct OtherRacesView: View {
                     Button("Añadir otra carrera") { adding = true }.buttonStyle(SecondaryStyle())
                 }
             }
-        }
-    }
-}
-
-struct FlowChips: View {
-    let options: [(String, String)]
-    let isSelected: (String) -> Bool
-    let toggle: (String) -> Void
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: Space.row) {
-            ForEach(options, id: \.0) { key, label in Chip(label: label, selected: isSelected(key)) { toggle(key) } }
         }
     }
 }
@@ -175,7 +163,7 @@ struct ProfileView: View {
                             TextField("1990", text: Binding(get: { draft.birthYear.map(String.init) ?? "" }, set: { v in
                                 draft.birthYear = Int(v.filter(\.isNumber).prefix(4))
                                 if ageOk(draft.birthYear) { save() }
-                            })).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                            })).keyboardType(.numberPad).fieldBox()
                             if (draft.birthYear ?? 0) >= 1000 && !ageOk(draft.birthYear) {
                                 Secondary("Hace falta tener al menos \(TextsKt.MIN_AGE) años.", color: Palette.caution)
                             }

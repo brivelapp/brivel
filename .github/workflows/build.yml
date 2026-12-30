@@ -289,6 +289,7 @@ jobs:
             # El alta solo sale sin perfil: `-brivel.data {}` lo tapa al lanzar (borrarlo con `defaults delete` no llegaba a la app)
             shoot "$1" "$2-teclado-alta-semana" -step 3 -focus YES -brivel.data "{}"
             shoot "$1" "$2-teclado-alta-ano" -step 6 -focus YES -brivel.data "{}"
+            shoot "$1" "$2-alta-carrera" -step 1 -goal race -brivel.data "{}"
           }
           device() {  # nombre (prefijo) del modelo: su simulador, creado si el sistema no trae uno
             local udid

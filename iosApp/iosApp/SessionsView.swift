@@ -48,7 +48,7 @@ private struct NumberBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.hair) {
             Secondary(label)
-            TextField(label, text: $text).keyboardType(decimalPad ? .decimalPad : .numberPad).textFieldStyle(.roundedBorder)
+            TextField(label, text: $text).keyboardType(decimalPad ? .decimalPad : .numberPad).fieldBox()
         }
     }
 }
@@ -75,7 +75,7 @@ private struct SessionEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.cards) {
-                    TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
+                    TextField("Nombre", text: $name).fieldBox()
                     ChipChoice(title: "Deporte", options: OwnSessionsKt.OWN_SPORTS.map { ($0, sportLabel($0)) }, selection: $sport)
                     Text("Pasos").font(.section)
                     ForEach($steps) { $step in
@@ -88,7 +88,7 @@ private struct SessionEditor: View {
                                         .accessibilityLabel("Quitar el paso \(number(of: step))")
                                 }
                             }
-                            TextField("Nombre del paso (opcional)", text: $step.name).textFieldStyle(.roundedBorder)
+                            TextField("Nombre del paso (opcional)", text: $step.name).fieldBox()
                             ChipChoice(title: "Intensidad", options: OwnSessionsKt.OWN_ZONE_KEYS.map { ($0, zoneLabel($0)) }, selection: $step.zone)
                             HStack(spacing: Space.row) {
                                 NumberBox(label: "Minutos", text: $step.minutes, decimalPad: true)

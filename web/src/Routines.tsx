@@ -64,7 +64,7 @@ export function RoutineEditor({ core, act, id }: { core: WebApp; act: Act; id: s
       {/* El error, arriba y a la vista: «Guardar» también está arriba */}
       {error && <p className="caution-text" role="alert">{error}</p>}
       <label className="field">Nombre
-        <input className="text" value={r.name} onChange={(e) => change({ ...r, name: e.target.value })} placeholder="Torso, Pierna…" />
+        <input value={r.name} onChange={(e) => change({ ...r, name: e.target.value })} placeholder="Torso, Pierna…" />
       </label>
       <h2 className="section-title" id="routine-days">Qué días la haces</h2>
       <div className="day-chips" role="group" aria-labelledby="routine-days">
@@ -120,7 +120,7 @@ export function NewExercise({ core, act, close, name = "" }: { core: WebApp; act
     <dialog ref={dialog} className="sheet" onClose={close} aria-label="Nuevo ejercicio">
       <h2>Nuevo ejercicio</h2>
       <label className="field">Nombre
-        <input className="text" value={e.name} onChange={(v) => setE({ ...e, name: v.target.value })} />
+        <input value={e.name} onChange={(v) => setE({ ...e, name: v.target.value })} />
       </label>
       <label className="field">Tipo
         <select value={e.pattern} onChange={(v) => setE({ ...e, pattern: v.target.value })}>

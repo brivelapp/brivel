@@ -492,13 +492,13 @@ private struct GearEditor: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.cards) {
                 Text(old == nil ? "Añadir material" : "Cambiar material").font(.screenTitle)
-                TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
+                TextField("Nombre", text: $name).fieldBox()
                 if old == nil {
                     ChipChoice(title: "Qué es", options: GearKt.GEAR_SPORTS.map { ($0, GearKt.GEAR_LABEL[$0] ?? $0) }, selection: $sport)
                 }
                 DatePicker("Cuenta las actividades desde", selection: $since, in: ...Date(), displayedComponents: .date)
-                TextField("Kilómetros que ya llevaba", text: $startKm).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                TextField("Avisar al pasar de (km, opcional)", text: $limitKm).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+                TextField("Kilómetros que ya llevaba", text: $startKm).keyboardType(.decimalPad).fieldBox()
+                TextField("Avisar al pasar de (km, opcional)", text: $limitKm).keyboardType(.decimalPad).fieldBox()
                 if let error { Secondary(error, color: Palette.caution) }
                 Button { save() } label: { Text("Guardar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
                 Button { if changed { asking = true } else { dismiss() } } label: { Text("Cancelar").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())

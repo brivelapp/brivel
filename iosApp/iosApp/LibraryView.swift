@@ -136,7 +136,7 @@ struct ExercisePicker: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.inCard) {
-                    TextField("Buscar", text: $query).textFieldStyle(.roundedBorder)
+                    TextField("Buscar", text: $query).fieldBox()
                     if !model.core.equipment.isEmpty { Toggle("Solo con mi material", isOn: $mine).font(.small) }
                     let found = model.core.libraryByZone(query: query, zone: nil, equipment: nil, mine: mine)
                     Secondary("\(found.count) ejercicios" + (found.count > 40 ? ": escribe para acotar (se ven 40)" : ""))
@@ -192,7 +192,7 @@ struct LibrarySection: View {
         let list = model.core.libraryByZone(query: query, zone: zone, equipment: equipment, mine: mine)
         VStack(alignment: .leading, spacing: Space.cards) {
             Module {
-                TextField("Buscar", text: $query).textFieldStyle(.roundedBorder)
+                TextField("Buscar", text: $query).fieldBox()
                 strip([(nil, "Todas")] + LibraryKt.ZONES.map { ($0, $0) }, zone) { zone = $0 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Space.row) {

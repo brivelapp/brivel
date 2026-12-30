@@ -255,7 +255,7 @@ export function GearCard({ core, act }: { core: WebApp; act: Act }) {
       ))}
       {form ? (
         <>
-          <label className="field">Nombre<input className="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="field">Nombre<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           {form.id == null && (
             <Choice label="Qué es" options={sports} value={form.sport} onChange={(sport) => setForm({ ...form, sport })} />
           )}

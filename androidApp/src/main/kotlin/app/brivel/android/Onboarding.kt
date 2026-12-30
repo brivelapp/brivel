@@ -57,6 +57,7 @@ import app.brivel.app.RaceInfo
 import app.brivel.app.BrivelApp
 import app.brivel.app.UserProfile
 import app.brivel.app.ageAllowed
+import app.brivel.app.dateLabel
 import app.brivel.app.systemToday
 import kotlinx.datetime.LocalDate
 
@@ -183,8 +184,17 @@ fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
             total) {
             // Muestra B (2026-11-18): los objetivos con plan juntos y «sin plan» aparte, para que no parezca otro objetivo
             GroupTitle("Con un plan que Brivel ajusta cada día")
-            GOALS.forEach { (kind, texts) -> choice(kind, texts) }
-            if (goal == GoalKind.RACE) RaceForm(race) { race = it }
+            GOALS.forEach { (kind, texts) ->
+                // Elegida, la tarjeta se abre y pregunta dentro por la carrera: aparte, tres tarjetas más abajo, no se entendía
+                // de qué era (Gabriel, 2026-12-31)
+                if (kind == GoalKind.RACE && goal == kind) Module(accent = Palette.ok, background = Palette.okSoft) {
+                    Column(Modifier.fillMaxWidth().selectable(true, role = Role.RadioButton) { }, verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
+                        Text(texts.first, fontWeight = FontWeight.Bold, fontSize = Type.headline)
+                        Secondary(texts.second)
+                    }
+                    RaceFields(race) { race = it }
+                } else choice(kind, texts)
+            }
             GroupTitle("Sin plan")
             choice(OWN.first, OWN.second)
         }
@@ -227,31 +237,35 @@ fun Onboarding(app: BrivelApp, act: Act, leave: (() -> Unit)? = null) {
     }
 }
 
+/** Lo que pregunta «Preparar una carrera», dentro de su tarjeta. */
 @Composable
-fun RaceForm(race: RaceInfo, onChange: (RaceInfo) -> Unit) {
-    Module {
-        OutlinedTextField(race.name, { onChange(race.copy(name = it)) }, label = { Text("Nombre de la carrera") },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-        ChipRow {
-            RACE_SPORTS.forEach { (key, label) ->
-                Chip(selected = race.sport == key, label = { Text(label) }, onClick = { onChange(race.copy(sport = key)) })
-            }
+internal fun ColumnScope.RaceFields(race: RaceInfo, priorities: List<String> = listOf("A", "B", "C"), onChange: (RaceInfo) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    // El texto, aparte del número: con el número, la coma se borraba al teclearla y no se podía poner «42,2»
+    var km by rememberSaveable { mutableStateOf(race.distanceKm?.toString()?.removeSuffix(".0")?.replace('.', ',') ?: "") }
+    if (picking) DayPicker(race.date.ifEmpty { null }, { it > systemToday().toString() }, { picking = false }) { onChange(race.copy(date = it)) }
+    OutlinedTextField(race.name, { onChange(race.copy(name = it)) }, label = { Text("Nombre de la carrera") },
+        singleLine = true, modifier = Modifier.fillMaxWidth())
+    FieldLabel("Deporte")
+    ChipRow {
+        RACE_SPORTS.forEach { (key, label) ->
+            Chip(selected = race.sport == key, label = { Text(label) }, onClick = { onChange(race.copy(sport = key)) })
         }
-        OutlinedTextField(race.date, { onChange(race.copy(date = it.trim())) }, label = { Text("Fecha (AAAA-MM-DD)") },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(race.distanceKm?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "",
-            { v -> onChange(race.copy(distanceKm = v.replace(',', '.').toDoubleOrNull())) },
-            label = { Text("Distancia en km (opcional)") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-        if (race.sport == "running") Row(Modifier.toggleable(race.trail, role = Role.Checkbox) { onChange(race.copy(trail = it)) },
-            verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(race.trail, null)
-            Text("Es por montaña (trail)")
-        }
-        ChipRow {
-            listOf("A" to "Principal", "B" to "Importante", "C" to "Preparatoria").forEach { (p, label) ->
-                Chip(selected = race.priority == p, label = { Text(label) }, onClick = { onChange(race.copy(priority = p)) })
-            }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
+        Text(if (race.date.isEmpty()) "Fecha" else dateLabel(race.date) + race.date.take(4).let { " de $it" }, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = Type.body)
+        ActionButton(onClick = { picking = true }) { ActionText(if (race.date.isEmpty()) "Elegir fecha" else "Cambiar") }
+    }
+    OutlinedTextField(km, { v ->
+        km = v.filter { it.isDigit() || it == ',' || it == '.' }
+        onChange(race.copy(distanceKm = km.replace(',', '.').toDoubleOrNull()))
+    }, label = { Text("Distancia en km (opcional)") }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+    if (race.sport == "running") SwitchRow(race.trail, { onChange(race.copy(trail = it)) }) { Text("Es por montaña (trail)", fontWeight = FontWeight.SemiBold, fontSize = Type.body) }
+    FieldLabel("Prioridad")
+    ChipRow {
+        listOf("A" to "Principal", "B" to "Importante", "C" to "Preparatoria").filter { it.first in priorities }.forEach { (p, label) ->
+            Chip(selected = race.priority == p, label = { Text(label) }, onClick = { onChange(race.copy(priority = p)) })
         }
     }
 }

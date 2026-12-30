@@ -146,7 +146,7 @@ private struct StrengthDoneSheet: View {
     private func field(_ label: String, decimal: Bool = false, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: Space.hair) {
             Secondary(label)
-            TextField("—", text: text).keyboardType(decimal ? .decimalPad : .numberPad).textFieldStyle(.roundedBorder).accessibilityLabel(label)
+            TextField("—", text: text).keyboardType(decimal ? .decimalPad : .numberPad).fieldBox().accessibilityLabel(label)
         }.frame(minWidth: 88)
     }
 }

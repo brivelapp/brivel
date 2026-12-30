@@ -66,7 +66,7 @@ struct SyncSection: View {
                     Secondary("Código del otro dispositivo")  // encima, como en la web: dentro del campo no cabía
                     TextField("", text: Binding(get: { grouped(typed) },
                                                 set: { typed = $0.filter { !$0.isWhitespace }.uppercased() }))
-                        .textFieldStyle(.roundedBorder).font(.num(.m))
+                        .fieldBox().font(.num(.m))
                         .accessibilityLabel("Código del otro dispositivo")
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     Secondary(TextsKt.SYNC_JOIN_NOTE)

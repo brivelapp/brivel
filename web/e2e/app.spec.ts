@@ -524,7 +524,12 @@ test("con una carrera de objetivo se añade una preparatoria, como en las apps",
   await page.goto("/")
   await page.getByRole("button", { name: "Empezar" }).click()
   await page.getByRole("radio", { name: /Preparar una carrera/ }).click()
-  await page.getByLabel("Nombre de la carrera").fill("Maratón de Valencia")
+  // Pregunta dentro de su tarjeta, antes de la siguiente (Gabriel, 2026-12-31), y la coma no se borra al teclearla
+  const nombre = page.getByLabel("Nombre de la carrera")
+  expect((await nombre.boundingBox())!.y).toBeLessThan((await page.getByRole("radio", { name: /Cardio y salud/ }).boundingBox())!.y)
+  await page.getByLabel(/^Distancia en km/).pressSequentially("42,2")
+  await expect(page.getByLabel(/^Distancia en km/)).toHaveValue("42,2")
+  await nombre.fill("Maratón de Valencia")
   await page.getByLabel("Fecha").fill("2027-03-14")
   await page.getByRole("button", { name: "Siguiente" }).click()
   await page.getByRole("button", { name: "Siguiente" }).click()

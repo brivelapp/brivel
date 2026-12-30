@@ -29,7 +29,7 @@ private struct NumberField: View {
             Secondary(label)
             TextField(label, text: Binding(get: { value == 0 ? "" : String(value) },
                                            set: { value = Int(String($0.filter(\.isNumber).prefix(3))) ?? 0 }))
-                .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                .keyboardType(.numberPad).fieldBox()
         }
     }
 }
@@ -71,7 +71,7 @@ struct RoutineEditor: View {
                     VStack(alignment: .leading, spacing: Space.cards) {
                         // El error, arriba y a la vista: «Guardar» también está arriba
                         if let saveError { Secondary(saveError, color: Palette.caution).id("error") }
-                        TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
+                        TextField("Nombre", text: $name).fieldBox()
                         Text("Qué días la haces").font(.section).accessibilityAddTraits(.isHeader)
                         Flow(spacing: Space.text) {  // con letra de accesibilidad, los 7 días no caben y se cortaban («N», «[»)
                             ForEach(days, id: \.0) { key, label in
@@ -223,7 +223,7 @@ struct NewExercise: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Space.cards) {
-                TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)
+                TextField("Nombre", text: $name).fieldBox()
                 Picker("Tipo", selection: $pattern) {
                     ForEach(LibraryKt.PATTERN_LABEL.sorted { $0.value < $1.value }, id: \.key) { Text($0.value).tag($0.key) }
                 }

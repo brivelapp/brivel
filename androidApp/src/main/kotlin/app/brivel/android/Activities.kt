@@ -30,10 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -348,18 +344,7 @@ private fun GearEditor(app: BrivelApp, act: Act, old: GearRow?, close: () -> Uni
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
-        // El selector trabaja en UTC: la fecha elegida es la de ese instante en UTC; no deja elegir un día futuro
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = java.time.LocalDate.parse(since).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= System.currentTimeMillis()
-            })
-        DatePickerDialog(onDismissRequest = { picking = false },
-            confirmButton = { TextButton(onClick = {
-                state.selectedDateMillis?.let { since = java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
-                picking = false
-            }) { Text("Aceptar") } },  // control nativo: el selector de fecha de Android
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancelar") } }) { DatePicker(state) }
+        DayPicker(since, { it <= java.time.LocalDate.now().toString() }, { picking = false }) { since = it }  // no deja elegir un día futuro
     }
     fun decimal(t: String) = t.filter { it.isDigit() || it == ',' || it == '.' }
     // En una hoja, como los demás formularios con texto (Routines.kt): con imePadding el teclado no tapa «Guardar»

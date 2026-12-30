@@ -283,7 +283,7 @@ internal fun OtherRaces(app: BrivelApp, act: Act) {
         }
     }
     if (adding) {
-        RaceForm(extra) { extra = it }
+        Module { RaceFields(extra, listOf("B", "C")) { extra = it } }
         ChipRow {
             PrimaryButton("Añadir") { act.run("Carrera añadida") { app.addRace(extra); adding = false; extra = RaceInfo("", main.sport, "", "C") } }
             SecondaryButton("Cancelar") { adding = false }

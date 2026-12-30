@@ -361,6 +361,14 @@ const REGLAS = [
     mal: `Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity)`, bien: `Button("Empezar") { step = 1 }.buttonStyle(PrimaryStyle(wide: true))`,
   },
   {
+    id: "campo-del-sistema-ios",
+    origen: "Gabriel, 2026-12-31: «no se siente bien integrado»; en oscuro, el campo del sistema era un rectángulo negro",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/, ruta: "iosApp/iosApp/X.swift",
+    patron: /\.roundedBorder/,
+    mensaje: "El campo de Brivel: .fieldBox() (Components.swift).",
+    mal: `TextField("Nombre", text: $name).textFieldStyle(.roundedBorder)`, bien: `TextField("Nombre", text: $name).fieldBox()`,
+  },
+  {
     id: "nombre-unico",
     origen: "2026-12-30: la misma cosa con dos nombres en pantalla («variabilidad cardiaca» y «variabilidad del pulso»; «Usar en otros dispositivos», que ya no es el nombre del menú)",
     archivos: /^(androidApp\/src\/main\/.*\.kt|iosApp\/(iosApp\/.*\.swift|project\.yml)|web\/src\/.*\.tsx|shared\/src\/commonMain\/.*\/app\/.*\.kt)$/, soloTexto: true,

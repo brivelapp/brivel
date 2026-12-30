@@ -262,8 +262,8 @@ private struct MeasuresSection: View {
         let measure = TrainingKt.MEASURES[kind]
         Module {
             ChipChoice(title: "Medida", options: TrainingKt.MEASURE_KINDS.map { ($0, TrainingKt.MEASURES[$0]?.label ?? $0) }, selection: $kind)
-            TextField("Valor (\(measure?.unit ?? ""))", text: $value).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                .font(.num(.m, .semibold)).focused($focused).submitLabel(.done).onSubmit(submit)
+            TextField("Valor (\(measure?.unit ?? ""))", text: $value).keyboardType(.decimalPad)
+                .font(.num(.m, .semibold)).focused($focused).submitLabel(.done).onSubmit(submit).fieldBox()
                 .onChange(of: value) { _, _ in error = nil }
                 .onChange(of: kind) { _, _ in error = nil }
                 .accessibilityHint(measure?.rangeText ?? "")

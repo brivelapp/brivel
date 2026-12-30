@@ -72,7 +72,7 @@ struct OnboardingView: View {
     @EnvironmentObject var model: AppModel
     var leave: (() -> Void)? = nil
     @State private var step = UserDefaults.standard.object(forKey: "step") == nil ? -1 : UserDefaults.standard.integer(forKey: "step")  // `-step 6` en el CI
-    @State private var goal: GoalKind?
+    @State private var goal: GoalKind? = UserDefaults.standard.string(forKey: "goal") == "race" ? .race : nil  // `-goal race` en el CI
     @State private var joining = false  // «Ya uso Brivel en otro dispositivo»
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var raceName = ""
@@ -176,23 +176,19 @@ struct OnboardingView: View {
                 // Muestra B (2026-11-18): los objetivos con plan juntos y «sin plan» aparte, para que no parezca otro objetivo
                 groupTitle("Con un plan que Brivel ajusta cada día")
                 ForEach(goals, id: \.1) { kind, title, text in
-                    Button { goal = kind } label: {
-                        Module(accent: goal == kind ? Palette.ok : nil, background: goal == kind ? Palette.okSoft : Palette.surface) {
-                            Text(title).font(.section).foregroundStyle(Palette.text)
-                            Secondary(text)
+                    if kind == .race && goal == .race {
+                        // Elegida, la tarjeta se abre y pregunta dentro por la carrera: aparte, tres tarjetas más abajo, no se
+                        // entendía de qué era (Gabriel, 2026-12-31)
+                        Module(accent: Palette.ok, background: Palette.okSoft) {
+                            goalText(title, text).accessibilityElement(children: .combine).accessibilityAddTraits([.isButton, .isSelected])
+                            raceFields
                         }
-                    }
-                    .buttonStyle(RowStyle())
-                    .accessibilityAddTraits(goal == kind ? .isSelected : [])
-                }
-                if goal == .race {
-                    Module {
-                        TextField("Nombre de la carrera", text: $raceName).textFieldStyle(.roundedBorder)
-                        FlowChips(options: raceSports, isSelected: { raceSport == $0 }) { raceSport = $0 }
-                        DatePicker("Fecha", selection: $raceDate, in: Date()..., displayedComponents: .date)
-                        TextField("Distancia en km (opcional)", text: $distance).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                        if raceSport == "running" { Toggle("Es por montaña (trail)", isOn: $trail) }
-                        FlowChips(options: [("A", "Principal"), ("B", "Importante"), ("C", "Preparatoria")], isSelected: { priority == $0 }) { priority = $0 }
+                    } else {
+                        Button { goal = kind } label: {
+                            Module(accent: goal == kind ? Palette.ok : nil, background: goal == kind ? Palette.okSoft : Palette.surface) { goalText(title, text) }
+                        }
+                        .buttonStyle(RowStyle())
+                        .accessibilityAddTraits(goal == kind ? .isSelected : [])
                     }
                 }
                 groupTitle("Sin plan")
@@ -230,7 +226,7 @@ struct OnboardingView: View {
                      back: { step = own ? 1 : 5 }, nextEnabled: ageOk(draft.birthYear), total: total, onNext: { step = 7 }) {
                 TextField("1990", text: Binding(get: { draft.birthYear.map(String.init) ?? "" },
                                                 set: { draft.birthYear = Int($0.filter(\.isNumber).prefix(4)) }))
-                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder).font(.mono(.title))
+                    .keyboardType(.numberPad).fieldBox().font(.mono(.title))
                 if (draft.birthYear ?? 0) >= 1000 && !ageOk(draft.birthYear) {
                     Secondary("Hace falta tener al menos \(TextsKt.MIN_AGE) años.", color: Palette.caution)
                 }
@@ -242,6 +238,26 @@ struct OnboardingView: View {
                 Toggle("Lo he leído y entreno bajo mi responsabilidad", isOn: $accepted).font(.small)
             }
         }
+    }
+
+    private func goalText(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.inCard) {
+            Text(title).font(.section).foregroundStyle(Palette.text)
+            Secondary(text)
+        }
+    }
+
+    @ViewBuilder private var raceFields: some View {
+        Labeled(title: "Nombre de la carrera") {
+            TextField("Maratón de Valencia", text: $raceName).accessibilityLabel("Nombre de la carrera").fieldBox()
+        }
+        ChipChoice(title: "Deporte", options: raceSports, selection: $raceSport)
+        DatePicker("Fecha", selection: $raceDate, in: Date()..., displayedComponents: .date).font(.ui(.body, .semibold))
+        Labeled(title: "Distancia en km (opcional)") {
+            TextField("42,2", text: $distance).keyboardType(.decimalPad).accessibilityLabel("Distancia en km, opcional").fieldBox()
+        }
+        if raceSport == "running" { Toggle("Es por montaña (trail)", isOn: $trail).font(.ui(.body, .semibold)) }
+        ChipChoice(title: "Prioridad", options: [("A", "Principal"), ("B", "Importante"), ("C", "Preparatoria")], selection: $priority)
     }
 
     private func groupTitle(_ text: String) -> some View {

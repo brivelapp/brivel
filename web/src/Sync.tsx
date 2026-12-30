@@ -147,7 +147,7 @@ export function SyncCard({ core, onDone, joinOnly = false }:
       {joining && (
         <>
           <label className="field">Código del otro dispositivo
-            <input className="mono" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+            <input className="sync-code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
               inputMode="text" enterKeyHint="go" value={typed} onChange={(e) => setTyped(grouped(e.target.value))} />
           </label>
           <p className="muted small">Se juntan los datos de este navegador con los de la copia. Si solo probaste los datos de
