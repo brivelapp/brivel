@@ -114,6 +114,7 @@ data class StrengthScreen(val date: String, val title: String, val minutes: Int,
 fun strengthScreen(item: PlanItem, date: String, sets: List<SetLog>, custom: List<CustomExercise>): StrengthScreen {
     val all = latestSets(sets)
     val before = all.filter { it.date < date }
+    val summaries = daySummaries(before)  // una vez para todos los ejercicios: con diez años de series, 70 ms menos
     val dose = item.raceStrength?.dose
     // Plan de salud: su RIR (nivel, objetivo y tope del cuestionario); carrera: RIR = 10 − RPE planificado, la misma
     // equivalencia que usa la carga de HealthPlan [Inferencia: Zourdos 2016, escala RPE basada en RIR]
@@ -125,7 +126,7 @@ fun strengthScreen(item: PlanItem, date: String, sets: List<SetLog>, custom: Lis
         val name = exerciseName(line)
         val pattern = exerciseInfo(name, custom)!!.pattern
         val rir = target.takeUnless { p.timed || pattern == "salto" }
-        val hint = liftHint(daySummaries(before), line, p.range.takeUnless { p.timed }, rir, date)
+        val hint = liftHint(summaries, line, p.range.takeUnless { p.timed }, rir, date)
         val previousDate = before.filter { it.exercise == name }.maxOfOrNull { it.date }
         fun day(d: String?) = all.filter { it.date == d && it.exercise == name }.sortedBy { it.set }
             .map { LoggedSet(it.set, it.weightKg, it.reps, it.rir, it.kind) }

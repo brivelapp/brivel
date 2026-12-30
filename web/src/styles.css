@@ -1,11 +1,11 @@
 /* Pulso (docs/DISENO_PULSO.md): mismos valores que Theme.kt y Components.swift; si cambias uno, cambia los tres */
-@font-face { font-family: Figtree; font-weight: 400; src: url(../../iosApp/iosApp/Fonts/Figtree-Regular.ttf); }
-@font-face { font-family: Figtree; font-weight: 500; src: url(../../iosApp/iosApp/Fonts/Figtree-Medium.ttf); }
-@font-face { font-family: Figtree; font-weight: 600; src: url(../../iosApp/iosApp/Fonts/Figtree-SemiBold.ttf); }
-@font-face { font-family: Figtree; font-weight: 700; src: url(../../iosApp/iosApp/Fonts/Figtree-Bold.ttf); }
-@font-face { font-family: Figtree; font-weight: 800; src: url(../../iosApp/iosApp/Fonts/Figtree-ExtraBold.ttf); }
-@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url(../../iosApp/iosApp/Fonts/IBMPlexMono-Regular.ttf); }
-@font-face { font-family: "IBM Plex Mono"; font-weight: 600; src: url(../../iosApp/iosApp/Fonts/IBMPlexMono-SemiBold.ttf); }
+@font-face { font-family: Figtree; font-weight: 400; src: url(fuentes/Figtree-Regular.woff2); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 500; src: url(fuentes/Figtree-Medium.woff2); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 600; src: url(fuentes/Figtree-SemiBold.woff2); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 700; src: url(fuentes/Figtree-Bold.woff2); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 800; src: url(fuentes/Figtree-ExtraBold.woff2); font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url(fuentes/IBMPlexMono-Regular.woff2); font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; src: url(fuentes/IBMPlexMono-SemiBold.woff2); font-display: swap; }
 
 :root {
   --bg: #F3F0E9; --surface: #FFFFFF; --chip: #ECE7DC; --text: #1B2420; --muted: #5D6762;

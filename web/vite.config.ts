@@ -36,7 +36,7 @@ const publicar = (): Plugin => ({
   },
 })
 
-// Fuentes e iconos de Pulso salen de iosApp/ (una sola copia en el repo). Base absoluta: con rutas de varios niveles
+// Los iconos de Pulso salen de iosApp/ (una sola copia en el repo); las fuentes de src/fuentes son las mismas en woff2. Base absoluta: con rutas de varios niveles
 // (/entrenar/biblioteca, src/ruta.ts) una relativa pediría los archivos a /entrenar/assets/ (auditoría UX 2026-12-03)
 // "ws": ktor (intervals.icu desde el núcleo) solo lo carga con import() dinámico en Node, nunca en el navegador
 export default defineConfig({ plugins: [react(), csp(), publicar()], base: "/", server: { fs: { allow: [".."] } },
