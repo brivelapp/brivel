@@ -30,37 +30,44 @@ class HoyCalendarioTest {
 
     // ------------------------------------------------------------ P1 · «Tu cuerpo hoy»
 
-    @Test fun `con sesión, la tarjeta siempre dice el porqué y no repite la sesión (UX-R01-001)`() {
+    @Test fun `con sesión, una línea corta arriba y el porqué detrás, sin repetir la sesión (UX-R01-001, Gabriel 2026-12-29)`() {
         for (kind in listOf(GoalKind.FITNESS, GoalKind.STRENGTH, GoalKind.HEALTH, GoalKind.RACE)) for (offset in 0 until 14) {
             val t = app(monday.plusDays(offset), kind = kind).todayScreen()
-            if (t.day.items.isEmpty()) continue
-            val tag = "$kind +$offset"
-            assertTrue(t.stateTitle.isNotBlank(), tag)
-            assertFalse(t.stateTitle.startsWith("Hoy: "), "$tag repite la sesión: ${t.stateTitle}")
-            assertTrue(t.stateTitle.startsWith("Hoy toca ") || t.stateTitle.startsWith("Estás") || t.stateTitle.startsWith("Llevas"), "$tag: ${t.stateTitle}")
-            assertTrue((listOf(t.stateTitle) + t.stateDetail.map { it.text }).any { "esta semana" in it }, "$tag sin el porqué: ${t.stateTitle}")
-            if (kind != GoalKind.RACE) assertTrue(t.stateDetail.isNotEmpty(), "$tag sin detalle")
+            val tag = "$kind +$offset: ${t.stateTitle}"
+            assertTrue(t.stateTitle.isNotBlank() && t.stateTitle.length <= 45, "$tag no cabe en una línea")
+            if (t.day.items.isEmpty()) { assertTrue(t.why.isEmpty(), tag); continue }
+            assertTrue(t.why.isNotEmpty(), "$tag sin el porqué")
+            assertTrue(t.day.items.none { it.title.lowercase() in t.stateTitle.lowercase() }, "$tag repite la sesión")
+            // Lo que cambia el día va a la vista, nunca detrás de «Por qué»
+            assertEquals(t.day.adjustments.isNotEmpty(), t.stateDetail.isNotEmpty(), tag)
         }
     }
 
-    @Test fun `el porqué de la fuerza cuenta los días y dice lo de mañana`() {
-        val a = app()
-        val t = a.todayScreen()
-        val strengthOnly = t.day.items.all { it.isStrength }
-        val why = t.stateTitle
-        if (strengthOnly) assertTrue(why.matches(Regex("Hoy toca fuerza: llevas 0 de \\d días? esta semana\\. Mañana, .+\\.")), why)
-        else assertTrue(why.matches(Regex("Hoy toca .+: llevas \\d+ de \\d+ min de cardio esta semana\\. Mañana, .+\\.")), why)
-        // El paso de la semana, en llano y con su etiqueta
-        assertTrue(t.stateDetail.any { it.text.startsWith("Primera semana.") && it.evidence == "Inferencia" }, t.stateDetail.toString())
+    @Test fun `la semana en tres cifras, y el domingo sin mañana`() {
+        val t = app().todayScreen()
+        assertEquals(listOf("Cardio", "Fuerza", "Mañana"), t.figures.map { it.label })
+        assertEquals("de ${t.weekTarget}", t.figures[0].note)
+        assertEquals("de ${t.strengthDays}", t.figures[1].note)
+        assertEquals("martes", t.figures[2].note)
+        assertTrue(t.figures.all { it.spoken.isNotBlank() })
+        assertTrue(app(monday.plusDays(6)).todayScreen().figures.none { it.label == "Mañana" })
+        assertTrue(t.why.any { it.text.startsWith("Primera semana.") && it.evidence == "Inferencia" }, t.why.toString())
+    }
+
+    @Test fun `los ejercicios de la sesión, en una línea y con el nombre corto`() {
+        assertEquals("4 ejercicios: sentadilla frontal, peso muerto, zancada y posición hueca", exercisesBrief(listOf(
+            "Sentadilla frontal con barra: 3 × 8", "Peso muerto con barra: 3 × 8", "Zancada caminando con mancuernas: 3 × 10", "Posición hueca (hollow): 3 × 30 s")))
+        assertEquals("1 ejercicio: remo", exercisesBrief(listOf("Remo con mancuerna: 3 × 10")))
+        // De los 1.310, ninguno se queda sin nombre ni a medias
+        for (name in LIBRARY.keys) assertTrue(exercisesBrief(listOf("$name: 3 × 8")).substringAfter(": ").let { it.length > 2 && "(" !in it && ")" !in it }, name)
     }
 
     @Test fun `ningún texto de Hoy dice «ajustado» sin respuestas ni reloj (UX-R01-002)`() {
         for (offset in 0 until 7) {
-            val a = app(monday.plusDays(offset))
-            val t = a.todayScreen()
-            val all = listOf(t.stateTitle, t.readinessNote) + t.stateDetail.map { it.text }
+            val t = app(monday.plusDays(offset)).todayScreen()
+            val all = listOf(t.stateTitle, t.readinessNote) + (t.stateDetail + t.why).map { it.text }
             assertTrue(all.none { "ajustad" in it.lowercase() }, all.toString())
-            if (t.askReadiness) assertEquals(READINESS_ASK, t.readinessNote)
+            assertEquals(t.askReadiness, t.why.any { it.text == READINESS_ASK })  // para qué sirven las preguntas, en «Por qué»
         }
     }
 
@@ -89,7 +96,7 @@ class HoyCalendarioTest {
         assertEquals("Hoy no entrenas", t.stateTitle)
         assertEquals(Tone.REST, t.tone)
         assertTrue(t.stateDetail.isNotEmpty() && t.stateDetail.all { "pasa al" in it.text || "no cabe" in it.text }, t.stateDetail.toString())
-        assertEquals("Hoy no hay sesión que ajustar.", t.readinessNote)
+        assertEquals("", t.readinessNote)
         // «Prefiero entrenar hoy» lo deshace: vuelve el porqué
         a.changeDay(monday.toString(), 60)
         assertNotEquals("Hoy no entrenas", a.todayScreen().stateTitle)

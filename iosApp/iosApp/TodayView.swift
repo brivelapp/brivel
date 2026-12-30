@@ -50,18 +50,19 @@ struct TodayView: View {
                 // «Tu cuerpo hoy» (R3a P1, opción B): cómo estás o por qué toca la sesión, sin repetirla, y, si falta el
                 // dato de hoy, las tres preguntas aquí mismo (antes, el widget «¿Cómo estás hoy?»)
                 if !screen.stateTitle.isEmpty {
-                    StateCard(tone: screen.tone, title: screen.stateTitle, detail: screen.stateDetail, source: screen.garminNote) {
+                    StateCard(tone: screen.tone, title: screen.stateTitle, detail: screen.stateDetail, source: screen.garminNote, why: screen.why) {
                         if !big { CheckIn(screen: screen) }
                     }
                     .accessibilityElement(children: .contain).accessibilityLabel("Tu cuerpo hoy")
                 }
+                Figures(figures: screen.figures, stacked: big)
                 if let run = screen.rateRun { RateRunCard(run: run) }
                 if screen.noPlan && day.items.isEmpty { NoRoutineToday(next: screen.nextRoutine) }
                 if day.items.isEmpty {
                     DayContent(day: day, today: true)
                 } else {
                     ForEach(Array(day.items.enumerated()), id: \.offset) { _, item in
-                        CompactSession(day: day, item: item) { detail = item.slot }
+                        CompactSession(day: day, item: item, brief: screen.briefs[item.slot]) { detail = item.slot }
                     }
                 }
                 // Lo hecho hoy que no cuenta por ninguna sesión: la misma tarjeta que la planificada, con su detalle
@@ -87,6 +88,46 @@ struct TodayView: View {
         editing = on
         model.announce(on ? WidgetsKt.EDIT_TODAY_OPENED : WidgetsKt.EDIT_TODAY_CLOSED)
         if !on { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { widgetFocus = "editar" } }
+    }
+}
+
+/// La semana en tres cifras (Gabriel, 2026-12-29): cardio, fuerza y qué toca mañana; las escribe el núcleo.
+private struct Figures: View {
+    let figures: [TodayFigure]
+    let stacked: Bool  // con letra de accesibilidad, una debajo de otra
+
+    var body: some View {
+        if figures.isEmpty {
+            EmptyView()
+        } else if stacked {
+            // Cada una en su línea y en una sola tarjeta: si no, empujaban la sesión fuera de la pantalla
+            VStack(alignment: .leading, spacing: Space.tight) {
+                ForEach(figures, id: \.label) { f in
+                    TitleRow {
+                        Text(f.label).font(.small).foregroundStyle(Palette.muted)
+                    } trailing: {
+                        Text(f.note.hasPrefix("de ") ? "\(f.value) \(f.note)" : f.value).font(.ui(.body, .bold))
+                    }
+                    .accessibilityElement(children: .ignore).accessibilityLabel(f.spoken)
+                }
+            }
+            .padding(Space.group).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+        } else {
+            HStack(alignment: .top, spacing: Space.row) {
+                ForEach(figures, id: \.label) { f in
+                    VStack(alignment: .leading, spacing: Space.hair) {
+                        Text(f.label).font(.caption12).foregroundStyle(Palette.muted)
+                        Text(f.value).font(.ui(.headline, .bold, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+                        Text(f.note).font(.caption12).foregroundStyle(Palette.muted)
+                    }
+                    .padding(Space.inCard)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                    .accessibilityElement(children: .ignore).accessibilityLabel(f.spoken)
+                }
+            }.fixedSize(horizontal: false, vertical: true)  // las tres, tan altas como la más alta
+        }
     }
 }
 
@@ -133,13 +174,13 @@ private struct CheckIn: View {
                 Button("Cancelar") { open = false }.buttonStyle(SecondaryStyle(fill: Palette.surface))
             }
         } else if compact && screen.askReadiness {
-            Button("Responder 3 preguntas · sin datos de cómo has dormido") { start() }
+            Button(ScreensKt.READINESS_ACTION) { start() }
                 .buttonStyle(TextActionStyle(color: color)).frame(minHeight: 44)
                 .onAppear { if UserDefaults.standard.bool(forKey: "checkin") { start() } }  // `-checkin YES`: capturas del CI
         } else {
             if !screen.readinessNote.isEmpty { Text(screen.readinessNote).font(.small) }
             if screen.askReadiness {
-                Button { start() } label: { Text("Responder 3 preguntas").frame(maxWidth: .infinity) }
+                Button { start() } label: { Text(ScreensKt.READINESS_ACTION).frame(maxWidth: .infinity) }
                     .buttonStyle(SecondaryStyle(fill: Palette.surface))
                     .onAppear { if UserDefaults.standard.bool(forKey: "checkin") { start() } }  // `-checkin YES`: capturas del CI
             } else if screen.readinessAnswers != nil {
@@ -154,18 +195,17 @@ private struct CompactSession: View {
     @EnvironmentObject var model: AppModel
     let day: DayView
     let item: PlanItem
+    let brief: String?  // los ejercicios en una línea, del núcleo
     let open: () -> Void
     @AccessibilityFocusState private var toDetails: Bool  // «La he hecho» desaparece: el foco pasa a «Detalles» (R4 P-08)
 
     var body: some View {
         let done = day.doneSports.contains(item.slot) || day.doneSports.contains(item.sport)
         Module(accent: done ? Palette.ok : nil) {
-            CardHead(sport: item.sport, label: item.chosen ? "\(sportLabel(item.sport)) · elegida por ti" : sportLabel(item.sport),
-                     done: done, minutes: item.doneMin?.int32Value ?? item.durationMin, check: false)
-            Text(item.title).font(.cardTitle)
-            Secondary(item.isStrength
-                ? item.exercises.map { String($0.split(separator: ":").first ?? "") }.joined(separator: " · ")
-                : item.doneDetail ?? item.target ?? item.hint)
+            CardHead(sport: item.sport, label: sportLabel(item.sport), done: done,
+                     minutes: item.doneMin?.int32Value ?? item.durationMin, check: false, title: item.title)
+            Secondary(brief ?? item.doneDetail ?? item.target ?? item.hint)
+            if item.chosen { Secondary("Elegida por ti") }
             if let note = item.doneNote { Secondary(note) }
             if item.isStrength {
                 // «Seguir · 1 de 5 series» con la fuerza a medias, que ya no sale «Hecha» (R3b C7)

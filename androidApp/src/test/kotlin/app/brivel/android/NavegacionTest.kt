@@ -107,7 +107,7 @@ class NavegacionTest {
     /** Cada hoja y formulario se guarda al girar sin cerrar la app (rememberSaveable falla con lo que no cabe en un Bundle). */
     @Test fun girarEnHojasYFormularios() {
         val tester = abrir(cuenta())
-        tocar("Responder 3 preguntas")
+        tocar("¿Cómo has dormido? 3 preguntas")
         tester.girar()
         pestana("Calendario").performClick(); rule.onNodeWithContentDescription("Mes siguiente").performClick()
         tester.girar()

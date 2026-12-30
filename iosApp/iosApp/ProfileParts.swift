@@ -49,6 +49,7 @@ struct WeekBars: View {
     private let top = Int(TextsKt.MAX_DAY_MINUTES)
     private let order = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
     @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 56
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private func put(_ day: String, _ minutes: Int) {
         var next = live ?? days
@@ -72,15 +73,19 @@ struct WeekBars: View {
                     let m = shown[d] ?? 0
                     let name = TextsKt.WEEKDAY_LABEL[d] ?? d
                     if i > 0 { Divider() }
-                    HStack(spacing: Space.row) {
+                    // Con letra de accesibilidad, el día en su fila: al lado de los botones se partía letra a letra (CI 52644855587)
+                    let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.text)) : AnyLayout(HStackLayout(spacing: Space.row))
+                    row {
                         Text(name).font(.ui(.body, m > 0 ? .bold : .regular)).foregroundStyle(m == 0 ? Palette.muted : Palette.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        step("minus", "Menos minutos el \(name.lowercased())", enabled: m > 0) { put(d, m - 15) }
-                        TextField("—", text: Binding(get: { m == 0 ? "" : "\(m)" }, set: { put(d, Int($0.filter(\.isNumber).prefix(3)) ?? 0) }))
-                            .keyboardType(.numberPad).multilineTextAlignment(.center).font(.num(.s, .semibold))
-                            .frame(width: fieldWidth).accessibilityLabel("Minutos el \(name.lowercased())")
-                        step("plus", "Más minutos el \(name.lowercased())", enabled: m < top) { put(d, m + 15) }
-                    }.padding(.horizontal, Space.cards).frame(minHeight: 56)
+                        HStack(spacing: Space.row) {
+                            step("minus", "Menos minutos el \(name.lowercased())", enabled: m > 0) { put(d, m - 15) }
+                            TextField("—", text: Binding(get: { m == 0 ? "" : "\(m)" }, set: { put(d, Int($0.filter(\.isNumber).prefix(3)) ?? 0) }))
+                                .keyboardType(.numberPad).multilineTextAlignment(.center).font(.num(.s, .semibold))
+                                .frame(width: fieldWidth).accessibilityLabel("Minutos el \(name.lowercased())")
+                            step("plus", "Más minutos el \(name.lowercased())", enabled: m < top) { put(d, m + 15) }
+                        }
+                    }.padding(.horizontal, Space.cards).padding(.vertical, typeSize.isAccessibilitySize ? Space.row : 0).frame(minHeight: 56)
                 }
             }
             .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.group, style: .continuous))

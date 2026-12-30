@@ -41,7 +41,7 @@ final class ToquesTests: XCTestCase {
     }
 
     func testSecundarioRespondePorElBorde() {
-        tocarBorde("Responder 3 preguntas", derecho: true)
+        tocarBorde("¿Cómo has dormido? 3 preguntas", derecho: true)
         XCTAssertTrue(app.buttons["Ajustar hoy"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió las preguntas")
     }
 
@@ -58,7 +58,37 @@ final class ToquesTests: XCTestCase {
         foto("volver-a-hoy")
         XCTAssertGreaterThan(volver.frame.width, 50, "«‹ Hoy» no cabe: \(volver.frame)")
         volver.tap()
-        XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 10), "«‹ Hoy» no volvió a Hoy")
+        XCTAssertTrue(app.buttons["¿Cómo has dormido? 3 preguntas"].firstMatch.waitForExistence(timeout: 10), "«‹ Hoy» no volvió a Hoy")
+    }
+
+    /// Hoy (Gabriel, 2026-12-29): una línea arriba y el porqué a un toque.
+    func testPorQueSeAbreYSeCierra() {
+        aLaVista("Por qué").tap()
+        XCTAssertTrue(app.buttons["Ocultar"].waitForExistence(timeout: 10), "«Por qué» no se abrió")
+        foto("hoy-por-que")
+        app.buttons["Ocultar"].tap()
+        XCTAssertTrue(app.buttons["Por qué"].waitForExistence(timeout: 10), "«Ocultar» no lo cerró")
+    }
+
+    /// La ficha y el detalle, abiertos con el dedo: con argumentos al arrancar, SwiftUI a veces no los abría y las capturas
+    /// salían con la lista (CI 52323337254).
+    func testLaFichaYLaActividadSeAbrenConElDedo() {
+        func abrir(_ args: [String], fila: String, espera: XCUIElementQuery, _ dentro: String, _ nombre: String) {
+            app.terminate()
+            app.launchArguments = args
+            app.launch()
+            let boton = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", fila)).firstMatch
+            XCTAssertTrue(boton.waitForExistence(timeout: 30), "No está la fila «\(fila)»")
+            boton.tap()
+            XCTAssertTrue(espera[dentro].waitForExistence(timeout: 10), "«\(fila)» no se abrió")
+            foto(nombre)
+        }
+        abrir(["-tab", "2", "-page", "library"], fila: "Sentadilla copa", espera: app.buttons, "Cerrar", "ficha")
+        app.terminate()
+        app.launchArguments = ["-tab", "2", "-page", "activities", "-activity", "YES"]  // importa la de ejemplo
+        app.launch()
+        sleep(6)
+        abrir(["-tab", "2", "-page", "activities"], fila: "Bici", espera: app.staticTexts, "Vueltas", "actividad")
     }
 
     /// Capturas a medio deslizar: los menús flotan sin franja del color del fondo. Las demás capturas del CI no deslizan.
@@ -69,7 +99,7 @@ final class ToquesTests: XCTestCase {
             sleep(2)
             foto(nombre)
         }
-        XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["¿Cómo has dormido? 3 preguntas"].firstMatch.waitForExistence(timeout: 30))
         deslizar("menus-hoy")
         for (nombre, args) in [("menus-biblioteca", ["-tab", "2", "-page", "library"]), ("menus-ajustes", ["-tab", "4", "-settings", "YES"]),
                                ("menus-fuerza", ["-tab", "0", "-strength", "auto"]),

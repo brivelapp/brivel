@@ -83,7 +83,7 @@ function CheckIn({ core, act, screen }: { core: WebApp; act: Act; screen: TodayS
       {screen.readinessNote && <p className="small-text">{screen.readinessNote}</p>}
       {canAsk && !answers && (
         <button className={screen.askReadiness ? "secondary" : "text"} onClick={() => setAnswers(start)}>
-          {screen.askReadiness ? "Responder 3 preguntas" : "Cambiar mis respuestas"}
+          {screen.askReadiness ? "¿Cómo has dormido? 3 preguntas" : "Cambiar mis respuestas"}
         </button>
       )}
       {answers && (
@@ -157,11 +157,13 @@ function ConnectLine({ core }: { core: WebApp }) {
 export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }
 
 /** La cabecera de toda tarjeta de sesión: icono, deporte, «Hecha» y minutos. La usan lo planificado y lo hecho fuera del plan. */
-function CardHead({ core, sport, label, done, minutes }: { core: WebApp; sport: string; label: string; done: boolean; minutes: number }) {
+function CardHead({ core, sport, label, title, done, minutes }:
+  { core: WebApp; sport: string; label: string; title?: string; done: boolean; minutes: number }) {
   return (
     <div className="row">
       <span className="badge"><Icon src={SPORT_ICON[sport] ?? strength} label={core.sportLabel(sport)} /></span>
-      <span className="sport">{label}</span>
+      {/* En Hoy, el nombre de la sesión en la cabecera, sin repetir antes el deporte: lo dice el icono (Gabriel, 2026-12-29) */}
+      {title ? <h2 className="grow">{title}</h2> : <span className="sport">{label}</span>}
       {done && <span className="hecha"><Icon src={check} size={18} />Hecha</span>}
       <span className="mono big">{minutes}</span><span className="mono muted">&nbsp;min</span>
     </div>
@@ -181,8 +183,8 @@ function OpenActivity({ id, title }: { id: string; title: string }) {
 export function DoneCard({ core, a, compact }: { core: WebApp; a: DoneActivity; compact?: boolean }) {
   return (
     <section className={`module done${compact ? " compact" : ""}`} aria-label={a.title}>
-      <CardHead core={core} sport={a.sport} label={core.sportLabel(a.sport)} done minutes={a.minutes} />
-      <h2>{a.title}</h2>
+      <CardHead core={core} sport={a.sport} label={core.sportLabel(a.sport)} title={compact ? a.title : undefined} done minutes={a.minutes} />
+      {!compact && <h2>{a.title}</h2>}
       {compact
         ? <p className="muted">{a.detail ?? ""}</p>
         : a.detail && <div className="target"><span className="mono actual">{a.detail}</span></div>}
@@ -235,22 +237,35 @@ function SessionCard({ core, item, done, children }: { core: WebApp; item: PlanI
 
 const isDone = (day: DayView, item: PlanItem) => day.doneSports.includes(item.slot) || day.doneSports.includes(item.sport)
 
-/** Lo de una sesión en una línea: los ejercicios de la fuerza, o la cifra o la pista del cardio. */
-const summary = (item: PlanItem) =>
-  item.sport === "strength" ? item.exercises.map((e) => e.split(":")[0]).join(" · ") : item.doneDetail ?? item.target ?? item.hint
+/** La semana en tres cifras (Gabriel, 2026-12-29): cardio, fuerza y qué toca mañana; las escribe el núcleo. */
+function Figures({ figures }: { figures: TodayScreen["figures"] }) {
+  if (!figures.length) return null
+  return (
+    <ul className="figures" aria-label="Tu semana en cifras">
+      {figures.map((f) => (
+        <li key={f.label}>
+          <span className="sr-only">{f.spoken}</span>
+          <span aria-hidden="true" className="muted small">{f.label}</span>
+          <strong aria-hidden="true">{f.value}</strong>
+          <span aria-hidden="true" className="muted small">{f.note}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /** La sesión de hoy, compacta: el detalle se abre con «Detalles» (en el ordenador, a la derecha). */
-function CompactSession({ core, day, item, act, openStrength, wide, selected, open, synced }:
-  { core: WebApp; day: DayView; item: PlanItem; act: Act; openStrength: (date: string) => void; wide: boolean; selected: boolean; open: () => void
+function CompactSession({ core, day, item, brief, act, openStrength, wide, selected, open, synced }:
+  { core: WebApp; day: DayView; item: PlanItem; brief?: string; act: Act; openStrength: (date: string) => void; wide: boolean; selected: boolean; open: () => void
     synced: (m: string | null) => void }) {
   const done = isDone(day, item)
   const label = core.sportLabel(item.sport)
   const strengthToday = item.sport === "strength" && day.date <= localToday()
   return (
     <section className={`module compact${done ? " done" : ""}${selected ? " selected" : ""}`} aria-label={item.title}>
-      <CardHead core={core} sport={item.sport} label={item.chosen ? `${label} · elegida por ti` : label} done={done} minutes={item.doneMin ?? item.durationMin} />
-      <h2>{item.title}</h2>
-      <p className="muted">{summary(item)}</p>
+      <CardHead core={core} sport={item.sport} label={label} title={item.title} done={done} minutes={item.doneMin ?? item.durationMin} />
+      <p className="muted small-text">{brief ?? item.doneDetail ?? item.target ?? item.hint}</p>
+      {item.chosen && <p className="muted small-text">Elegida por ti</p>}
       {item.doneNote && <p className="muted small-text">{item.doneNote}</p>}
       {/* En el ordenador las acciones van en el detalle de la derecha; en el móvil, aquí lo de todos los días */}
       {!wide && strengthToday && (
@@ -443,6 +458,7 @@ export function Today({ core, act, synced, openStrength }:
   { core: WebApp; act: Act; synced: (m: string | null) => void; openStrength: (date: string) => void }) {
   const screen: TodayScreen = JSON.parse(core.todayJson())
   const [tone, stateIcon] = STATE[screen.tone]
+  const [why, setWhy] = useState(false)
   const wide = useWide()
   const ruta = useRuta()
   const editing = ruta === "/hoy/editar"  // «Editar Hoy»: su propia entrada de historial, así que el atrás sale del modo
@@ -494,20 +510,25 @@ export function Today({ core, act, synced, openStrength }:
       )}
       {/* «Tu cuerpo hoy» (R3a P1, opción B): el porqué y, si falta el dato de hoy, las tres preguntas aquí mismo */}
       {screen.stateTitle && <section className={`state ${tone}`} aria-label="Tu cuerpo hoy">
-        <span className="state-icon"><Icon src={stateIcon} size={22} /></span>
-        <div>
-          <p className="state-title">{screen.stateTitle}</p>
+        {/* El icono, solo cuando algo cambia el día; con el porqué guardado, una línea y las preguntas */}
+        {!screen.why.length && <span className="state-icon"><Icon src={stateIcon} size={22} /></span>}
+        <div className="grow">
+          <div className="row">
+            <p className="state-title grow">{screen.stateTitle}</p>
+            {screen.why.length > 0 && <button className="text" aria-expanded={why} onClick={() => setWhy(!why)}>{why ? "Ocultar" : "Por qué"}</button>}
+          </div>
           {screen.garminNote && <p className="muted small source">{screen.garminNote}</p>}
-          {screen.stateDetail.map((r, i) => <ReasonRow key={i} core={core} reason={r} tone={tone} />)}
+          {[...screen.stateDetail, ...(why ? screen.why : [])].map((r, i) => <ReasonRow key={i} core={core} reason={r} tone={tone} />)}
           <CheckIn key={screen.dateLabel} core={core} act={act} screen={screen} />
         </div>
       </section>}
+      <Figures figures={screen.figures} />
       {screen.noPlan && screen.day.items.length === 0 && <NoRoutineToday core={core} next={screen.nextRoutine} act={act} openStrength={openStrength} />}
       {screen.rateRun && <RateRun core={core} act={act} run={screen.rateRun} />}
       {items.length === 0
         ? <DayContent core={core} day={screen.day} act={act} openStrength={openStrength} synced={synced} />
         : items.map((item) => (
-          <CompactSession key={item.slot} core={core} day={screen.day} item={item} act={act} openStrength={openStrength} synced={synced}
+          <CompactSession key={item.slot} core={core} day={screen.day} item={item} brief={screen.briefs[item.slot]} act={act} openStrength={openStrength} synced={synced}
             wide={wide} selected={wide && item.slot === selected} open={() => (wide ? cambiar : ir)(`/hoy/sesion/${item.slot}`)} />
         ))}
       {/* Lo hecho hoy que no cuenta por ninguna sesión: la misma tarjeta que la planificada, con su detalle */}

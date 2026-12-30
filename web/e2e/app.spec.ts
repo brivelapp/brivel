@@ -38,7 +38,7 @@ test("la portada explica qué es y enlaza lo legal", async ({ page }) => {
 
 test("el alta lleva a Hoy con el objetivo, el plan de la semana y las cinco secciones", async ({ page }) => {
   await signUp(page)
-  await expect(page.getByText(/Fuerza y músculo · bloque 1, semana 1 de subida/)).toBeVisible()
+  await expect(page.getByText(/Fuerza y músculo · semana 1 de subida/)).toBeVisible()
   await expect(page.getByRole("region", { name: "Esta semana" })).toBeVisible()
   await expect(page.getByText(/Fuerza de la semana por zona: /)).toBeVisible()
   for (const section of ["Hoy", "Calendario", "Entrenar", "Progreso", "Perfil"]) {
@@ -289,7 +289,7 @@ test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y s
   await expect(page.getByRole("button", { name: "Empezar la fuerza de hoy" })).toBeVisible()
   await nav.getByRole("button", { name: "Hoy" }).click()
   await expect(page.getByRole("heading", { name: "Fuerza sin rutina" })).toHaveCount(0)
-  await expect(page.getByRole("region", { name: "Fuerza" })).toContainText("Sentadilla copa")  // vuelve la del plan
+  await expect(page.getByRole("region", { name: "Fuerza" })).toContainText("sentadilla copa")  // vuelve la del plan
 })
 
 test("en una sesión del plan se puede hacer otra serie de un ejercicio ya acabado", async ({ page }) => {

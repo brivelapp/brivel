@@ -444,6 +444,8 @@ struct StateCard<Actions: View>: View {
     let title: String
     let detail: [Reason]
     var source: String? = nil
+    var why: [Reason] = []  // detrás de «Por qué»: lo de siempre, a un toque (Gabriel, 2026-12-29)
+    @State private var open = false
     @ViewBuilder var actions: Actions
 
     var body: some View {
@@ -453,14 +455,25 @@ struct StateCard<Actions: View>: View {
             : (Palette.okSoft, Palette.ok, "state_ok")
         VStack(alignment: .leading, spacing: Space.group) {
             HStack(alignment: detail.isEmpty ? .center : .top, spacing: Space.group) {
-                Glyph(name: icon, color: tone == .ok ? Palette.onOk : Palette.bg)
-                    .frame(width: 44, height: 44).background(fg).clipShape(Circle()).accessibilityHidden(true)
+                // El icono, solo cuando algo cambia el día: con el porqué guardado basta una línea
+                if why.isEmpty {
+                    Glyph(name: icon, color: tone == .ok ? Palette.onOk : Palette.bg)
+                        .frame(width: 44, height: 44).background(fg).clipShape(Circle()).accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: Space.text) {
                     // fixedSize: dentro de la fila con el icono, SwiftUI dejaba el texto largo en 2 líneas con «…» (lámina cuerpo,
                     // iPhone 17, CI 48264196437)
-                    Text(title).font(.ui(.headline, .bold, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+                    TitleRow {
+                        Text(title).font(.ui(.headline, .bold, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+                    } trailing: {
+                        if !why.isEmpty {
+                            Button(open ? "Ocultar" : "Por qué") { withAnimation(Motion.short) { open.toggle() } }
+                                .font(.ui(.body, .semibold)).buttonStyle(TextActionStyle(color: Palette.text))
+                                .accessibilityValue(open ? "abierto" : "cerrado")
+                        }
+                    }
                     if let source { Source(text: source) }
-                    ForEach(Array(detail.enumerated()), id: \.offset) { _, r in ReasonRow(reason: r, color: fg) }
+                    ForEach(Array((open ? detail + why : detail).enumerated()), id: \.offset) { _, r in ReasonRow(reason: r, color: fg) }
                 }
                 Spacer(minLength: 0)
             }
@@ -506,12 +519,20 @@ struct CardHead: View {
     let done: Bool
     let minutes: Int32
     let check: Bool
+    var title: String? = nil  // en Hoy, el nombre de la sesión: el deporte ya lo dice el icono (Gabriel, 2026-12-29)
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Con letra de accesibilidad el nombre va en su fila, para que los minutos no lo aplasten
+        if let title, typeSize.isAccessibilitySize { Text(title).font(.cardTitle).accessibilityAddTraits(.isHeader) }
         HStack(spacing: Space.inCard) {
             SportBadge(sport: sport)
-            Text(label).font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
-            Spacer()
+            if let title, !typeSize.isAccessibilitySize {
+                Text(title).font(.cardTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            } else {
+                Text(label).font(.ui(.label, .semibold, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+            }
+            Spacer(minLength: 0)
             if done {
                 if check { Glyph(name: "check", size: 18, color: Palette.ok) }
                 Text("Hecha").font(.ui(.label, .bold, relativeTo: .footnote)).foregroundStyle(Palette.ok)
@@ -548,7 +569,7 @@ struct DoneCard: View {
 
     var body: some View {
         Module(accent: Palette.ok) {
-            CardHead(sport: activity.sport, label: sportLabel(activity.sport), done: true, minutes: activity.minutes, check: !compact)
+            CardHead(sport: activity.sport, label: sportLabel(activity.sport), done: true, minutes: activity.minutes, check: !compact, title: compact ? activity.title : nil)
             Text(activity.title).font(.cardTitle)
             if compact {
                 Secondary(activity.detail ?? "")

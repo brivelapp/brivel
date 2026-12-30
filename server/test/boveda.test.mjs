@@ -151,6 +151,11 @@ test("la web va solo por HTTPS, no se deja enmarcar y guarda los assets con hash
   assert.match(asset.headers.get("cache-control") ?? "", /max-age=31536000, immutable/)
 })
 
+test("un archivo de assets que falta da 404 y no se guarda: si no, el navegador se quedaba un año con la web rota", async () => {
+  const missing = await fetch(`http://127.0.0.1:${PORT}/assets/index-viejo.js`)
+  assert.equal(missing.status, 404)
+  assert.equal(missing.headers.get("cache-control"), "no-store")
+})
 
 // Rutas de la web (web/src/ruta.ts, auditoría UX del 2026-12-03): una dirección de la app, abierta en el navegador o al
 // recargar, sirve index.html; las páginas legales y /api siguen igual (wrangler.jsonc, not_found_handling)

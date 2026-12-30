@@ -52,7 +52,7 @@ class HealthDataTest {
         assertTrue(progress.weeklyMinutes.any { it.value > 0 })
         assertFalse(app.todayScreen().askReadiness)  // con datos del reloj no hacen falta las preguntas
         app.todayScreen().let { t ->  // «ajustado» solo si algo lo ajustó (UX-R01-002, R3a P1)
-            assertEquals(when { t.day.items.isEmpty() -> "Hoy no hay sesión que ajustar."
+            assertEquals(when { t.day.items.isEmpty() -> ""
                 t.day.adjustments.isEmpty() -> "Con los datos de tu reloj, la sesión queda como estaba."
                 else -> "" }, t.readinessNote)
         }
@@ -131,7 +131,7 @@ class HealthDataTest {
         val s = snapshot()
         app.importHealth(s.copy(days = s.days.map { it.copy(sleepMinutes = null, hrv = null) }))  // solo pasos y peso
         assertTrue(app.todayScreen().askReadiness)
-        assertEquals(READINESS_ASK, app.todayScreen().readinessNote)  // dice para qué sirven (UX-R03A-012)
+        assertEquals("", app.todayScreen().readinessNote)  // dice para qué sirven (UX-R03A-012)
         app.answerReadiness(2, 2, 3)
         assertFalse(app.todayScreen().askReadiness)
         // Lo respondido, sobre cuánto, y sin «ajustado»: lo dice el motivo del ajuste (R3a P1, UX-R03A-012)

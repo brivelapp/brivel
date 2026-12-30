@@ -4,6 +4,13 @@ Lo de arriba del todo es lo que reciben los testers en TestFlight («Qué probar
 al subir a `master` (docs/PUBLICAR.md). Si la entrada no cambia, TestFlight recibe la versión pero no se avisa a nadie.
 Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el tope de Google Play).
 
+## 2026-12-31
+
+- Hoy, con menos texto: arriba cómo has dormido, después tu semana en tres cifras y tus sesiones. El porqué sigue ahí, a un toque.
+- Los ejercicios de la sesión, en una línea y con su nombre corto.
+
+¿Se entiende mejor? Cuéntanoslo desde TestFlight o a hola@brivel.app.
+
 ## 2026-12-30
 
 - Al elegir tu plan, el contenido pasa por detrás de los botones en vez de cortarse (iPhone).

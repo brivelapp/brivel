@@ -1,37 +1,11 @@
 package app.brivel.android
 
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.serializer
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -46,41 +20,68 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.brivel.app.EVIDENCE_MEANING
 import app.brivel.app.BrivelApp
 import app.brivel.app.DoneActivity
+import app.brivel.app.EVIDENCE_MEANING
 import app.brivel.app.PlanItem
 import app.brivel.app.Reason
 import app.brivel.app.SPORT_LABEL
 import app.brivel.app.Tone
 import app.brivel.app.WeekDot
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 
 /** Tarjeta base: superficie, radio 24 y relleno 18. `accent` la remarca (sesión hecha). */
 @Composable
@@ -214,7 +215,9 @@ fun Chip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, 
  * fondo teñido (R9).
  */
 @Composable
-fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? = null, actions: @Composable ColumnScope.() -> Unit = {}) {
+fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? = null, why: List<Reason> = emptyList(),
+    actions: @Composable ColumnScope.() -> Unit = {}) {
+    var open by rememberSaveable { mutableStateOf(false) }  // «Por qué»: lo de siempre, a un toque (Gabriel, 2026-12-29)
     val (bg, fg, icon) = when (tone) {
         Tone.OK -> Triple(Palette.okSoft, Palette.ok, R.drawable.ic_state_ok)
         Tone.CAUTION -> Triple(Palette.cautionSoft, Palette.caution, R.drawable.ic_state_caution)
@@ -224,13 +227,19 @@ fun StateCard(tone: Tone, title: String, detail: List<Reason>, source: String? =
         verticalArrangement = Arrangement.spacedBy(Space.inCard)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.group),
             verticalAlignment = if (detail.isEmpty()) Alignment.CenterVertically else Alignment.Top) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(fg), contentAlignment = Alignment.Center) {
+            // El icono, solo cuando algo cambia el día: con el porqué guardado basta una línea
+            if (why.isEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(fg), contentAlignment = Alignment.Center) {
                 Glyph(icon, tint = if (tone == Tone.OK) Palette.onOk else Palette.bg)
             }
             Column(Modifier.weight(1f).padding(top = if (detail.isEmpty()) 0.dp else Space.hair), verticalArrangement = Arrangement.spacedBy(Space.text)) {
-                Text(title, fontSize = Type.headline, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                if (why.isEmpty()) Text(title, fontSize = Type.headline, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(title, fontSize = Type.headline, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    TextButton(onClick = { open = !open }, Modifier.heightIn(min = Target.min)
+                        .semantics { stateDescription = if (open) "abierto" else "cerrado" }) { LinkText(if (open) "Ocultar" else "Por qué", color = Palette.text) }
+                }
                 source?.let { Source(it) }
-                detail.forEach { ReasonRow(it, fg) }
+                (if (open) detail + why else detail).forEach { ReasonRow(it, fg) }
             }
         }
         // A todo el ancho de la tarjeta: al lado del icono, el 1 a 5 de las preguntas no cabía en fila y se apilaba
@@ -276,11 +285,17 @@ fun ReasonRow(reason: Reason, color: Color = Palette.caution) {
 
 /** La cabecera de toda tarjeta de sesión: icono, deporte, «Hecha» y minutos. La usan lo planificado y lo hecho fuera del plan. */
 @Composable
-fun CardHead(sport: String, label: String, done: Boolean, minutes: Int, check: Boolean) {
+fun CardHead(sport: String, label: String, done: Boolean, minutes: Int, check: Boolean, title: String? = null) {
+    val big = LocalDensity.current.fontScale >= 1.5f
+    // En Hoy, el nombre de la sesión en la cabecera, sin repetir antes el deporte: lo dice el icono (Gabriel, 2026-12-29).
+    // Con letra muy grande baja a su fila, para que los minutos no lo aplasten
+    if (title != null && big) Text(title, fontSize = Type.cardTitle, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
     Row(verticalAlignment = Alignment.CenterVertically) {
         SportBadge(sport)
         Spacer(Modifier.width(10.dp))
-        Text(label, fontSize = Type.label, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
+        if (title != null && !big) Text(title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.weight(1f).semantics { heading() })
+        else Text(label, fontSize = Type.label, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.weight(1f))
         if (done) {
             if (check) {
                 Glyph(R.drawable.ic_check, 18.dp, Palette.ok)
@@ -312,7 +327,7 @@ fun OpenActivity(app: BrivelApp, act: Act, id: String, title: String, label: Str
 @Composable
 fun DoneCard(app: BrivelApp, act: Act, a: DoneActivity, compact: Boolean = false) {
     Module(accent = Palette.ok) {
-        CardHead(a.sport, SPORT_LABEL[a.sport] ?: "", true, a.minutes, check = !compact)
+        CardHead(a.sport, SPORT_LABEL[a.sport] ?: "", true, a.minutes, check = !compact, title = a.title.takeIf { compact })
         Text(a.title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
         val detail = a.detail
         if (compact) Secondary(detail ?: "")

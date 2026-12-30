@@ -517,6 +517,10 @@ button.text.widget-empty { padding: 0; text-align: left; font-size: var(--type-s
   .widget-menu { position: fixed; top: auto; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
 }
 /* La sesión de hoy compacta; en el ordenador, la que se ve a la derecha va remarcada */
+/* La semana en tres cifras, entre el estado y las sesiones; con letra grande bajan de fila */
+.figures { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-row); }
+.figures li { display: flex; flex-direction: column; gap: var(--space-hair); padding: var(--space-in-card) var(--space-group); border-radius: var(--radius-inset); background: var(--surface); }
+.figures strong { font-size: var(--type-headline); line-height: 1.25; }
 .module.compact.selected { box-shadow: inset 0 0 0 2px var(--ok); }
 /* Progreso: cada parte plegada en una línea («La más cerca»); al abrirla, su contenido sin tarjeta dentro de tarjeta */
 .module.fold { padding: 0; gap: 0; }  /* toda la fila se pulsa: el relleno va en el summary, no en la tarjeta */

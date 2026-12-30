@@ -9,7 +9,8 @@ export interface PlanItem { sport: string; title: string; hint: string; duration
 export interface DayView { date: string; isToday: boolean; isPast: boolean; items: PlanItem[]; note: string | null; reasons: Reason[]; adjustments: Reason[]; doneSports: string[] }
 export interface WeekDot { letter: string; date: string; isToday: boolean; planned: boolean; done: boolean }
 export interface TodayScreen {
-  dateLabel: string; goalLine: string | null; stateTitle: string; stateDetail: Reason[]; tone: Tone; day: DayView
+  dateLabel: string; goalLine: string | null; stateTitle: string; stateDetail: Reason[]; tone: Tone; day: DayView; why: Reason[]
+  figures: { label: string; value: string; note: string; spoken: string }[]; briefs: Record<string, string>
   meetsWho: boolean; weekMinutes: number; weekTarget: number; weekDone: number; strengthDays: number; weekDots: WeekDot[]; warnings: string[]; info: string[]
   askReadiness: boolean; readinessNote: string; readinessAnswers: Readiness | null; goalFinished: boolean; garminNote: string | null
   noPlan: boolean; strengthDone: number; strengthLine: string; nextRoutine: string | null

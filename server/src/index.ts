@@ -9,6 +9,13 @@ const UNUSED_DAYS = 365  // copias sin subir ni bajar en 12 meses: se borran (po
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
+    // Un archivo que falta (justo al desplegar, o uno de una versión anterior) recibía index.html con 200 y un año de caché
+    // (_headers): el navegador se quedaba con la web rota. Ahora, 404 sin guardar
+    if (pathname.startsWith("/assets/")) {
+      const file = await env.ASSETS.fetch(request)
+      return file.headers.get("Content-Type")?.startsWith("text/html")
+        ? new Response("No encontrado", { status: 404, headers: { "Cache-Control": "no-store" } }) : file
+    }
     // Garmin Connect va en un Worker privado (su documentación es confidencial): se le pasa tal cual, con sus propios
     // límites, porque los envíos de Garmin no deben chocar con el límite por IP de la web
     if (pathname.startsWith("/api/garmin/")) return env.GARMIN ? env.GARMIN.fetch(request) : error(404, "No encontrado")

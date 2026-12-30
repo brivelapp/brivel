@@ -110,10 +110,13 @@ class HoyCalendarioTest {
         val app = cuenta()
         val tester = abrir(app)
         assertEquals(0, cuantos("¿Cómo estás hoy?"))  // el widget ya no existe
+        assertEquals(0, cuantos(READINESS_ASK))  // el porqué, a un toque (Gabriel, 2026-12-29: «mucha información»)
+        tocar("Por qué")
         existe(READINESS_ASK)
+        tocar("Ocultar")
         // En la tarjeta, encima de la sesión de hoy (antes, un widget debajo de ella)
-        assertTrue(alto("Responder 3 preguntas").bottom < alto("Detalles").top)
-        tocar("Responder 3 preguntas")
+        assertTrue(alto("¿Cómo has dormido? 3 preguntas").bottom < alto("Detalles").top)
+        tocar("¿Cómo has dormido? 3 preguntas")
         tocar("2", 0)  // sueño
         tocar("4", 1)  // energía
         tester.emulateSavedInstanceStateRestore()  // girar: siguen abiertas y con lo elegido (rememberSaveable)
@@ -259,14 +262,14 @@ class HoyCalendarioTest {
         captura("hoy-invitacion")
         rule.onNodeWithText("Variabilidad del pulso").performScrollTo()
         captura("hoy-widgets")
-        tocar("Responder 3 preguntas")
+        tocar("¿Cómo has dormido? 3 preguntas")
         captura("hoy-preguntas")
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun capturaDeHoyConLetraAlDoble() {
         RuntimeEnvironment.setFontScale(2f)
         abrir(cuenta())
-        rule.onNodeWithText("Responder 3 preguntas · sin datos de cómo has dormido").performScrollTo()
+        rule.onNodeWithText("¿Cómo has dormido? 3 preguntas").performScrollTo()
         captura("hoy-letra-2-preguntas")
         rule.onNodeWithText(CONNECT_TITLE).performScrollTo()
         captura("hoy-letra-2-invitacion")

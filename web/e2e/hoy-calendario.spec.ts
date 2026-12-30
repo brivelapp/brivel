@@ -33,15 +33,20 @@ async function anadir(page: Page, nombre: string) {
 
 test("«Tu cuerpo hoy» dice el porqué y lleva dentro las tres preguntas, sin texto falso ni widget aparte (R3a P1)", async ({ page }) => {
   const card = cuerpo(page)
-  // El porqué, no la sesión que va debajo (antes: «Hoy: fuerza, 20 min»; UX-R01-001)
-  await expect(card.locator(".state-title")).toHaveText(/^Hoy toca fuerza: llevas 0 de \d días esta semana\. Mañana, descanso\.$/)
-  await expect(card).not.toContainText("Hoy: fuerza")
+  // Una línea y las preguntas; el porqué, a un toque (Gabriel, 2026-12-29: «mucha información»)
+  await expect(card.locator(".state-title")).toHaveText("Primera semana: suave")
+  await expect(card).not.toContainText("Cada semana que cumples")
+  await card.getByRole("button", { name: "Por qué" }).click()
   await expect(card).toContainText("Primera semana. Cada semana que cumples, el plan sube un poco hasta tu meta")
   // Para qué sirven las preguntas, sin prometer un ajuste (UX-R03A-012); ya no hay widget «¿Cómo estás hoy?»
   await expect(card).toContainText("Sin datos de cómo has dormido. Contesta 3 preguntas y Brivel ajusta la sesión si hace falta.")
+  await card.getByRole("button", { name: "Ocultar" }).click()
+  await expect(card).not.toContainText("Cada semana que cumples")
+  // La semana en tres cifras, entre el estado y la sesión
+  await expect(page.getByRole("list", { name: "Tu semana en cifras" }).getByRole("listitem")).toHaveText([/Cardio.*0.min.*de \d+/, /Fuerza.*0.días.*de \d/, /Mañana.*martes/])
   await expect(page.getByRole("region", { name: "¿Cómo estás hoy?" })).toHaveCount(0)
 
-  await card.getByRole("button", { name: "Responder 3 preguntas" }).click()
+  await card.getByRole("button", { name: "¿Cómo has dormido? 3 preguntas" }).click()
   await card.getByRole("button", { name: "Ajustar hoy" }).click()
   // Lo respondido, sobre cuánto, y que la sesión no cambia: nada de «ajustado» (UX-R01-002)
   await expect(card).toContainText("Tus respuestas, de 1 (mal) a 5 (bien): sueño 3, energía 3 y agujetas 3. La sesión queda como estaba.")

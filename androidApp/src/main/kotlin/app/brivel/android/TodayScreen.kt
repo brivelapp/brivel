@@ -1,81 +1,85 @@
 package app.brivel.android
 
-import androidx.compose.material3.IconButton
-import app.brivel.app.TEST_FIELDS
-import app.brivel.app.EFFORTS
-import app.brivel.app.EFFORT_LABEL
-import app.brivel.app.RunToRate
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import app.brivel.app.goalLabel
-import app.brivel.app.DayView
-import app.brivel.app.Reason
-import app.brivel.app.SPORT_LABEL
-import app.brivel.app.BrivelApp
-import app.brivel.app.dateLabel
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.focusable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
-import androidx.activity.compose.BackHandler
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.focusRequester
-import app.brivel.app.EDIT_TODAY_DONE
-import app.brivel.app.EDIT_TODAY_ENTER
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.brivel.app.BrivelApp
 import app.brivel.app.CONNECT_ACTION
 import app.brivel.app.CONNECT_TEXT
 import app.brivel.app.CONNECT_TITLE
+import app.brivel.app.DayView
+import app.brivel.app.EDIT_TODAY_DONE
+import app.brivel.app.EDIT_TODAY_ENTER
+import app.brivel.app.EFFORTS
+import app.brivel.app.EFFORT_LABEL
+import app.brivel.app.MOVE_SWAP
 import app.brivel.app.NO_ROUTINE_ACTION
 import app.brivel.app.NO_ROUTINE_TODAY
-import app.brivel.app.MOVE_SWAP
+import app.brivel.app.READINESS_ACTION
+import app.brivel.app.Reason
+import app.brivel.app.RunToRate
+import app.brivel.app.SPORT_LABEL
+import app.brivel.app.TEST_FIELDS
+import app.brivel.app.TodayFigure
 import app.brivel.app.TodayScreen
+import app.brivel.app.dateLabel
+import app.brivel.app.goalLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,13 +130,14 @@ fun TodayTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () -> U
             }
         }
         // «Tu cuerpo hoy»: el porqué de la sesión y, si falta el dato de hoy, las tres preguntas aquí mismo (R3a P1, opción B)
-        if (screen.stateTitle.isNotEmpty()) StateCard(screen.tone, screen.stateTitle, screen.stateDetail, screen.garminNote) {
+        if (screen.stateTitle.isNotEmpty()) StateCard(screen.tone, screen.stateTitle, screen.stateDetail, screen.garminNote, screen.why) {
             if (!big) CheckIn(act, screen, below = false)
         }
+        Figures(screen.figures)
         screen.rateRun?.let { RateRun(app, act, it) }
         if (screen.noPlan && day.items.isEmpty()) NoRoutineToday(app, screen.nextRoutine, version, act)
         if (day.items.isEmpty()) DayContent(app, day, act, nav, today = true)
-        else day.items.forEach { CompactSession(app, day, it, act) { nav.open(Tab.HOY, it.slot) } }
+        else day.items.forEach { CompactSession(app, day, it, screen.briefs[it.slot], act) { nav.open(Tab.HOY, it.slot) } }
         // Lo hecho hoy que no cuenta por ninguna sesión: la misma tarjeta que la planificada, con su detalle
         screen.outside.forEach { DoneCard(app, act, it, compact = true) }
         if (big && screen.stateTitle.isNotEmpty()) CheckIn(act, screen, below = true)
@@ -179,13 +184,45 @@ private fun CheckIn(act: Act, screen: TodayScreen, below: Boolean) {
             }
         }
         below && screen.askReadiness -> TextButton(onClick = { start() }) {
-            LinkText("Responder 3 preguntas · sin datos de cómo has dormido", color = link)
+            LinkText(READINESS_ACTION, color = link)
         }
         else -> {
             if (screen.readinessNote.isNotEmpty()) Secondary(screen.readinessNote, Palette.text)
-            if (screen.askReadiness) SecondaryButton("Responder 3 preguntas", container = Palette.surface) { start() }
+            if (screen.askReadiness) SecondaryButton(READINESS_ACTION, Modifier.fillMaxWidth(), container = Palette.surface) { start() }
             else if (answered != null) TextButton(onClick = { start() }) { LinkText("Cambiar mis respuestas", color = link) }
         }
+    }
+}
+
+/** La semana en tres cifras (Gabriel, 2026-12-29): cardio, fuerza y qué toca mañana; las escribe el núcleo. */
+@Composable
+private fun Figures(figures: List<TodayFigure>) {
+    @Composable fun tile(f: TodayFigure, m: Modifier) = Column(m.clip(RoundedCornerShape(Radius.inset)).background(Palette.surface)
+        .padding(Space.inCard).clearAndSetSemantics { contentDescription = f.spoken },
+        verticalArrangement = Arrangement.spacedBy(Space.hair)) {
+        Text(f.label, fontSize = Type.caption, color = Palette.muted)
+        Text(f.value, fontSize = Type.headline, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
+        Text(f.note, fontSize = Type.caption, color = Palette.muted)
+    }
+    if (figures.isEmpty()) return
+    // En fila si a cada una le cabe su palabra más larga («Descanso» se partía a 360 dp); si no, una debajo de otra
+    val width = rememberTextWidth()
+    val style = LocalTextStyle.current.copy(fontSize = Type.headline, fontWeight = FontWeight.Bold)
+    val longest = figures.flatMap { it.value.split(" ") }.maxOf { width(it, style) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = (maxWidth - Space.row * (figures.size - 1)) / figures.size - Space.inCard * 2
+        // Apiladas, cada una en su línea y en una sola tarjeta: si no, empujaban la sesión fuera de la pantalla
+        if (longest > room) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(Palette.surface).padding(Space.inCard),
+            verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+            figures.forEach { f ->
+                TitleRow {
+                    Text(f.label, fontSize = Type.secondary, color = Palette.muted, modifier = Modifier.semantics { contentDescription = f.spoken })
+                    Text(if (f.note.startsWith("de ")) "${f.value} ${f.note}" else f.value, fontSize = Type.body, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clearAndSetSemantics {})
+                }
+            }
+        }
+        else Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.row)) { figures.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) } }
     }
 }
 
@@ -363,14 +400,13 @@ private fun MoveSheet(app: BrivelApp, act: Act, date: String, slot: String, clos
 
 /** La sesión de hoy, compacta: lo de cada día aquí y el resto en «Detalles ›» (como CompactSession de la web). */
 @Composable
-private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.PlanItem, act: Act, open: () -> Unit) {
+private fun CompactSession(app: BrivelApp, day: DayView, item: app.brivel.app.PlanItem, brief: String?, act: Act, open: () -> Unit) {
     val done = item.slot in day.doneSports || item.sport in day.doneSports
     val details = remember { FocusRequester() }  // «La he hecho» desaparece al pulsarlo: el foco pasa a «Detalles ›» (R4 P-08)
     Module(accent = if (done) Palette.ok else null) {
-        CardHead(item.sport, if (item.chosen) "${SPORT_LABEL[item.sport]} · elegida por ti" else SPORT_LABEL[item.sport] ?: "", done,
-            item.doneMin ?: item.durationMin, check = false)
-        Text(item.title, fontSize = Type.cardTitle, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold)
-        Secondary(if (item.isStrength) item.exercises.joinToString(" · ") { it.substringBefore(":") } else item.doneDetail ?: item.target ?: item.hint)
+        CardHead(item.sport, SPORT_LABEL[item.sport] ?: "", done, item.doneMin ?: item.durationMin, check = false, title = item.title)
+        Secondary(brief ?: item.doneDetail ?: item.target ?: item.hint)
+        if (item.chosen) Secondary("Elegida por ti")
         item.doneNote?.let { Secondary(it) }
         if (item.isStrength) PrimaryButton(app.strengthAction(day.date), Modifier.fillMaxWidth()) { act.openStrength(day.date) }  // a medias, «Seguir · 1 de 5 series» (R3b C7)
         // En flujo: con letra grande, «Detalles ›» se partía en «De-talles» al lado de «La he hecho»; ahora baja entero
