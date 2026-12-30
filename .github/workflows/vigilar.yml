@@ -1,0 +1,24 @@
+# ¿Sigue en pie brivel.app? Cada hora, la misma prueba que al desplegar (scripts/humo.mjs). Si falla tres veces seguidas en diez
+# minutos, el trabajo sale en rojo y GitHub avisa por correo al dueño. Pocas peticiones: no gasta el cupo de Cloudflare.
+name: vigilar
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  brivel-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - run: |
+          for intento in 1 2 3; do
+            node scripts/humo.mjs https://brivel.app && exit 0
+            [[ $intento -lt 3 ]] && sleep 300
+          done
+          exit 1
