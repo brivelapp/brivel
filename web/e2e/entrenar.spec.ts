@@ -252,7 +252,7 @@ test("el editor de rutina tiene su dirección, no pierde lo escrito y añade var
   const picker = page.getByRole("dialog", { name: "Añadir ejercicios" })
   for (const name of ["Sentadilla con barra", "Peso muerto rumano", "Zancada con barra", "Remo con mancuerna"]) {
     await picker.getByLabel("Buscar").fill(name)
-    await tap(() => picker.getByRole("checkbox", { name: new RegExp(`^${name} ·`) }).check())
+    await tap(() => picker.getByRole("checkbox", { name: new RegExp(`^${name} [A-ZÁÉÍÓÚ]`) }).check())
   }
   await tap(() => picker.getByRole("button", { name: "Añadir 4" }).click())
   await expect(page.locator(".routine-exercise")).toHaveCount(4)

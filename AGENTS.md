@@ -18,6 +18,8 @@ Corto a propósito: lo que se puede comprobar solo, se comprueba en el código y
 - **Revisión de cada cambio:** antes de cada `git push`, la skill `.claude/skills/revisar-cambio` (arquitectura, calidad,
   seguridad, rendimiento, pruebas, documentación) sobre el diff; el hook `scripts/git-hooks/pre-push` no deja subir un
   commit sin su `.git/revision/<sha>.md` (actívalo una vez con `scripts/instalar-hooks.sh`).
+- **Antes de subir:** `scripts/comprobar.sh`, todo lo que no pide un Mac (unos 10 min); el hook no deja subir sin él. Desplegar
+  la web, solo con `scripts/desplegar.sh`.
 - **Ramas:** una por cambio; a `master` solo con el CI en verde. Nunca `git commit -a`: añade los archivos por nombre.
 - **Fuera del repo:** desplegar, publicar versiones, subir a `master` o escribir a terceros solo cuando el dueño lo
   pide en ese momento.

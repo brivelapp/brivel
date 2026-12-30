@@ -13,11 +13,11 @@ if [[ ! $run =~ ^[0-9]+$ ]]; then
 fi
 dir=ios-capturas/$run
 [[ -d $dir/png ]] || gh run download "$run" -n ios-screenshots -D "$dir/png"
-# El nombre es <aparato>-<pantalla>[-15s].png; la pantalla es lo que queda al quitar el aparato
+# El nombre es <aparato>-<pantalla>.png; la pantalla es lo que queda al quitar el aparato
 aparatos='ipad-mini|ipad-pro-13|iphone-17-pro-max|iphone-se-texto-[a-z-]+-large|iphone-se|ios-[0-9.]+|[0-9]{3}'
 # Solo las que llevan aparato delante; las sueltas (inicio, fuerza-dark…) van juntas en sueltas.jpg. Sin este filtro el
 # grep de abajo no encontraba nada para ellas y set -e cortaba el bucle en silencio (2026-12-02: 2 láminas de 13).
-pantallas=$(ls "$dir/png" | grep -E "^($aparatos)-" | grep -v -- '-15s\.png$' | sed -E "s/^($aparatos)-//; s/\.png$//" | sort -u | grep -- "$filtro" || true)
+pantallas=$(ls "$dir/png" | grep -E "^($aparatos)-" | sed -E "s/^($aparatos)-//; s/\.png$//" | sort -u | grep -- "$filtro" || true)
 sueltas=$(ls "$dir"/png/*.png | grep -vE "/($aparatos)-[^/]*$" | grep -- "$filtro" || true)
 [[ -n $pantallas || -n $sueltas ]] || { echo "Ninguna pantalla coincide con «$filtro»" >&2; exit 1; }
 if [[ -n $sueltas ]]; then

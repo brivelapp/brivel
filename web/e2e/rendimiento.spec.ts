@@ -113,7 +113,7 @@ test("con un año de datos, los toques no se congelan y el descanso no ocupa la 
   await page.getByRole("button", { name: "Añadir ejercicio" }).click()
   const lista = page.getByRole("dialog", { name: "Añadir ejercicio" })
   await lista.getByLabel("Buscar").fill("Sentadilla con barra")
-  await toque("Elegir ejercicio", () => lista.getByRole("button", { name: /^Sentadilla con barra ·/ }).click())
+  await toque("Elegir ejercicio", () => lista.getByRole("button", { name: /^Sentadilla con barra [A-Z]/ }).click())
   await toque("Serie hecha", async () => { await page.getByRole("button", { name: "Serie hecha" }).click(); await expect(page.getByRole("button", { name: "Saltar" })).toBeVisible() })
 
   // Con el descanso en marcha, la CPU queda libre: solo se pinta la cuenta atrás

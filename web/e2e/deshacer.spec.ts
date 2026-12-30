@@ -98,7 +98,7 @@ test("en la fuerza sin rutina, quitar un ejercicio sin series se deshace; con se
     await page.getByRole("button", { name: "Añadir ejercicio" }).click()
     const picker = page.getByRole("dialog", { name: "Añadir ejercicio" })
     await picker.getByLabel("Buscar").fill(name)
-    await picker.getByRole("button", { name: new RegExp(`^${name} ·`) }).click()
+    await picker.getByRole("button", { name: new RegExp(`^${name} [A-ZÁÉÍÓÚ]`) }).click()
   }
   await page.getByRole("button", { name: "Serie hecha" }).click()  // una serie de sentadilla
   await page.getByRole("radiogroup", { name: "Vista" }).getByRole("radio", { name: "Sesión" }).click()

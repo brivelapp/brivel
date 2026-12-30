@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -139,6 +140,62 @@ class SyncerTest {
         b.syncer.sync()
         assertEquals(setOf(run, swim), a.done)
         assertEquals(setOf(run, swim), b.done)
+    }
+
+    @Test
+    fun whatAnotherDeletesDuringARetryDoesNotComeBack() = runTest {
+        val (a, b) = pair()
+        a.syncer.sync(create = true)
+        b.syncer.sync()
+        b.mark(swim.date, swim.sport)
+        b.syncer.sync()
+        a.mark(run.date, run.sport)
+        server.beforeNextPut = { b.app.unmarkDone(swim.date, swim.sport); b.syncer.sync() }  // a ya la había bajado
+        a.syncer.sync()
+        b.syncer.sync()
+        assertEquals(setOf(run), a.done)
+        assertEquals(setOf(run), b.done)
+    }
+
+    /**
+     * Tres dispositivos que apuntan, borran y sincronizan en cualquier orden, también a la vez: acaban iguales. Cada uno toca
+     * solo lo suyo, así que lo que queda se sabe de antemano: ni se pierde nada ni vuelve nada borrado.
+     */
+    @Test
+    fun anyOrderOfChangesAndSyncsEndsEqualWithoutLosingAnything() = runTest {
+        val sports = listOf("running", "cycling", "swimming_pool")  // el deporte de cada dispositivo
+        for (seed in 1..20) {
+            val azar = Random(seed)
+            val server = FakeServer()
+            val keys = deriveKeys(SyncCode.generate())
+            val devices = List(3) { Device(server, keys) }
+            devices[0].syncer.sync(create = true)
+            devices.drop(1).forEach { it.syncer.sync() }
+            val expected = mutableSetOf<ManualDone>()
+            val weights = mutableMapOf<String, Double>()
+            repeat(40) {
+                val n = azar.nextInt(3)
+                val d = devices[n]
+                val date = "2026-10-${(10 + azar.nextInt(15))}"
+                when (azar.nextInt(6)) {
+                    0, 1 -> if (expected.add(ManualDone(date, sports[n]))) d.mark(date, sports[n])
+                    2 -> expected.filter { it.sport == sports[n] }.randomOrNull(azar)?.let { expected -= it; d.app.unmarkDone(it.date, it.sport) }
+                    3 -> if (n == 0) (60 + azar.nextInt(20)).toDouble().let { weights[date] = it; d.app.logMeasure("weight", it, date) }
+                    4 -> d.syncer.sync()
+                    else -> {
+                        val other = devices[(n + 1) % 3]
+                        server.beforeNextPut = { other.syncer.sync() }  // otro sube justo antes
+                        d.syncer.sync()
+                        server.beforeNextPut = null
+                    }
+                }
+            }
+            repeat(2) { devices.forEach { it.syncer.sync() } }
+            devices.forEachIndexed { i, d ->
+                assertEquals(expected, d.done, "semilla $seed, dispositivo $i")
+                assertEquals(weights, d.app.data.measurements.associate { it.date to it.value }, "semilla $seed, dispositivo $i")
+            }
+        }
     }
 
     @Test

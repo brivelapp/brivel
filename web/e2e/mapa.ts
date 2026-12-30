@@ -119,7 +119,7 @@ export const DESPUES: Pantalla[] = [
       const lista = p.getByRole("dialog", { name: "Añadir ejercicio" })
       await lista.getByLabel("Buscar").fill("Sentadilla con barra")
       // Con el teclado: al 200 % a 320 px, el texto de la opción se sale de su botón y tapa el clic (pendiente de Library.tsx)
-      await lista.getByRole("button", { name: /^Sentadilla con barra ·/ }).press("Enter")
+      await lista.getByRole("button", { name: /^Sentadilla con barra [A-Z]/ }).press("Enter")
       await expect(p.getByRole("button", { name: "Serie hecha" })).toBeVisible()
     }),
   // Como la sesión de fuerza, va sin las secciones: detrás de ella, y empezando en Hoy (R3c P1)

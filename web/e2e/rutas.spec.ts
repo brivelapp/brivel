@@ -48,7 +48,7 @@ test("con datos, la portada lleva a Hoy, y lo legal está en Ajustes, que se abr
   await alta(page)
   await page.goto("/")
   await h1(page, "Hoy")
-  expect(ruta(page)).toBe("/hoy")
+  await expect(page).toHaveURL(/\/hoy$/)  // cambia un instante después de pintarse
   await expect(page.getByRole("contentinfo")).toHaveCount(0)  // el pie, solo en la portada
   await seccion(page, "Perfil")
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))

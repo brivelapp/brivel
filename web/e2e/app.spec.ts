@@ -245,7 +245,7 @@ async function addExercise(page: Page, name: string) {
   await page.getByRole("button", { name: "Añadir ejercicio" }).click()
   const picker = page.getByRole("dialog", { name: "Añadir ejercicio" })
   await picker.getByLabel("Buscar").fill(name)
-  await picker.getByRole("button", { name: new RegExp(`^${name} ·`) }).click()
+  await picker.getByRole("button", { name: new RegExp(`^${name} [A-ZÁÉÍÓÚ]`) }).click()
 }
 
 test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y superserie, y se puede descartar", async ({ page }) => {

@@ -43,6 +43,7 @@ class Syncer(
      * datos de este dispositivo, aunque la copia del servidor ya no exista.
      */
     suspend fun sync(create: Boolean = false): SyncResult {
+        val conflicts = mutableSetOf<String>()  // también los de un intento que acabó en 409
         repeat(3) {
             val state = state()
             val remote = client.download()
@@ -62,15 +63,16 @@ class Syncer(
             }
             val theirs = migrate(json.decodeFromString<AppData>(plain.decodeToString()))
             val merged = merge(state?.base ?: AppData(), app.data, theirs)
+            conflicts += merged.conflicts
             app.replaceData(merged.data)
+            // Lo bajado ya es la base, aunque la subida falle: si no, al reintentar parecía añadido aquí y lo que otro
+            // borraba entretanto volvía (SyncerTest, 2026-12-30). Después de replaceData: al revés, un corte lo daría por borrado
+            saveState(remote.version, syncPayload(theirs))
             val payload = syncPayload(merged.data)
-            if (payload == syncPayload(theirs)) {
-                saveState(remote.version, payload)
-                return SyncResult(remote.version, merged.conflicts)
-            }
+            if (payload == syncPayload(theirs)) return SyncResult(remote.version, conflicts)
             val version = client.update(seal(keys, encode(payload), remote.version + 1), remote.version) ?: return@repeat
             saveState(version, payload)
-            return SyncResult(version, merged.conflicts)
+            return SyncResult(version, conflicts)
         }
         throw SyncException(409, "Otro dispositivo está subiendo cambios a la vez: prueba de nuevo en un momento")
     }

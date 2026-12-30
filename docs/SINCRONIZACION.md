@@ -58,7 +58,10 @@ create table bovedas (
   guardan los datos (`location_hint` solo es una preferencia). No dejar que `wrangler deploy` la cree sola.
 - **Abuso:** límite por IP con el binding de rate limiting de Workers (periodo de 10 o 60 s). Es aproximado, no
   estricto; lo acotan también el tope de 16 MB por cuenta y el límite de altas por IP.
-- Plan gratis: Workers 100.000 peticiones al día; D1 5 GB.
+- Plan gratis: Workers 100.000 peticiones al día; D1, 500 MB por base. La web no pasa por el Worker
+  (`run_worker_first: ["/api/*"]`): si se agota el cupo, deja de sincronizar pero la web sigue abriendo.
+- **Llenar la base (2026-12-30):** la primera copia admite 4 MB y, al llegar la base a 400 MB (`TOPE_BYTES`), no se crean
+  copias nuevas (`507`); las que hay siguen funcionando con los 100 MB restantes. Los ataques que lo comprueban, en `server/test/ataque.test.mjs`.
 
 ## Conflictos
 
@@ -201,7 +204,7 @@ local nueva).
   está vacío o pasa de 16 MB; `DELETE` → `204`; `429` al pasar un límite. Todo con `Cache-Control: no-store` y sin CORS.
 - **Límites (binding de rate limiting de Workers):** 60 peticiones por minuto por IP en toda la API, 5 altas por
   minuto por IP y 20 subidas por minuto por cuenta.
-- **Publicar:** `npm run deploy` aplica la migración en la D1 real y despliega. Hecho el 2026-11-02, con una prueba
+- **Publicar:** `scripts/desplegar.sh`: comprueba, despliega, prueba en vivo (`scripts/humo.mjs`) y vuelve atrás si falla. Hecho el 2026-11-02, con una prueba
   de crear, bajar y borrar en producción y la tabla vacía al terminar.
 
 **Paso 3, web (2026-11-02, probado en local con dos navegadores, sin publicar):**
