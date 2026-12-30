@@ -39,6 +39,7 @@ import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.Json
 
 private const val DATA_KEY = "brivel.data"
+internal const val RESCUE_KEY = "brivel.data.rescate"  // lo guardado que no se pudo leer entero, tal cual (Rescue.kt)
 private const val WIDGETS_KEY = "brivel.widgets.today"  // los widgets de Hoy de este dispositivo (Widgets.kt)
 private const val TILES_KEY = "brivel.tiles.progress"  // los cuatro de arriba en Progreso, de este dispositivo
 private const val API_KEY = "intervals.apiKey"  // cuentas vinculadas con clave antes de OAuth (2026-11-07)
@@ -61,6 +62,10 @@ private const val ROUTINE_DRAFTS_KEY = "brivel.routine.drafts"  // los borradore
 // Lo de este dispositivo que una acción reversible puede cambiar, y que «Deshacer» devuelve: los widgets y el descanso
 private const val TRAINING_KEY = "brivel.training"  // el entreno de fuerza en marcha en este dispositivo (StrengthFlow.kt)
 private val UNDO_KEYS = listOf(WIDGETS_KEY, REST_KEY, TRAINING_KEY)
+// Todo lo que se guarda, para «Borrar mis datos»: una clave nueva va aquí o DataSafetyTest falla
+private val STORE_KEYS = listOf(DATA_KEY, RESCUE_KEY, WIDGETS_KEY, TILES_KEY, SYNC_STATE_KEY, SYNC_CONSENT_KEY, WATCH_SENT_KEY,
+    GARMIN_CONSENT_KEY, CONNECT_CLOSED_KEY, WATCH_DESTINATION_KEY, REST_KEY, ROUTINE_DRAFTS_KEY, TRAINING_KEY)
+private val SECRET_KEYS = listOf(API_KEY, INTERVALS_TOKEN, INTERVALS_PKCE, SYNC_CODE_KEY, GARMIN_KEY, GARMIN_PUB, GARMIN_STATE)
 
 /**
  * store: datos de la app; secrets: almacén seguro del sistema (solo la clave de intervals.icu).
@@ -83,9 +88,31 @@ class BrivelApp(
         }
     }
 
-    var data: AppData = store.read(DATA_KEY)?.let { runCatching { migrate(json.decodeFromString<AppData>(it)) }.getOrNull() }
-        ?: AppData()
+    var data: AppData = store.read(DATA_KEY)?.let(::open) ?: AppData()
         private set
+
+    /** Lo guardado. Si algo no se puede leer, se aparta tal cual y la próxima sincronización junta sin borrar nada. */
+    private fun open(raw: String): AppData {
+        val loaded = loadData(raw, json)
+        if (loaded.damaged) {
+            store.write(DATA_KEY, null)  // antes de la copia: en el navegador, las dos juntas podrían no caber
+            store.write(RESCUE_KEY, raw)
+            // Lo recuperado, ya como lo guardado; si no cupiera, sigue en memoria y se guarda con el primer cambio
+            runCatching { store.write(DATA_KEY, json.encodeToString(loaded.data)) }
+            // Sin la base, lo que falta aquí no cuenta como borrado: vuelve del servidor en vez de borrarse en él
+            store.write(SYNC_STATE_KEY, null)
+        }
+        return loaded.data
+    }
+
+    /** El aviso de que hay datos apartados sin leer, con la copia (`rescueJson`) para guardarla; null si todo se leyó. */
+    val rescueText: String? get() = RESCUE_TEXT.takeIf { store.read(RESCUE_KEY) != null }
+
+    /** Lo apartado, tal como estaba guardado. */
+    fun rescueJson(): String? = store.read(RESCUE_KEY)
+
+    /** «Descartar»: ya tiene su copia, o no la quiere. */
+    fun forgetRescue() = store.write(RESCUE_KEY, null)
 
     /** Guarda, y antes apunta lo que sale de los datos nuevos: los kilómetros del material y las medallas ganadas. */
     private fun save(new: AppData, derive: Boolean = true) {
@@ -1616,19 +1643,10 @@ class BrivelApp(
     }
 
     fun deleteAll() {
-        secrets.write(API_KEY, null)
-        secrets.write(INTERVALS_TOKEN, null)
         data.activities.forEach { store.write(DETAIL_KEY + it.id, null) }
-        keep(null)
-        store.write(DATA_KEY, null)
-        store.write(WIDGETS_KEY, null)
-        store.write(TILES_KEY, null)
-        store.write(CONNECT_CLOSED_KEY, null)
-        store.write(WATCH_DESTINATION_KEY, null)
-        store.write(REST_KEY, null)
-        store.write(TRAINING_KEY, null)
-        store.write(ROUTINE_DRAFTS_KEY, null)
-        forgetSync()
+        keep(null)  // la grabación a medias
+        STORE_KEYS.forEach { store.write(it, null) }
+        SECRET_KEYS.forEach { secrets.write(it, null) }
         data = AppData()
         lastUndo = null  // «Deshacer» nunca devuelve lo borrado
     }
