@@ -1,0 +1,84 @@
+import XCTest
+
+/// Toca los botones como una persona, también por sus bordes: una captura no dice si un botón responde. Nació del vídeo de
+/// Nicklas (2026-12-22): «Responder 3 preguntas» se iluminaba, pero solo respondía sobre el texto. Lo lanza el trabajo
+/// `ios` del CI con un perfil que entrena fuerza hoy.
+final class ToquesTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication(bundleIdentifier: "app.brivel")
+        app.launchArguments = ["-tab", "0"]
+        app.launch()
+    }
+
+    /// El botón, a la vista: por encima de la barra de pestañas, que taparía el toque.
+    private func aLaVista(_ nombre: String) -> XCUIElement {
+        let boton = app.buttons[nombre].firstMatch
+        XCTAssertTrue(boton.waitForExistence(timeout: 30), "No está el botón «\(nombre)»")
+        for _ in 0..<6 where boton.frame.maxY > app.frame.height - 120 {
+            let medio = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            medio.press(forDuration: 0.05, thenDragTo: medio.withOffset(CGVector(dx: 0, dy: -200)))
+        }
+        XCTAssertLessThan(boton.frame.maxY, app.frame.height - 100, "«\(nombre)» no sube a la vista")
+        return boton
+    }
+
+    /// Toca a 12 puntos del borde izquierdo o del derecho, fuera del texto.
+    private func tocarBorde(_ nombre: String, derecho: Bool) {
+        let boton = aLaVista(nombre)
+        XCTAssertGreaterThan(boton.frame.width, 150, "«\(nombre)» es muy estrecho: el borde caería sobre el texto")
+        boton.coordinate(withNormalizedOffset: CGVector(dx: derecho ? 1 : 0, dy: 0.5))
+            .withOffset(CGVector(dx: derecho ? -12 : 12, dy: 0)).tap()
+    }
+
+    private func foto(_ nombre: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = nombre
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    func testSecundarioRespondePorElBorde() {
+        tocarBorde("Responder 3 preguntas", derecho: true)
+        XCTAssertTrue(app.buttons["Ajustar hoy"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió las preguntas")
+    }
+
+    func testPrincipalRespondePorElBorde() {
+        tocarBorde("Empezar", derecho: false)
+        XCTAssertTrue(app.buttons["Sesión"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió la sesión de fuerza")
+    }
+
+    /// «‹ Hoy» cabe entero en la barra: salía encogido al círculo de la flecha, con «H» y «oy» en dos líneas.
+    func testVolverAHoyCabeEnLaBarra() {
+        aLaVista("Conectar").tap()  // el de «¿Tienes reloj?»
+        let volver = app.buttons["Volver a Hoy"].firstMatch
+        XCTAssertTrue(volver.waitForExistence(timeout: 10), "No se abrió Apple Salud con su «‹ Hoy»")
+        foto("volver-a-hoy")
+        XCTAssertGreaterThan(volver.frame.width, 50, "«‹ Hoy» no cabe: \(volver.frame)")
+        volver.tap()
+        XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 10), "«‹ Hoy» no volvió a Hoy")
+    }
+
+    /// Capturas a medio deslizar: los menús flotan sin franja del color del fondo. Las demás capturas del CI no deslizan.
+    func testMenusFlotanAlDeslizar() {
+        func deslizar(_ nombre: String) {
+            let medio = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            medio.press(forDuration: 0.05, thenDragTo: medio.withOffset(CGVector(dx: 0, dy: -230)))
+            sleep(2)
+            foto(nombre)
+        }
+        XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 30))
+        deslizar("menus-hoy")
+        for (nombre, args) in [("menus-biblioteca", ["-tab", "2", "-page", "library"]), ("menus-ajustes", ["-tab", "4", "-settings", "YES"]),
+                               ("menus-fuerza", ["-tab", "0", "-strength", "auto"]),
+                               ("menus-objetivo", ["-step", "1", "-brivel.data", "{}"]), ("menus-aviso-salud", ["-step", "7", "-brivel.data", "{}"])] {
+            app.terminate()
+            app.launchArguments = args
+            app.launch()
+            sleep(5)
+            deslizar(nombre)
+        }
+    }
+}

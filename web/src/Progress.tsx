@@ -230,7 +230,7 @@ function Tiles({ core, act }: { core: WebApp; act: Act }) {
       {editing && (
         <dialog className="sheet" ref={ref} onClose={() => setEditing(null)} aria-label="Elige 4">
           <div className="row"><h2 className="grow">Elige 4</h2>
-            <button className="text" disabled={editing.length !== 4}
+            <button className="primary" disabled={editing.length !== 4}
               onClick={() => { act(() => core.setProgressTiles(JSON.stringify(editing))); setEditing(null) }}>Listo</button></div>
           <p className="muted small-text">Los cuatro de arriba en Progreso. Lo que no elijas sigue debajo. {editing.length} de 4.</p>
           <div className="chips" role="group" aria-label="Datos de arriba">

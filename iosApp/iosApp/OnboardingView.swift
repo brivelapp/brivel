@@ -25,14 +25,24 @@ private struct Question<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.screenX) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.cards) {
+                Text(title).font(.ui(.question, .heavy, relativeTo: .largeTitle))
+                if let subtitle { Secondary(subtitle) }
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(Space.screenX)
+        }
+        .keyboardDone()
+        // «Atrás», los pasos y «Siguiente» flotan: el contenido pasa por detrás en vez de cortarse (Gabriel, 2026-12-30)
+        .safeAreaInset(edge: .top, spacing: 0) {
             HStack(spacing: Space.group) {
                 if let back {
                     Button(action: back) {
                         Image(systemName: "chevron.left").font(.ui(.headline, .semibold)).frame(width: 44, height: 44)
                             .glass(Palette.surface, in: Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowStyle())
                     .accessibilityLabel("Atrás")
                 }
                 if number > 0 {
@@ -43,18 +53,13 @@ private struct Question<Content: View>: View {
                     .accessibilityLabel("Paso \(number) de \(total)")
                 }
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.cards) {
-                    Text(title).font(.ui(.question, .heavy, relativeTo: .largeTitle))
-                    if let subtitle { Secondary(subtitle) }
-                    content
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .keyboardDone()
-            Button(next, action: onNext).buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity).disabled(!nextEnabled)
+            .padding(.horizontal, Space.screenX).padding(.vertical, Space.row)
+            .frame(maxWidth: .infinity, alignment: .leading).fadingBar(.top)
         }
-        .padding(Space.screenX)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button(next, action: onNext).buttonStyle(PrimaryStyle()).frame(maxWidth: .infinity).disabled(!nextEnabled)
+                .padding(.horizontal, Space.screenX).padding(.vertical, Space.row)
+        }
         .background(Palette.bg)
         .accessibilityAction(.escape) { back?() }  // el gesto de escape de VoiceOver, como «Atrás» (UX-R10i-017)
     }
@@ -152,7 +157,7 @@ struct OnboardingView: View {
                 ScrollView { VStack(alignment: .leading, spacing: Space.cards) { top; bottom }.padding(Space.screenX) }.background(Palette.bg)
             } else {
                 ScrollView { top.padding(Space.screenX) }.background(Palette.bg)
-                    .safeAreaInset(edge: .bottom) { bottom.padding(.horizontal, Space.screenX).padding(.bottom, Space.row).background(Palette.bg) }
+                    .safeAreaInset(edge: .bottom) { bottom.padding(.horizontal, Space.screenX).padding(.top, Space.section).padding(.bottom, Space.row).fadingBar(.bottom) }
             }
         }
     }
@@ -176,7 +181,7 @@ struct OnboardingView: View {
                             Secondary(text)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowStyle())
                     .accessibilityAddTraits(goal == kind ? .isSelected : [])
                 }
                 if goal == .race {
@@ -196,7 +201,7 @@ struct OnboardingView: View {
                         Secondary(ownGoal.2)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowStyle())
                 .accessibilityAddTraits(own ? .isSelected : [])
             }
         case 2:

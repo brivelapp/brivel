@@ -192,7 +192,7 @@ struct BackButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) { Glyph(name: "chevron_left", size: 24).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-            .buttonStyle(.plain).accessibilityLabel(label)
+            .buttonStyle(RowStyle()).accessibilityLabel(label)
     }
 }
 
@@ -299,7 +299,28 @@ struct TitleRow<Title: View, Trailing: View>: View {
 
 extension View {
     /// En iPad o en horizontal, una columna centrada de 640 puntos: a todo lo ancho, botones y barras medían un palmo.
-    func readableWidth() -> some View { frame(maxWidth: 640).frame(maxWidth: .infinity).background(Palette.bg.ignoresSafeArea()) }
+    func readableWidth() -> some View { frame(maxWidth: 640).frame(maxWidth: .infinity).background(Palette.bg.ignoresSafeArea()).clearEdges() }
+
+    /// Una barra con texto o marcas sobre lo que se desliza: el contenido se desvanece al llegar a ella, sin corte. Si solo
+    /// lleva botones con su propio fondo no hace falta: flotan.
+    func fadingBar(_ edge: VerticalEdge) -> some View {
+        background(LinearGradient(stops: [.init(color: Palette.bg, location: 0.75), .init(color: Palette.bg.opacity(0), location: 1)],
+                                  startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top).ignoresSafeArea())
+    }
+
+    /// Abajo, sin el difuminado del color del fondo que iOS 26 pone alrededor de la barra de pestañas: al deslizar, lo de
+    /// detrás se ve entero (Gabriel, 2026-12-29). Arriba, el contenido se desvanece solo a la altura de la hora: iOS lo hace
+    /// donde hay barra de título, pero Hoy o la Biblioteca no la tienen y el texto se montaba sobre ella (capturas
+    /// `menus-*`, CI 52584470318).
+    @ViewBuilder func clearEdges() -> some View {
+        let faded = overlay(alignment: .top) {
+            Color.clear.frame(height: 0)
+                .background(LinearGradient(stops: [.init(color: Palette.bg, location: 0.6), .init(color: Palette.bg.opacity(0), location: 1)],
+                                           startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .top))
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+        if #available(iOS 26, *) { faded.scrollEdgeEffectHidden(true, for: .bottom) } else { faded }
+    }
 }
 
 extension View {
@@ -362,7 +383,24 @@ struct PrimaryStyle: ButtonStyle {
             configuration.label.font(.ui(.body, .bold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
                 .foregroundStyle(enabled ? Palette.onOk : Palette.muted).glass(enabled ? Palette.ok : Palette.chip, tint: enabled ? Palette.ok : nil, in: Capsule())
                 .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
+                .contentShape(TouchArea())
         }
+    }
+}
+
+/// Lo que se puede tocar de un botón: todo él y, si es más pequeño, 44 × 44 a su alrededor, sin mover nada de sitio. La
+/// llevan todos los estilos (regla `estilo-de-boton-sin-zona-de-toque-ios`): sin ella solo responde sobre el texto, y el
+/// cristal de iOS 26 se ilumina al tocarlo aunque no haga nada (Nicklas, 2026-12-22).
+struct TouchArea: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: min(0, (rect.width - Target.min) / 2), dy: min(0, (rect.height - Target.min) / 2)))
+    }
+}
+
+/// Una fila, un icono o una tarjeta que se pulsa, sin adornos. En lugar del estilo plano del sistema (regla `boton-plain-ios`).
+struct RowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1).contentShape(TouchArea())
     }
 }
 
@@ -371,7 +409,7 @@ struct TextActionStyle: ButtonStyle {
     var color: Color = Palette.ok
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.underline().foregroundStyle(configuration.role == .destructive ? Palette.danger : color)
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .opacity(configuration.isPressed ? 0.6 : 1).contentShape(TouchArea())
     }
 }
 
@@ -389,10 +427,13 @@ struct RowChevron: View {
 /// `fill`: `surface` sobre una tarjeta teñida, donde `chip` apenas se distingue («Tu cuerpo hoy», UX T3).
 struct SecondaryStyle: ButtonStyle {
     var fill: Color = Palette.chip
+    var compact = false  // en una cabecera, junto al título
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.ui(.body, .semibold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
+        configuration.label.font(.ui(compact ? .secondary : .body, .semibold)).padding(.horizontal, compact ? Space.cards : Space.screenX)
+            .frame(minHeight: compact ? Target.min : Target.button)
             .foregroundStyle(Palette.text).glass(fill, in: Capsule(), enabled: false)  // relleno `chip`: el cristal es de lo que flota (R5 §P3)
             .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
+            .contentShape(TouchArea())
     }
 }
 
@@ -444,10 +485,11 @@ struct ReasonRow: View {
             VStack(alignment: .leading, spacing: Space.tight) {
                 Text(reason.text).font(.small).fixedSize(horizontal: false, vertical: true)
                 if let tag = reason.evidence {
-                    Button(tag) { open.toggle() }
-                        .font(.ui(.caption, .semibold, relativeTo: .caption2)).foregroundStyle(Palette.muted)
-                        .padding(.horizontal, Space.row).padding(.vertical, Space.hair)
-                        .background(Palette.chip).clipShape(RoundedRectangle(cornerRadius: Radius.cell))
+                    Button { open.toggle() } label: {
+                        Text(tag).font(.ui(.caption, .semibold, relativeTo: .caption2)).foregroundStyle(Palette.muted)
+                            .padding(.horizontal, Space.row).padding(.vertical, Space.hair)
+                            .background(Palette.chip).clipShape(RoundedRectangle(cornerRadius: Radius.cell))
+                    }.buttonStyle(RowStyle())  // la pastilla mide 15 puntos: RowStyle deja tocarla en 44
                     if open {
                         Secondary("\(TextsKt.EVIDENCE_MEANING[tag] ?? "") Fuentes en la documentación del motor.")
                     }
@@ -658,7 +700,7 @@ struct Chip: View {
                 .foregroundStyle(Palette.text)  // verde sobre verde suave daba 4,4:1: el borde verde marca la elección
                 .glass(selected ? Palette.okSoft : Palette.chip, tint: selected ? Palette.okSoft : nil, in: Capsule())
                 .overlay(Capsule().stroke(selected ? Palette.ok : .clear, lineWidth: 1.5))
-        }.buttonStyle(.plain)
+        }.buttonStyle(RowStyle())
     }
 }
 
@@ -693,7 +735,7 @@ struct Fold<Content: View>: View {
                     RowChevron(open: open)
                 }
             }
-        }.buttonStyle(.plain).accessibilityAddTraits(.isButton)
+        }.buttonStyle(RowStyle()).accessibilityAddTraits(.isButton)
         if open { content }
     }
 }
@@ -717,7 +759,7 @@ struct CheckList: View {
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         if on { Glyph(name: "check", size: 22, color: Palette.ok).accessibilityHidden(true) }
                     }.padding(.horizontal, Space.screenY).frame(minHeight: 52).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                }.buttonStyle(RowStyle()).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
@@ -752,9 +794,10 @@ struct BackToToday: View {
                 Glyph(name: "chevron_left", size: 24).accessibilityHidden(true)
                 Text("Hoy").font(.ui(.body, .semibold))
             }
-            .frame(minHeight: 44).contentShape(Rectangle())
+            .fixedSize()  // la barra de iOS 26 lo encogía al círculo de la flecha y partía «Hoy» en dos líneas (Nicklas, 2026-12-22)
+            .padding(.trailing, Space.text).frame(minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel("Volver a Hoy")
+        .buttonStyle(RowStyle()).accessibilityLabel("Volver a Hoy")
     }
 }
 
@@ -789,7 +832,7 @@ struct Callout: View {
             FitRow(spacing: Space.cards) {
                 Button(action, action: onAction).buttonStyle(SecondaryStyle())
                 if let onClose {
-                    Button("Cerrar", action: onClose).buttonStyle(TextActionStyle(color: Palette.muted)).frame(minHeight: 44)
+                    Button("Cerrar", action: onClose).buttonStyle(SecondaryStyle())
                 }
             }
         }
@@ -814,6 +857,6 @@ struct RowButton: View {
                     RowChevron()
                 }
             }
-        }.buttonStyle(.plain)
+        }.buttonStyle(RowStyle())
     }
 }

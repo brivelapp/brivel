@@ -94,22 +94,22 @@ private struct WidgetCard: View {
             RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).fill(on ? Palette.text : Palette.muted)
                 .frame(width: wide ? 24 : 12, height: 16).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel(wide ? "Ancho" : "Medio").accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(RowStyle()).accessibilityLabel(wide ? "Ancho" : "Medio").accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var editControls: some View {
         HStack(spacing: Space.tight) {
             Button { move(to: index - 1) } label: { Glyph(name: "arrow_up", size: 22).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).disabled(index == 0).opacity(index == 0 ? 0.35 : 1).accessibilityLabel("Subir \(widget.title)")
+                .buttonStyle(RowStyle()).disabled(index == 0).opacity(index == 0 ? 0.35 : 1).accessibilityLabel("Subir \(widget.title)")
             Button { move(to: index + 1) } label: { Glyph(name: "arrow_down", size: 22).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).disabled(index == count - 1).opacity(index == count - 1 ? 0.35 : 1).accessibilityLabel("Bajar \(widget.title)")
+                .buttonStyle(RowStyle()).disabled(index == count - 1).opacity(index == count - 1 ? 0.35 : 1).accessibilityLabel("Bajar \(widget.title)")
             sizeButton(wide: false)
             sizeButton(wide: true)
             Spacer(minLength: 0)
             Button { remove() } label: {
                 Glyph(name: "minus", size: 22).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel("\(WidgetsKt.WIDGET_REMOVE): \(widget.title)")
+            .buttonStyle(RowStyle()).accessibilityLabel("\(WidgetsKt.WIDGET_REMOVE): \(widget.title)")
         }
     }
 
@@ -129,7 +129,7 @@ private struct WidgetCard: View {
                         HStack(spacing: Space.tight) { Text(widget.title).font(.section).multilineTextAlignment(.leading); RowChevron() }
                             .frame(minHeight: 44).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+                    .buttonStyle(RowStyle()).frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Text(widget.title).font(.section).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -182,7 +182,7 @@ private struct ValueWidget: View {
         } else {
             if let open {
                 Button(action: open) { Secondary(widget.empty ?? "", color: Palette.text).underline().frame(minHeight: 44, alignment: .leading) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowStyle())
             } else { Secondary(widget.empty ?? "") }
         }
     }
@@ -239,7 +239,7 @@ private struct AddWidgetSheet: View {
                                     .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading).padding(Space.group)
                                     .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).stroke(Palette.chip, lineWidth: 1))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(RowStyle())
                                 .frame(maxWidth: wide ? .infinity : 140)
                             }
                         }
@@ -256,7 +256,7 @@ private struct AddWidgetSheet: View {
                                     }.frame(maxWidth: .infinity, alignment: .leading)
                                     RowChevron()
                                 }.padding(.vertical, Space.text).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(RowStyle())
                         }
                     }
                 }.padding(Space.screenX)

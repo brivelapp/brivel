@@ -37,7 +37,7 @@ struct TodayView: View {
                     Button { model.open("/perfil/objetivo") } label: {
                         HStack(spacing: Space.tight) { Secondary(goal).multilineTextAlignment(.leading); RowChevron() }
                             .frame(minHeight: 44)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(RowStyle())
                 }
                 if screen.noPlan { Button("Quiero un plan de Brivel", action: openGoal).buttonStyle(TextActionStyle()) }
                 if screen.goalFinished {
@@ -130,7 +130,7 @@ private struct CheckIn: View {
                     open = false
                     model.run { try model.core.answerReadiness(sleep: Int32(s), energy: Int32(e), soreness: Int32(a)) }
                 }.buttonStyle(PrimaryStyle())
-                Button("Cancelar") { open = false }.buttonStyle(TextActionStyle(color: color)).frame(minHeight: 44)
+                Button("Cancelar") { open = false }.buttonStyle(SecondaryStyle(fill: Palette.surface))
             }
         } else if compact && screen.askReadiness {
             Button("Responder 3 preguntas · sin datos de cómo has dormido") { start() }

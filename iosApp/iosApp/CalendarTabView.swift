@@ -25,12 +25,12 @@ struct CalendarTabView: View {
             VStack(spacing: Space.cards) {
                 if let back { BackToToday(action: back).frame(maxWidth: .infinity, alignment: .leading) }
                 HStack {
-                    Button { if month == 1 { month = 12; year -= 1 } else { month -= 1 } } label: { Glyph(name: "chevron_left") }
-                        .frame(width: 44, height: 44).accessibilityLabel("Mes anterior")
+                    Button { if month == 1 { month = 12; year -= 1 } else { month -= 1 } } label: { Glyph(name: "chevron_left").frame(width: 44, height: 44) }
+                        .buttonStyle(RowStyle()).accessibilityLabel("Mes anterior")
                     Text(screen.title).font(.screenTitle)
                     Spacer()
-                    Button { if month == 12 { month = 1; year += 1 } else { month += 1 } } label: { Glyph(name: "chevron_right") }
-                        .frame(width: 44, height: 44).accessibilityLabel("Mes siguiente")
+                    Button { if month == 12 { month = 1; year += 1 } else { month += 1 } } label: { Glyph(name: "chevron_right").frame(width: 44, height: 44) }
+                        .buttonStyle(RowStyle()).accessibilityLabel("Mes siguiente")
                 }
                 HStack {
                     ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) {

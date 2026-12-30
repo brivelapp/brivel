@@ -175,7 +175,7 @@ private fun CheckIn(act: Act, screen: TodayScreen, below: Boolean) {
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.inCard), itemVerticalAlignment = Alignment.CenterVertically) {
                 PrimaryButton("Ajustar hoy") { open = false; act.run { act.app.answerReadiness(sleep, energy, soreness) } }
-                TextButton(onClick = { open = false }) { LinkText("Cancelar", color = link) }
+                SecondaryButton("Cancelar", container = Palette.surface) { open = false }
             }
         }
         below && screen.askReadiness -> TextButton(onClick = { start() }) {
@@ -341,7 +341,7 @@ private fun MoveSheet(app: BrivelApp, act: Act, date: String, slot: String, clos
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sheet.title, Modifier.weight(1f).focusRequester(title).focusable().semantics { heading() },
                     fontSize = Type.cardTitle, fontWeight = FontWeight.Bold)
-                TextButton(onClick = close) { LinkText("Cancelar") }
+                SecondaryButton("Cancelar", onClick = close)
             }
             Secondary(sheet.text)
             // Una fila, una acción a la derecha (R6); sin acción, sin botón y con su motivo, no solo el color (R9)

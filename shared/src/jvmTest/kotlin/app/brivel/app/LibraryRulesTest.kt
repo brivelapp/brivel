@@ -28,6 +28,36 @@ class LibraryRulesTest {
         LIBRARY.keys.filterIndexed { i, _ -> i % 10 == 0 }.forEach { name -> assertTrue(library(name).any { it.name == name }, name) }
     }
 
+    /** Todo lo que la ficha enseña sirve para encontrarla: si mañana la ficha dice algo más, tiene que poder buscarse. */
+    @Test fun everythingTheCardShowsIsSearchable() {
+        val shown = { c: ExerciseCard -> c.muscles + c.equipment + c.zone + c.patternLabel }
+        for (term in cards.flatMap(shown).toSet()) {
+            val found = library(term).map { it.name }.toSet()
+            val missing = cards.filter { term in shown(it) && it.name !in found }.map { it.name }
+            assertTrue(missing.isEmpty(), "«$term» sale en la ficha y no encuentra: ${missing.take(3)}")
+        }
+    }
+
+    /** Como escribe la gente: sin tildes, en singular o plural, y con las palabras del gimnasio. */
+    @Test fun peopleFindExercisesWithTheirOwnWords() {
+        val expected = mapOf(
+            "Bicep" to "bíceps", "biceps" to "bíceps", "bíceps" to "bíceps", "tricep" to "tríceps", "abdominal" to "abdominales",
+            "abs" to "abdominales", "abdomen" to "abdominales", "gluteo" to "glúteos", "cuadricep" to "cuádriceps", "isquios" to "isquiotibiales",
+            "femoral" to "isquiotibiales", "pantorrilla" to "gemelos", "gemelo" to "gemelos", "dorsales" to "dorsal", "lumbar" to "lumbares",
+            "pectorales" to "pectoral", "trapecios" to "trapecio", "deltoide" to "deltoides", "antebrazo" to "antebrazos",
+        )
+        for ((typed, muscle) in expected) {
+            val found = library(typed)
+            assertTrue(found.any { c -> c.muscles.any { muscle in it } }, "«$typed» no encuentra nada de $muscle")
+        }
+        // Lo que Nicklas buscó: los curls, y antes que los remos, que solo trabajan el bíceps de paso
+        val bicep = library("Bicep").map { it.name }
+        assertTrue(bicep.count { it.startsWith("Curl") } > 10, "curls: ${bicep.take(5)}")
+        assertTrue(bicep.indexOfFirst { it.startsWith("Curl") } < bicep.indexOfFirst { it.startsWith("Remo") }, bicep.take(5).toString())
+        assertTrue(library("curls").isNotEmpty() && library("flexiones").isNotEmpty() && library("curl biceps barra").isNotEmpty())
+        assertTrue(library("asdfgh").isEmpty())
+    }
+
     @Test fun everyCardIsComplete() {
         for (c in cards) {
             assertTrue(c.zone in ZONES && c.muscles.isNotEmpty() && c.muscles.none { it.isBlank() }, c.name)

@@ -150,7 +150,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
     <main className="strength">
       <div className="row wrap">
         {/* «Cerrar», con su nombre a la vista, en las tres (decisión 2 del director, R3b C2, UX-R10i-017) */}
-        <button className="text strength-close" onClick={close}>Cerrar</button>
+        <button className="secondary strength-close" onClick={close}>Cerrar</button>
         <h1 className="grow strength-title" tabIndex={-1} ref={title}>{screen.title}</h1>
         <span className="mono muted small">
           {exercises.reduce((a, x) => a + x.done.length, 0)}/{exercises.reduce((a, x) => a + x.sets, 0)} series

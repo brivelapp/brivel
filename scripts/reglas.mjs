@@ -17,6 +17,86 @@ const sinJustificar = (manifiesto) => {
   return [...new Set(pedidos)].filter((n) => !new RegExp(`\\b${n}\\b`).test(doc))
 }
 
+/** Dónde acaba lo que abre en `i` («(», «{» o «[»), saltando cadenas y comentarios. */
+function cierre(texto, i) {
+  let nivel = 0
+  for (; i < texto.length; i++) {
+    const c = texto[i]
+    if (c === '"') { for (i++; i < texto.length && texto[i] !== '"'; i++) if (texto[i] === "\\") i++ }
+    else if (c === "/" && texto[i + 1] === "/") i = texto.indexOf("\n", i) < 0 ? texto.length : texto.indexOf("\n", i)
+    else if ("({[".includes(c)) nivel++
+    else if (")}]".includes(c) && --nivel === 0) return i + 1
+  }
+  return texto.length
+}
+const lineaDe = (texto, i) => texto.slice(0, i).split("\n").length
+/** Los modificadores de SwiftUI encadenados desde `i`: `.font(…).buttonStyle(…)`, con saltos de línea y comentarios en medio. */
+function modificadores(texto, i) {
+  const punto = /(?:\s|\/\/[^\n]*\n)*\.\w+/y
+  let fin = i
+  for (;;) {
+    punto.lastIndex = fin
+    if (!punto.test(texto)) return texto.slice(i, fin)
+    fin = punto.lastIndex
+    while (/^ ?[({]/.test(texto.slice(fin, fin + 2)) && "({".includes(texto[fin] === " " ? texto[fin + 1] : texto[fin])) fin = cierre(texto, texto[fin] === " " ? fin + 1 : fin)
+  }
+}
+/** Los bloques `{…}` que contienen la posición `i`, de dentro afuera: lo que los abre y los modificadores que llevan. */
+function contenedores(texto, i) {
+  const pila = []
+  for (let k = 0; k < i; k++) {
+    const c = texto[k]
+    if (c === '"') { for (k++; k < i && texto[k] !== '"'; k++) if (texto[k] === "\\") k++ }
+    else if (c === "/" && texto[k + 1] === "/") { const n = texto.indexOf("\n", k); if (n < 0) break; k = n }
+    else if (c === "{") pila.push(k)
+    else if (c === "}") pila.pop()
+  }
+  return pila.reverse().map((k) => ({ abre: texto.slice(texto.lastIndexOf("\n", k) + 1, k), lleva: modificadores(texto, cierre(texto, k)) }))
+}
+// Donde el sistema pone su propio estilo: barras, diálogos y menús
+const DEL_SISTEMA = /ToolbarItem|\.toolbar\b|confirmationDialog|\.alert\(|titleVisibility:|isPresented: isPresented|\bMenu\b|contextMenu|menuItems|\bSection\b/
+const ACCION_DE_PANTALLA = /^\(?"?\s*(Cerrar|Cancelar|Guardar|Listo|Salir|Terminar|Aceptar)\b"?\s*[,)<]?/
+/** Cada botón de SwiftUI, entero: dónde está, lo que lleva dentro y sus modificadores. */
+const botonesIos = (texto) => [...texto.matchAll(/(?<![\w.])Button(?= ?[({])/g)]
+  .filter((m) => !/\/\//.test(texto.slice(texto.lastIndexOf("\n", m.index) + 1, m.index))).map((m) => {
+    const dentro = m.index + "Button".length
+    let fin = dentro
+    for (;;) {
+      const resto = /^ ?(?:label: ?)?(?=[({])/.exec(texto.slice(fin, fin + 9))
+      if (!resto) break
+      fin = cierre(texto, fin + resto[0].length)
+    }
+    return { en: m.index, cuerpo: texto.slice(dentro, fin), lleva: modificadores(texto, fin) }
+  })
+/** Líneas de los botones de SwiftUI que ni llevan un estilo de la casa ni lo heredan. */
+const botonesSinEstiloIos = (texto) => botonesIos(texto).filter((b) => !b.lleva.includes(".buttonStyle(") &&
+  !contenedores(texto, b.en).some((c) => c.lleva.includes(".buttonStyle(") || DEL_SISTEMA.test(c.abre))).map((b) => lineaDe(texto, b.en))
+const accionesComoEnlaceIos = (texto) => botonesIos(texto).filter((b) => b.lleva.includes("TextActionStyle(") &&
+  (ACCION_DE_PANTALLA.test(b.cuerpo) || ACCION_DE_PANTALLA.test(/label: \{\s*Text(\("[^"]*"\))/.exec(b.cuerpo)?.[1] ?? ""))).map((b) => lineaDe(texto, b.en))
+/** Cada <button> de la web, entero: su etiqueta de apertura y el texto con el que empieza. */
+const botonesWeb = (texto) => [...texto.matchAll(/<button\b/g)].map((m) => {
+  let fin = m.index
+  for (let nivel = 0; fin < texto.length; fin++) {
+    if (texto[fin] === "{") nivel++
+    else if (texto[fin] === "}") nivel--
+    else if (texto[fin] === ">" && nivel === 0) break
+  }
+  return { en: m.index, abre: texto.slice(m.index, fin), texto: texto.slice(fin + 1, fin + 60).trim() }
+})
+
+/** Líneas de iPhone donde una barra fija corta lo que se desliza: con fondo liso, o fuera del ScrollView en su misma columna. */
+function barrasQueCortanIos(texto) {
+  const lisas = [...texto.matchAll(/\.safeAreaInset\(/g)].filter((m) => {
+    const abre = texto.indexOf("{", cierre(texto, texto.indexOf("(", m.index)) - 1)
+    return /background\(Palette\.(bg|surface|chip)\)/.test(texto.slice(abre, cierre(texto, abre)))
+  })
+  const fuera = [...texto.matchAll(/(?<![\w.])ScrollView(?= ?\{| ?\()/g)].filter((m) => !/horizontal/.test(texto.slice(m.index, m.index + 40)) && /\bVStack\b/.test(contenedores(texto, m.index)[0]?.abre ?? ""))
+  return [...lisas, ...fuera].map((m) => lineaDe(texto, m.index))
+}
+/** Reglas de CSS pegadas a un borde con el color del fondo, de una tarjeta o de un chip. */
+const barrasQueCortanWeb = (css) => [...css.matchAll(/[^{}]*\{([^{}]*)\}/g)]
+  .filter(([, cuerpo]) => /position: (sticky|fixed)/.test(cuerpo) && /background(-color)?: var\(--(bg|surface|chip)\)/.test(cuerpo)).map((m) => lineaDe(css, m.index + m[0].indexOf("{")))
+
 /** Una cadena de texto en el código (entre comillas o entre etiquetas JSX), no un comentario. */
 const enTexto = (frase) => new RegExp(`["'\`>][^"'\`<\\n]*${frase}`, "i")
 const ESCALA = "Escala única de Pulso (auditoría UX del 2026-12-03, R6 §3 y UX-R06-020; decisión 4 de Gabriel, 2026-12-09): 896 estilos a mano, 13 radios en Android, 11 en iOS y 21 en CSS"
@@ -214,6 +294,31 @@ const REGLAS = [
     patron: /\bText\([^\n]*\.clickable\b/,
     mensaje: "Texto suelto que se pulsa: no parece pulsable. Usa un botón (PrimaryButton, SecondaryButton, TextButton con LinkText) o una fila con RowChevron.",
     mal: `Text(c.name, modifier = Modifier.clickable { pick(c) })`, bien: `Row(Modifier.clickable { pick(c) }) { Text(c.name); RowChevron() }`,
+  },
+  {
+    id: "boton-plain-ios",
+    origen: "Nicklas, tester, 2026-12-22 (vídeo): un botón solo respondía si tocabas su texto. Con el estilo del sistema, el hueco entre el texto y el borde no se puede tocar, y nadie se acuerda de añadirlo a mano en cada etiqueta",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    patron: /\.buttonStyle\(\.(plain|borderless)\)/,
+    mensaje: "Este estilo del sistema solo responde donde hay algo pintado: el hueco del botón no se puede tocar. Usa RowStyle() (Components.swift), que hace tocable todo el botón y al menos 44 × 44.",
+    mal: `Button { open = r.id } label: { fila }.buttonStyle(.plain)`, bien: `Button { open = r.id } label: { fila }.buttonStyle(RowStyle())`,
+  },
+  {
+    id: "accion-de-pantalla-como-enlace-android",
+    origen: "Gabriel, 2026-12-30: «el icono de cerrar en entrenar sin rutina no tiene estilo, es una etiqueta a» y «que la regla revise todos los botones». Había 15 más: Cancelar, Listo y Cerrar",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/,
+    patron: /LinkText\("(Cerrar|Cancelar|Guardar|Listo|Salir|Terminar|Aceptar)"/,
+    mensaje: "Cerrar, cancelar, guardar o terminar es un botón, no un enlace subrayado: PrimaryButton o SecondaryButton.",
+    mal: `TextButton(onClick = close) { LinkText("Cancelar") }`, bien: `SecondaryButton("Cancelar", onClick = close)`,
+  },
+  {
+    id: "boton-de-material-android",
+    origen: "Gabriel, 2026-12-30: «que la regla revise todos los botones»",
+    archivos: /^androidApp\/src\/main\/.*\.kt$/,
+    excepto: /\/Components\.kt$/,
+    patron: /(?<![\w.])(Button|OutlinedButton|ElevatedButton|FilledTonalButton)\(/,
+    mensaje: "Un botón de Material sin pasar por los de la casa: PrimaryButton, SecondaryButton o TonalButton (Components.kt).",
+    mal: `OutlinedButton(onClick = save) { Text("Guardar") }`, bien: `SecondaryButton("Guardar", onClick = save)`,
   },
   {
     id: "toque-vacio-android",
@@ -541,6 +646,66 @@ const REGLAS_ARCHIVO = [
     mal: ":root { --motion-short: 200ms; }", bien: ":root { --motion-short: 200ms; }\n@media (prefers-reduced-motion: reduce) {\n  :root { --motion-short: 0s; }\n}",
   },
   {
+    id: "estilo-de-boton-sin-zona-de-toque-ios",
+    origen: "Nicklas, tester, 2026-12-22 (vídeo): «Responder 3 preguntas» se iluminaba al tocarlo por un lado, pero no hacía nada. Ningún ButtonStyle decía qué zona se puede tocar, y el cristal de iOS 26 no la da",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    // De cada estilo, su cuerpo: desde su declaración hasta la llave que cierra en la primera columna
+    falla: (texto) => [...texto.matchAll(/^(?:private )?struct \w+: (?:Primitive)?ButtonStyle \{[\s\S]*?^\}/gm)].some(([estilo]) => !estilo.includes(".contentShape(")),
+    mensaje: "Un ButtonStyle sin .contentShape(TouchArea()): el botón se ve entero, pero solo responde sobre su texto. Añádelo al final de la etiqueta en makeBody.",
+    mal: "struct A: ButtonStyle {\n    func makeBody(configuration: Configuration) -> some View { configuration.label.glass(c, in: Capsule()) }\n}",
+    bien: "struct A: ButtonStyle {\n    func makeBody(configuration: Configuration) -> some View { configuration.label.glass(c, in: Capsule()).contentShape(TouchArea()) }\n}",
+  },
+  {
+    id: "boton-sin-estilo-ios",
+    origen: "Gabriel, 2026-12-30: «que la regla revise todos los botones»",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    donde: botonesSinEstiloIos,
+    mensaje: "Un botón sin estilo de la casa. Ponle PrimaryStyle, SecondaryStyle, RowStyle o TextActionStyle, a él o a lo que lo contiene. En barras, diálogos y menús lo pone el sistema.",
+    mal: `HStack { Button("Retirar") { quitar() } }`,
+    bien: `HStack { Button("Retirar") { quitar() } }.buttonStyle(TextActionStyle())\n.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }`,
+  },
+  {
+    id: "accion-de-pantalla-como-enlace-ios",
+    origen: "Gabriel, 2026-12-30: «el icono de cerrar en entrenar sin rutina no tiene estilo, es una etiqueta a» y «que la regla revise todos los botones». Había 15 más: Cancelar, Listo y Cerrar",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    donde: accionesComoEnlaceIos,
+    mensaje: "Cerrar, cancelar, guardar o terminar es un botón, no un enlace subrayado: PrimaryStyle o SecondaryStyle (compact: true en una cabecera).",
+    mal: `Button("Cancelar") {\n  cerrar()\n}.buttonStyle(TextActionStyle())`, bien: `Button("Cancelar") {\n  cerrar()\n}.buttonStyle(SecondaryStyle())`,
+  },
+  {
+    id: "accion-de-pantalla-como-enlace-web",
+    origen: "Gabriel, 2026-12-30: «el icono de cerrar en entrenar sin rutina no tiene estilo, es una etiqueta a» y «que la regla revise todos los botones». Había 15 más: Cancelar, Listo y Cerrar",
+    archivos: /^web\/src\/.*\.tsx$/,
+    donde: (texto) => botonesWeb(texto).filter((b) => /className="(text|link)\b/.test(b.abre) && ACCION_DE_PANTALLA.test(b.texto)).map((b) => lineaDe(texto, b.en)),
+    mensaje: "Cerrar, cancelar, guardar o terminar es un botón, no un enlace subrayado: className=\"primary\" o \"secondary\".",
+    mal: `<button className="text"\n  onClick={() => close()}>Listo</button>`, bien: `<button className="primary"\n  onClick={() => close()}>Listo</button>`,
+  },
+  {
+    id: "boton-sin-clase-web",
+    origen: "Gabriel, 2026-12-30: «que la regla revise todos los botones»",
+    archivos: /^web\/src\/.*\.tsx$/,
+    donde: (texto) => botonesWeb(texto).filter((b) => !b.abre.includes("className=")).map((b) => lineaDe(texto, b.en)),
+    mensaje: "Un botón sin clase sale como lo pinte el navegador o lo que lo contiene. Ponle primary, secondary, text o la suya.",
+    mal: `<button onClick={() => pick()}>Medio</button>`, bien: `<button role="menuitem"\n  className="menu-item" onClick={() => pick()}>Medio</button>`,
+  },
+  {
+    id: "barra-que-corta-ios",
+    origen: "Gabriel, 2026-12-29 y 30: «los menús superiores e inferiores tienen un margen del color del fondo». Se quitó de la sesión de fuerza y siguió en la pantalla de elegir plan, donde los botones iban fuera del ScrollView",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/,
+    donde: barrasQueCortanIos,
+    mensaje: "Una barra fija que corta lo que se desliza. Lo que va fijo, en .safeAreaInset(edge:) del ScrollView, nunca a su lado en un VStack: sin fondo si solo lleva botones, con .fadingBar(.top) o .fadingBar(.bottom) si lleva texto.",
+    mal: `VStack { cabecera\n ScrollView { lista }\n Button("Siguiente") {} }`,
+    bien: `ScrollView { lista }.safeAreaInset(edge: .bottom) { Button("Siguiente") {} }`,
+  },
+  {
+    id: "barra-que-corta-web",
+    origen: "Gabriel, 2026-12-29: lo mismo en la web (editar rutina, elegir ejercicios y la sesión de fuerza)",
+    archivos: /^web\/src\/.*\.css$/,
+    donde: barrasQueCortanWeb,
+    mensaje: "Una barra pegada a un borde con el color del fondo corta lo que se desliza. Quítale el fondo y pon pointer-events: none (y auto en sus hijos).",
+    mal: ".barra { position: sticky; bottom: 0; background: var(--bg); }", bien: ".barra { position: sticky; bottom: 0; pointer-events: none; }",
+  },
+  {
     id: "permiso-de-salud-sin-justificar",
     origen: "Play Console paró la versión 368 el 2026-12-23: al subir el AAB pidió una justificación escrita por cada android.permission.health.* del manifiesto (13 campos), y hubo que redactarlas con la versión ya bloqueada",
     archivos: /^androidApp\/src\/main\/AndroidManifest\.xml$/,
@@ -550,7 +715,8 @@ const REGLAS_ARCHIVO = [
     bien: `<uses-permission android:name="android.permission.health.READ_SLEEP" />`,
   },
 ]
-const revisarArchivo = (ruta, texto) => REGLAS_ARCHIVO.filter((r) => r.archivos.test(ruta) && r.falla(texto)).map((r) => `${ruta}: [${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)
+for (const r of REGLAS_ARCHIVO) r.falla ??= (texto) => r.donde(texto).length > 0  // con `donde`, las líneas salen en el mensaje
+const revisarArchivo = (ruta, texto) => REGLAS_ARCHIVO.filter((r) => r.archivos.test(ruta) && r.falla(texto)).map((r) => `${ruta}${r.donde ? ":" + r.donde(texto).join(", ") : ""}: [${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)
 const revisarRepo = (rutas) => REGLAS_REPO.filter((r) => r.falla(rutas)).map((r) => `[${r.id}] ${r.mensaje}\n    Origen: ${r.origen}`)
 
 function revisar(regla, ruta, texto) {
@@ -576,7 +742,7 @@ if (process.argv.includes("--probar")) {
     console.error("✗ el trinquete (tope) no cuenta bien"); mal++
   }
   for (const r of REGLAS) {
-    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
+    const ruta = { "unidad-que-se-parte": "shared/src/commonMain/kotlin/app/brivel/app/X.kt", "color-suelto-android": "androidApp/src/main/X.kt", "hoja-sin-sheet": "androidApp/src/main/X.kt", "toque-vacio-android": "androidApp/src/main/X.kt", "clic-sin-boton-android": "androidApp/src/main/X.kt", "estado-sin-guardar-android": "androidApp/src/main/X.kt", "hoja-sin-proteccion-android": "androidApp/src/main/X.kt", "aviso-fuera-de-notice-android": "androidApp/src/main/X.kt", "color-suelto-ios": "iosApp/iosApp/X.swift", "boton-plain-ios": "iosApp/iosApp/X.swift", "boton-de-material-android": "androidApp/src/main/X.kt", "accion-de-pantalla-como-enlace-android": "androidApp/src/main/X.kt", "ios-red-sin-runasync": "iosApp/iosApp/X.swift", "ios-cancelar-sin-preguntar": "iosApp/iosApp/X.swift", "accion-sin-fijar": ".github/workflows/x.yml", "puerto-fijo-de-pruebas": "web/playwright.config.ts", "ios-exito-en-alerta": "iosApp/iosApp/X.swift", "movimiento-suelto-android": "androidApp/src/main/X.kt", "movimiento-suelto-ios": "iosApp/iosApp/X.swift", "letra-suelta-android": "androidApp/src/main/X.kt", "letra-suelta-ios": "iosApp/iosApp/X.swift", "radio-suelto": "androidApp/src/main/X.kt", "espacio-suelto": "androidApp/src/main/X.kt" }[r.id]
       ?? (r.archivos.test("web/src/x.css") ? "web/src/x.css" : r.archivos.test("web/src/X.tsx") ? "web/src/X.tsx" : "shared/src/commonMain/X.kt")
     if (revisar(r, ruta, r.mal).length !== 1) { console.error(`✗ ${r.id} no caza su ejemplo malo: ${r.mal}`); mal++ }
     if (revisar(r, ruta, r.bien).length !== 0) { console.error(`✗ ${r.id} se queja del ejemplo bueno: ${r.bien}`); mal++ }

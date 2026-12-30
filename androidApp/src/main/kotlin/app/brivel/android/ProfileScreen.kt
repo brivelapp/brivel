@@ -264,8 +264,8 @@ internal fun OtherRaces(app: BrivelApp, act: Act) {
     if (adding) {
         RaceForm(extra) { extra = it }
         ChipRow {
-            Button(onClick = { act.run("Carrera añadida") { app.addRace(extra); adding = false; extra = RaceInfo("", main.sport, "", "C") } }) { Text("Añadir") }
-            TextButton(onClick = { adding = false }) { LinkText("Cancelar") }
+            PrimaryButton("Añadir") { act.run("Carrera añadida") { app.addRace(extra); adding = false; extra = RaceInfo("", main.sport, "", "C") } }
+            SecondaryButton("Cancelar") { adding = false }
         }
     } else {
         Secondary("El plan afina unos días antes de cada una y te deja recuperar después. Elige importante (B) o de preparación (C).")
@@ -324,7 +324,7 @@ private fun HealthCard(app: BrivelApp, act: Act, version: Int) {  // version: re
             StateLine("Al día", health.syncedAt)
             MoreInfo("¿Qué lee exactamente?", HEALTH_READS)
             ChipRow {
-                Button(onClick = { act.suspend("Datos actualizados") { reader.sync(app) } }) { Text("Actualizar ahora") }
+                PrimaryButton("Actualizar ahora") { act.suspend("Datos actualizados") { reader.sync(app) } }
                 TonalButton(onClick = { act.run { app.clearHealth() } }) { Text("Desconectar") }
             }
             if (missing.isNotEmpty()) {
@@ -334,10 +334,10 @@ private fun HealthCard(app: BrivelApp, act: Act, version: Int) {  // version: re
         } else if (reader.available) {
             Text(healthReadNote("Health Connect", "móvil"), fontSize = Type.body)
             MoreInfo("¿Qué lee exactamente?", HEALTH_READS)
-            Button(onClick = { request.launch(reader.permissions) }) { Text("Conectar Health Connect") }
+            PrimaryButton("Conectar Health Connect") { request.launch(reader.permissions) }
         } else {
             Secondary(PERMISSION_HEALTH_CONNECT_MISSING)
-            Button(onClick = { installHealthConnect(context) }) { Text(PERMISSION_INSTALL_HEALTH_CONNECT) }
+            PrimaryButton(PERMISSION_INSTALL_HEALTH_CONNECT) { installHealthConnect(context) }
         }
         if (denied && reader.available) {
             Secondary(PERMISSION_HEALTH_CONNECT_DENIED, Palette.caution)
@@ -356,18 +356,18 @@ private fun IntervalsCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER"
             StateLine("Cuenta", linked)
             app.data.cache?.let { StateLine("Al día", it.syncedAt) }
             ChipRow {
-                Button(onClick = { act.suspend("Datos actualizados") { app.sync() } }) { Text("Actualizar ahora") }
+                PrimaryButton("Actualizar ahora") { act.suspend("Datos actualizados") { app.sync() } }
                 TonalButton(onClick = { act.suspend("intervals.icu desvinculado") { app.disconnectIntervals() } }) { Text("Desconectar") }
             }
         } else {
             Text("Gratis; recoge los datos de cualquier reloj.", fontSize = Type.body)
             MoreInfo("¿Qué relojes?", "intervals.icu recoge los datos de Garmin, Polar, Coros, Suunto, Wahoo y otros. Inicia sesión allí y da permiso a Brivel.")
             Secondary(INTERVALS_ACCESS)
-            Button(onClick = {
+            PrimaryButton("Conectar con intervals.icu") {
                 act.suspend(null) {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.startIntervals("brivel://intervals"))))
                 }
-            }) { Text("Conectar con intervals.icu") }
+            }
         }
     }
 }

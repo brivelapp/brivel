@@ -105,7 +105,7 @@ internal fun RoutineEditor(app: BrivelApp, act: Act, id: String, close: () -> Un
         // Fija arriba: no se va al desplazar. Con letra grande, «Guardar» baja a su propia fila
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = Space.row, vertical = Space.row), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = ::cancel) { LinkText("Cancelar") }
+            SecondaryButton("Cancelar", Modifier.padding(start = Space.inCard), onClick = ::cancel)
             PrimaryButton("Guardar", Modifier.padding(end = Space.inCard)) {
                 attempt({ error = it }) { app.saveRoutine(r); act.run("Rutina guardada") { close() } }
             }
@@ -204,8 +204,9 @@ internal fun NewExercise(app: BrivelApp, act: Act, start: String = "", close: ()
                 Switch(timed, { timed = it })
             }
             error?.let { Text(it, color = Palette.danger) }
-            Button(onClick = { attempt({ error = it }) { app.saveCustomExercise(CustomExercise(name, pattern, timed)); act.run("Ejercicio guardado") { close() } } },
-                modifier = Modifier.fillMaxWidth()) { Text("Guardar") }
+            PrimaryButton("Guardar", Modifier.fillMaxWidth()) {
+                attempt({ error = it }) { app.saveCustomExercise(CustomExercise(name, pattern, timed)); act.run("Ejercicio guardado") { close() } }
+            }
         }
     }
 }

@@ -192,9 +192,9 @@ fun ExercisePicker(app: BrivelApp, dismiss: () -> Unit, added: Set<String> = emp
         BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.screenX, vertical = Space.group)) {
             val stacked = maxOf(width("Cancelar", style), width("Añadir 99", style)) + 48.dp > (maxWidth - 10.dp) / 2
             @Composable fun cancel(m: Modifier) = SecondaryButton("Cancelar", m, onClick = dismiss)
-            @Composable fun add(m: Modifier) = Button({ many?.invoke(picked) }, m.heightIn(min = 50.dp)
+            @Composable fun add(m: Modifier) = PrimaryButton(if (picked.isEmpty()) "Añadir" else "Añadir ${picked.size}", m
                 .semantics { liveRegion = LiveRegionMode.Polite; stateDescription = if (picked.size == 1) "1 marcado" else "${picked.size} marcados" },
-                enabled = picked.isNotEmpty()) { Text(if (picked.isEmpty()) "Añadir" else "Añadir ${picked.size}", fontSize = Type.body) }
+                enabled = picked.isNotEmpty()) { many?.invoke(picked) }
             if (many == null) cancel(Modifier.fillMaxWidth())
             else if (stacked) Column(verticalArrangement = Arrangement.spacedBy(Space.inCard)) { add(Modifier.fillMaxWidth()); cancel(Modifier.fillMaxWidth()) }
             else Row(horizontalArrangement = Arrangement.spacedBy(Space.inCard)) { cancel(Modifier.weight(1f)); add(Modifier.weight(1f)) }

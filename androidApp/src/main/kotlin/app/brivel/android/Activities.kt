@@ -179,7 +179,7 @@ fun ActivitySheet(app: BrivelApp, act: Act, id: String, close: () -> Unit) {
                 }
             }
             a.gear?.let { Secondary("Material: $it") }
-            PrimaryButton("Cerrar", Modifier.fillMaxWidth(), close)
+            PrimaryButton("Cerrar", Modifier.fillMaxWidth(), onClick = close)
             // Sin confirmación: se borra y el aviso, con «Deshacer», dice todo lo que se lleva (decisión D, 2026-12-16)
             if (a.deletable) TextButton(onClick = { act.run { app.deleteActivity(id) }; close() }) { LinkText("Borrar la actividad") }
         }
@@ -384,7 +384,7 @@ private fun GearEditor(app: BrivelApp, act: Act, old: GearRow?, close: () -> Uni
                     close()
                 } catch (e: Exception) { error = e.message }
             }
-            TextButton(onClick = close) { LinkText("Cancelar") }
+            SecondaryButton("Cancelar", Modifier.fillMaxWidth(), onClick = close)
         }
     }
 }

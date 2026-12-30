@@ -164,7 +164,7 @@ struct SessionsSection: View {
                             Text(s.name).font(.ui(.body, .bold))
                             Secondary(summary(s))
                         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(RowStyle())
                     Button("Hoy") { model.run("Puesta hoy: la tienes en Hoy") { try model.core.doOwnSessionToday(id: s.id) } }
                         .font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()).accessibilityLabel("Hacer \(s.name) hoy")
                 }

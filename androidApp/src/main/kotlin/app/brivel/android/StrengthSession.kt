@@ -290,7 +290,7 @@ fun StrengthSession(app: BrivelApp, date: String, version: Int, act: Act, close:
             // series» baja de fila
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.row), verticalArrangement = Arrangement.spacedBy(Space.text),
                 itemVerticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = close) { LinkText("Cerrar") }
+                SecondaryButton("Cerrar", onClick = close)
                 Text(screen.title, fontSize = Type.headline, fontWeight = FontWeight.ExtraBold)
                 Text("${exercises.sumOf { it.done.size }}/${exercises.sumOf { it.sets }} series", fontFamily = Mono,
                     fontSize = Type.caption, color = Palette.muted)

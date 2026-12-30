@@ -269,7 +269,7 @@ struct ActivitiesSection: View {
                         Spacer()
                         RowChevron()
                     }
-                }.buttonStyle(.plain)
+                }.buttonStyle(RowStyle())
             }
             if !all && rows.count > 5 { Button("Ver las \(rows.count)") { all = true }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle()) }
         }
@@ -496,7 +496,7 @@ private struct GearEditor: View {
                 TextField("Avisar al pasar de (km, opcional)", text: $limitKm).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
                 if let error { Secondary(error, color: Palette.caution) }
                 Button { save() } label: { Text("Guardar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-                Button("Cancelar") { if changed { asking = true } else { dismiss() } }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                Button { if changed { asking = true } else { dismiss() } } label: { Text("Cancelar").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             }.padding(Space.screenX)
         }
         .keyboardDone()
@@ -572,7 +572,7 @@ struct BadgesSection: View {
                         .frame(maxWidth: .infinity, minHeight: 84).padding(Space.text).background(Palette.bg)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).stroke(shown == b.id ? Palette.ok : .clear, lineWidth: 2))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(RowStyle())
                 }
             }
             if let b = all.first(where: { $0.id == shown }) { BadgeRow(badge: b) }

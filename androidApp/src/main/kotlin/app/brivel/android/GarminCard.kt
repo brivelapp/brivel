@@ -65,13 +65,13 @@ fun GarminCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: 
                 Consent(GARMIN_CONSENT, consent) { consent = it }
                 Consent(SYNC_AGE, adult) { adult = it }
                 ChipRow {
-                    Button(enabled = consent && adult, onClick = {
+                    PrimaryButton("Ir a Garmin", enabled = consent && adult) {
                         act.suspend(null) {
                             val url = app.startGarmin()
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                             asking = false
                         }
-                    }) { Text("Ir a Garmin") }
+                    }
                     TonalButton(onClick = { asking = false }) { Text("Cancelar") }
                 }
             }

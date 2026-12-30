@@ -262,7 +262,7 @@ export function GearCard({ core, act }: { core: WebApp; act: Act }) {
           <label className="field">Avisar al pasar de (km, opcional)<input inputMode="decimal" value={form.limitKm} onChange={(e) => setForm({ ...form, limitKm: km(e.target.value) })} /></label>
           <div className="row">
             <button className="primary" onClick={() => act(() => { core.saveGear(form.id, form.name, form.sport, form.since, form.startKm, form.limitKm); setForm(null) }, "Material guardado")}>Guardar</button>
-            <button className="link" onClick={() => setForm(null)}>Cancelar</button>
+            <button className="secondary" type="button" onClick={() => setForm(null)}>Cancelar</button>
           </div>
         </>
       ) : <p className="muted small-text">{screen.rows.length ? "Brivel suma los km de cada actividad al material en uso de ese deporte." : core.emptyGear}</p>}

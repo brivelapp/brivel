@@ -109,14 +109,12 @@ struct StrengthSessionView: View {
                 VStack(alignment: .leading, spacing: Space.cards) {
                     // Todo va dentro del desplazamiento salvo la barra: así la cabecera tampoco se queda fija con letra
                     // de accesibilidad (UX-R10i-002)
-                    HStack(spacing: Space.row) {
+                    // En fila si cabe; con letra de accesibilidad, uno debajo de otro: se partían letra a letra
+                    FitRow(spacing: Space.group) {
                         // «Cerrar», con su nombre a la vista, en las tres (decisión 2 del director, R3b C2, UX-R10i-017)
-                        Button("Cerrar", action: close).font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
-                            .frame(minHeight: Target.min)
+                        Button("Cerrar", action: close).buttonStyle(SecondaryStyle(compact: true))
                         Text(screen.title).font(.ui(.headline, .heavy, relativeTo: .headline))
                             .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
-                        // fixedSize: con el texto de accesibilidad el contador se recortaba a «0/5 seri…»; ahora es el
-                        // título el que baja de línea
                         Text("\(exercises.reduce(0) { $0 + $1.done.count })/\(exercises.reduce(0) { $0 + Int($1.sets) }) series")
                             .font(.mono(.caption, relativeTo: .caption)).foregroundStyle(Palette.muted).fixedSize()
                     }
@@ -306,8 +304,7 @@ struct StrengthSessionView: View {
                     }.buttonStyle(PrimaryStyle())
                 }
             }
-            .padding(.horizontal, Space.screenX).padding(.vertical, Space.row)
-            .background(Palette.bg)
+            .padding(.horizontal, Space.screenX).padding(.vertical, Space.row)  // sin fondo: flota, como la barra de pestañas
             // Lo que mide la barra: el aviso se pone por encima y nunca la tapa (R10w, conflicto 5)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { model.bottomBar = $0 }
             .onDisappear { model.bottomBar = 0 }
@@ -556,7 +553,7 @@ private struct FarStep: View {
             Glyph(name: icon, size: 28)
                 .frame(minWidth: Target.large, minHeight: Target.large).glass(Palette.chip, in: Capsule(), enabled: false)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowStyle())
         // Mantener pulsado repite, como el Stepper del sistema: 40 kg desde vacío es un gesto, no 16 toques (R4 P-03)
         .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(step.0)
@@ -610,7 +607,7 @@ private struct RestView: View {
                                     .foregroundStyle(on ? Palette.onOk : Palette.text)
                                     .glass(on ? Palette.ok : Palette.surface, tint: on ? Palette.ok : nil, in: Capsule())
                             }
-                            .buttonStyle(.plain).accessibilityLabel("Me quedaban \(n == 4 ? "4 o más" : "\(n)")")
+                            .buttonStyle(RowStyle()).accessibilityLabel("Me quedaban \(n == 4 ? "4 o más" : "\(n)")")
                             .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
