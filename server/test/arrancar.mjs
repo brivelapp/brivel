@@ -7,11 +7,12 @@ import { join } from "node:path"
 
 /** Arranca el Worker en `port`; `vars`: valores de wrangler.jsonc que cambian. Devuelve la dirección y cómo pararlo. */
 export async function arrancar(port, vars = {}) {
+  const cwd = new URL("..", import.meta.url).pathname  // server/, se llame desde donde se llame
   const state = mkdtempSync(join(tmpdir(), "brivel-test-"))
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "brivel", "--local", "--persist-to", state], { stdio: "ignore" })
+  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "brivel", "--local", "--persist-to", state], { stdio: "ignore", cwd })
   const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--persist-to", state, "--test-scheduled",
     "--inspector-port", String(port + 1000),  // cada uno el suyo: con el de serie, el segundo no arranca
-    ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])], { stdio: "ignore", detached: true })
+    ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])], { stdio: "ignore", detached: true, cwd })
   const url = `http://127.0.0.1:${port}`
   const parar = () => { try { process.kill(-dev.pid, "SIGKILL") } catch {} ; rmSync(state, { recursive: true, force: true }) }
   for (let i = 0; i < 90; i++) {

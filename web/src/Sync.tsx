@@ -3,6 +3,7 @@ import type { WebApp } from "brivel-shared"
 import { clearKeys, saveKeys } from "./sync"
 import { ir } from "./ruta"
 import type { NoticeData } from "./Notice"
+import { preguntar } from "./preguntar"
 
 type View = "idle" | "create" | "join" | "code"
 
@@ -79,7 +80,7 @@ export function SyncCard({ core, onDone, joinOnly = false }:
     return "Este navegador ya no sincroniza. La copia sigue en el servidor"
   })
 
-  const erase = () => confirm("¿Borrar la copia del servidor? Los demás dispositivos dejarán de sincronizar.") && run(async () => {
+  const erase = async () => await preguntar("¿Borrar la copia del servidor?", "Borrar", "Los demás dispositivos dejarán de sincronizar.") && run(async () => {
     await core.deleteSync()
     await clearKeys()
     return "Copia borrada del servidor. Tus datos siguen en este navegador"

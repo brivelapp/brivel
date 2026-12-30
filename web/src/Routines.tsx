@@ -7,6 +7,7 @@ import type { CustomExercise, ExerciseCard, Routine, RoutineExercise } from "./t
 import { Choice } from "./ProfileParts"
 import { ExercisePicker } from "./Library"
 import { ir, volver } from "./ruta"
+import { preguntar } from "./preguntar"
 
 export const DAYS: [string, string][] = [["MON", "L"], ["TUE", "M"], ["WED", "X"], ["THU", "J"], ["FRI", "V"], ["SAT", "S"], ["SUN", "D"]]
 export const DAY_NAME: Record<string, string> = { MON: "lunes", TUE: "martes", WED: "miércoles", THU: "jueves", FRI: "viernes", SAT: "sábado", SUN: "domingo" }
@@ -47,9 +48,9 @@ export function RoutineEditor({ core, act, id }: { core: WebApp; act: Act; id: s
     .map((name) => timed(name) ? { name, sets: 3, low: 20, high: 40, linked: false } : { name, sets: 3, low: 8, high: 12, linked: false })] })
   const notes: string[] = JSON.parse(core.routineDayNotesJson(JSON.stringify(r)))
   const back = () => volver("/entrenar/rutinas")
-  const cancel = () => {
+  const cancel = async () => {
     const changed = (JSON.parse(core.routineDraftsJson()) as Routine[]).some((d) => d.id === r.id)
-    if (changed && !confirm("¿Descartar los cambios?")) return
+    if (changed && !await preguntar("¿Descartar los cambios?", "Descartar")) return
     core.discardRoutineDraft(r.id)
     back()
   }
@@ -102,7 +103,7 @@ export function RoutineEditor({ core, act, id }: { core: WebApp; act: Act; id: s
       <Choice label="Reserva al acabar cada serie" options={[0, 1, 2, 3, 4, 5].map((n): [number, string] => [n, n === 0 ? "Hasta no poder más" : `${n}`])}
         value={r.rir} onChange={(rir) => change({ ...r, rir })} />
       <p className="muted small">Brivel te propone el peso con lo que apuntes, sin subir nunca más de un 10 % de una vez.</p>
-      {id && <button className="link" onClick={() => confirm(`¿Borrar la rutina «${r.name}»?`)
+      {id && <button className="link" onClick={async () => await preguntar(`¿Borrar la rutina «${r.name}»?`, "Borrar")
         && act(() => { core.deleteRoutine(id); back() }, "Rutina borrada")}>Borrar rutina</button>}
     </main>
   )
@@ -161,7 +162,7 @@ export function RoutinesCard({ core, act }: { core: WebApp; act: Act }) {
       {custom.map((e) => (
         <div key={e.name} className="row">
           <span className="grow">{e.name}</span>
-          <button className="link" aria-label={`Borrar ${e.name}`} onClick={() => confirm(`¿Borrar el ejercicio «${e.name}»?`)
+          <button className="link" aria-label={`Borrar ${e.name}`} onClick={async () => await preguntar(`¿Borrar el ejercicio «${e.name}»?`, "Borrar")
             && act(() => core.deleteCustomExercise(e.name), "Ejercicio borrado")}>Borrar</button>
         </div>
       ))}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import { disconnectGarmin, finishGarmin, pullGarmin, startGarmin } from "./garmin"
+import { preguntar } from "./preguntar"
 
 // Nombre completo de la app y su icono, como piden las normas de marca de Garmin al conectar
 const GarminTitle = ({ text = "Garmin Connect™" }: { text?: string }) => (
@@ -48,7 +49,7 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
             onClick={() => run(async () => { core.acceptGarminPolicy(); await pullGarmin(core); return "Garmin sigue conectado" })}>{core.garminAcceptText}</button>
         </> : <p className="muted">Conectado. {since ? `Último envío: ${core.dateLabel(since)}.` : "Aún no ha llegado nada: sincroniza el reloj."}
           {" "}Se actualiza solo al abrir Brivel y al volver a esta pestaña.</p>}
-        <button className="link" disabled={busy} onClick={() => confirm("¿Desconectar Garmin? Se desconecta en todos tus dispositivos: el servidor borra al momento lo pendiente y deja de recibir tus datos. Lo ya descargado se queda.")
+        <button className="link" disabled={busy} onClick={async () => await preguntar("¿Desconectar Garmin?", "Desconectar", "Se desconecta en todos tus dispositivos: el servidor borra al momento lo pendiente y deja de recibir tus datos. Lo ya descargado se queda.")
           && run(async () => { await disconnectGarmin(core); return "Garmin desconectado" })}>Desconectar Garmin</button>
       </section>
     )
@@ -57,7 +58,7 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
     return (
       <section className="module">
         <GarminTitle />
-        <p className="muted">Opcional y en pruebas. Tus actividades con su recorrido, sueño, pasos, pulso en reposo y variabilidad cardiaca
+        <p className="muted">Opcional y en pruebas. Tus actividades con su recorrido, sueño, pasos, pulso en reposo y variabilidad del pulso
           del reloj, para adaptar tu plan.</p>
         <button className="secondary" onClick={() => setAsking(true)}>Conectar Garmin Connect™</button>
       </section>

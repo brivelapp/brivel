@@ -103,16 +103,15 @@ test("en la fuerza sin rutina, quitar un ejercicio sin series se deshace; con se
   await page.getByRole("button", { name: "Serie hecha" }).click()  // una serie de sentadilla
   await page.getByRole("radiogroup", { name: "Vista" }).getByRole("radio", { name: "Sesión" }).click()
 
-  let asked = false
-  page.on("dialog", (d) => { asked = true; d.accept() })
+  const pregunta = page.getByRole("dialog", { name: /^¿Quitar / })
   await page.getByRole("button", { name: "Quitar Remo con mancuerna" }).click()
   await expect(page.getByRole("status")).toHaveText("Remo con mancuerna: quitado del entreno")
-  expect(asked).toBe(false)  // lo reversible se deshace, no se pregunta
+  await expect(pregunta).toHaveCount(0)  // lo reversible se deshace, no se pregunta
   await undo(page).click()
   await expect(page.getByRole("button", { name: "Quitar Remo con mancuerna" })).toBeVisible()
 
   await page.getByRole("button", { name: "Quitar Sentadilla con barra" }).click()
-  expect(asked).toBe(true)  // con series apuntadas, se pregunta antes
+  await pregunta.getByRole("button", { name: "Quitar" }).click()  // con series apuntadas, se pregunta antes
   await expect(page.getByRole("status")).toHaveText("Ejercicio quitado")
   await expect(undo(page)).toHaveCount(0)
 })

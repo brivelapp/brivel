@@ -11,6 +11,7 @@ import { SessionsCard } from "./Sessions"
 import { ActivitiesCard } from "./Activities"
 import { RowButton, Split, SubScreen, useAncho } from "./ProfileParts"
 import { ir, useRuta, volver } from "./ruta"
+import { preguntar } from "./preguntar"
 
 const count = (n: number, one: string, many: string) => n === 0 ? "Ninguna todavía" : n === 1 ? `1 ${one}` : `${n} ${many}`
 
@@ -57,7 +58,7 @@ export function Train({ core, act, openStrength }: { core: WebApp; act: Act; ope
       {workout && (
         <section className="module">
           <p>Hoy: <strong>{workout.name}</strong><span className="muted"> · {workout.exercises.length === 1 ? "1 ejercicio" : `${workout.exercises.length} ejercicios`}</span></p>
-          <button className="link" onClick={() => confirm("¿Descartar el entreno de hoy y las series que has apuntado en él?")
+          <button className="link" onClick={async () => await preguntar("¿Descartar el entreno de hoy?", "Descartar", "Se borran también las series que has apuntado en él.")
             && act(() => core.discardWorkout(), "Entreno descartado: hoy vuelve a tu plan")}>Descartar el entreno</button>
         </section>
       )}

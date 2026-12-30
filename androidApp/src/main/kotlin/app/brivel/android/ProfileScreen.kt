@@ -259,7 +259,7 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
         Spacer(Modifier.height(24.dp))
     } }
     if (confirmDelete) {
-        AlertDialog(onDismissRequest = { confirmDelete = false },
+        AlertDialog(onDismissRequest = { confirmDelete = false }, containerColor = Palette.surface,
             title = { Text("¿Borrar todos tus datos?") },
             text = { Text(app.deleteAllText("móvil")) },
             confirmButton = { TextButton(onClick = { confirmDelete = false; act.suspend("Datos borrados") { app.deleteAllAndDisconnect() } }) { Text("Borrar", color = Palette.danger) } },

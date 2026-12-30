@@ -228,7 +228,7 @@ fun RoutinesCard(app: BrivelApp, act: Act, version: Int) {
     Module {
         PrimaryButton("Nueva rutina", Modifier.fillMaxWidth()) { act.openRoutine("") }
         // Lo escrito y sin guardar se ve y se retoma (R2 sobre R3b C3)
-        draftNew?.let { row(it.name.trim().ifEmpty { "Rutina nueva" }, "borrador sin guardar", "") }
+        draftNew?.let { row(it.name.trim().ifEmpty { "Rutina nueva" }, "Borrador sin guardar", "") }
         if (app.routines.isEmpty() && draftNew == null) Secondary(EMPTY_ROUTINES)
         app.routines.forEach { r ->
             val count = if (r.exercises.size == 1) "1 ejercicio" else "${r.exercises.size} ejercicios"

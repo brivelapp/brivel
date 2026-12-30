@@ -8,6 +8,7 @@ import { ir, rutaActividad, volver } from "./ruta"
 import { Cursor, ElegirColor, Lector, Recorrido, useModo } from "./Recorrido"
 import { chevronLeft } from "./icons"
 import type { ActivityRow, ActivityScreen, BadgeView, BadgesScreen, Curve, GearRow, GearScreen, TrackView, XY, ZoneRow } from "./types"
+import { preguntar } from "./preguntar"
 
 /** Una línea del núcleo (puntos dentro de un cuadrado de lado 1) como SVG; `height`: alto del dibujo sobre 100 de ancho. */
 /** «Tiempo en zonas» como filas con su nombre llano y su cifra: la barra sola no se leía (R7 P7). */
@@ -248,7 +249,7 @@ export function GearCard({ core, act }: { core: WebApp; act: Act }) {
             {!g.inUse && <button className="link" onClick={() => act(() => core.useGear(g.id), `${g.name} está en uso`)}>Poner en uso</button>}
             {!g.retired && <button className="link" onClick={() => act(() => core.retireGear(g.id), `${g.name} está retirado: conserva sus kilómetros`)}>Retirar</button>}
             <button className="link" onClick={() => edit(g)}>Cambiar</button>
-            <button className="link" onClick={() => confirm(`¿Borrar «${g.name}» y sus kilómetros apuntados?`) && act(() => core.deleteGear(g.id), "Material borrado")}>Borrar</button>
+            <button className="link" onClick={async () => await preguntar(`¿Borrar «${g.name}»?`, "Borrar", "Se borran también sus kilómetros apuntados.") && act(() => core.deleteGear(g.id), "Material borrado")}>Borrar</button>
           </div>
         </div>
       ))}

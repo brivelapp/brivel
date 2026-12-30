@@ -8,6 +8,7 @@ import { ExercisePicker, ExerciseSheet } from "./Library"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
 import { minus, plus } from "./icons"
 import { EndDialog } from "./StrengthFlow"
+import { preguntar } from "./preguntar"
 
 const kgText = (w: number | null) => (w == null ? "Sin peso" : String(w).replace(".", ","))
 const amount = (reps: number, timed: boolean) => (timed ? `${reps} s` : String(reps))
@@ -149,7 +150,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
       {screen.free && (
         <div className="row wrap">
           <button className="secondary" onClick={() => setPicking(true)}>Añadir ejercicio</button>
-          {mode === "session" && <button className="link" onClick={() => confirm("¿Descartar el entreno de hoy y las series que has apuntado en él?")
+          {mode === "session" && <button className="link" onClick={async () => await preguntar("¿Descartar el entreno de hoy?", "Descartar", "Se borran también las series que has apuntado en él.")
             && act(() => { core.discardWorkout(); close() }, "Entreno descartado: hoy vuelve a tu plan")}>Descartar el entreno</button>}
         </div>
       )}
@@ -193,7 +194,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
                 <div className="row wrap">
                   <button className="text" onClick={() => more(i)}>Otra serie</button>
                   {ex.sets > Math.max(1, ex.done.length) && <button className="text" onClick={() => edit(() => core.changeWorkoutSets(ex.name, -1))}>Una serie menos</button>}
-                  <button className="text" aria-label={`Quitar ${ex.name}`} onClick={() => (ex.done.length === 0 || confirm(`¿Quitar ${ex.name} y sus series de hoy?`))
+                  <button className="text" aria-label={`Quitar ${ex.name}`} onClick={async () => (ex.done.length === 0 || await preguntar(`¿Quitar ${ex.name} y sus series de hoy?`, "Quitar"))
                     && edit(() => core.removeWorkoutExercise(ex.name), "Ejercicio quitado")}>Quitar</button>
                 </div>
                 {i > 0 && (

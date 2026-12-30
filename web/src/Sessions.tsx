@@ -6,6 +6,7 @@ import type { Act } from "./Today"
 import type { OwnSession, OwnStep } from "./types"
 import { attempt, DAYS, DAY_NAME, daysText, Num } from "./Routines"
 import { Choice } from "./ProfileParts"
+import { preguntar } from "./preguntar"
 
 const EMPTY: OwnSession = { id: "", name: "", sport: "running", steps: [{ name: "", minutes: 30, intensityZone: "Z2", reps: 1, restMinutes: 0 }], days: [], dates: [], since: "" }
 const total = (s: OwnSession) => Math.round(s.steps.reduce((a, x) => a + x.reps * x.minutes + (x.reps > 1 ? x.reps * x.restMinutes : 0), 0))
@@ -73,7 +74,7 @@ function Editor({ core, act, start, close }: { core: WebApp; act: Act; start: Ow
       <p className="muted small">Esos días sustituye a la sesión de ese deporte de tu plan. Sin días, queda guardada para hacerla cuando quieras.</p>
       {error && <p className="caution-text" role="alert">{error}</p>}
       <button className="primary" onClick={() => attempt(() => core.saveOwnSessionJson(JSON.stringify(s)), setError, () => act(close, "Sesión guardada"))}>Guardar</button>
-      {start.id && <button className="link" onClick={() => confirm(`¿Borrar la sesión «${start.name}»?`)
+      {start.id && <button className="link" onClick={async () => await preguntar(`¿Borrar la sesión «${start.name}»?`, "Borrar")
         && act(() => { core.deleteOwnSession(start.id); close() }, "Sesión borrada")}>Borrar sesión</button>}
       <button className="secondary" onClick={close}>Cancelar</button>
     </dialog>

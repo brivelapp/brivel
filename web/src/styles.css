@@ -480,7 +480,7 @@ button[aria-busy="true"] { cursor: progress; opacity: .75; }
 .editing-card.dragging .grip { cursor: grabbing; }
 .edit-tools { align-items: center; }
 .size-pick[aria-checked="true"] { background: var(--ok); color: var(--on-ok); }
-button.text.danger { color: var(--danger); }
+button.text.danger, button.secondary.danger { color: var(--danger); }
 .page-head .head-row { flex: 1 1 280px; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-text); }
 /* El título del widget abre su sitio (R3a P2): se pulsa todo el título, con su chevron; mide 44 px de alto como mínimo */
 .widget-title { display: inline-flex; align-items: center; gap: var(--space-hair); max-width: 100%; min-height: 44px; padding: 0; border-radius: var(--radius-cell);

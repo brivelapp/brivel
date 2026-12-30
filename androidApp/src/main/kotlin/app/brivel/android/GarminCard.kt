@@ -87,7 +87,7 @@ fun GarminCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: 
         }
     }
     if (confirm) {
-        AlertDialog(onDismissRequest = { confirm = false },
+        AlertDialog(onDismissRequest = { confirm = false }, containerColor = Palette.surface,
             title = { Text("¿Desconectar Garmin?") },
             text = { Text(GARMIN_DISCONNECT) },
             confirmButton = { TextButton(onClick = {

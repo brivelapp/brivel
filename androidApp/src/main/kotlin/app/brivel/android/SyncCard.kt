@@ -95,7 +95,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 Secondary(SYNC_ACTIVE)
                 if (showCode) {
                     SelectionContainer { Text(grouped(code), fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold) }
-                    Secondary("Escríbelo en el otro dispositivo, en «Usar en otros dispositivos» → «Tengo un código».")
+                    Secondary("Escríbelo en el otro dispositivo, en Ajustes → «Otros dispositivos» → «Tengo un código».")
                 }
                 ChipRow {
                     PrimaryButton("Sincronizar ahora") { act.syncNow() }
@@ -144,7 +144,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
         }
     }
     if (confirmDelete) {
-        AlertDialog(onDismissRequest = { confirmDelete = false },
+        AlertDialog(onDismissRequest = { confirmDelete = false }, containerColor = Palette.surface,
             title = { Text("¿Borrar la copia del servidor?") },
             text = { Text("Los demás dispositivos dejarán de sincronizar. Los datos de este móvil se quedan.") },
             confirmButton = { TextButton(onClick = {

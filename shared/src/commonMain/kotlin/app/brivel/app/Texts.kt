@@ -197,7 +197,7 @@ const val MIN_AGE = 14  // LOPDGDD art. 7: edad mínima para consentir en Españ
 // Desde 1900: un año a medio teclear («19») no es una edad
 fun ageAllowed(birthYear: Int, currentYear: Int): Boolean = birthYear >= 1900 && currentYear - birthYear >= MIN_AGE
 
-const val PRIVACY_NOTE = "Tus datos se guardan en este móvil. Solo si activas «Usar en otros dispositivos», Brivel guarda " +
+const val PRIVACY_NOTE = "Tus datos se guardan en este móvil. Solo si activas «Otros dispositivos», Brivel guarda " +
     "además una copia cifrada que solo tus dispositivos pueden leer. Si vinculas intervals.icu, la app habla directamente " +
     "con intervals.icu con tu clave, que se guarda cifrada en el almacén seguro del sistema."
 
@@ -230,7 +230,7 @@ const val SYNC_JOIN_NOTE = "Se juntan los datos de este móvil con los de la cop
 // Garmin Connect (política de privacidad, apartado 5): los mismos textos que web/src/Garmin.tsx
 const val GARMIN_POLICY_VERSION = "2026-12-30.8"
 const val GARMIN_TITLE = "Garmin Connect™"
-const val GARMIN_INTRO = "Opcional y en pruebas. Tus actividades con su recorrido, sueño, pasos, pulso en reposo y variabilidad cardiaca del reloj, " +
+const val GARMIN_INTRO = "Opcional y en pruebas. Tus actividades con su recorrido, sueño, pasos, pulso en reposo y variabilidad del pulso del reloj, " +
     "para adaptar tu plan."
 const val GARMIN_HOW = "Garmin manda tus datos al servidor de Brivel, que los cifra al llegar para tus dispositivos y los borra en " +
     "cuanto uno los descarga (o a los 30 días). Brivel no puede leerlos ni los vende. Si sincronizas, la conexión vale para " +

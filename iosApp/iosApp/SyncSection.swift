@@ -41,7 +41,7 @@ struct SyncSection: View {
                 Secondary(TextsKt.SYNC_ACTIVE)
                 if showCode {
                     Text(grouped(code)).font(.num(.m, .semibold)).textSelection(.enabled)
-                    Secondary("Escríbelo en el otro dispositivo, en «Usar en otros dispositivos» → «Tengo un código».")
+                    Secondary("Escríbelo en el otro dispositivo, en Ajustes → «Otros dispositivos» → «Tengo un código».")
                 }
                 FitRow {
                     Button("Sincronizar ahora") { model.syncNow() }.buttonStyle(PrimaryStyle())

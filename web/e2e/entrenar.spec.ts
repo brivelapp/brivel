@@ -266,9 +266,7 @@ test("el editor de rutina tiene su dirección, no pierde lo escrito y añade var
   await page.getByLabel("Nombre").fill("Torso")
   await page.getByRole("button", { name: "lunes" }).click()
   await expect(page.getByText("El lunes era de «Pierna»: al guardar, pasa a «Torso».")).toBeVisible()
-  let asked = ""
-  page.once("dialog", (d) => { asked = d.message(); d.accept() })
   await page.getByRole("button", { name: "Cancelar" }).click()
-  expect(asked).toBe("¿Descartar los cambios?")
+  await page.getByRole("dialog", { name: "¿Descartar los cambios?" }).getByRole("button", { name: "Descartar" }).click()
   await expect(page.getByRole("button", { name: /borrador sin guardar/ })).toHaveCount(0)
 })

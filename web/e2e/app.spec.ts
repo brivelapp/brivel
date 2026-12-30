@@ -105,20 +105,26 @@ test("borrar mis datos desconecta antes Garmin y, sin red, no borra nada", async
     return route.fulfill({ status: 404 })
   })
   await page.reload()
-  const messages: string[] = []
-  page.on("dialog", (d) => { messages.push(d.message()); d.accept() })
+  const pregunta = page.getByRole("dialog", { name: "¿Borrar todos tus datos?" })
   // En Ajustes › Tus datos, como en las apps; ya no en el pie de cada pantalla (decisión 8, R3c P6)
   await expect(page.getByRole("contentinfo")).toHaveCount(0)
   await page.goto("/perfil/ajustes")
   await page.getByRole("button", { name: "Borrar mis datos" }).click()
+  await expect(pregunta).toContainText("Garmin se desconecta")
+  await expect(pregunta.getByRole("button", { name: "Cancelar" })).toBeFocused()  // un Intro sin querer no borra nada
+  await page.keyboard.press("Escape")
+  await expect(pregunta).toHaveCount(0)
+  expect(disconnects).toEqual([])
+  await page.getByRole("button", { name: "Borrar mis datos" }).click()
+  await pregunta.getByRole("button", { name: "Borrar" }).click()
   await expect(page.getByRole("status")).toHaveText("No se ha podido desconectar Garmin, así que no se ha borrado nada. Prueba con conexión.")
-  expect(messages[0]).toContain("Garmin se desconecta")
   await expect(page.getByRole("navigation", { name: "Secciones" })).toBeVisible()  // todo sigue ahí
   // la consola anota el corte de red simulado: no es un error de Brivel
   errors.splice(0, errors.length, ...errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)))
 
   online = true
   await page.getByRole("button", { name: "Borrar mis datos" }).click()
+  await pregunta.getByRole("button", { name: "Borrar" }).click()
   await expect(page.getByRole("heading", { name: "El sistema operativo de tu cuerpo" })).toBeVisible()  // vuelve a la portada
   expect(disconnects).toEqual(["Bearer buzon", "Bearer buzon"])  // el servidor deja de recibir sus datos (UX-R03c-006)
 })
@@ -285,8 +291,8 @@ test("fuerza sin rutina: se monta sobre la marcha, con calentamiento, discos y s
   await expect(page.getByRole("heading", { name: "Fuerza sin rutina" })).toBeVisible()
   await nav.getByRole("button", { name: "Entrenar" }).click()
   await expect(page.getByText("2 ejercicios")).toBeVisible()
-  page.once("dialog", (d) => d.accept())
   await page.getByRole("button", { name: "Descartar el entreno" }).click()
+  await page.getByRole("dialog", { name: "¿Descartar el entreno de hoy?" }).getByRole("button", { name: "Descartar" }).click()
   await expect(page.getByRole("button", { name: "Empezar la fuerza de hoy" })).toBeVisible()
   await nav.getByRole("button", { name: "Hoy" }).click()
   await expect(page.getByRole("heading", { name: "Fuerza sin rutina" })).toHaveCount(0)

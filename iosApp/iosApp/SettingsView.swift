@@ -160,7 +160,7 @@ private struct HealthPage: View {
                 } else {
                     Text(TextsKt.healthReadNote(source: "Apple Salud", device: "iPhone")).font(.body15)
                 }
-                MoreInfo(title: "¿Qué lee exactamente?", text: "Tu sueño y sus fases, tu variabilidad cardíaca, tu pulso en reposo, tu oxígeno en sangre, tu respiración, tu peso, tu grasa corporal, tus pasos y tus entrenamientos, de cualquier reloj o app. Solo lectura. Los permisos se cambian en Ajustes → Salud → Acceso a datos.")
+                MoreInfo(title: "¿Qué lee exactamente?", text: "Tu sueño y sus fases, tu variabilidad del pulso, tu pulso en reposo, tu oxígeno en sangre, tu respiración, tu peso, tu grasa corporal, tus pasos y tus entrenamientos, de cualquier reloj o app. Solo lectura. Los permisos se cambian en Ajustes → Salud → Acceso a datos.")
             }
             if core.data.health != nil {
                 Button("Actualizar ahora") {

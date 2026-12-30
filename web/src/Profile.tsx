@@ -13,6 +13,7 @@ import { ir, useRuta, volver } from "./ruta"
 import { clearKeys } from "./sync"
 import { disconnectGarmin } from "./garmin"
 import { chevronLeft, chevronRight } from "./icons"
+import { preguntar } from "./preguntar"
 
 /** «3 días · 2 h 30 min»: los días con minutos y el total de la semana. */
 const weekLine = (core: WebApp, days: Record<string, number>) => {
@@ -44,7 +45,7 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
 
   // En Ajustes › Tus datos, como en las apps (decisión 8 de Gabriel, R3c P6): antes estaba en el pie de cada pantalla
   const erase = async () => {
-    if (!confirm(`¿Borrar todos tus datos? ${core.deleteAllText()}`)) return
+    if (!await preguntar("¿Borrar todos tus datos?", "Borrar", core.deleteAllText())) return
     // Antes, Garmin: si no, su servidor seguiría mandando tus datos al relevo (UX-R03c-006); sin red no se borra nada
     if (core.garminConnected) {
       try { await disconnectGarmin(core) } catch { return act(() => { throw new Error(core.deleteGarminFailed) }) }

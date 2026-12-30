@@ -133,7 +133,7 @@ export function App({ core }: { core: WebApp }) {
         <main className="question">
           <button className="back" aria-label="Atrás" onClick={() => volver("/")}><Icon src={chevronLeft} size={24} /></button>
           <h1 className="question-title">Iniciar sesión</h1>
-          <p className="muted">Brivel no tiene cuentas con contraseña: en el móvil, abre Perfil → Ajustes → «Usar en otros dispositivos» → «Ver código» y escríbelo aquí.</p>
+          <p className="muted">Brivel no tiene cuentas con contraseña: en el móvil, abre Perfil → Ajustes → «Otros dispositivos» → «Ver código» y escríbelo aquí.</p>
           <SyncCard core={core} onDone={synced} joinOnly />
           {status}
         </main>
