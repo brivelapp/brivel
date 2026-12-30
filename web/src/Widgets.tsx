@@ -66,9 +66,9 @@ function Menu({ w, act, core, close }: { w: WidgetView; act: Act; core: WebApp; 
   const size = (wide: boolean) => { act(() => core.setWidgetWide(w.key, wide)); close(true) }
   return (
     <div className="widget-menu" role="menu" aria-label={`Opciones de ${w.title}`} ref={ref}>
-      <button role="menuitemradio" aria-checked={!w.wide} onClick={() => size(false)}><span className="shape half" />Medio{!w.wide && <span className="menu-tick"><Icon src={check} size={18} /></span>}</button>
-      <button role="menuitemradio" aria-checked={w.wide} onClick={() => size(true)}><span className="shape full" />Ancho{w.wide && <span className="menu-tick"><Icon src={check} size={18} /></span>}</button>
-      <button role="menuitem" className="danger" onClick={() => { act(() => core.removeWidget(w.key)); close(false) }}>{core.widgetRemove}</button>
+      <button className="menu-item" role="menuitemradio" aria-checked={!w.wide} onClick={() => size(false)}><span className="shape half" />Medio{!w.wide && <span className="menu-tick"><Icon src={check} size={18} /></span>}</button>
+      <button className="menu-item" role="menuitemradio" aria-checked={w.wide} onClick={() => size(true)}><span className="shape full" />Ancho{w.wide && <span className="menu-tick"><Icon src={check} size={18} /></span>}</button>
+      <button className="menu-item danger" role="menuitem" onClick={() => { act(() => core.removeWidget(w.key)); close(false) }}>{core.widgetRemove}</button>
     </div>
   )
 }
@@ -170,7 +170,7 @@ function AddWidget({ core, act, close }: { core: WebApp; act: Act; close: () => 
   const add = (wide: boolean) => { act(() => core.addWidget(picked!.key, wide), `${picked!.title}: añadido a Hoy`); close() }
   return (
     <dialog className="sheet" ref={ref} onClose={close} aria-label="Añadir a Hoy">
-      <div className="row"><h2 className="grow">{picked ? picked.title : "Añadir a Hoy"}</h2><button className="text" onClick={close}>Cerrar</button></div>
+      <div className="row"><h2 className="grow">{picked ? picked.title : "Añadir a Hoy"}</h2><button className="secondary" onClick={close}>Cerrar</button></div>
       {picked ? (
         <div className="stack">
           <p className="muted">{picked.description}. Elige el tamaño:</p>

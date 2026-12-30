@@ -4,6 +4,15 @@ Lo de arriba del todo es lo que reciben los testers en TestFlight («Qué probar
 al subir a `master` (docs/PUBLICAR.md). Si la entrada no cambia, TestFlight recibe la versión pero no se avisa a nadie.
 Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el tope de Google Play).
 
+## 2026-12-30
+
+- Al elegir tu plan, el contenido pasa por detrás de los botones en vez de cortarse (iPhone).
+- «Cerrar», «Cancelar» y «Listo» ya son botones en toda la app, no enlaces.
+- Las flechas de mes del Calendario se tocan mejor (iPhone).
+- Con la letra muy grande, la cabecera de la sesión de fuerza no se parte.
+
+Si algo falla, haz una captura y envíala desde TestFlight o a hola@brivel.app.
+
 ## 2026-12-29
 
 - Los botones responden en todo su ancho, no solo al tocar el texto (iPhone).

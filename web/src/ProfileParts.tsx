@@ -193,7 +193,7 @@ export function Callout({ title, text, action, onAction, onClose }:
       <p className="muted small-text">{text}</p>
       <div className="row wrap">
         <button className="secondary" onClick={onAction}>{action}</button>
-        {onClose && <button className="text muted" onClick={onClose}>Cerrar</button>}
+        {onClose && <button className="secondary" onClick={onClose}>Cerrar</button>}
       </div>
     </section>
   )

@@ -177,8 +177,8 @@ fun ZoneChip(zone: String) {
 }
 
 @Composable
-fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Button(onClick, modifier.heightIn(min = 50.dp)) { Text(text, fontSize = Type.body) }
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+    Button(onClick, modifier.heightIn(min = 50.dp), enabled) { Text(text, fontSize = Type.body) }
 
 /** `container`: Palette.surface sobre una tarjeta teñida («Tu cuerpo hoy»), donde el gris no se distingue. */
 @Composable
@@ -249,7 +249,7 @@ fun Callout(title: String, text: String, action: String, onAction: () -> Unit, c
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.inCard), verticalArrangement = Arrangement.spacedBy(Space.text),
         itemVerticalAlignment = Alignment.CenterVertically) {
         SecondaryButton(action, onClick = onAction)
-        close?.let { TextButton(onClick = it) { LinkText("Cerrar", color = Palette.muted) } }
+        close?.let { SecondaryButton("Cerrar", onClick = it) }
     }
 }
 

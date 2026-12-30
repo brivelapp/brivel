@@ -301,6 +301,13 @@ extension View {
     /// En iPad o en horizontal, una columna centrada de 640 puntos: a todo lo ancho, botones y barras medían un palmo.
     func readableWidth() -> some View { frame(maxWidth: 640).frame(maxWidth: .infinity).background(Palette.bg.ignoresSafeArea()).clearEdges() }
 
+    /// Una barra con texto o marcas sobre lo que se desliza: el contenido se desvanece al llegar a ella, sin corte. Si solo
+    /// lleva botones con su propio fondo no hace falta: flotan.
+    func fadingBar(_ edge: VerticalEdge) -> some View {
+        background(LinearGradient(stops: [.init(color: Palette.bg, location: 0.75), .init(color: Palette.bg.opacity(0), location: 1)],
+                                  startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top).ignoresSafeArea())
+    }
+
     /// Abajo, sin el difuminado del color del fondo que iOS 26 pone alrededor de la barra de pestañas: al deslizar, lo de
     /// detrás se ve entero (Gabriel, 2026-12-29). Arriba, el contenido se desvanece solo a la altura de la hora: iOS lo hace
     /// donde hay barra de título, pero Hoy o la Biblioteca no la tienen y el texto se montaba sobre ella (capturas
@@ -420,8 +427,10 @@ struct RowChevron: View {
 /// `fill`: `surface` sobre una tarjeta teñida, donde `chip` apenas se distingue («Tu cuerpo hoy», UX T3).
 struct SecondaryStyle: ButtonStyle {
     var fill: Color = Palette.chip
+    var compact = false  // en una cabecera, junto al título
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.ui(.body, .semibold)).padding(.horizontal, Space.screenX).frame(minHeight: 50)
+        configuration.label.font(.ui(compact ? .secondary : .body, .semibold)).padding(.horizontal, compact ? Space.cards : Space.screenX)
+            .frame(minHeight: compact ? Target.min : Target.button)
             .foregroundStyle(Palette.text).glass(fill, in: Capsule(), enabled: false)  // relleno `chip`: el cristal es de lo que flota (R5 §P3)
             .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(Motion.pressScale(configuration.isPressed)).animation(Motion.press, value: configuration.isPressed)
             .contentShape(TouchArea())
@@ -476,10 +485,11 @@ struct ReasonRow: View {
             VStack(alignment: .leading, spacing: Space.tight) {
                 Text(reason.text).font(.small).fixedSize(horizontal: false, vertical: true)
                 if let tag = reason.evidence {
-                    Button(tag) { open.toggle() }
-                        .font(.ui(.caption, .semibold, relativeTo: .caption2)).foregroundStyle(Palette.muted)
-                        .padding(.horizontal, Space.row).padding(.vertical, Space.hair)
-                        .background(Palette.chip).clipShape(RoundedRectangle(cornerRadius: Radius.cell))
+                    Button { open.toggle() } label: {
+                        Text(tag).font(.ui(.caption, .semibold, relativeTo: .caption2)).foregroundStyle(Palette.muted)
+                            .padding(.horizontal, Space.row).padding(.vertical, Space.hair)
+                            .background(Palette.chip).clipShape(RoundedRectangle(cornerRadius: Radius.cell))
+                    }.buttonStyle(RowStyle())  // la pastilla mide 15 puntos: RowStyle deja tocarla en 44
                     if open {
                         Secondary("\(TextsKt.EVIDENCE_MEANING[tag] ?? "") Fuentes en la documentación del motor.")
                     }
@@ -822,7 +832,7 @@ struct Callout: View {
             FitRow(spacing: Space.cards) {
                 Button(action, action: onAction).buttonStyle(SecondaryStyle())
                 if let onClose {
-                    Button("Cerrar", action: onClose).buttonStyle(TextActionStyle(color: Palette.muted)).frame(minHeight: 44)
+                    Button("Cerrar", action: onClose).buttonStyle(SecondaryStyle())
                 }
             }
         }

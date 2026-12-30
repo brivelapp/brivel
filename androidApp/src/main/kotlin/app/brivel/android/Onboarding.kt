@@ -96,9 +96,7 @@ private fun Question(
             subtitle?.let { Secondary(it) }
             content()
         }
-        Button(onClick = onNext, enabled = nextEnabled, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-            Text(next, fontSize = Type.headline, fontWeight = FontWeight.Bold)
-        }
+        PrimaryButton(next, Modifier.fillMaxWidth(), nextEnabled, onNext)
     }
 }
 
@@ -137,7 +135,7 @@ private fun Welcome(app: BrivelApp, act: Act, onStart: () -> Unit, openPrivacy: 
     }
     val bottom: @Composable ColumnScope.() -> Unit = {
         Text("Gratis, sin cuenta y con tus datos en este móvil.", fontSize = Type.secondary, color = Palette.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text("Empezar", fontSize = Type.headline, fontWeight = FontWeight.Bold) }
+        PrimaryButton("Empezar", Modifier.fillMaxWidth(), onClick = onStart)
         TextButton(onClick = { joining = true }, Modifier.align(Alignment.CenterHorizontally).heightIn(min = Target.min)) { LinkText("Ya uso Brivel en otro dispositivo") }
         TextButton(onClick = openPrivacy, Modifier.align(Alignment.CenterHorizontally).heightIn(min = Target.min)) { LinkText("Política de privacidad", color = Palette.muted) }
     }

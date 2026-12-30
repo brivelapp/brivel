@@ -99,7 +99,7 @@ function CheckIn({ core, act, screen }: { core: WebApp; act: Act; screen: TodayS
             <button className="primary" onClick={() => { act(() => core.answerReadiness(answers.sleep, answers.energy, answers.soreness)); setAnswers(null) }}>
               Ajustar hoy
             </button>
-            <button className="text" onClick={() => setAnswers(null)}>Cancelar</button>
+            <button className="secondary" onClick={() => setAnswers(null)}>Cancelar</button>
           </div>
         </div>
       )}
@@ -135,7 +135,7 @@ function MoveDialog({ core, act, date, slot, close }: { core: WebApp; act: Act; 
   const pick = (to: string) => { ref.current?.close(); act(() => core.moveSession(date, slot, to)) }
   return (
     <dialog className="sheet" ref={ref} onClose={close} aria-labelledby="mover-titulo">
-      <div className="row"><h2 className="grow" id="mover-titulo" tabIndex={-1}>{sheet.title}</h2><button className="text" onClick={() => ref.current?.close()}>Cancelar</button></div>
+      <div className="row"><h2 className="grow" id="mover-titulo" tabIndex={-1}>{sheet.title}</h2><button className="secondary" onClick={() => ref.current?.close()}>Cancelar</button></div>
       <p className="muted small-text">{sheet.text}</p>
       <ul className="move-days">
         {sheet.days.map((d) => (
@@ -371,7 +371,7 @@ export function OtherRaces({ core, act }: { core: WebApp; act: Act }) {
           <label className="field">Nombre de la carrera<input value={race.name} onChange={(e) => setRace({ ...race, name: e.target.value })} /></label>
           <label className="field">Fecha<input type="date" min={today} max={main.date} value={race.date} onChange={(e) => setRace({ ...race, date: e.target.value })} /></label>
           <Segmented options={[["B", "Importante"], ["C", "De preparación"]]} selected={race.priority} onSelect={(priority) => setRace({ ...race, priority })} label="Prioridad" />
-          <div className="row wrap"><button className="primary" type="submit">Añadir</button><button className="text" type="button" onClick={() => setAdding(false)}>Cancelar</button></div>
+          <div className="row wrap"><button className="primary" type="submit">Añadir</button><button className="secondary" type="button" onClick={() => setAdding(false)}>Cancelar</button></div>
         </form>
       ) : (
         <>
@@ -409,7 +409,7 @@ function TestResult({ core, act, date, kind }: { core: WebApp; act: Act; date: s
     <form className="stack" onSubmit={(e) => { e.preventDefault(); act(() => { core.saveTestResult(date, kind, main, hr || null); setOpen(false) }, "Hecho: tus sesiones ya llevan cifras") }}>
       <label className="field">{mainLabel}<input value={main} inputMode="decimal" onChange={(e) => setMain(e.target.value)} /></label>
       {hrLabel && <label className="field">{hrLabel}<input value={hr} inputMode="numeric" onChange={(e) => setHr(e.target.value.replace(/\D/g, ""))} /></label>}
-      <div className="row wrap"><button className="primary" type="submit">Guardar</button><button className="text" type="button" onClick={() => setOpen(false)}>Cancelar</button></div>
+      <div className="row wrap"><button className="primary" type="submit">Guardar</button><button className="secondary" type="button" onClick={() => setOpen(false)}>Cancelar</button></div>
     </form>
   )
 }

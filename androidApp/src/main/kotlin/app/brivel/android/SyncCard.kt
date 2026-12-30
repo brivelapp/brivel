@@ -84,7 +84,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
             code != null && view != SyncView.JOIN && app.syncNeedsConsent -> {
                 SectionTitle("Sincronización en pausa")
                 Secondary(SYNC_POLICY_CHANGED)
-                Button(onClick = { app.acceptSyncPolicy(); act.syncNow() }) { Text(SYNC_ACCEPT) }
+                PrimaryButton(SYNC_ACCEPT) { app.acceptSyncPolicy(); act.syncNow() }
                 TextButton(onClick = { act.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { app.forgetSync() } }) {
                     LinkText("Dejar de sincronizar aquí")
                 }
@@ -98,7 +98,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                     Secondary("Escríbelo en el otro dispositivo, en «Usar en otros dispositivos» → «Tengo un código».")
                 }
                 ChipRow {
-                    Button(onClick = { act.syncNow() }) { Text("Sincronizar ahora") }
+                    PrimaryButton("Sincronizar ahora") { act.syncNow() }
                     TonalButton(onClick = { showCode = !showCode }) { Text(if (showCode) "Ocultar código" else "Ver código") }
                 }
                 TextButton(onClick = { act.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { app.forgetSync() } }) {
@@ -110,7 +110,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 SectionTitle(if (allowCreate) "Usar en otros dispositivos" else "¿Ya usas Brivel en otro dispositivo?")
                 Secondary(if (allowCreate) SYNC_INTRO else "Únete con su código y tendrás aquí los mismos datos.")
                 ChipRow {
-                    if (allowCreate) Button(onClick = { view = SyncView.CREATE }) { Text("Activar") }
+                    if (allowCreate) PrimaryButton("Activar") { view = SyncView.CREATE }
                     TonalButton(onClick = { view = SyncView.JOIN }) { Text("Tengo un código") }
                 }
             }
@@ -128,7 +128,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                 Consent(SYNC_AGE, adult) { adult = it }
                 if (!joining) Secondary(SYNC_NO_RECOVERY)
                 ChipRow {
-                    Button(enabled = consent && adult && (!joining || typed.isNotBlank()), onClick = {
+                    PrimaryButton(if (joining) "Unirse" else "Activar", enabled = consent && adult && (!joining || typed.isNotBlank())) {
                         if (joining) act.suspend("Sincronizado: se han juntado los datos de este móvil con los de la copia") {
                             app.joinSync(typed)
                             view = SyncView.IDLE
@@ -137,7 +137,7 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
                             view = SyncView.IDLE
                             showCode = true
                         }
-                    }) { Text(if (joining) "Unirse" else "Activar") }
+                    }
                     TonalButton(onClick = { view = SyncView.IDLE }) { Text("Cancelar") }
                 }
             }

@@ -72,7 +72,8 @@ final class ToquesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Responder 3 preguntas"].firstMatch.waitForExistence(timeout: 30))
         deslizar("menus-hoy")
         for (nombre, args) in [("menus-biblioteca", ["-tab", "2", "-page", "library"]), ("menus-ajustes", ["-tab", "4", "-settings", "YES"]),
-                               ("menus-fuerza", ["-tab", "0", "-strength", "auto"])] {
+                               ("menus-fuerza", ["-tab", "0", "-strength", "auto"]),
+                               ("menus-objetivo", ["-step", "1", "-brivel.data", "{}"]), ("menus-aviso-salud", ["-step", "7", "-brivel.data", "{}"])] {
             app.terminate()
             app.launchArguments = args
             app.launch()

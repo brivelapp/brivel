@@ -134,7 +134,7 @@ legend { font-size: var(--type-secondary); margin-bottom: 6px; }
 .strength:not(:has(.action-bar)) { padding-bottom: var(--space-section); }  /* «Sesión» y «Sesión completa», sin barra */
 .strength-title { font-size: var(--type-headline); }
 .strength-title:focus, .rest-ring:focus, main h1:focus { outline: none; }  /* reciben el foco solo para que el teclado siga desde ahí (el h1, al cambiar de pantalla: src/ruta.ts) */
-.strength .strength-close { align-self: center; }
+.strength .strength-close { align-self: center; min-height: 44px; padding: 0 var(--space-cards); font-size: var(--type-secondary); }
 .set-dots { display: flex; gap: var(--space-text); }
 .set-dots span { flex: 1; height: 5px; border-radius: var(--radius-mark); background: var(--chip); }
 .set-dots span.on { background: var(--ok); }

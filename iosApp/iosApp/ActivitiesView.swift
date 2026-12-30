@@ -496,7 +496,7 @@ private struct GearEditor: View {
                 TextField("Avisar al pasar de (km, opcional)", text: $limitKm).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
                 if let error { Secondary(error, color: Palette.caution) }
                 Button { save() } label: { Text("Guardar").frame(maxWidth: .infinity) }.buttonStyle(PrimaryStyle())
-                Button("Cancelar") { if changed { asking = true } else { dismiss() } }.font(.ui(.secondary, .bold)).buttonStyle(TextActionStyle())
+                Button { if changed { asking = true } else { dismiss() } } label: { Text("Cancelar").frame(maxWidth: .infinity) }.buttonStyle(SecondaryStyle())
             }.padding(Space.screenX)
         }
         .keyboardDone()

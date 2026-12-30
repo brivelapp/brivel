@@ -67,7 +67,7 @@ struct OtherRacesView: View {
                                                 priority: priority, distanceKm: nil, trail: false)
                             model.run("Carrera añadida") { try core.addRace(race: race); adding = false; name = "" }
                         }.buttonStyle(PrimaryStyle())
-                        Button("Cancelar") { adding = false }.buttonStyle(TextActionStyle())
+                        Button("Cancelar") { adding = false }.buttonStyle(SecondaryStyle())
                     }
                 } else {
                     Secondary("El plan afina unos días antes de cada una y te deja recuperar después.")

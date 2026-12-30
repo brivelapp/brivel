@@ -197,7 +197,7 @@ export function App() {
         <span className="brand"><span className="brand-mark"><Pulse size={20} /></span>brivel</span>
         <div className="tabs">
           {TABS.map(([t, label]) => (
-            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => ir(`/${t}`)}>{label}</button>
+            <button key={t} className="tab" aria-current={tab === t ? "page" : undefined} onClick={() => ir(`/${t}`)}>{label}</button>
           ))}
         </div>
       </nav>

@@ -230,7 +230,7 @@ private fun ProgressTiles(app: BrivelApp, version: Int, act: Act, nav: Nav) {
             Column(Modifier.navigationBarsPadding().padding(start = Space.screenX, end = Space.screenX, bottom = Space.section), verticalArrangement = Arrangement.spacedBy(Space.group)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Elige 4", fontSize = Type.cardTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    TextButton(enabled = chosen.size == 4, onClick = { editing = null; act.run { app.setProgressTiles(chosen) } }) { LinkText("Listo") }
+                    PrimaryButton("Listo", enabled = chosen.size == 4) { editing = null; act.run { app.setProgressTiles(chosen) } }
                 }
                 Secondary("Los cuatro de arriba en Progreso. Lo que no elijas sigue debajo. ${chosen.size} de 4.")
                 ChipRow {

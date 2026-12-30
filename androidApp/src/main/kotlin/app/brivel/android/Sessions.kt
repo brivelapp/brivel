@@ -103,7 +103,7 @@ private fun SessionEditor(app: BrivelApp, act: Act, start: OwnSession, close: ()
             }
             Secondary("Esos días sustituye a la sesión de ese deporte de tu plan. Sin días, queda guardada para hacerla cuando quieras.")
             error?.let { Text(it, color = Palette.danger) }
-            Button(onClick = { attempt({ error = it }) { app.saveOwnSession(s); act.run("Sesión guardada") { close() } } }, modifier = Modifier.fillMaxWidth()) { Text("Guardar") }
+            PrimaryButton("Guardar", Modifier.fillMaxWidth()) { attempt({ error = it }) { app.saveOwnSession(s); act.run("Sesión guardada") { close() } } }
             if (start.id.isNotEmpty()) TextButton(onClick = { confirmDelete = true }) { LinkText("Borrar sesión") }
         }
     }
