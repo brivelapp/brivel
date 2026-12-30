@@ -170,7 +170,7 @@ jobs:
           # Teclado de software en el simulador (con el del Mac conectado no sale y no se ve «Listo»)
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl list runtimes
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and x['name'].endswith(' Pro')))")  # de una pantalla: el primero de Xcode 27 es el plegable y no se deja capturar
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/Brivel.app
@@ -331,7 +331,7 @@ jobs:
           rs=[r for r in json.load(sys.stdin)['runtimes'] if r['platform']=='iOS' and r['isAvailable']]
           rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
           old=rs[0] if len(rs)>1 else None
-          t=old and next((d['identifier'] for d in old.get('supportedDeviceTypes',[]) if d['name'].startswith('iPhone')),None)
+          t=old and next((d['identifier'] for d in old.get('supportedDeviceTypes',[]) if d['name'].startswith('iPhone') and 'Duo' not in d['name']),None)
           print(old['identifier'],t,old['version']) if t else print('- - -')")
           if [ "$OLDRT" != "-" ]; then
             OLD=$(xcrun simctl create "iPhone viejo" "$OLDTYPE" "$OLDRT")
