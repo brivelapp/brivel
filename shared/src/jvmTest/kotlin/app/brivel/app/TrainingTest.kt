@@ -226,6 +226,7 @@ class TrainingTest {
         assertEquals(listOf(25.0, 2.5), platesPerSide(75.0))
         assertEquals(listOf(25.0), platesPerSide(65.0, barKg = 15.0))  // con otra barra
         assertEquals(emptyList(), platesPerSide(20.0))
+        for (sinFin in listOf(99_999_999_999.0, Double.POSITIVE_INFINITY, Double.NaN)) assertNull(platesPerSide(sinFin))  // el mono, 2026-12-30
         assertNull(platesPerSide(15.0))  // menos que la barra
         assertNull(platesPerSide(21.0))  // medio kilo por lado: no hay disco
         assertEquals("Por lado: 25 + 2,5 kg (barra de 20 kg)", platesText(75.0))

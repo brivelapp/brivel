@@ -25,8 +25,8 @@ struct ProfileDraft {
     }
 
     var core: UserProfile {
-        UserProfile(birthYear: birthYear.map { KotlinInt(int: Int32($0)) }, level: level, strength: strength, cardio: cardio,
-                    days: days.mapValues { KotlinInt(int: Int32($0)) }, renameActivities: renameActivities,
+        UserProfile(birthYear: birthYear.map { KotlinInt(int: Int32(clamping: $0)) }, level: level, strength: strength, cardio: cardio,
+                    days: days.mapValues { KotlinInt(int: Int32(clamping: $0)) }, renameActivities: renameActivities,
                     screening: screening)
     }
 }
@@ -104,7 +104,7 @@ struct ProfileView: View {
     private func weekLine(_ days: [String: Int]) -> String {
         let on = days.values.filter { $0 > 0 }
         if on.isEmpty { return "Sin días puestos" }
-        return "\(on.count) \(on.count == 1 ? "día" : "días") · \(TextsKt.weekTimeText(days: days.mapValues { KotlinInt(int: Int32($0)) }))"
+        return "\(on.count) \(on.count == 1 ? "día" : "días") · \(TextsKt.weekTimeText(days: days.mapValues { KotlinInt(int: Int32(clamping: $0)) }))"
     }
 
     private func save() {

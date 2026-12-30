@@ -52,7 +52,7 @@ enum RestAlert {
         guard left > 1 else { return }
         let content = UNMutableNotificationContent()
         content.title = RestKt.REST_DONE
-        content.body = RestKt.restNextText(exercise: exercise, set: Int32(set))  // «Siguiente: serie 3 de Sentadilla», del núcleo
+        content.body = RestKt.restNextText(exercise: exercise, set: Int32(clamping: set))  // «Siguiente: serie 3 de Sentadilla», del núcleo
         content.sound = .default
         content.userInfo = ["date": date]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content,

@@ -65,7 +65,7 @@ struct WeekBars: View {
             TitleRow {
                 Secondary(count == 1 ? "1 día" : "\(count) días")
             } trailing: {
-                Text(TextsKt.weekTimeText(days: shown.mapValues { KotlinInt(int: Int32($0)) }))
+                Text(TextsKt.weekTimeText(days: shown.mapValues { KotlinInt(int: Int32(clamping: $0)) }))
                     .font(.num(.s, .semibold)).foregroundStyle(Palette.ok)
             }
             VStack(spacing: 0) {
@@ -157,5 +157,5 @@ struct ChoiceCards: View {
 
 func ageOk(_ year: Int?) -> Bool {
     guard let year else { return false }
-    return TextsKt.ageAllowed(birthYear: Int32(year), currentYear: Int32(Calendar.current.component(.year, from: Date())))
+    return TextsKt.ageAllowed(birthYear: Int32(clamping: year), currentYear: Int32(clamping: Calendar.current.component(.year, from: Date())))
 }

@@ -966,7 +966,7 @@ class BrivelApp(
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun logLift(date: String, exercise: String, weightKg: Double?, reps: Int, sets: Int) {
         require(date <= today().toString()) { "No se puede apuntar una sesión futura" }
-        require(reps in 1..100 && sets in 1..20 && (weightKg == null || weightKg in 0.0..500.0)) { "Revisa el peso y las repeticiones" }
+        require(reps in 1..100 && sets in 1..20 && (weightKg == null || weightKg in 0.0..MAX_LIFT_KG)) { "Revisa el peso y las repeticiones" }
         val name = exerciseName(exercise)
         save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise == name } +
             (1..sets).map { SetLog(date, name, it, weightKg, reps) }))
@@ -1026,7 +1026,7 @@ class BrivelApp(
     @Throws(Exception::class)
     fun logSet(date: String, exercise: String, set: Int, weightKg: Double?, reps: Int, rir: Int?, kind: String?) {
         require(date <= today().toString()) { "No se puede apuntar una sesión futura" }
-        require(exercise.isNotBlank() && set in 1..20 && reps in 1..600 && (weightKg == null || weightKg in 0.0..500.0) &&
+        require(exercise.isNotBlank() && set in 1..20 && reps in 1..600 && (weightKg == null || weightKg in 0.0..MAX_LIFT_KG) &&
             (rir == null || rir in 0..10)) { "Revisa el peso y las repeticiones" }
         requireInternal(kind == null || kind in SET_KINDS) { "Tipo de serie no válido" }
         save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise == exercise && it.set == set } +
@@ -1118,7 +1118,7 @@ class BrivelApp(
         require(date <= today().toString()) { "No se puede apuntar una sesión futura" }
         // Sin filas, una sesión que no se apunta serie a serie (equilibrio): solo queda hecha
         require(rows.isEmpty() || rows.any { it.sets > 0 }) { "Apunta al menos una serie" }
-        require(rows.all { it.sets in 0..20 && it.reps in 1..600 && (it.weightKg == null || it.weightKg in 0.0..500.0) }) { "Revisa el peso y las repeticiones" }
+        require(rows.all { it.sets in 0..20 && it.reps in 1..600 && (it.weightKg == null || it.weightKg in 0.0..MAX_LIFT_KG) }) { "Revisa el peso y las repeticiones" }
         val names = rows.map { it.exercise }.toSet()
         save(data.copy(sets = data.sets.filterNot { it.date == date && it.exercise in names } +
             rows.flatMap { r -> (1..r.sets).map { SetLog(date, r.exercise, it, r.weightKg, r.reps) } }))

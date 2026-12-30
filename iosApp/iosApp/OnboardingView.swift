@@ -103,7 +103,7 @@ struct OnboardingView: View {
         let profile = draft.core
         let race = self.race
         let firstTime = !hasProfile
-        let year = draft.birthYear.map { KotlinInt(int: Int32($0)) }
+        let year = draft.birthYear.map { KotlinInt(int: Int32(clamping: $0)) }
         model.run {
             if goal == .own && firstTime {
                 try model.core.startWithoutPlan(birthYear: year)

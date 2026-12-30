@@ -135,10 +135,13 @@ val PLATES = listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25)
 // shortcut: barra olímpica de 20 kg fija; hacerla elegible (15 kg, 10 kg) cuando alguien entrene con otra
 const val BAR_KG = 20.0
 
+/** Lo más que se puede apuntar en una serie. También es el tope de los discos: con un peso sin fin, la lista tampoco lo tenía. */
+const val MAX_LIFT_KG = 500.0
+
 /** Discos por cada lado para que la barra pese `totalKg`; null si pesa menos que la barra o no sale con esos discos. */
 fun platesPerSide(totalKg: Double, barKg: Double = BAR_KG): List<Double>? {
     var left = (totalKg - barKg) / 2
-    if (left < 0) return null
+    if (left < 0 || totalKg !in 0.0..MAX_LIFT_KG) return null
     val out = mutableListOf<Double>()
     for (p in PLATES) while (left >= p - 1e-9) {
         out += p

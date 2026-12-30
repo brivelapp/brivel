@@ -226,7 +226,7 @@ struct ActivitiesSection: View {
         var ok = 0
         var errors: [String] = []
         for (i, url) in urls.enumerated() {
-            let progress = TextsKt.importingText(n: Int32(i + 1), of: Int32(urls.count))
+            let progress = TextsKt.importingText(n: Int32(clamping: i + 1), of: Int32(clamping: urls.count))
             busy = progress
             if urls.count > 1 { model.announce(progress) }  // VoiceOver oye por cuál va (R9)
             try? await Task.sleep(for: .milliseconds(50))
@@ -247,7 +247,7 @@ struct ActivitiesSection: View {
         busy = nil
         files = []
         if urls.count == 1, let id { open = id }
-        model.run(((ok > 0 ? [TextsKt.importedText(count: Int32(ok))] : []) + errors).joined(separator: ". ")) {}
+        model.run(((ok > 0 ? [TextsKt.importedText(count: Int32(clamping: ok))] : []) + errors).joined(separator: ". ")) {}
     }
 
     var body: some View {

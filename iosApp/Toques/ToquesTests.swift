@@ -45,22 +45,26 @@ final class ToquesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Ajustar hoy"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió las preguntas")
     }
 
-    /// La auditoría de accesibilidad de Apple en cada pestaña: nombres para VoiceOver, contraste, zonas de toque y texto que se
-    /// corta. De momento apunta lo que encuentra («AUDITORIA …» en el registro) sin fallar; lo que quede limpio, que falle.
-    func testAuditoriaDeAccesibilidad() throws {
-        var hallazgos: [String] = []
+    /// La auditoría de accesibilidad de Apple en cada pestaña: nombres para VoiceOver, zonas de toque, texto que se corta y
+    /// contraste. De momento apunta lo que encuentra («AUDITORIA …» en el registro) sin fallar; lo que quede limpio, que falle.
+    /// Tipo a tipo: toda junta no acababa a tiempo en el simulador del CI (52850848854), y sin acabar no dice nada.
+    func testAuditoriaDeAccesibilidad() {
+        let tipos: [(String, XCUIAccessibilityAuditType)] = [("nombre", .sufficientElementDescription), ("toque", .hitRegion),
+                                                             ("cortado", .textClipped), ("contraste", .contrast)]
         for pestana in ["Hoy", "Calendario", "Entrenar", "Progreso", "Perfil"] {
             app.tabBars.buttons[pestana].firstMatch.tap()
-            try app.performAccessibilityAudit { h in
-                hallazgos.append("AUDITORIA \(pestana): \(h.compactDescription) · \(h.element?.label ?? "sin nombre")")
-                return true
+            for (nombre, tipo) in tipos {
+                do {
+                    try app.performAccessibilityAudit(for: tipo) { h in
+                        print("AUDITORIA \(pestana) · \(nombre): \(h.compactDescription) · \(h.element?.label ?? "sin elemento")")
+                        return true
+                    }
+                    print("AUDITORIA \(pestana) · \(nombre): terminada")
+                } catch {
+                    print("AUDITORIA \(pestana) · \(nombre): sin terminar (\(error.localizedDescription))")
+                }
             }
         }
-        hallazgos.forEach { print($0) }
-        let nota = XCTAttachment(string: hallazgos.joined(separator: "\n"))
-        nota.name = "auditoria-accesibilidad"
-        nota.lifetime = .keepAlways
-        add(nota)
     }
 
     func testPrincipalRespondePorElBorde() {

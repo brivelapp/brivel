@@ -54,8 +54,8 @@ struct RoutineEditor: View {
     private var draft: [AnyHashable] { [name, selected, exercises, rir] }
     private var routine: Routine {
         Routine(id: id, name: name,
-                exercises: exercises.map { RoutineExercise(name: $0.name, sets: Int32($0.sets), low: Int32($0.low), high: Int32($0.high), linked: $0.linked) },
-                days: selected, rir: Int32(rir), since: start?.since ?? "")
+                exercises: exercises.map { RoutineExercise(name: $0.name, sets: Int32(clamping: $0.sets), low: Int32(clamping: $0.low), high: Int32(clamping: $0.high), linked: $0.linked) },
+                days: selected, rir: Int32(clamping: rir), since: start?.since ?? "")
     }
     /// Distinto de lo guardado: es un borrador, y cerrar sin guardar pregunta (lo mismo que mira el núcleo en saveRoutineDraft).
     private var changed: Bool {

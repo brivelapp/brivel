@@ -6,7 +6,10 @@ import Shared
 
 private let weekDays: [(String, String)] = [("MON", "L"), ("TUE", "M"), ("WED", "X"), ("THU", "J"), ("FRI", "V"), ("SAT", "S"), ("SUN", "D")]
 
-private func decimal(_ text: String) -> Double { Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+/// Con tope: con veinte cifras tecleadas, `Int(…)` cerraba la app al sumar los minutos. Lo que no vale lo dice el núcleo al guardar.
+private func decimal(_ text: String) -> Double {
+    Double(text.replacingOccurrences(of: ",", with: ".")).map { $0.isFinite ? min($0, 100_000) : 0 } ?? 0
+}
 
 /// Un paso mientras se edita: los números, como texto, para poder teclear la coma y dejar el campo vacío.
 private struct DraftStep: Identifiable, Hashable {
@@ -17,7 +20,7 @@ private struct DraftStep: Identifiable, Hashable {
     var reps = "1"
     var rest = "0"
 
-    var repeats: Int { Int(reps) ?? 0 }
+    var repeats: Int { min(Int(reps) ?? 0, 1_000) }
     var total: Double { Double(repeats) * decimal(minutes) + (repeats > 1 ? Double(repeats) * decimal(rest) : 0) }
 }
 
@@ -138,7 +141,7 @@ private struct SessionEditor: View {
 
     private func save() {
         let session = OwnSession(id: start?.id ?? "", name: name, sport: sport,
-                                 steps: steps.map { OwnStep(name: $0.name, minutes: decimal($0.minutes), intensityZone: $0.zone, reps: Int32($0.repeats), restMinutes: decimal($0.rest)) },
+                                 steps: steps.map { OwnStep(name: $0.name, minutes: decimal($0.minutes), intensityZone: $0.zone, reps: Int32(clamping: $0.repeats), restMinutes: decimal($0.rest)) },
                                  days: selected, dates: start?.dates ?? [], since: "")
         // El aviso general no se ve con la hoja abierta: el error se enseña dentro de ella
         do { _ = try model.core.saveOwnSession(session: session) } catch { saveError = error.localizedDescription; return }

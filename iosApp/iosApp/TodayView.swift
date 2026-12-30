@@ -169,7 +169,7 @@ private struct CheckIn: View {
                 Button("Ajustar hoy") {
                     let (s, e, a) = (sleep, energy, soreness)
                     open = false
-                    model.run { try model.core.answerReadiness(sleep: Int32(s), energy: Int32(e), soreness: Int32(a)) }
+                    model.run { try model.core.answerReadiness(sleep: Int32(clamping: s), energy: Int32(clamping: e), soreness: Int32(clamping: a)) }
                 }.buttonStyle(PrimaryStyle())
                 Button("Cancelar") { open = false }.buttonStyle(SecondaryStyle(fill: Palette.surface))
             }

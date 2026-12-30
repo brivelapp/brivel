@@ -22,7 +22,7 @@ final class AppModel: ObservableObject {
         core.connectEmpty = TextsKt.CONNECT_EMPTY_IOS  // lo que esa plataforma puede conectar (R8 §P8)
         // La hora local de una actividad importada o grabada: el desfase del iPhone en ese momento
         core.utcOffsetSeconds = { epoch in
-            KotlinInt(int: Int32(TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(epoch.int64Value)))))
+            KotlinInt(int: Int32(clamping: TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(epoch.int64Value)))))
         }
         WatchPairing.shared.start()
         // Con un descanso en marcha (la app se cerró desde Recientes), la sesión abierta desde el primer pintado (R4 P-05,

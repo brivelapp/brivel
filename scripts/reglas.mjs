@@ -345,6 +345,14 @@ const REGLAS = [
     mal: `Switch(timed, { timed = it })`, bien: `SwitchRow(timed, { timed = it }) { Text("Va por tiempo") }`,
   },
   {
+    id: "int32-que-cierra-la-app",
+    origen: "2026-12-30: Int32(n) cierra la app si n no cabe; los minutos de una sesión propia lo hacían con veinte cifras (Int de un Double enorme)",
+    archivos: /^iosApp\/iosApp\/.*\.swift$/, ruta: "iosApp/iosApp/X.swift", salvo: /restOverText\(secondsAgo/,
+    patron: /\bInt32\((?!clamping:)/,
+    mensaje: "Int32(clamping: n): sin eso, un número que no cabe cierra la app.",
+    mal: `KotlinInt(int: Int32($0))`, bien: `KotlinInt(int: Int32(clamping: $0))`,
+  },
+  {
     id: "nombre-unico",
     origen: "2026-12-30: la misma cosa con dos nombres en pantalla («variabilidad cardiaca» y «variabilidad del pulso»; «Usar en otros dispositivos», que ya no es el nombre del menú)",
     archivos: /^(androidApp\/src\/main\/.*\.kt|iosApp\/(iosApp\/.*\.swift|project\.yml)|web\/src\/.*\.tsx|shared\/src\/commonMain\/.*\/app\/.*\.kt)$/, soloTexto: true,

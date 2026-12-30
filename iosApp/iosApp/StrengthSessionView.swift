@@ -4,7 +4,7 @@ import Shared
 // Sesión de fuerza a pantalla completa: Serie (una cada vez, números grandes) y Sesión (toda la sesión en tabla)
 
 private func kgText(_ w: Double?) -> String { w.map { LiftsKt.kg(v: $0).replacingOccurrences(of: " kg", with: "") } ?? "Sin peso" }
-private func amount(_ reps: Int, timed: Bool) -> String { timed ? FormatsKt.secondsText(seconds: Int32(reps)) : "\(reps)" }
+private func amount(_ reps: Int, timed: Bool) -> String { timed ? FormatsKt.secondsText(seconds: Int32(clamping: reps)) : "\(reps)" }
 private func setText(_ s: LoggedSet, timed: Bool) -> String {
     (s.weightKg.map { "\(kgText($0.doubleValue)) × " } ?? "") + amount(Int(s.reps), timed: timed)
 }
@@ -241,8 +241,8 @@ struct StrengthSessionView: View {
                      remove: remove,
                      rate: { rir in
                          guard case let (ex, s)? = logged else { return }
-                         model.run { try model.core.logSet(date: date, exercise: ex.name, set: s.set, weightKg: s.weightKg, reps: s.reps, rir: KotlinInt(int: Int32(rir)), kind: s.kind) }
-                         logged = (ex, LoggedSet(set: s.set, weightKg: s.weightKg, reps: s.reps, rir: KotlinInt(int: Int32(rir)), kind: s.kind))
+                         model.run { try model.core.logSet(date: date, exercise: ex.name, set: s.set, weightKg: s.weightKg, reps: s.reps, rir: KotlinInt(int: Int32(clamping: rir)), kind: s.kind) }
+                         logged = (ex, LoggedSet(set: s.set, weightKg: s.weightKg, reps: s.reps, rir: KotlinInt(int: Int32(clamping: rir)), kind: s.kind))
                      })
         } else if inSet, let e {
             SetView(e: e, setNo: setNo, next: exercises.indices.contains(current + 1) ? exercises[current + 1] : nil,
@@ -341,7 +341,7 @@ struct StrengthSessionView: View {
     /// La serie que toca según el núcleo (alterna las superseries); sin ninguna, la sesión completa.
     @discardableResult
     private func goNext(_ from: Int) -> Bool {
-        if let next = model.core.nextSet(date: date, current: Int32(from)) {
+        if let next = model.core.nextSet(date: date, current: Int32(clamping: from)) {
             current = Int(next.exercise)
             setNo = Int(next.set)
             return true
@@ -372,13 +372,13 @@ struct StrengthSessionView: View {
         // deshace; corregir una ya apuntada es logSet, que no toca el descanso
         let ok = model.run {
             if editing {
-                try model.core.logSet(date: date, exercise: e.name, set: Int32(setNo), weightKg: kg, reps: Int32(reps), rir: previousRir, kind: kind)
+                try model.core.logSet(date: date, exercise: e.name, set: Int32(clamping: setNo), weightKg: kg, reps: Int32(clamping: reps), rir: previousRir, kind: kind)
             } else {
-                try model.core.setDone(date: date, exercise: e.name, set: Int32(setNo), weightKg: kg, reps: Int32(reps), kind: kind)
+                try model.core.setDone(date: date, exercise: e.name, set: Int32(clamping: setNo), weightKg: kg, reps: Int32(clamping: reps), kind: kind)
             }
         }
         guard ok else { return }  // «Revisa el peso…»: el aviso lo dice y la serie sigue en pantalla
-        logged = (e, LoggedSet(set: Int32(setNo), weightKg: kg, reps: Int32(reps), rir: previousRir, kind: kind))
+        logged = (e, LoggedSet(set: Int32(clamping: setNo), weightKg: kg, reps: Int32(clamping: reps), rir: previousRir, kind: kind))
         adding = false
         goNext(current)
         if !editing { restView = model.core.rest(date: date) != nil }
@@ -387,7 +387,7 @@ struct StrengthSessionView: View {
     /// «Borrar la serie»: el camino fijo, sin límite de tiempo, de «Deshacer» (decisión 1 del director); sigue por la que toca.
     private func remove(_ ex: StrengthExercise, _ set: Int) {
         let i = model.core.strengthScreen(date: date)?.exercises.firstIndex { $0.name == ex.name } ?? current
-        model.run { model.core.deleteSet(date: date, exercise: ex.name, set: Int32(set)) }
+        model.run { model.core.deleteSet(date: date, exercise: ex.name, set: Int32(clamping: set)) }
         logged = nil
         restView = false
         adding = false

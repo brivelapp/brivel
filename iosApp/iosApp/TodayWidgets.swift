@@ -82,8 +82,8 @@ private struct WidgetCard: View {
 
     /// Lo pone en `to` y lo anuncia («Sueño, ahora 2.º de 4»); el texto se pide antes, porque el núcleo lo calcula sin moverlo.
     private func move(to: Int) {
-        let said = model.core.widgetPositionAnnouncement(key: widget.key, to: Int32(to))
-        let moved = model.run { model.core.moveWidget(key: widget.key, to: Int32(to)) }
+        let said = model.core.widgetPositionAnnouncement(key: widget.key, to: Int32(clamping: to))
+        let moved = model.run { model.core.moveWidget(key: widget.key, to: Int32(clamping: to)) }
         if moved { model.announce(said) }
     }
 
@@ -114,8 +114,8 @@ private struct WidgetCard: View {
     }
 
     private func move(key: String, to: Int) {
-        let said = model.core.widgetPositionAnnouncement(key: key, to: Int32(to))
-        let moved = model.run { model.core.moveWidget(key: key, to: Int32(to)) }
+        let said = model.core.widgetPositionAnnouncement(key: key, to: Int32(clamping: to))
+        let moved = model.run { model.core.moveWidget(key: key, to: Int32(clamping: to)) }
         if moved { model.announce(said) }
     }
 

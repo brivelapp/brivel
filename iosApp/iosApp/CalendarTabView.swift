@@ -19,7 +19,7 @@ struct CalendarTabView: View {
 
     var body: some View {
         let _ = model.version
-        let screen = model.core.month(year: Int32(year), month: Int32(month))
+        let screen = model.core.month(year: Int32(clamping: year), month: Int32(clamping: month))
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: Space.cards) {

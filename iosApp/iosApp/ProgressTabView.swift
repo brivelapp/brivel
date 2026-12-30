@@ -422,7 +422,7 @@ private struct TrendChart: View {
 
     var body: some View {
         // La ventana, el resumen para el lector y los pies los da el núcleo (chartView en Charts.kt)
-        let view = ChartsKt.chartView(m: metric, days: Int32(days))
+        let view = ChartsKt.chartView(m: metric, days: Int32(clamping: days))
         let shown = view.points
         let points = shown.map { $0.value }
         let index = Dictionary(uniqueKeysWithValues: shown.enumerated().map { ($1.date, $0) })

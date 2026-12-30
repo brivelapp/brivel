@@ -137,7 +137,7 @@ private struct ReminderRow: View {
         .notificationsDeniedAlert($denied)
         if let hour = core.data.reminderHour?.intValue {
             Stepper(String(format: "A las %02d:00", hour), value: Binding(get: { hour }, set: { h in
-                model.run { try core.setReminder(hour: KotlinInt(int: Int32((h + 24) % 24))) }
+                model.run { try core.setReminder(hour: KotlinInt(int: Int32(clamping: (h + 24) % 24))) }
             }), in: -1...24)
             .font(.mono(.body))
             MoreInfo(title: "¿Cuándo avisa?", text: "Un aviso con la sesión del día. Los días de descanso o con todo hecho no avisa.")
