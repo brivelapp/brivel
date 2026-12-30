@@ -516,6 +516,19 @@ button.text.widget-empty { padding-block: var(--space-text); border-radius: var(
   .widget-menu { position: fixed; top: auto; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
 }
 /* La sesión de hoy compacta; en el ordenador, la que se ve a la derecha va remarcada */
+/* La semana del día elegido, debajo del mes (Calendar.tsx) */
+.week-title { font-size: var(--type-headline); font-weight: 700; }
+.week-rows { list-style: none; padding: 0; margin-inline: calc(-1 * var(--space-row)); }
+.week-row { display: flex; align-items: center; gap: var(--space-row); padding-inline: var(--space-row); border-radius: var(--radius-inset); }
+.week-row + .week-row { border-top: 1px solid var(--chip); }
+.week-row.selected { background: var(--ok-soft); }
+.week-row.selected button.text { background-color: var(--surface); }
+button.week-day { flex: 1; min-width: 0; min-height: 48px; padding: var(--space-row) 0; border-radius: 0; background: none; color: var(--text); text-align: left; display: flex; align-items: center; gap: var(--space-in-card); }
+.week-label { flex: none; width: 3.4rem; font-size: var(--type-label); color: var(--muted); }
+.week-label.today { color: var(--ok); font-weight: 700; }
+.week-session { display: flex; align-items: center; gap: var(--space-row); }
+.week-session .icon { color: var(--muted); }
+.week-moves { display: flex; flex-direction: column; }
 /* La semana en tres cifras, entre el estado y las sesiones; con letra grande bajan de fila */
 .figures { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: var(--space-row); }
 .figures li { display: flex; flex-direction: column; gap: var(--space-hair); padding: var(--space-in-card) var(--space-group); border-radius: var(--radius-inset); background: var(--surface); }

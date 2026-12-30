@@ -239,6 +239,7 @@ class WebApp {
 
     // Calendario y Progreso, como en las apps
     fun monthJson(year: Int, month: Int): String = cachedJson("month", year, month) { app.month(year, month) }
+    fun calendarWeekJson(date: String): String = cachedJson("calendarWeek", date) { app.calendarWeek(date) }
     fun dayJson(date: String): String = cachedJson("day", date) { app.day(date) }
     fun progressJson(): String = cachedJson("progress") { app.progress() }
     fun planOverviewJson(): String? = app.planOverview()?.let { plan -> cachedJson("plan") { plan } }
@@ -249,7 +250,7 @@ class WebApp {
      * un móvil lento y se hace con la pantalla quieta, no con el toque. Un fallo aquí no debe cerrar nada.
      */
     fun warmCalendar() {
-        runCatching { browserToday().let { monthJson(it.year, it.month.number); dayJson(it.toString()); planSubtitle() } }
+        runCatching { browserToday().let { monthJson(it.year, it.month.number); dayJson(it.toString()); calendarWeekJson(it.toString()); planSubtitle() } }
     }
     fun dateLabel(date: String): String = dateLabelCore(date)
     /** La fecha corta del pie de una gráfica: «6 oct». */

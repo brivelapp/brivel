@@ -193,3 +193,23 @@ test("con Garmin, «Enviar al reloj» está en la tarjeta de Hoy, a un toque, y 
   expect(bodies).toHaveLength(1)
   expect(JSON.parse(bodies[0])[0].sport).toBe("strength")
 })
+
+test("la semana del día elegido sale debajo del mes, y se mueve una sesión desde ella en dos toques (opción C, 2026-12-30)", async ({ page }) => {
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Calendario" }).click()
+  const week = page.getByRole("region", { name: "Esta semana, del 16 al 22" })
+  await expect(week.getByRole("listitem")).toHaveCount(7)
+  await expect(week).toContainText(/Fuerza 0 de \d.días/)
+  // Tocar un día de la semana lo abre debajo, y el mes marca el mismo
+  await week.getByRole("button", { name: /^Miércoles 18 de noviembre/ }).click()
+  await expect(page).toHaveURL(/\/calendario\/2026-11-18$/)
+  await expect(page.getByRole("heading", { level: 2, name: "Miércoles 18 de noviembre" })).toBeVisible()
+  await expect(page.getByRole("gridcell", { selected: true })).toContainText("18")
+  // Mover: el botón de la sesión y el día
+  const mover = week.getByRole("button", { name: /^Mover / }).first()
+  const cual = (await mover.getAttribute("aria-label"))!
+  await mover.click()
+  await page.getByRole("dialog").getByRole("button", { name: /^Mover aquí/ }).first().click()
+  await expect(week.getByRole("button", { name: cual })).toHaveCount(0)
+  await undo(page).click()
+  await expect(week.getByRole("button", { name: cual })).toBeVisible()
+})

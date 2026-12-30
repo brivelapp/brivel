@@ -728,7 +728,7 @@ internal fun strengthLine(done: Int, planned: Int): String =
     else "Fuerza: $done de $planned ${if (planned == 1) "día" else "días"} (mínimo 2)"
 
 /** Minutos equivalentes (como los cuenta el plan) de las sesiones de cardio de la semana; con onlyDone, solo las hechas. */
-private fun cardioMinutes(days: List<DayView>, onlyDone: Boolean): Int = pyRound(days.sumOf { d ->
+internal fun cardioMinutes(days: List<DayView>, onlyDone: Boolean): Int = pyRound(days.sumOf { d ->
     d.items.filter { !it.isStrength && (!onlyDone || it.slot in d.doneSports || it.sport in d.doneSports) }
         .mapNotNull { it.session }.sumOf { equivalentMinutes(it) }
 }.toDouble())

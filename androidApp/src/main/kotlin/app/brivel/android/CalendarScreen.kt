@@ -1,45 +1,57 @@
 package app.brivel.android
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import app.brivel.app.PlanWeek
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.brivel.app.CalendarDay
 import app.brivel.app.BrivelApp
-import app.brivel.app.dateLabel
+import app.brivel.app.CalendarDay
+import app.brivel.app.CalendarWeek
+import app.brivel.app.PlanWeek
 import app.brivel.app.WEEKDAY_SHORT
+import app.brivel.app.dateLabel
 import app.brivel.app.systemToday
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
@@ -73,6 +85,7 @@ private fun Month(app: BrivelApp, version: Int, act: Act, nav: Nav, entry: Strin
             Text(screen.title, fontSize = Type.screenTitle, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             IconButton(onClick = { if (month == 12) { month = 1; year += 1 } else month += 1 }) { Glyph(R.drawable.ic_chevron_right, label = "Mes siguiente") }
         }
+        WholePlan(app, version) { nav.open(Tab.CALENDARIO, "plan") }
         Row {
             listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN").forEach {
                 Text(WEEKDAY_SHORT[it]!!, color = Palette.muted, fontSize = Type.caption, modifier = Modifier.weight(1f).padding(start = Space.text))
@@ -90,12 +103,12 @@ private fun Month(app: BrivelApp, version: Int, act: Act, nav: Nav, entry: Strin
             Glyph(R.drawable.ic_check, 16.dp, Palette.ok)
             Text("hecha", fontSize = Type.label, color = Palette.muted)
         }
+        WeekCard(app, act, remember(version, selected) { app.calendarWeek(selected) }, selected) { selected = it }
         val day = remember(version, selected) { app.day(selected) }
         Text(dateLabel(selected), fontSize = Type.title, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = Space.row))
         // Lo hecho que no cuenta por ninguna sesión del plan: la misma tarjeta que la planificada, y se abre
         screen.weeks.flatten().firstOrNull { it.date == selected }?.done?.filter { it.outside }?.forEach { DoneCard(app, act, it) }
         key(selected) { DayContent(app, day, act, nav, today = day.isToday) }  // sin arrastrar lo abierto de otro día
-        WholePlan(app, version) { nav.open(Tab.CALENDARIO, "plan") }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -104,11 +117,53 @@ private fun Month(app: BrivelApp, version: Int, act: Act, nav: Nav, entry: Strin
 @Composable
 private fun WholePlan(app: BrivelApp, version: Int, open: () -> Unit) {
     val subtitle = remember(version) { app.planSubtitle() } ?: return
-    Module {
-        SectionTitle("El plan entero")
-        Secondary(subtitle)
-        SecondaryButton("Ver semana a semana", onClick = open)
+    // Una fila encima del mes: debajo quedaba tras toda la semana (Gabriel, 2026-12-30)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(Palette.surface).clickable(role = Role.Button, onClick = open)
+        .padding(horizontal = Space.screenX, vertical = Space.group), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { SectionTitle("El plan entero"); Secondary(subtitle) }
+        RowChevron()
     }
+}
+
+/**
+ * La semana del día elegido, debajo del mes (opción C; Gabriel, 2026-12-30): tocar un día lo abre debajo, y cada sesión que
+ * se puede mover lleva «Mover» a la vista. Los textos son del núcleo (CalendarWeek.kt).
+ */
+@Composable
+private fun WeekCard(app: BrivelApp, act: Act, week: CalendarWeek, selected: String, pick: (String) -> Unit) = Module {
+    var moving by rememberSaveable { mutableStateOf<String?>(null) }  // «fecha|hueco» de la sesión que se mueve
+    val title = remember { FocusRequester() }
+    val big = LocalDensity.current.fontScale >= 1.5f
+    Text(week.title, fontSize = Type.headline, fontWeight = FontWeight.Bold, modifier = Modifier.focusRequester(title).focusable().semantics { heading() })
+    if (week.totals.isNotEmpty()) Secondary(week.totals)
+    Column {
+        week.days.forEach { d ->
+            val on = d.date == selected
+            @Composable fun sessions() {
+                if (d.sessions.isEmpty()) Secondary(d.empty)
+                d.sessions.forEach { s ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
+                        if (s.done) Glyph(R.drawable.ic_check, 16.dp, Palette.ok, label = "Hecha") else Glyph(sportIcon(s.sport), 16.dp, Palette.muted)
+                        Column { Text(s.title, fontSize = Type.body, fontWeight = FontWeight.SemiBold); Secondary(s.detail) }
+                    }
+                }
+            }
+            @Composable fun label() = Text(d.label, Modifier.widthIn(min = 56.dp), fontSize = Type.label, softWrap = false,
+                color = if (d.isToday) Palette.ok else Palette.muted, fontWeight = if (d.isToday) FontWeight.Bold else FontWeight.Normal)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inset)).background(if (on) Palette.okSoft else Palette.surface)
+                .selectable(on, role = Role.Button) { pick(d.date) }.heightIn(min = Target.min).padding(horizontal = Space.row, vertical = Space.tight),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.row)) {
+                // Con letra muy grande, el día encima: al lado aplastaba el nombre de la sesión
+                if (big) Column(Modifier.weight(1f)) { label(); sessions() }
+                else { label(); Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.tight)) { sessions() } }
+                Column { d.sessions.filter { it.movable }.forEach { s ->
+                    ActionButton(onClick = { moving = "${d.date}|${s.slot}" }, Modifier.semantics { contentDescription = "Mover ${s.title}, ${d.spoken}" },
+                        container = if (on) Palette.surface else Palette.chip) { ActionText("Mover") }
+                } }
+            }
+        }
+    }
+    moving?.let { m -> MoveSheet(app, act, m.substringBefore("|"), m.substringAfter("|"), close = { moving = null }) { title } }
 }
 
 /** El plan entero de un vistazo: cada semana hasta la carrera (o lo que queda del bloque) con su fase y su carga. */

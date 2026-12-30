@@ -224,7 +224,7 @@ class HoyCalendarioTest {
         for (kind in listOf(GoalKind.FITNESS, GoalKind.RACE)) for (offset in listOf(0, 3, 40)) {
             val a = app(monday.plusDays(offset), kind = kind)
             val subtitle = assertNotNull(a.planSubtitle())
-            assertEquals(a.planOverview()!!.subtitle, subtitle, "$kind +$offset")
+            assertTrue(a.planOverview()!!.subtitle.startsWith(subtitle) && subtitle.length <= 60, "$kind +$offset: $subtitle")
         }
         val own = BrivelApp(MemoryStore(), MemoryStore(), { monday }).apply { saveProfile(UserProfile(birthYear = 1990)); setGoal(GoalKind.OWN) }
         assertNull(own.planSubtitle())

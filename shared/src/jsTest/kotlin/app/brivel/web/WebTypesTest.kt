@@ -93,7 +93,7 @@ class WebTypesTest {
         // «Tu cuerpo hoy» con lo respondido y la hoja «Mover» del sábado (UX T3)
         app.answerReadiness(3, 3, 3)
         val slot = app.day(today.toString()).items.first().slot
-        val screens = listOf(json.encodeToString(app.todayScreen()), json.encodeToString(app.moveSheet(today.toString(), slot)),json.encodeToString(app.month(2026, 10)), json.encodeToString(app.progress()),
+        val screens = listOf(json.encodeToString(app.todayScreen()), json.encodeToString(app.moveSheet(today.toString(), slot)),json.encodeToString(app.month(2026, 10)), json.encodeToString(app.calendarWeek(today.toString())), json.encodeToString(app.progress()),
             json.encodeToString(library()), json.encodeToString(app.routines),  // la biblioteca y las rutinas, en Entrenar
             json.encodeToString(app.exerciseHistory("Flexiones")), json.encodeToString(app.startWorkout(null)),
             json.encodeToString(NextSet(0, 1)), json.encodeToString(RestState(today.toString(), "Flexiones", 1, 0, 90)),

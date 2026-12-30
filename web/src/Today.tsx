@@ -124,7 +124,7 @@ function SendToWatch({ core, sport, synced }: { core: WebApp; sport: string; syn
  * una sesión del mismo deporte («Intercambiar») y, sin botón y con su motivo, los que no se pueden elegir. Lo que hace lo
  * dice el aviso, con «Deshacer» (T2).
  */
-function MoveDialog({ core, act, date, slot, close }: { core: WebApp; act: Act; date: string; slot: string; close: () => void }) {
+export function MoveDialog({ core, act, date, slot, close }: { core: WebApp; act: Act; date: string; slot: string; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const sheet: MoveSheet = JSON.parse(core.moveSheetJson(date, slot))
   useEffect(() => {

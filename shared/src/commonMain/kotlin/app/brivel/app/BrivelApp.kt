@@ -291,6 +291,9 @@ class BrivelApp(
      * texto que `planOverview()?.subtitle`; null sin plan.
      */
     fun planSubtitle(): String? = cached("planSubtitle") { planSubtitleOf(data, today(), planner()) }
+    /** La semana de ese día, para enseñarla debajo del mes (CalendarWeek.kt). */
+    @Throws(Exception::class)
+    fun calendarWeek(date: String): CalendarWeek = cached("calendarWeek", mondayOf(LocalDate.parse(date))) { buildCalendarWeek(data, today(), LocalDate.parse(date), planner()) }
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun day(date: String): DayView = cached("day", date) { planner().day(LocalDate.parse(date)) }
 

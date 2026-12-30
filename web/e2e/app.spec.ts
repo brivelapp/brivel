@@ -434,9 +434,8 @@ test("sesión propia: se monta por pasos, se guarda, se pone hoy y sale en Hoy",
 test("el Calendario enseña el plan entero, semana a semana", async ({ page }) => {
   await signUp(page)
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Calendario" }).click()
-  const summary = page.locator("section.module", { hasText: "El plan entero" })
-  await expect(summary.getByText(/^Previsión de 12 semanas si cumples lo planificado/)).toBeVisible()
-  await summary.getByRole("button", { name: "Ver semana a semana" }).click()
+  await expect(page.getByRole("button", { name: /^El plan entero.*Previsión de 12 semanas$/s })).toBeVisible()
+  await page.getByRole("button", { name: /^El plan entero/ }).click()
   // En su pantalla, /calendario/plan (decisión del director, 2026-12-05)
   await expect(page.getByRole("heading", { level: 1, name: "El plan entero" })).toBeVisible()
   const plan = page.getByRole("main")

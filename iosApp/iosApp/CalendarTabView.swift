@@ -32,6 +32,7 @@ struct CalendarTabView: View {
                     Button { if month == 12 { month = 1; year += 1 } else { month += 1 } } label: { Glyph(name: "chevron_right").frame(width: 44, height: 44) }
                         .buttonStyle(RowStyle()).accessibilityLabel("Mes siguiente")
                 }
+                WholePlanSection().id("plan")  // encima del mes: debajo quedaba tras toda la semana (Gabriel, 2026-12-30)
                 HStack {
                     ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) {
                         Text($0).font(.caption12).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
@@ -40,7 +41,8 @@ struct CalendarTabView: View {
                 ForEach(Array(screen.weeks.enumerated()), id: \.offset) { _, week in
                     HStack(spacing: Space.tight) {
                         ForEach(Array(week.enumerated()), id: \.offset) { _, d in
-                            DayCell(day: d, selected: d.date == selected).onTapGesture { selected = d.date }
+                            Button { selected = d.date } label: { DayCell(day: d, selected: d.date == selected) }.buttonStyle(RowStyle())
+                                .accessibilityAddTraits(d.date == selected ? .isSelected : [])
                         }
                     }
                 }
@@ -51,9 +53,9 @@ struct CalendarTabView: View {
                     Text("hecha").font(.ui(.label)).foregroundStyle(Palette.muted)
                     Spacer()
                 }
+                if let week = try? model.core.calendarWeek(date: selected) { WeekCard(week: week, selected: $selected) }
                 DayDetail(date: selected, cell: screen.weeks.flatMap { $0 }.first { $0.date == selected })
                     .id(selected)  // sin arrastrar lo abierto de otro día
-                WholePlanSection().id("plan")
             }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }
         // `-plan YES` al lanzar: el plan abierto y a la vista, para las capturas del CI
@@ -86,11 +88,16 @@ private struct WholePlanSection: View {
         let _ = model.version
         if let subtitle = model.core.planSubtitle() {
             Module {
-                Text("El plan entero").font(.section)
-                Secondary(subtitle)
-                if !open {
-                    Button("Ver semana a semana") { open = true }.buttonStyle(SecondaryStyle())
-                } else if let plan = model.core.planOverview() {
+                Button { withAnimation(Motion.short) { open.toggle() } } label: {
+                    HStack(spacing: Space.inCard) {
+                        VStack(alignment: .leading, spacing: Space.hair) {
+                            Text("El plan entero").font(.section)
+                            Secondary(subtitle)
+                        }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                        RowChevron(open: open)
+                    }
+                }.buttonStyle(RowStyle()).accessibilityValue(open ? "abierto" : "cerrado")
+                if open, let plan = model.core.planOverview() {
                     // Con todo en una línea al lado de las horas, el texto grande lo dejaba en una columna de una palabra.
                     // Si un título no cabe con sus horas, en todas las semanas van debajo (no unas a la derecha y otras no)
                     ViewThatFits(in: .horizontal) {
@@ -145,6 +152,81 @@ private struct DayCell: View {
         .background(selected ? Palette.okSoft : day.inMonth ? Palette.surface : Palette.bg)
         .clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous).stroke(day.isToday ? Palette.ok : .clear, lineWidth: 2))
+    }
+}
+
+/// La semana del día elegido, debajo del mes (opción C; Gabriel, 2026-12-30): tocar un día lo abre debajo, y cada sesión que
+/// se puede mover lleva «Mover» a la vista. Los textos son del núcleo (CalendarWeek.kt).
+private struct WeekCard: View {
+    private struct Moving: Identifiable {
+        let date: String
+        let slot: String
+        var id: String { "\(date)|\(slot)" }
+    }
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let week: CalendarWeek
+    @Binding var selected: String
+    @State private var moving: Moving?
+    @State private var chosen: (Moving, String)?  // el día elegido en la hoja: se mueve al cerrarse, como desde el día
+    @AccessibilityFocusState private var onTitle: Bool
+
+    var body: some View {
+        Module {
+            VStack(alignment: .leading, spacing: Space.hair) {
+                Text(week.title).font(.ui(.headline, .bold, relativeTo: .headline)).accessibilityAddTraits(.isHeader).accessibilityFocused($onTitle)
+                if !week.totals.isEmpty { Secondary(week.totals) }
+            }
+            VStack(spacing: 0) {
+                ForEach(week.days, id: \.date) { d in
+                    let on = d.date == selected
+                    HStack(spacing: Space.row) {
+                        Button { selected = d.date } label: { row(d) }.buttonStyle(RowStyle())
+                            .accessibilityElement(children: .ignore).accessibilityLabel(spoken(d)).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                        VStack(spacing: Space.row) {
+                            ForEach(d.sessions.filter { $0.movable }, id: \.slot) { s in
+                                Button("Mover") { moving = Moving(date: d.date, slot: s.slot ?? "") }
+                                    .buttonStyle(TextActionStyle(fill: on ? Palette.surface : Palette.chip)).fixedSize()
+                                    .accessibilityLabel("Mover \(s.title), \(d.spoken)")
+                            }
+                        }
+                    }
+                    .padding(.horizontal, Space.row).padding(.vertical, Space.text).frame(minHeight: 48)
+                    .background(on ? Palette.okSoft : Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                }
+            }
+        }
+        .sheet(item: $moving, onDismiss: {
+            guard let (from, to) = chosen else { return }
+            chosen = nil
+            model.run(focus: { onTitle = true }) { try model.core.moveSession(date: from.date, slot: from.slot, to: to) }
+        }) { m in MoveSheetView(date: m.date, slot: m.slot) { chosen = (m, $0) } }
+    }
+
+    private func spoken(_ d: WeekDayRow) -> String {
+        let what = d.sessions.map { "\($0.title), \($0.detail)\($0.done ? ", hecha" : "")" }.joined(separator: "; ")
+        return "\(d.spoken): \(what.isEmpty ? d.empty : what)"
+    }
+
+    @ViewBuilder private func row(_ d: WeekDayRow) -> some View {
+        // Con letra de accesibilidad, el día encima: al lado aplastaba el nombre de la sesión
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.hair)) : AnyLayout(HStackLayout(spacing: Space.row))
+        layout {
+            Text(d.label).font(.ui(.label, d.isToday ? .bold : .regular, relativeTo: .footnote)).foregroundStyle(d.isToday ? Palette.ok : Palette.muted)
+                .fixedSize().frame(minWidth: 56, alignment: .leading)
+            VStack(alignment: .leading, spacing: Space.tight) {
+                if d.sessions.isEmpty { Secondary(d.empty) }
+                ForEach(Array(d.sessions.enumerated()), id: \.offset) { _, s in
+                    HStack(spacing: Space.row) {
+                        Glyph(name: s.done ? "check" : sportIcon(s.sport), size: 16, color: s.done ? Palette.ok : Palette.muted)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(s.title).font(.ui(.body, .semibold)).multilineTextAlignment(.leading)
+                            Secondary(s.detail)
+                        }
+                    }
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 

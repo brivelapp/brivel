@@ -1,8 +1,8 @@
 // Calendario mensual, como CalendarScreen.kt: el pasado muestra lo que hiciste y el futuro, el plan; el día elegido, debajo
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import type { WebApp } from "brivel-shared"
-import type { DayView, MonthScreen, PlanOverview } from "./types"
-import { DayContent, DoneCard, Icon, SPORT_ICON, type Act } from "./Today"
+import type { CalendarWeek, DayView, MonthScreen, PlanOverview } from "./types"
+import { DayContent, DoneCard, Icon, MoveDialog, SPORT_ICON, type Act } from "./Today"
 import { SubScreen } from "./ProfileParts"
 import { cambiar, ir, useRuta, volver } from "./ruta"
 import check from "../../iosApp/iosApp/Assets.xcassets/check.imageset/check.svg"
@@ -13,15 +13,54 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 
 /**
- * El plan entero de un vistazo, debajo del día elegido; semana a semana, en su pantalla (/calendario/plan). Aquí solo su
- * línea, que el núcleo da sin calcular el plan: el mes ya no paga sus ~150 ms en cada visita y cada cambio (R3a P8 A).
+ * El plan entero, encima del mes y en una fila; semana a semana, en su pantalla (/calendario/plan). Aquí solo su línea, que el núcleo da sin calcular el plan: el mes ya no paga sus ~150 ms en cada visita y cada cambio (R3a P8 A).
  */
 function WholePlan({ subtitle }: { subtitle: string }) {
   return (
-    <section className="module">
-      <h3>El plan entero</h3>
-      <p className="muted small-text">{subtitle}</p>
-      <button className="secondary" onClick={() => ir("/calendario/plan")}>Ver semana a semana</button>
+    <div className="settings-list">
+      <button className="settings-row" onClick={() => ir("/calendario/plan")}>
+        <span className="settings-name grow">El plan entero<br /><span className="muted small-text">{subtitle}</span></span>
+        <Icon src={chevronRight} size={18} />
+      </button>
+    </div>
+  )
+}
+
+/**
+ * La semana del día elegido (opción C; Gabriel, 2026-12-30): tocar un día lo abre debajo, y cada sesión que se puede mover
+ * lleva «Mover» a la vista.
+ */
+function Week({ core, act, week, selected, pick }: { core: WebApp; act: Act; week: CalendarWeek; selected: string; pick: (date: string) => void }) {
+  const [moving, setMoving] = useState<{ date: string; slot: string } | null>(null)
+  return (
+    <section className="module week-card" aria-labelledby="semana-titulo">
+      <div><h2 id="semana-titulo" className="week-title">{week.title}</h2>{week.totals && <p className="muted small-text">{week.totals}</p>}</div>
+      <ul className="week-rows">
+        {week.days.map((d) => (
+          <li key={d.date} className={`week-row${d.date === selected ? " selected" : ""}`}>
+            <button className="week-day" aria-current={d.date === selected ? "date" : undefined} onClick={() => pick(d.date)}
+              aria-label={`${d.spoken}: ${d.sessions.map((s) => `${s.title}, ${s.detail}${s.done ? ", hecha" : ""}`).join("; ") || d.empty}`}>
+              <span className={`week-label${d.isToday ? " today" : ""}`}>{d.label}</span>
+              <span className="stack tight grow">
+                {d.sessions.length === 0 && <span className="muted">{d.empty}</span>}
+                {d.sessions.map((s, i) => (
+                  <span key={i} className="week-session"><Icon src={s.done ? check : SPORT_ICON[s.sport] ?? SPORT_ICON.strength} size={16} />
+                    <span><strong>{s.title}</strong> <span className="muted small nowrap">{s.detail}</span></span></span>
+                ))}
+              </span>
+            </button>
+            {d.sessions.some((s) => s.movable) && (
+              <span className="week-moves">
+                {d.sessions.filter((s) => s.movable).map((s) => (
+                  <button key={s.slot} className="text" aria-haspopup="dialog" aria-label={`Mover ${s.title}, ${d.spoken}`} onClick={() => setMoving({ date: d.date, slot: s.slot! })}>Mover</button>
+                ))}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {/* Se quita al mover, no al cerrarse la hoja: esa sesión ya no está ese día y volver a pintarla fallaba */}
+      {moving && <MoveDialog core={core} act={(...a) => { setMoving(null); return act(...a) }} date={moving.date} slot={moving.slot} close={() => setMoving(null)} />}
     </section>
   )
 }
@@ -61,6 +100,7 @@ function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStreng
   const [ym, setYm] = useState(() => ({ year: Number(selected.slice(0, 4)), month: Number(selected.slice(5, 7)) }))
   const screen: MonthScreen = JSON.parse(core.monthJson(ym.year, ym.month))
   const day: DayView = JSON.parse(core.dayJson(selected))
+  const week: CalendarWeek = JSON.parse(core.calendarWeekJson(selected))
   const move = (delta: number) => {
     const m = ym.month + delta
     setYm(m < 1 ? { year: ym.year - 1, month: 12 } : m > 12 ? { year: ym.year + 1, month: 1 } : { year: ym.year, month: m })
@@ -97,6 +137,7 @@ function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStreng
             <h1 className="month-title">{screen.title}</h1>
             <button className="back" aria-label="Mes siguiente" onClick={() => move(1)}><Icon src={chevronRight} size={24} /></button>
           </div>
+          {subtitle && <WholePlan subtitle={subtitle} />}
           <div className="month" role="grid" aria-label={screen.title} ref={grid} onKeyDown={onKey}>
             {LETTERS.map((l) => <span key={l} className="muted small month-letter" aria-hidden>{l}</span>)}
             {screen.weeks.flat().map((d) => {
@@ -119,11 +160,11 @@ function Month({ core, act, openStrength }: { core: WebApp; act: Act; openStreng
           </p>
         </div>
         <aside className="col side">
+          <Week core={core} act={act} week={week} selected={selected} pick={setSelected} />
           <h2 className="day-title">{core.dateLabel(selected)}</h2>
           {/* Lo hecho que no cuenta por ninguna sesión del plan: la misma tarjeta que la planificada, y se abre */}
           {done.filter((a) => a.outside).map((a, i) => <DoneCard key={a.id ?? i} core={core} a={a} />)}
           <DayContent key={selected} core={core} day={day} act={act} openStrength={openStrength} />
-          {subtitle && <WholePlan subtitle={subtitle} />}
         </aside>
       </div>
     </main>

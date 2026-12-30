@@ -277,14 +277,28 @@ class HoyCalendarioTest {
 
     // ---------------------------------------------------------------- decisión 10 · el plan entero en su pantalla
 
+    @Test fun laSemanaDelDiaElegidoSaleDebajoDelMesYSeMueveDesdeElla() {
+        val app = cuenta()
+        abrir(app)
+        pestana("Calendario").performClick()
+        rule.waitForIdle()
+        val week = app.calendarWeek(java.time.LocalDate.now().toString())  // el Calendario se abre en el día del móvil
+        existe(week.title)
+        val d = week.days.first { x -> x.sessions.any { it.movable } }
+        val s = d.sessions.first { it.movable }
+        rule.onNodeWithContentDescription("Mover ${s.title}, ${d.spoken}").performScrollTo().performClick()
+        rule.waitForIdle()
+        existe(app.moveSheet(d.date, s.slot!!).title)
+    }
+
     @Test fun elPlanEnteroSeAbreEnSuPantallaYElAtrasVuelveAlMes() {
         abrir(cuenta())
         pestana("Calendario").performClick()
-        tocar("Ver semana a semana")
+        tocar("El plan entero")
         existe("Las semanas que vienen se ajustan a lo que vayas haciendo.")
         rule.onNodeWithContentDescription("Volver").assertExists()
         atras()
         pestana("Calendario").assertIsSelected()
-        existe("Ver semana a semana")
+        existe("El plan entero")
     }
 }

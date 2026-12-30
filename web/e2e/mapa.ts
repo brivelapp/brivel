@@ -65,7 +65,7 @@ export const DESPUES: Pantalla[] = [
   pantalla("calendario", "Calendario", "Calendar.tsx", "/calendario",
     (p) => expect(p.getByRole("button", { name: "Mes siguiente" })).toBeVisible(), (p) => seccion(p, "Calendario")),
   pantalla("calendario-plan", "Calendario → El plan entero", "Calendar.tsx", "/calendario/plan", (p) => titulo(p, "El plan entero"),
-    async (p) => { await seccion(p, "Calendario"); await p.getByRole("button", { name: "Ver semana a semana" }).click() }),
+    async (p) => { await seccion(p, "Calendario"); await p.getByRole("button", { name: /^El plan entero/ }).click() }),
   pantalla("entrenar", "Entrenar", "Train.tsx", "/entrenar", (p) => titulo(p, "Entrenar"), (p) => seccion(p, "Entrenar")),
   ...([["sesiones", "Sesiones"], ["rutinas", "Rutinas de fuerza"], ["actividades", "Actividades"], ["biblioteca", "Biblioteca de ejercicios"]] as const)
     .map(([id, nombre]) => pantalla(`entrenar-${id}`, `Entrenar → ${nombre}`, "Train.tsx", `/entrenar/${id}`, (p) => subtitulo(p, nombre),

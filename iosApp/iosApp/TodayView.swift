@@ -423,7 +423,7 @@ private struct SessionItem: View {
 /// La hoja «Mover» (R3a P4; decisión 10 del director), como MoveDialog en Today.tsx: todos los días que quedan de la
 /// semana, también los ocupados por una sesión del mismo hueco («Intercambiar») y, sin botón y con su motivo, los que no
 /// se pueden elegir. Sin formulario: «Cancelar», deslizar hacia abajo o el escape de VoiceOver la cierran sin preguntar.
-private struct MoveSheetView: View {
+struct MoveSheetView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize

@@ -53,12 +53,13 @@ private fun subtitle(race: String?, weeks: Int) =
         "descansas antes si tu cuerpo lo pide."
 
 /**
- * La línea de «El plan entero» en el Calendario, igual que la de buildPlanOverview pero sin calcular ninguna semana (R3a
+ * La línea de «El plan entero» en el Calendario, como la de buildPlanOverview pero sin calcular ninguna semana (R3a
  * P8 A): con la cuenta llena, el plan entero costaba ~150 ms en cada visita al Calendario aunque estuviera cerrado.
  */
 fun planSubtitleOf(data: AppData, today: LocalDate, planner: Planner = Planner(data, today)): String? {
     data.goal?.takeIf { it.kind != GoalKind.OWN } ?: return null
-    val race = planner.raceGoal()?.takeIf { it.date >= today } ?: return subtitle(null, AHEAD_WEEKS)
+    // Encima del mes, solo cuánto alcanza; lo que condiciona la previsión se lee al abrirla (Gabriel, 2026-12-30)
+    val race = planner.raceGoal()?.takeIf { it.date >= today } ?: return subtitle(null, AHEAD_WEEKS).substringBefore(" si ")
     val weeks = (mondayOf(race.date).toEpochDays() - mondayOf(today).toEpochDays()) / 7 + 1
     return subtitle(race.name, weeks.toInt().coerceAtMost(MAX_WEEKS))
 }

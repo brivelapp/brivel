@@ -367,7 +367,7 @@ fun DayContent(app: BrivelApp, day: DayView, act: Act, nav: Nav, today: Boolean,
  * de la que llega; tras mover, a lo que queda del día).
  */
 @Composable
-private fun MoveSheet(app: BrivelApp, act: Act, date: String, slot: String, close: () -> Unit, next: (swap: Boolean) -> FocusRequester) {
+fun MoveSheet(app: BrivelApp, act: Act, date: String, slot: String, close: () -> Unit, next: (swap: Boolean) -> FocusRequester) {
     val sheet = remember(date, slot) { app.moveSheet(date, slot) }  // solo con la hoja abierta (R3a P8)
     Sheet(close) {
         val title = remember { FocusRequester() }

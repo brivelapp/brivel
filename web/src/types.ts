@@ -49,6 +49,10 @@ export interface FigureLines { head: [number, number]; body: number[][]; work: n
 export interface DoneActivity { title: string; sport: string; minutes: number; start: string | null; source: string | null
   id: string | null; detail: string | null; subtitle: string | null; outside: boolean }
 export interface CalendarDay { date: string; dayOfMonth: number; inMonth: boolean; isToday: boolean; planned: PlanItem[]; done: DoneActivity[]; manual: string[] }
+/** La semana del día elegido, debajo del mes (CalendarWeek.kt). */
+export interface WeekSession { title: string; sport: string; detail: string; done: boolean; slot: string | null; movable: boolean }
+export interface WeekDayRow { date: string; label: string; spoken: string; isToday: boolean; sessions: WeekSession[]; empty: string }
+export interface CalendarWeek { title: string; totals: string; days: WeekDayRow[] }
 export interface MonthScreen { title: string; year: number; month: number; weeks: CalendarDay[][] }
 export interface Point { date: string; value: number }
 export interface Metric { key: string; label: string; unit: string; explanation: string; points: Point[]; latest: number | null
