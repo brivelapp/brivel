@@ -67,7 +67,7 @@ class ActivitiesTest {
 
     @Test
     fun `lee un FIT - deporte, totales, puntos y vueltas`() {
-        val fit = parseFit(run())
+        val fit = parseFit(run()).single()
         assertEquals("running", fit.sport)
         assertEquals(T0 + 631065600, fit.start)
         assertEquals(1500.0, fit.seconds)
@@ -85,6 +85,34 @@ class ActivitiesTest {
     }
 
     @Test
+    fun `un triatlon son tres actividades, cada una con lo suyo`() {
+        // Nado 600 s, transición 60 s, bici 1200 s y carrera 900 s; la distancia, seguida de una parte a otra
+        val parts = listOf(Triple(5L, 600, 900.0), Triple(3L, 60, 0.0), Triple(2L, 1200, 12_000.0), Triple(1L, 900, 3000.0))
+        val bytes = FitWriter().apply {
+            define(0, 20, listOf(Triple(253, 4, 0x86), Triple(3, 1, 2), Triple(5, 4, 0x86)))
+            define(1, 19, listOf(Triple(253, 4, 0x86), Triple(8, 4, 0x86), Triple(9, 4, 0x86)))
+            define(2, 18, listOf(Triple(253, 4, 0x86), Triple(2, 4, 0x86), Triple(5, 1, 0), Triple(8, 4, 0x86), Triple(9, 4, 0x86)))
+            var t = T0
+            var m = 0.0
+            for ((sport, seconds, meters) in parts) {
+                for (s in 0 until seconds) data(0, listOf(t + s, 120 + sport, ((m + meters * s / seconds) * 100).toLong()))
+                data(1, listOf(t + seconds, seconds * 1000L, (meters * 100).toLong()))
+                data(2, listOf(t + seconds, t, sport, seconds * 1000L, (meters * 100).toLong()))
+                t += seconds; m += meters
+            }
+        }.file()
+        val files = parseFit(bytes)
+        assertEquals(listOf("swimming_pool", "cycling", "running"), files.map { it.sport })
+        assertEquals(listOf(600, 1200, 900), files.map { it.samples.size })
+        assertEquals(listOf(1, 1, 1), files.map { it.laps.size })
+        assertEquals(0.0, files[1].samples.first().distance)
+        val a = app()
+        val first = a.importFit(bytes)
+        assertEquals(listOf("swimming_pool" to 900.0, "cycling" to 12_000.0, "running" to 3000.0), a.data.activities.map { it.sport to it.meters })
+        assertEquals(first, a.data.activities.first().id)
+    }
+
+    @Test
     fun `lee definiciones en big endian, la hora comprimida y se salta lo que no conoce`() {
         val bytes = FitWriter().apply {
             define(3, 0, listOf(Triple(3, 4, 0x8C), Triple(8, 20, 7)))  // file_id con un texto: no se usa
@@ -94,7 +122,7 @@ class ActivitiesTest {
             define(1, 20, listOf(Triple(3, 1, 2)))
             data(1, listOf(130), header = 0x80 or (1 shl 5) or ((T0 + 5).toInt() and 0x1F))  // 5 s después, en la cabecera
         }.file()
-        val fit = parseFit(bytes)
+        val fit = parseFit(bytes).single()
         assertEquals(listOf(T0 + 631065600, T0 + 5 + 631065600), fit.samples.map { it.time })
         assertEquals(listOf(120.0, 130.0), fit.samples.map { it.hr })
         assertEquals("other", fit.sport)
@@ -104,7 +132,7 @@ class ActivitiesTest {
     fun `un archivo que no es FIT o está cortado no rompe nada`() {
         assertFailsWith<IllegalArgumentException> { parseFit("hola, no soy un FIT".encodeToByteArray()) }
         val cut = run().copyOf(4000)  // cortado a mitad de los puntos: se lee lo que hay
-        assertTrue(parseFit(cut).samples.size in 100..200)
+        assertTrue(parseFit(cut).single().samples.size in 100..200)
         val a = app()
         assertEquals("No se ha podido leer el archivo. Brivel importa actividades en FIT, GPX o TCX: expórtala en uno de esos formatos desde tu reloj o app.", assertFailsWith<IllegalArgumentException> { a.importFit(ByteArray(40)) }.message)
         assertTrue(a.activities().isEmpty())
@@ -152,7 +180,7 @@ class ActivitiesTest {
 
     @Test
     fun `el resumen sale del registro - zonas, mejores marcas, vueltas y series reducidas`() {
-        val (a, detail) = buildActivity(parseFit(run()), "2024-11-09T12:33:20", listOf(120.0, 135.0, 145.0, 155.0, 165.0, 175.0), "fit")
+        val (a, detail) = buildActivity(parseFit(run()).single(), "2024-11-09T12:33:20", listOf(120.0, 135.0, 145.0, 155.0, 165.0, 175.0), "fit")
         assertEquals("own-2024-11-09T12:33:20", a.id)
         assertEquals(1500.0, a.seconds)
         assertEquals(150.0, a.avgHr)

@@ -208,7 +208,8 @@ const val DAY_CELL = "dia-del-calendario"
 private fun DayCell(d: CalendarDay, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Radius.badge)
     Column(
-        modifier.aspectRatio(0.8f).clip(shape)
+        // Con letra grande, más alta: el número se cortaba y los iconos no se veían
+        modifier.aspectRatio(if (LocalDensity.current.fontScale >= 1.5f) 0.5f else 0.8f).clip(shape)
             .background(if (selected) Palette.okSoft else if (d.inMonth) Palette.surface else Palette.bg)
             .then(if (d.isToday) Modifier.border(2.dp, Palette.ok, shape) else Modifier)
             .clickable(onClick = onClick).testTag(DAY_CELL).padding(Space.tight),

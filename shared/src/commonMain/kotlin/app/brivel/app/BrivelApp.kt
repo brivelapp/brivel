@@ -1277,8 +1277,9 @@ class BrivelApp(
         } catch (_: IllegalArgumentException) {
             return
         }
-        if (localStart(read.file.start).take(10) > today().toString()) return  // fecha futura: el reloj iba mal
-        addActivity(read.file, GARMIN_SOURCE + (f.device ?: ""), f.id)
+        val file = read.files.first()  // el fichero es el de ese resumen: las demás partes llegan con el suyo
+        if (localStart(file.start).take(10) > today().toString()) return  // fecha futura: el reloj iba mal
+        addActivity(file, GARMIN_SOURCE + (f.device ?: ""), f.id)
     }
 
     /** Lo de Garmin guardado en este dispositivo, al desconectar. */
@@ -1499,7 +1500,7 @@ class BrivelApp(
     }
 
     /**
-     * Importa un archivo FIT, GPX o TCX; devuelve el id de la actividad. Importar otra vez el mismo archivo la sustituye.
+     * Importa un archivo FIT, GPX o TCX; devuelve el id de la actividad (de la primera, en un triatlón). Importar otra vez el mismo archivo la sustituye.
      * Son dos fases: [readActivity] (lenta, pura, vale en cualquier hilo) y [addRead] (toca la caché y el almacén: solo
      * en el hilo de la interfaz). Quien pueda, que lea fuera del hilo principal y apunte en él.
      */
@@ -1509,8 +1510,8 @@ class BrivelApp(
     /** Apunta lo que leyó [readActivity]. */
     @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
     fun addRead(read: ReadActivity): String {
-        require(localStart(read.file.start).take(10) <= today().toString()) { "La actividad tiene una fecha futura: revisa la hora del dispositivo que la grabó" }
-        return addActivity(read.file, read.format)
+        require(read.files.all { localStart(it.start).take(10) <= today().toString() }) { "La actividad tiene una fecha futura: revisa la hora del dispositivo que la grabó" }
+        return read.files.map { addActivity(it, read.format) }.first()
     }
 
     /** Lo mismo con el archivo en base64 (Swift no tiene un ByteArray de Kotlin a mano). */

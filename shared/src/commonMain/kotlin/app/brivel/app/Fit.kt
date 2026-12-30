@@ -20,6 +20,7 @@ private const val SESSION = 18
 private const val LAP = 19
 private const val RECORD = 20
 private const val TIMESTAMP = 253
+private const val TRANSITION = 3L
 
 private class FitField(val num: Int, val size: Int, val type: Int)
 private class FitDefinition(val global: Int, val big: Boolean, val fields: List<FitField>, val developerBytes: Int) {
@@ -37,10 +38,10 @@ private fun fitSport(sport: Long?, sub: Long?): String = when (sport) {
 }
 
 /**
- * Lee un archivo FIT de actividad. Un archivo cortado se lee hasta donde llega; no se comprueba el CRC.
- * shortcut: de un archivo con varios deportes (triatlón) solo se toma el resumen del primero; separar por sesión si se pide.
+ * Lee un archivo FIT: una actividad o, si lleva varios deportes (un triatlón), una por deporte. Un archivo cortado se lee hasta
+ * donde llega; no se comprueba el CRC.
  */
-fun parseFit(bytes: ByteArray): FitFile {
+fun parseFit(bytes: ByteArray): List<FitFile> {
     require(bytes.size >= 12 && bytes.decodeToString(8, 12) == ".FIT") { IMPORT_FORMATS }
     fun u8(p: Int) = bytes[p].toLong() and 0xFF
     fun number(p: Int, size: Int, big: Boolean): Long {
@@ -52,8 +53,8 @@ fun parseFit(bytes: ByteArray): FitFile {
     val end = minOf(bytes.size.toLong(), headerSize + number(4, 4, false)).toInt()
     val definitions = HashMap<Int, FitDefinition>()
     val samples = mutableListOf<FitSample>()
-    val laps = mutableListOf<FitLap>()
-    var session: Map<Int, Long>? = null
+    val laps = mutableListOf<Pair<Long, FitLap>>()  // con la hora a la que acaba
+    val sessions = mutableListOf<Map<Int, Long>>()
     var lastTime = 0L
     var p = headerSize
     while (p < end) {
@@ -112,14 +113,32 @@ fun parseFit(bytes: ByteArray): FitFile {
                 power = values[7]?.toDouble(),
             )
             LAP -> values[8]?.let { timer ->
-                laps += FitLap(timer / 1000.0, values[9]?.let { it / 100.0 }, values[15]?.toDouble(), values[19]?.toDouble())
+                laps += (values[TIMESTAMP] ?: lastTime) + FIT_EPOCH to FitLap(timer / 1000.0, values[9]?.let { it / 100.0 }, values[15]?.toDouble(), values[19]?.toDouble())
             }
-            SESSION -> if (session == null) session = values
+            SESSION -> sessions += values
         }
     }
-    val s = session
-    val start = s?.get(2)?.let { it + FIT_EPOCH } ?: samples.firstOrNull()?.time
-    require(start != null) { "Este archivo no tiene ninguna actividad. Exporta la actividad desde tu reloj o app." }
-    return FitFile(fitSport(s?.get(5), s?.get(6)), start, s?.get(8)?.let { it / 1000.0 }, s?.get(9)?.let { it / 100.0 },
-        s?.get(16)?.toDouble(), s?.get(17)?.toDouble(), s?.get(20)?.toDouble(), s?.get(22)?.toDouble(), samples, laps)
+    fun file(s: Map<Int, Long>?, start: Long, samples: List<FitSample>, laps: List<FitLap>) =
+        FitFile(fitSport(s?.get(5), s?.get(6)), start, s?.get(8)?.let { it / 1000.0 }, s?.get(9)?.let { it / 100.0 },
+            s?.get(16)?.toDouble(), s?.get(17)?.toDouble(), s?.get(20)?.toDouble(), s?.get(22)?.toDouble(), samples, laps)
+    val parts = sessions.filter { it[2] != null }.sortedBy { it[2] }
+    if (parts.size < 2) {
+        val s = sessions.firstOrNull()
+        val start = s?.get(2)?.let { it + FIT_EPOCH } ?: samples.firstOrNull()?.time
+        require(start != null) { "Este archivo no tiene ninguna actividad. Exporta la actividad desde tu reloj o app." }
+        return listOf(file(s, start, samples, laps.map { it.second }))
+    }
+    // Cada parte, con lo que grabó hasta que empieza la siguiente. Las transiciones no son una actividad
+    return parts.mapIndexedNotNull { i, s ->
+        if (s[5] == TRANSITION) return@mapIndexedNotNull null
+        val from = s.getValue(2) + FIT_EPOCH
+        val to = parts.getOrNull(i + 1)?.let { it.getValue(2) + FIT_EPOCH } ?: Long.MAX_VALUE
+        file(s, from, fromZero(samples.filter { it.time in from..<to }), laps.filter { (end, _) -> end > from && end <= to }.map { it.second })
+    }.ifEmpty { throw IllegalArgumentException("Este archivo no tiene ninguna actividad. Exporta la actividad desde tu reloj o app.") }
+}
+
+/** La distancia, desde cero: en un triatlón puede venir seguida de la parte anterior. */
+private fun fromZero(samples: List<FitSample>): List<FitSample> {
+    val zero = samples.firstNotNullOfOrNull { it.distance }?.takeIf { it > 0 } ?: return samples
+    return samples.map { FitSample(it.time, it.lat, it.lon, it.altitude, it.hr, it.distance?.minus(zero), it.speed, it.power) }
 }

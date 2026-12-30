@@ -168,12 +168,12 @@ fun parseTcx(text: String): FitFile {
 }
 
 /** Lee un archivo de actividad FIT, GPX o TCX según lo que lleva dentro, no según su nombre. Devuelve el formato. */
-fun parseActivityFile(bytes: ByteArray): Pair<FitFile, String> {
+fun parseActivityFile(bytes: ByteArray): Pair<List<FitFile>, String> {
     if (bytes.size >= 12 && bytes.decodeToString(8, 12) == ".FIT") return parseFit(bytes) to "fit"
     val text = bytes.decodeToString()
     return when {
-        "<TrainingCenterDatabase" in text -> parseTcx(text) to "tcx"
-        "<gpx" in text -> parseGpx(text) to "gpx"
+        "<TrainingCenterDatabase" in text -> listOf(parseTcx(text)) to "tcx"
+        "<gpx" in text -> listOf(parseGpx(text)) to "gpx"
         else -> throw IllegalArgumentException(IMPORT_FORMATS)
     }
 }
@@ -184,8 +184,8 @@ const val IMPORT_TOO_BIG = "El archivo es demasiado grande para ser una activida
 private const val YEAR_1990 = 631152000L
 private const val YEAR_2100 = 4102444800L
 
-/** Un archivo de actividad ya leído y convertido (FIT, GPX o TCX), a falta de apuntarlo con `BrivelApp.addRead`. */
-class ReadActivity internal constructor(internal val file: FitFile, internal val format: String)
+/** Un archivo de actividad ya leído y convertido (FIT, GPX o TCX), a falta de apuntarlo con `BrivelApp.addRead`. Un triatlón trae varias. */
+class ReadActivity internal constructor(internal val files: List<FitFile>, internal val format: String)
 
 /**
  * Primera fase de importar: lee y convierte el archivo sin tocar ningún estado, así que puede ir en un hilo de fondo.
@@ -194,9 +194,9 @@ class ReadActivity internal constructor(internal val file: FitFile, internal val
 @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
 fun readActivity(bytes: ByteArray): ReadActivity {
     require(bytes.size <= MAX_IMPORT_BYTES) { IMPORT_TOO_BIG }
-    val (file, format) = runCatching { parseActivityFile(bytes) }.getOrElse {
+    val (files, format) = runCatching { parseActivityFile(bytes) }.getOrElse {
         throw IllegalArgumentException(if (it is IllegalArgumentException) it.message else IMPORT_FORMATS)
     }
-    require(file.start in YEAR_1990..YEAR_2100) { "La actividad no tiene una fecha válida: revisa la hora del dispositivo que la grabó" }
-    return ReadActivity(file, format)
+    require(files.all { it.start in YEAR_1990..YEAR_2100 }) { "La actividad no tiene una fecha válida: revisa la hora del dispositivo que la grabó" }
+    return ReadActivity(files, format)
 }
