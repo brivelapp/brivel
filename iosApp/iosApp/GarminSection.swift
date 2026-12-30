@@ -60,8 +60,8 @@ struct GarminSection: View {
         model.runAsync("Garmin conectado: los datos llegan cuando sincronices el reloj") {
             let url = try await model.core.startGarmin()
             guard let start = URL(string: url) else { return }
-            _ = try await webAuth.authenticate(using: start, callbackURLScheme: "brivel")
-            _ = try await model.core.finishGarmin()
+            let back = try await webAuth.authenticate(using: start, callbackURLScheme: "brivel")
+            _ = try await model.core.finishGarmin(callback: back.absoluteString)
             asking = false
         }
     }

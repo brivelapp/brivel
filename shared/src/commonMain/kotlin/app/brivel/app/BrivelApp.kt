@@ -1319,12 +1319,14 @@ class BrivelApp(
         return url
     }
 
-    /** De vuelta de Garmin: recoge el token del buzón y descarga lo que haya. Cuántos envíos llegaron. */
+    /** De vuelta de Garmin (la dirección completa, brivel://garmin?codigo=…): recoge el buzón y lo descarga. Cuántos envíos llegaron. */
     @Throws(Exception::class)
-    suspend fun finishGarmin(): Int {
+    suspend fun finishGarmin(callback: String): Int {
+        // Una vuelta sin código no es de Garmin (otra app puede abrir brivel://garmin): no gasta la conexión a medias
+        val code = Url(callback).parameters["codigo"] ?: throw GarminException(0, GARMIN_EXPIRED)
         val state = secrets.read(GARMIN_STATE) ?: throw GarminException(0, GARMIN_EXPIRED)
         try {
-            val token = garminClient.claimWithRetry(state)
+            val token = garminClient.claimWithRetry(state, code)
             setGarminLink(secrets.read(GARMIN_KEY)!!, secrets.read(GARMIN_PUB)!!, token)
         } finally {
             for (k in listOf(GARMIN_KEY, GARMIN_PUB, GARMIN_STATE)) secrets.write(k, null)

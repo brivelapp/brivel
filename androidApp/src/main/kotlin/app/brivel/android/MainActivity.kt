@@ -57,8 +57,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class MainActivity : ComponentActivity() {
-    /** Sube cada vez que vuelve de Garmin (brivel://garmin): Root recoge entonces la conexión. */
-    private val garminReturns = mutableIntStateOf(0)
+    /** La dirección de vuelta de Garmin (brivel://garmin?codigo=…): Root recoge entonces la conexión. */
+    private val garminReturn = mutableStateOf<String?>(null)
     /** La dirección de vuelta de intervals.icu (brivel://intervals?code=…&state=…): Root termina de conectar. */
     private val intervalsReturn = mutableStateOf<String?>(null)
     /** Una subpantalla pedida por una notificación (brivel://entrenar/record): Root la abre. */
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
     private fun fromBrowser(intent: Intent?) {
         val uri = intent?.data?.takeIf { it.scheme == "brivel" } ?: return
         when (uri.host) {
-            "garmin" -> garminReturns.intValue += 1
+            "garmin" -> garminReturn.value = uri.toString()
             "intervals" -> intervalsReturn.value = uri.toString()
             else -> opening.value = Opening("${uri.host}${uri.path.orEmpty()}")
         }
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         val app = Core.get(this)
-        setContent { BrivelTheme { Root(app, garminReturns.intValue, intervalsReturn.value, opening.value) } }
+        setContent { BrivelTheme { Root(app, garminReturn.value, intervalsReturn.value, opening.value) } }
     }
 }
 
@@ -198,7 +198,7 @@ private val TABS = listOf("Hoy" to R.drawable.ic_tab_today, "Calendario" to R.dr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null, opening: Opening? = null) {
+fun Root(app: BrivelApp, garminReturn: String? = null, intervalsReturn: String? = null, opening: Opening? = null) {
     var version by remember { mutableIntStateOf(0) }  // no se guarda: cuenta los cambios para recalcular las pantallas
     // La pestaña y la subpantalla de cada una (Nav.kt): sobreviven a girar y a cambiar de pestaña (UX-R10a-001, 002)
     val nav = rememberNav()
@@ -237,8 +237,8 @@ fun Root(app: BrivelApp, garminReturns: Int = 0, intervalsReturn: String? = null
         onPauseOrDispose { job.cancel() }
     }
     // De vuelta de la pantalla de permisos de Garmin
-    LaunchedEffect(garminReturns) {
-        if (garminReturns > 0) act.suspend("Garmin conectado: los datos llegan cuando sincronices el reloj") { app.finishGarmin() }
+    LaunchedEffect(garminReturn) {
+        if (garminReturn != null) act.suspend("Garmin conectado: los datos llegan cuando sincronices el reloj") { app.finishGarmin(garminReturn) }
     }
     // De vuelta de intervals.icu con el código
     LaunchedEffect(intervalsReturn) {

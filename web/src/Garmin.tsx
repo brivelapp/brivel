@@ -29,9 +29,10 @@ export function GarminCard({ core, onDone }: { core: WebApp; onDone: (message: s
   }
   useEffect(() => {
     // De vuelta de la pantalla de permisos de Garmin
-    if (location.hash === "#garmin") {
+    if (location.hash.startsWith("#garmin=")) {
+      const code = location.hash.slice("#garmin=".length)
       history.replaceState(null, "", location.pathname)
-      run(async () => { await finishGarmin(core); await pullGarmin(core); return "Garmin conectado: los datos llegan cuando sincronices el reloj" })
+      run(async () => { await finishGarmin(core, code); await pullGarmin(core); return "Garmin conectado: los datos llegan cuando sincronices el reloj" })
     }
   }, [])
 

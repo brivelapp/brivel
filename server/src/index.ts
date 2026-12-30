@@ -3,28 +3,24 @@
 
 // Sin el tope de 1 MB (Gabriel, 2026-11-19): queda uno alto solo contra abusos; una copia normal ocupa pocos MB
 const MAX_BYTES = 16 * 1024 * 1024
+// Una copia nueva empieza pequeña y luego puede crecer hasta el tope: así llenar la base con cuentas falsas cuesta más
+const MAX_NEW = 4 * 1024 * 1024
 const CHUNK = 1024 * 1024  // D1 admite como mucho 2 MB por fila: la copia va en trozos (migrations/0002_trozos.sql)
 const UNUSED_DAYS = 365  // copias sin subir ni bajar en 12 meses: se borran (política de privacidad, apartado 4)
 
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
-    // Un archivo que falta (justo al desplegar, o uno de una versión anterior) recibía index.html con 200 y un año de caché
-    // (_headers): el navegador se quedaba con la web rota. Ahora, 404 sin guardar
-    if (pathname.startsWith("/assets/")) {
-      const file = await env.ASSETS.fetch(request)
-      return file.headers.get("Content-Type")?.startsWith("text/html")
-        ? new Response("No encontrado", { status: 404, headers: { "Cache-Control": "no-store" } }) : file
-    }
     // Garmin Connect va en un Worker privado (su documentación es confidencial): se le pasa tal cual, con sus propios
     // límites, porque los envíos de Garmin no deben chocar con el límite por IP de la web
     if (pathname.startsWith("/api/garmin/")) return env.GARMIN ? env.GARMIN.fetch(request) : error(404, "No encontrado")
     const ip = request.headers.get("CF-Connecting-IP") ?? "local"
     if (!(await env.POR_IP.limit({ key: ip })).success) return error(429, "Muchos intentos seguidos: prueba dentro de un minuto.")
 
+    // Lo mira la vigilancia (scripts/vigilar.mjs): responde, y le queda sitio para copias nuevas
     if (pathname === "/api/estado") {
-      const row = await env.DB.prepare("select 1 as ok").first<{ ok: number }>()
-      return Response.json({ ok: row?.ok === 1 })
+      const { results, meta } = await env.DB.prepare("select 1 as ok").all<{ ok: number }>()
+      return Response.json({ ok: results[0]?.ok === 1, sitio: meta.size_after < env.TOPE_BYTES }, { headers: { "Cache-Control": "no-store" } })
     }
     if (pathname !== "/api/boveda") return error(404, "No encontrado")
 
@@ -32,21 +28,16 @@ export default {
     if (!id) return error(401, "Falta el token de sincronización o no es válido")
     switch (request.method) {
       case "GET": {
-        // En un lote, que es una transacción: la versión y los trozos son siempre de la misma subida
-        const [head, chunks] = await env.DB.batch<{ version: number; datos: ArrayBuffer | number[] }>([
-          env.DB.prepare("select version, datos from bovedas where id = ?").bind(id),
-          env.DB.prepare("select datos from trozos where id = ? order by n").bind(id),
-        ])
-        const row = head.results[0]
+        const row = await env.DB.prepare(`select version, datos, escritura, (select sum(length(t.datos)) from trozos t where t.id = b.id) as bytes
+          from bovedas b where id = ?`).bind(id).first<{ version: number; datos: ArrayBuffer; escritura: string | null; bytes: number | null }>()
         if (!row) return error(404, "No hay copia: el código cambió o se borró")
-        // Las copias de antes de los trozos siguen enteras en bovedas.datos
-        const parts = chunks.results.length ? chunks.results.map((r) => new Uint8Array(r.datos)) : [new Uint8Array(row.datos)]
         // Bajar también cuenta como uso; como mucho una escritura al día por copia
         const today = new Date().toISOString().slice(0, 10)
         await env.DB.prepare("update bovedas set usado = ? where id = ? and usado < ?").bind(new Date().toISOString(), id, today).run()
-        return new Response(concat(parts), {
-          headers: { "Content-Type": "application/octet-stream", ETag: `"${row.version}"`, "Cache-Control": "no-store" },
-        })
+        const headers = { "Content-Type": "application/octet-stream", ETag: `"${row.version}"`, "Cache-Control": "no-store" }
+        // Las copias de antes de los trozos siguen enteras en bovedas.datos
+        if (row.bytes == null) return new Response(new Uint8Array(row.datos), { headers })
+        return new Response(chunks(env, id, row.escritura, row.bytes), { headers })
       }
       case "PUT":
         return put(request, env, id, ip)
@@ -83,7 +74,10 @@ async function put(request: Request, env: Env, id: string, ip: string): Promise<
 
   const now = new Date().toISOString()
   if (request.headers.get("If-None-Match") === "*") {
+    if (body.byteLength > MAX_NEW) return error(413, "La primera copia no puede pasar de 4 MB")
     if (!(await env.ALTAS.limit({ key: ip })).success) return error(429, "Muchos intentos seguidos: prueba dentro de un minuto.")
+    const { meta } = await env.DB.prepare("select 1").run()
+    if (meta.size_after >= env.TOPE_BYTES) return error(507, "Ahora no se pueden crear copias nuevas: prueba más adelante.")
     const [created] = await env.DB.batch([
       env.DB.prepare("insert into bovedas (id, version, datos, usado, escritura) values (?, 1, x'', ?, ?) on conflict (id) do nothing")
         .bind(id, now, write),
@@ -116,11 +110,23 @@ function chunkWrites(env: Env, id: string, write: string, body: ArrayBuffer): D1
   return out
 }
 
-function concat(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((sum, p) => sum + p.byteLength, 0))
-  let at = 0
-  for (const p of parts) { out.set(p, at); at += p.byteLength }
-  return out
+/**
+ * Los trozos de la copia, de uno en uno: entera, una de 16 MB no cabe varias veces en la memoria del Worker. Todos llevan
+ * la marca de la misma subida: si otro dispositivo sube a mitad, la descarga se corta y el cliente vuelve a empezar.
+ */
+function chunks(env: Env, id: string, write: string | null, bytes: number): ReadableStream {
+  let n = 0
+  const source = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const row = await env.DB.prepare("select datos from trozos where id = ? and n = ? and exists (select 1 from bovedas where id = ? and escritura = ?)")
+        .bind(id, n, id, write).first<{ datos: ArrayBuffer }>()
+      if (!row) return controller.error(new Error("La copia cambió a mitad de la descarga"))
+      controller.enqueue(new Uint8Array(row.datos))
+      n++
+      if (n * CHUNK >= bytes) controller.close()
+    },
+  })
+  return source.pipeThrough(new FixedLengthStream(bytes))
 }
 
 /** La cuenta es SHA-256 del token (32 bytes en base64url sin relleno); el token no se guarda. */

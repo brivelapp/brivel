@@ -37,13 +37,13 @@ export async function startGarmin(core: WebApp): Promise<void> {
   location.assign(url)
 }
 
-/** Tras volver de Garmin (brivel.app/#garmin): recoge una sola vez el token del buzón y lo guarda en la conexión. */
-export async function finishGarmin(core: WebApp): Promise<void> {
+/** Tras volver de Garmin (brivel.app/#garmin=código, solo en el navegador de quien dio el permiso): recoge una sola vez el token del buzón y lo guarda en la conexión. */
+export async function finishGarmin(core: WebApp, code: string): Promise<void> {
   const p = await loadPending()
   if (!p) throw new Error(core.garminExpiredText)
   try {
     for (let i = 0; i < 10; i++) {
-      const res = await fetch(`${API}/claim`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: p.state }) })
+      const res = await fetch(`${API}/claim`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: p.state, code }) })
       if (res.status === 202) { await new Promise((r) => setTimeout(r, 1000)); continue }
       if (!res.ok) await fail(core, res)
       const { token } = await res.json() as { token: string }

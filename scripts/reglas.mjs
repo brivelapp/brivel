@@ -660,6 +660,14 @@ const REGLAS_REPO = [
 // Reglas sobre un archivo entero: algo que debe estar si hay otra cosa (no se ve línea a línea)
 const REGLAS_ARCHIVO = [
   {
+    id: "web-fuera-del-worker",
+    origen: "2026-12-30: /assets/* pasó por el Worker para arreglar un 404. Gastaba el cupo diario de peticiones y, agotado, Cloudflare dejaba de servir la web entera",
+    archivos: /^server\/wrangler\.jsonc$/,
+    falla: (texto) => !/"run_worker_first": \["\/api\/\*"\]/.test(texto),
+    mensaje: "Por el Worker solo pasa /api/*: lo demás son archivos, que Cloudflare sirve sin límite aunque la API caiga. Las direcciones de la web van en web/public/_redirects.",
+    mal: `"run_worker_first": ["/api/*", "/assets/*"]`, bien: `"run_worker_first": ["/api/*"]`,
+  },
+  {
     id: "modo-sin-backhandler",
     origen: "El atrás del sistema en el modo «Ordenar» salía de la app (UX-R10a-010, auditoría UX 2026-12-03); «Editar Hoy» lo cierra con BackHandler (d2, 2026-12-16)",
     archivos: /^androidApp\/src\/main\/.*\.kt$/,

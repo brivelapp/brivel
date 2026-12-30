@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "web": "cd ../web && npm run build",
-    "types": "wrangler types",
+    "types": "wrangler types && ../web/node_modules/.bin/tsc -p .",
     "dev": "wrangler dev",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "deploy": "wrangler d1 migrations apply brivel --remote && wrangler deploy"
   },
   "devDependencies": {

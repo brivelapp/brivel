@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
-import { readFileSync } from "node:fs"
+import { appendFileSync, copyFileSync, readFileSync, readdirSync } from "node:fs"
 
 // La misma versión que las apps: 0.<menor>.<compilación>, con la menor del fichero VERSION y la compilación del CI
 const VERSION = `${readFileSync("../VERSION", "utf8").trim()}.${process.env.GITHUB_RUN_NUMBER ?? "1"}`
@@ -25,9 +25,20 @@ const csp = (): Plugin => ({
     html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 })
 
+// Lo que Cloudflare necesita para servir la web sin pasar por el Worker (public/_redirects): la caché larga de cada archivo
+// con hash, solo si existe, y la app también en 404.html
+const publicar = (): Plugin => ({
+  name: "publicar",
+  apply: "build",
+  closeBundle: () => {
+    for (const f of readdirSync("dist/assets")) appendFileSync("dist/_headers", `/assets/${f}\n  Cache-Control: public, max-age=31536000, immutable\n`)
+    copyFileSync("dist/index.html", "dist/404.html")
+  },
+})
+
 // Fuentes e iconos de Pulso salen de iosApp/ (una sola copia en el repo). Base absoluta: con rutas de varios niveles
 // (/entrenar/biblioteca, src/ruta.ts) una relativa pediría los archivos a /entrenar/assets/ (auditoría UX 2026-12-03)
 // "ws": ktor (intervals.icu desde el núcleo) solo lo carga con import() dinámico en Node, nunca en el navegador
-export default defineConfig({ plugins: [react(), csp()], base: "/", server: { fs: { allow: [".."] } },
+export default defineConfig({ plugins: [react(), csp(), publicar()], base: "/", server: { fs: { allow: [".."] } },
   define: { __APP_VERSION__: JSON.stringify(VERSION) },
   build: { rolldownOptions: { external: ["ws"] } } })

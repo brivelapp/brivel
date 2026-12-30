@@ -25,11 +25,11 @@ const RUTAS = new RegExp(`^/(${[
 const fechaValida = (f: string) => { const d = new Date(`${f}T00:00:00Z`); return !isNaN(d.getTime()) && d.toISOString().startsWith(f) }
 export const existe = (ruta: string) => RUTAS.test(ruta) && (ruta.match(/\d{4}-\d{2}-\d{2}/g) ?? []).every(fechaValida)
 
-// Vueltas de fuera, a su página de Ajustes: de Garmin (/#garmin, la pone su relevo; GarminCard ve el #garmin y termina
+// Vueltas de fuera, a su página de Ajustes: de Garmin (/#garmin=código, la pone su relevo; GarminCard ve el #garmin y termina
 // la conexión, UX-R02-002) y de intervals.icu (/intervals?code=…; el código no se queda en el historial y App lo canjea)
-export const vueltaGarmin = location.hash === "#garmin"
+export const vueltaGarmin = location.hash.startsWith("#garmin=")
 let intervals = location.pathname === "/intervals" ? location.href : null
-if (vueltaGarmin) history.replaceState(null, "", "/perfil/ajustes/garmin#garmin")
+if (vueltaGarmin) history.replaceState(null, "", "/perfil/ajustes/garmin" + location.hash)
 else if (intervals) history.replaceState(null, "", "/perfil/ajustes/intervals")
 /** La dirección de vuelta de intervals.icu, una sola vez. */
 export const vueltaIntervals = () => { const v = intervals; intervals = null; return v }

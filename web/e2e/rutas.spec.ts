@@ -153,10 +153,10 @@ test("la vuelta de Garmin termina la conexión aunque no se abra su fila (UX-R02
     if (path.endsWith("/inbox")) return route.fulfill({ json: { items: [], more: false } })
     return route.fulfill({ status: 404 })
   })
-  await page.goto("/#garmin")  // la dirección de vuelta que pone el relevo
+  await page.goto("/#garmin=vuelta")  // la dirección de vuelta que pone el relevo
   await h1(page, "Garmin Connect™")
   await expect(page.getByRole("status")).toHaveText("Garmin conectado: los datos llegan cuando sincronices el reloj")
-  expect(claims).toEqual([JSON.stringify({ state: "estado" })])
+  expect(claims).toEqual([JSON.stringify({ state: "estado", code: "vuelta" })])
   expect(page.url()).not.toContain("#garmin")  // al recargar no vuelve a empezar
   expect(ruta(page)).toBe("/perfil/ajustes/garmin")
   expect(await page.locator(".garmin-title img").first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)

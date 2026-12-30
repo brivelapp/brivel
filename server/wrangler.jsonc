@@ -4,10 +4,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-14",
   // La web (web/dist) la sirve Cloudflare sin pasar por el Worker; el Worker solo atiende /api
-  // Cualquier otra dirección (/hoy, /entrenar/rutinas…) sirve index.html: la web pinta la pantalla o «No encontrado»
-  // (web/src/ruta.ts). Los archivos, como /privacidad, van antes; /api/*, siempre al Worker
-  // /assets/* pasa por el Worker solo para decir 404 si falta un archivo (src/index.ts)
-  "assets": { "directory": "../web/dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/assets/*"], "not_found_handling": "single-page-application" },
+  // Las direcciones de la app las resuelve web/public/_redirects y lo que no existe, 404.html. Nada más que /api puede
+  // pasar por el Worker (regla `web-fuera-del-worker`): gasta el cupo diario gratuito y, agotado, Cloudflare deja de
+  // servir todo lo que pase por él. Pasó el 2026-12-30 con /assets/*
+  "assets": { "directory": "../web/dist", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
   // Creada el 2026-11-02 con `wrangler d1 create brivel --jurisdiction=eu`: los datos se quedan en la UE y no se puede
   // cambiar después (docs/SINCRONIZACION.md)
   "d1_databases": [{ "binding": "DB", "database_name": "brivel", "database_id": "4ecfd370-b140-406e-a1be-c59d183ac4ee", "migrations_dir": "migrations" }],
@@ -16,6 +16,8 @@
   "workers_dev": false,
   // Garmin Connect (/api/garmin/*): Worker privado `brivel-garmin`, porque la documentación de Garmin es confidencial
   "services": [{ "binding": "GARMIN", "service": "brivel-garmin" }],
+  // La base admite 500 MB en el plan gratuito. Desde aquí no se crean copias, y las que ya existen siguen subiendo
+  "vars": { "TOPE_BYTES": 419430400 },
   // Borrado diario de las copias sin uso en 12 meses (scheduled en src/index.ts)
   "triggers": { "crons": ["0 3 * * *"] },
   // Contra abusos (docs/SINCRONIZACION.md): por IP en toda la API, altas por IP y subidas por cuenta. Aproximados, no

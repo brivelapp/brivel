@@ -1,0 +1,15 @@
+# Las direcciones de la app (src/ruta.ts) sirven index.html; cualquier otra, 404.html, que es la misma app con su «No
+# encontrado». Así nada de la web pasa por el Worker: si se agota su cupo diario, la web sigue en pie (2026-12-30)
+/bienvenida / 200
+/iniciar-sesion / 200
+/intervals / 200
+/hoy / 200
+/calendario / 200
+/entrenar / 200
+/progreso / 200
+/perfil / 200
+/hoy/* / 200
+/calendario/* / 200
+/entrenar/* / 200
+/progreso/* / 200
+/perfil/* / 200

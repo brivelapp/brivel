@@ -91,7 +91,9 @@ class GarminRelayTest {
 
         relay.inbox += 1L to seal(relay.publicKey!!, """{"v":1,"days":[{"date":"2026-11-03","hrv":47.0}]}""")
         relay.inbox += 2L to seal(relay.publicKey!!, """{"v":1,"workouts":[{"id":"garmin-77","sport":"running","start":"2026-11-03T08:00:00","minutes":45.0,"device":"Forerunner 965"}]}""")
-        assertEquals(2, app.finishGarmin())
+        // Una vuelta sin código (la abre otra app) no gasta la conexión a medias
+        assertEquals(GARMIN_EXPIRED, assertFailsWith<GarminException> { app.finishGarmin("brivel://garmin") }.message)
+        assertEquals(2, app.finishGarmin("brivel://garmin?codigo=vuelta"))
         assertTrue(app.garminConnected)
         assertEquals(47.0, app.data.garmin!!.days.single().hrv)
         assertEquals("Forerunner 965", app.data.garmin!!.workouts.single().device)
@@ -122,7 +124,7 @@ class GarminRelayTest {
         val app = BrivelApp(store, MemoryStore(), { LocalDate(2026, 12, 30) }, relay.engine)
         assertFalse(app.garminNeedsConsent)  // sin conectar no hay nada que aceptar
         app.startGarmin()
-        app.finishGarmin()
+        app.finishGarmin("brivel://garmin?codigo=vuelta")
         assertFalse(app.garminNeedsConsent)
         store.write("brivel.garminConsent", "2026-11-04 2026-11-04.5")
         relay.inbox += 1L to seal(relay.publicKey!!, """{"v":1,"days":[{"date":"2026-12-30","steps":5000.0}]}""")
@@ -141,7 +143,7 @@ class GarminRelayTest {
         app.saveProfile(UserProfile(birthYear = 1990, level = "intermediate", strength = "none", cardio = listOf("running"),
             days = mapOf("MON" to 60)))
         app.startGarmin()
-        app.finishGarmin()
+        app.finishGarmin("brivel://garmin?codigo=vuelta")
         assertTrue("Garmin se desconecta" in app.deleteAllText("móvil"))
         app.deleteAllAndDisconnect()
         assertTrue(relay.disconnected)  // el servidor deja de recibir sus datos (UX-R03c-006)
@@ -156,7 +158,7 @@ class GarminRelayTest {
         app.saveProfile(UserProfile(birthYear = 1990, level = "intermediate", strength = "none", cardio = listOf("running"),
             days = mapOf("MON" to 60)))
         app.startGarmin()
-        app.finishGarmin()
+        app.finishGarmin("brivel://garmin?codigo=vuelta")
         relay.offline = true
         assertEquals(DELETE_GARMIN_FAILED, assertFailsWith<IllegalStateException> { app.deleteAllAndDisconnect() }.message)
         assertTrue(app.garminConnected)
@@ -168,7 +170,7 @@ class GarminRelayTest {
         val relay = FakeRelay().apply { pendingClaims = 0 }
         val app = BrivelApp(MemoryStore(), MemoryStore(), { LocalDate(2026, 11, 3) }, relay.engine)
         app.startGarmin()
-        app.finishGarmin()
+        app.finishGarmin("brivel://garmin?codigo=vuelta")
         relay.disconnected = true  // el usuario quitó el permiso en Garmin Connect
         assertEquals(401, assertFailsWith<GarminException> { app.pullGarmin() }.status)
         assertFalse(app.garminConnected)

@@ -36,7 +36,7 @@ class GarminException(val status: Int, message: String) : Exception(message)
 
 @Serializable private class StartBody(val key: String, val back: String)
 @Serializable private class Started(val url: String, val state: String)
-@Serializable private class StateBody(val state: String)
+@Serializable private class ClaimBody(val state: String, val code: String)
 @Serializable private class Claimed(val token: String)
 @Serializable private class Item(val id: Long, val data: String)
 @Serializable private class Inbox(val items: List<Item>, val more: Boolean)
@@ -87,11 +87,14 @@ internal class GarminClient(private val base: String, engine: HttpClientEngine? 
         return started.url to started.state
     }
 
-    /** El token del buzón, o null si Garmin aún no ha devuelto al usuario (202). */
-    suspend fun claim(state: String): String? {
+    /**
+     * El token del buzón, o null si Garmin aún no ha devuelto al usuario (202). `code`: el que trae la vuelta, solo en el
+     * navegador de quien dio el permiso; sin él, quien pasara el enlace a otra persona se quedaría con sus datos.
+     */
+    suspend fun claim(state: String, code: String): String? {
         val response = http.post("$base/claim") {
             contentType(ContentType.Application.Json)
-            setBody(json.encodeToString(StateBody(state)))
+            setBody(json.encodeToString(ClaimBody(state, code)))
         }
         if (response.status == HttpStatusCode.Accepted) return null
         return json.decodeFromString<Claimed>(ok(response).bodyAsText()).token
@@ -147,9 +150,9 @@ internal class GarminClient(private val base: String, engine: HttpClientEngine? 
 }
 
 /** Espera a que el servidor tenga el buzón tras volver de Garmin: hasta 10 intentos, uno por segundo. */
-internal suspend fun GarminClient.claimWithRetry(state: String): String {
+internal suspend fun GarminClient.claimWithRetry(state: String, code: String): String {
     repeat(10) {
-        claim(state)?.let { return it }
+        claim(state, code)?.let { return it }
         delay(1000)
     }
     throw GarminException(202, GARMIN_SLOW)

@@ -1,46 +1,24 @@
 // Tests de /api/boveda contra `wrangler dev`, con una D1 local nueva en cada ejecución. `npm test`
 import { after, before, test } from "node:test"
 import assert from "node:assert/strict"
-import { execFileSync, spawn } from "node:child_process"
-import { createHash, randomBytes } from "node:crypto"
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { randomBytes } from "node:crypto"
 import { get } from "node:http"
-import { tmpdir } from "node:os"
-import { basename, join } from "node:path"
+import { accountOf, arrancar, newToken, prepararWeb } from "./arrancar.mjs"
 
 const PORT = 8797
-const URL = `http://127.0.0.1:${PORT}/api/boveda`
-const state = mkdtempSync(join(tmpdir(), "brivel-test-"))
-let dev
-const creados = []
+const WEB = `http://127.0.0.1:${PORT}`
+const URL = `${WEB}/api/boveda`
+let servidor, state, limpiar
 
 before(async () => {
-  // La web que sirve wrangler dev: en el CI web/dist está vacía; basta con _headers, una página y un asset con hash
-  const dist = new globalThis.URL("../../web/dist/", import.meta.url).pathname
-  mkdirSync(join(dist, "assets"), { recursive: true })
-  copyFileSync(new globalThis.URL("../../web/public/_headers", import.meta.url).pathname, join(dist, "_headers"))
-  // Lo que se crea aquí se borra en after(): un asset de prueba no debe acabar desplegado desde un web/dist sin recompilar
-  for (const page of ["index.html", "privacidad.html"]) if (!existsSync(join(dist, page))) creados.push(join(dist, page))
-  creados.push(join(dist, "assets", "prueba-abc123.js"))
-  for (const f of creados) writeFileSync(f, f.endsWith(".js") ? "export {}" : `<!doctype html><title>${basename(f)}</title>`)
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "brivel", "--local", "--persist-to", state], { stdio: "ignore" })
-  dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--persist-to", state, "--test-scheduled"], { stdio: "ignore", detached: true })
-  for (let i = 0; i < 60; i++) {
-    try {
-      if ((await fetch(`http://127.0.0.1:${PORT}/api/estado`)).ok) return
-    } catch {}
-    await new Promise((r) => setTimeout(r, 500))
-  }
-  throw new Error("wrangler dev no arrancó")
+  limpiar = prepararWeb()
+  servidor = await arrancar(PORT)
+  state = servidor.state
 })
 
-after(() => {
-  process.kill(-dev.pid)  // el grupo entero: npx, wrangler y workerd
-  rmSync(state, { recursive: true, force: true })
-  for (const f of creados) rmSync(f, { force: true })
-})
+after(() => { servidor?.parar(); limpiar?.() })
 
-const newToken = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url")
 const call = (token, method = "GET", headers = {}, body) =>
   fetch(URL, { method, body, headers: { ...(token && { Authorization: `Bearer ${token}` }), ...headers } })
 const block = (n = 4125) => new Uint8Array(randomBytes(n))
@@ -97,8 +75,6 @@ test("sin CORS: el navegador no deja a otras webs usar la API", async () => {
   assert.equal(res.headers.get("Access-Control-Allow-Origin"), null)
 })
 
-// Lo mismo que hace el servidor: la cuenta es SHA-256 de los bytes del token
-const accountOf = (token) => createHash("sha256").update(Buffer.from(token, "base64url")).digest("hex")
 // shortcut: aquí wrangler dev a veces cierra la conexión ("other side closed") tras escribir en la D1 local desde
 // otro proceso; un reintento al segundo. Solo en local: en producción la D1 tiene un solo escritor
 const again = (...a) => call(...a).catch(() => new Promise((r) => setTimeout(r, 1000)).then(() => call(...a)))
@@ -141,34 +117,36 @@ test("límite de altas por IP: 429", async () => {
   assert.ok(statuses.includes(429), statuses.join(" "))
 })
 
-// Auditoría del 2026-12-02: sin HSTS, y el JS de 1,9 MB se revalidaba en cada carga (web/public/_headers)
-test("la web va solo por HTTPS, no se deja enmarcar y guarda los assets con hash un año", async () => {
-  const page = await fetch(`http://127.0.0.1:${PORT}/`)
+// Auditoría del 2026-12-02: sin HSTS (web/public/_headers). La caché de un año de cada archivo la pone el build
+// (web/vite.config.ts) y la mira scripts/humo.mjs, que prueba la web construida
+test("la web va solo por HTTPS y no se deja enmarcar", async () => {
+  const page = await fetch(`${WEB}/`)
   assert.match(page.headers.get("strict-transport-security") ?? "", /max-age=31536000/)
   assert.equal(page.headers.get("x-frame-options"), "DENY")
-  const asset = await fetch(`http://127.0.0.1:${PORT}/assets/prueba-abc123.js`)
-  assert.equal(asset.status, 200)
-  assert.match(asset.headers.get("cache-control") ?? "", /max-age=31536000, immutable/)
 })
 
 test("un archivo de assets que falta da 404 y no se guarda: si no, el navegador se quedaba un año con la web rota", async () => {
-  const missing = await fetch(`http://127.0.0.1:${PORT}/assets/index-viejo.js`)
+  const missing = await fetch(`${WEB}/assets/index-viejo.js`)
   assert.equal(missing.status, 404)
-  assert.equal(missing.headers.get("cache-control"), "no-store")
+  assert.match(missing.headers.get("cache-control") ?? "", /max-age=0/)
 })
 
-// Rutas de la web (web/src/ruta.ts, auditoría UX del 2026-12-03): una dirección de la app, abierta en el navegador o al
-// recargar, sirve index.html; las páginas legales y /api siguen igual (wrangler.jsonc, not_found_handling)
-test("una dirección de la app sirve la web; las páginas legales y /api siguen igual", async () => {
+// Rutas de la web (web/src/ruta.ts, web/public/_redirects): una dirección de la app, abierta en el navegador o al
+// recargar, sirve index.html; una que no existe, la app con un 404; las páginas legales y /api siguen igual
+test("una dirección de la app sirve la web; las que no existen, 404; las páginas legales y /api siguen igual", async () => {
   const nav = { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", Accept: "text/html" }
-  const app = await (await fetch(`http://127.0.0.1:${PORT}/`, { headers: nav })).text()
-  const page = await fetch(`http://127.0.0.1:${PORT}/perfil/ajustes/garmin`, { headers: nav })
-  assert.equal(page.status, 200)
-  assert.equal(await page.text(), app)
-  const legal = await fetch(`http://127.0.0.1:${PORT}/privacidad`, { headers: nav })
+  const app = await (await fetch(`${WEB}/`, { headers: nav })).text()
+  for (const ruta of ["/hoy", "/hoy/sesion/strength", "/calendario/2026-12-30", "/entrenar/actividades/abc%20d/recorrido", "/progreso/cuerpo/sleep",
+    "/perfil/ajustes/garmin", "/bienvenida", "/iniciar-sesion", "/intervals?code=1&state=2"]) for (const headers of [nav, {}]) {
+    const page = await fetch(WEB + ruta, { headers, redirect: "manual" })
+    assert.equal(page.status, 200, ruta)
+    assert.equal(await page.text(), app, ruta)
+  }
+  assert.equal((await fetch(`${WEB}/no-existe`, { headers: nav })).status, 404)
+  const legal = await fetch(`${WEB}/privacidad`, { headers: nav })
   assert.equal(legal.status, 200)
   assert.notEqual(await legal.text(), app)
-  const api = await fetch(`http://127.0.0.1:${PORT}/api/no-existe`, { headers: nav })
+  const api = await fetch(`${WEB}/api/no-existe`, { headers: nav })
   assert.equal(api.status, 404)
   assert.deepEqual(await api.json(), { error: "No encontrado" })
 })
