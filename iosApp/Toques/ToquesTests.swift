@@ -67,6 +67,7 @@ final class ToquesTests: XCTestCase {
         foto("fuerza-durante")
         app.buttons["Terminar"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Seguir más tarde"].waitForExistence(timeout: 10), "«Terminar» a medias no preguntó")
+        XCTAssertFalse(app.buttons["Deshacer"].exists, "El aviso de la serie tapa la hoja")
         sleep(1)
         foto("fuerza-terminar")
         app.buttons["Seguir más tarde"].tap()

@@ -93,7 +93,9 @@ struct StrengthSessionView: View {
     /// «Terminar»: sin series, sale; con todas, las guarda; a medias, pregunta.
     private func end() {
         let none = model.core.strengthScreen(date: date)?.exercises.allSatisfy { $0.done.isEmpty } ?? true
-        if training == nil || none { close() } else if model.core.strengthHalf(date: date) != nil { ending = true } else { finish() }
+        if training == nil || none { close() } else if model.core.strengthHalf(date: date) != nil {
+            model.run { ending = true }  // otra acción: quita el aviso de la serie, que taparía la hoja
+        } else { finish() }
     }
 
     /// Lo que se apunta de una serie, con la serie a la que pertenece.

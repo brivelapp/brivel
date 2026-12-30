@@ -161,7 +161,7 @@ export function Strength({ core, date, act, close }: { core: WebApp; date: strin
   const finish = () => { close(); act(() => core.finishTraining(date)) }
   const end = () => {
     if (!training || exercises.every((x) => x.done.length === 0)) close()
-    else if (core.strengthHalfText(date)) setEnding(true)
+    else if (core.strengthHalfText(date)) act(() => setEnding(true))  // otra acción: quita el aviso de la serie, que taparía la hoja
     else finish()
   }
 

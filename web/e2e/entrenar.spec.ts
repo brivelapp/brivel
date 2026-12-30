@@ -126,6 +126,7 @@ test("Hoy enseña la fuerza a medias: «Seguir · 1 de N series» y sin «Hecha�
 test("«Terminar y guardar» cierra la fuerza con lo apuntado y el aviso con «Deshacer» se queda a la vista (n2)", async ({ page }) => {
   await firstSet(page)
   await page.getByRole("button", { name: "Terminar" }).click()
+  await expect(page.locator(".notice")).not.toHaveClass(/on/)  // el aviso de la serie no tapa la hoja
   await page.getByRole("button", { name: "Terminar y guardar" }).click()
   await expect(page.getByRole("region", { name: "Fuerza" }).getByText("Hecha")).toBeVisible()
   await expect(page.locator(".notice").getByRole("button", { name: "Deshacer" })).toBeVisible()
