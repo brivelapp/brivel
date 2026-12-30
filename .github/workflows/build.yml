@@ -148,12 +148,12 @@ jobs:
           D=$(xcrun simctl create toques "$TYPE" "$RUNTIME")
           xcrun simctl boot "$D"
           xcrun simctl bootstatus "$D" -b
-          xcodebuild build-for-testing -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination "id=$D" -quiet CODE_SIGNING_ALLOWED=NO \
+          xcodebuild build-for-testing -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination-timeout 180 -destination "id=$D" -quiet CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat ../VERSION).${{ github.run_number }}
           xcrun simctl install "$D" build/Build/Products/Debug-iphonesimulator/Brivel.app
           day() { LC_ALL=C date -v+"$1"d +%a | tr a-z A-Z; }
           xcrun simctl spawn "$D" defaults write app.brivel brivel.data -string '{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"'$(day 0)'":60,"'$(day 2)'":45,"'$(day 4)'":45}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
-          xcodebuild test-without-building -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination "id=$D" -resultBundlePath toques.xcresult
+          xcodebuild test-without-building -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination-timeout 180 -destination "id=$D" -resultBundlePath toques.xcresult
       - if: always()
         working-directory: iosApp
         run: |
@@ -170,6 +170,14 @@ jobs:
           # Teclado de software en el simulador (con el del Mac conectado no sale y no se ve «Listo»)
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl list runtimes
+          # Espera mientras salga en blanco, hasta 6 minutos: con Xcode 27, el primer arranque en un simulador nuevo tarda unos 5
+          foto() {  # dispositivo, archivo
+            for _ in $(seq 1 60); do
+              xcrun simctl io "$1" screenshot "$2"
+              python3 ../scripts/en-blanco.py "$2" > /dev/null && return
+              sleep 5
+            done
+          }
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
@@ -177,7 +185,7 @@ jobs:
           xcrun simctl launch "$DEVICE" app.brivel
           sleep 8
           mkdir -p screenshots
-          xcrun simctl io "$DEVICE" screenshot screenshots/inicio.png
+          foto "$DEVICE" screenshots/inicio.png
           # Con un perfil y un objetivo de prueba (datos sintéticos): cada pestaña
           xcrun simctl terminate "$DEVICE" app.brivel
           DATA='{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"MON":45,"WED":45,"FRI":45,"SAT":60}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
@@ -193,18 +201,18 @@ jobs:
             for t in 0 1 2 3 4; do
               xcrun simctl launch "$DEVICE" app.brivel -tab $t
               sleep 6
-              xcrun simctl io "$DEVICE" screenshot screenshots/pestana-$t-$mode.png
+              foto "$DEVICE" screenshots/pestana-$t-$mode.png
               xcrun simctl terminate "$DEVICE" app.brivel
             done
             # La sesión de fuerza más reciente, abierta
             xcrun simctl launch "$DEVICE" app.brivel -strength auto
             sleep 6
-            xcrun simctl io "$DEVICE" screenshot screenshots/fuerza-$mode.png
+            foto "$DEVICE" screenshots/fuerza-$mode.png
             xcrun simctl terminate "$DEVICE" app.brivel
             # El editor de rutina, modal (UX T4, decisión 6)
             xcrun simctl launch "$DEVICE" app.brivel -tab 2 -page routines -sheet new
             sleep 6
-            xcrun simctl io "$DEVICE" screenshot screenshots/rutina-$mode.png
+            foto "$DEVICE" screenshots/rutina-$mode.png
             xcrun simctl terminate "$DEVICE" app.brivel
           done
           # Tamaños: todos los anchos de iPhone e iPad con iOS 26 (375, 402 y 440 puntos; iPad mini y Pro 13) y, en el más
@@ -214,9 +222,9 @@ jobs:
             local dev=$1 name=$2; shift 2
             xcrun simctl launch "$dev" app.brivel "$@"
             sleep 7
-            xcrun simctl io "$dev" screenshot "screenshots/$name.png"
+            foto "$dev" "screenshots/$name.png"
             sleep 8
-            xcrun simctl io "$dev" screenshot "screenshots/$name-15s.png"
+            foto "$dev" "screenshots/$name-15s.png"
             xcrun simctl terminate "$dev" app.brivel
           }
           sizes() {  # dispositivo, prefijo
@@ -349,6 +357,8 @@ jobs:
         with:
           name: ios-screenshots
           path: iosApp/screenshots/
+      # Una captura vacía es una pantalla que no se ha comprobado (CI 52725991681: 61 en blanco y el trabajo en verde)
+      - run: python3 scripts/en-blanco.py iosApp/screenshots/*.png
       # .ipa para iPhone real sin cuenta de desarrollador: lo firma SideStore, AltStore o similar. La firma ad hoc solo
       # lleva los permisos (HealthKit) para que el firmador los pida; sin ella la app llegaría sin Apple Salud.
       - working-directory: iosApp
