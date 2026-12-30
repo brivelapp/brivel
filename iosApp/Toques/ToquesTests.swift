@@ -46,17 +46,21 @@ final class ToquesTests: XCTestCase {
     }
 
     /// La auditoría de accesibilidad de Apple en cada pestaña: nombres para VoiceOver, zonas de toque, texto que se corta y
-    /// contraste. De momento apunta lo que encuentra («AUDITORIA …» en el registro) sin fallar; lo que quede limpio, que falle.
+    /// contraste. Falla con las tres primeras, limpias desde el 2026-12-31. El contraste solo se apunta («AUDITORIA …» en el
+    /// registro): da por malos textos que miden más de 4,5:1; los colores se comprueban en web/e2e/accesible.spec.ts.
     /// Tipo a tipo: toda junta no acababa a tiempo en el simulador del CI (52850848854), y sin acabar no dice nada.
     func testAuditoriaDeAccesibilidad() {
         let tipos: [(String, XCUIAccessibilityAuditType)] = [("nombre", .sufficientElementDescription), ("toque", .hitRegion),
                                                              ("cortado", .textClipped), ("contraste", .contrast)]
+        var fallos: [String] = []
         for pestana in ["Hoy", "Calendario", "Entrenar", "Progreso", "Perfil"] {
             app.tabBars.buttons[pestana].firstMatch.tap()
             for (nombre, tipo) in tipos {
                 do {
                     try app.performAccessibilityAudit(for: tipo) { h in
-                        print("AUDITORIA \(pestana) · \(nombre): \(h.compactDescription) · \(h.element?.label ?? "sin elemento")")
+                        let hallazgo = "\(pestana) · \(nombre): \(h.compactDescription) · \(h.element?.label ?? "sin elemento")"
+                        print("AUDITORIA \(hallazgo)")
+                        if tipo != .contrast { fallos.append(hallazgo) }
                         return true
                     }
                     print("AUDITORIA \(pestana) · \(nombre): terminada")
@@ -65,6 +69,7 @@ final class ToquesTests: XCTestCase {
                 }
             }
         }
+        XCTAssertEqual(fallos, [])
     }
 
     func testPrincipalRespondePorElBorde() {
