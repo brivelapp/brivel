@@ -226,7 +226,7 @@ DAY_NAMES = dict(zip(WEEKDAYS, ("lunes", "martes", "miércoles", "jueves", "vier
 
 
 def fit_days(template: dict, rest_days: list[str]) -> tuple[dict, dict]:
-    """Coloca la plantilla en los días que el usuario puede entrenar (mejora 4 de replica/fixes.md).
+    """Coloca la plantilla en los días que el usuario puede entrenar.
 
     Lo que cae en un día sin entreno pasa al día libre más cercano; si no queda ninguno, desplaza a la sesión menos
     importante (KEEP_FIRST). Devuelve la plantilla colocada y, por día, de qué día viene lo movido.

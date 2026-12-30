@@ -116,6 +116,25 @@ class GarminRelayTest {
     }
 
     @Test
+    fun `con una politica anterior Garmin se para hasta aceptarla y no pierde nada`() = runTest {
+        val relay = FakeRelay().apply { pendingClaims = 0 }
+        val store = MemoryStore()
+        val app = BrivelApp(store, MemoryStore(), { LocalDate(2026, 12, 30) }, relay.engine)
+        assertFalse(app.garminNeedsConsent)  // sin conectar no hay nada que aceptar
+        app.startGarmin()
+        app.finishGarmin()
+        assertFalse(app.garminNeedsConsent)
+        store.write("brivel.garminConsent", "2026-11-04 2026-11-04.5")
+        relay.inbox += 1L to seal(relay.publicKey!!, """{"v":1,"days":[{"date":"2026-12-30","steps":5000.0}]}""")
+        assertTrue(app.garminNeedsConsent)
+        assertEquals(GARMIN_PAUSED, assertFailsWith<GarminException> { app.pullGarmin() }.message)
+        assertTrue(app.garminConnected)
+        assertEquals(1, relay.inbox.size)  // sigue en el relevo
+        app.acceptGarminPolicy()
+        assertEquals(1, app.pullGarmin())
+    }
+
+    @Test
     fun deletingEverythingDisconnectsGarminFirst() = runTest {
         val relay = FakeRelay().apply { pendingClaims = 0 }
         val app = BrivelApp(MemoryStore(), MemoryStore(), { LocalDate(2026, 11, 3) }, relay.engine)

@@ -214,7 +214,9 @@ fun ProfileTab(app: BrivelApp, version: Int, act: Act, nav: Nav, openGoal: () ->
                 val health = app.data.health != null
                 SettingsGroup("Conexiones") {
                     SettingsRow("Health Connect", if (health) "Conectado" else "Sin conectar", health) { go("settings/health") }
-                    SettingsRow("Garmin Connect™", if (app.garminConnected) "Conectado" else "Sin conectar", app.garminConnected) { go("settings/garmin") }
+                    SettingsRow("Garmin Connect™",
+                        if (app.garminNeedsConsent) "En pausa" else if (app.garminConnected) "Conectado" else "Sin conectar",
+                        app.garminConnected && !app.garminNeedsConsent) { go("settings/garmin") }
                     val linked = app.linkedAthlete != null
                     SettingsRow("intervals.icu", if (linked) "Conectado" else "Sin conectar", linked) { go("settings/intervals") }
                 }

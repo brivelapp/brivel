@@ -24,7 +24,15 @@ struct GarminSection: View {
                 Text(TextsKt.GARMIN_TITLE).font(.section)
             }
             if core.garminConnected {
-                Secondary(TextsKt.garminStatus(syncedAt: core.garminSyncedAt()))
+                if core.garminNeedsConsent {
+                    Text(TextsKt.GARMIN_PAUSED_TITLE).font(.section)
+                    Secondary(TextsKt.GARMIN_POLICY_CHANGED)
+                    Button(TextsKt.GARMIN_ACCEPT) {
+                        model.runAsync("Garmin sigue conectado") { core.acceptGarminPolicy(); _ = try await core.pullGarmin() }
+                    }.buttonStyle(PrimaryStyle())
+                } else {
+                    Secondary(TextsKt.garminStatus(syncedAt: core.garminSyncedAt()))
+                }
                 Button("Desconectar Garmin", role: .destructive) { confirm = true }.font(.small).buttonStyle(TextActionStyle())
             } else if !asking {
                 Secondary(TextsKt.GARMIN_INTRO)

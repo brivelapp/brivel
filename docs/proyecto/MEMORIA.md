@@ -82,10 +82,8 @@ a todos los adultos un mínimo semanal de actividad aeróbica y de fortalecimien
 la planificación estructurada del entrenamiento —qué hacer cada día, con qué intensidad y cómo progresar— está dominada por
 aplicaciones comerciales cuyo modelo de negocio choca con la salud de sus usuarios en dos puntos:
 
-1. **Coste y muros de pago.** El análisis de 1.734 reseñas recientes de TrainingPeaks y Garmin Connect realizado en este
-   trabajo (§3.6) muestra que la queja más repetida es pagar por funciones básicas: la suscripción Connect+ que Garmin
-   lanzó en 2025 (53 reseñas) y una versión gratuita de TrainingPeaks que el propio usuario describe como un anuncio
-   permanente de la versión premium.
+1. **Coste y muros de pago.** El análisis de reseñas recientes de aplicaciones de entrenamiento realizado en este trabajo (§3.6)
+   muestra que la queja más repetida es pagar por funciones básicas.
 2. **Planes con fecha de caducidad.** Las herramientas de planificación giran en torno a una competición. Al terminarla
    desaparece la estructura y, con ella, el motivo para seguir. Es un problema serio en salud, donde la mitad de quienes
    empiezan un programa de ejercicio lo abandonan en pocos meses (§3.5).
@@ -170,17 +168,15 @@ progresión inicial suave y planes que no terminen.
 
 ### 3.6 Competencia y análisis de reseñas
 
-Se analizaron 298 reseñas de TrainingPeaks y 1.436 de Garmin Connect de los dos últimos años (feed RSS oficial del App Store
-de EE. UU., Reino Unido y España, y menciones en Hacker News), ordenadas por temas con la herramienta `replica-entrepreneur`
-y con todas las citas verificadas como literales (`replica/fixes.md`). Los temas principales fueron los muros de pago y
+Se analizaron 1.734 reseñas de aplicaciones de entrenamiento de los dos últimos años (feed RSS oficial del App Store de
+EE. UU., Reino Unido y España, y menciones en Hacker News), ordenadas por temas con la herramienta `replica-entrepreneur`
+y con todas las citas verificadas como literales. Los temas principales fueron los muros de pago y
 suscripciones, la sincronización con el reloj, la imposibilidad de planificar desde el móvil y unas métricas en las que el
-usuario no confía. Garmin documenta las entradas de sus sugerencias diarias —carga reciente y su reparto entre aeróbico bajo,
-alto y anaeróbico, tiempo de recuperación, sueño, sesiones recientes y fecha de la carrera—, pero no sus fórmulas.
+usuario no confía.
 
 ### 3.7 Integraciones con relojes (octubre de 2026)
 
-El acceso de terceros a los datos de los relojes es heterogéneo e inestable: Garmin pausó en septiembre de 2026 las nuevas
-altas en su programa de desarrolladores; la API web de Fitbit se apaga el 30 de octubre de 2026; Polar ofrece una API abierta;
+El acceso de terceros a los datos de los relojes es heterogéneo e inestable: la API web de Fitbit se apaga el 30 de octubre de 2026; Polar ofrece una API abierta;
 Apple Salud y Health Connect solo son accesibles desde una aplicación móvil; y Strava permite su API para motores no basados
 en IA. intervals.icu actúa como agregador con una clave personal.
 
@@ -270,10 +266,10 @@ Con datos de recuperación se aplican las reglas del motor de eventos (HRV con m
 sueño, forma). Sin reloj, tres preguntas (sueño, energía y agujetas, de 1 a 5) convierten el día en versión suave o en
 descanso activo.
 
-### 5.7 Objetivo "evento" y comparación con Garmin
+### 5.7 Objetivo "evento"
 
 El motor de eventos (periodización con taper por distancia y prioridad A/B/C, plantilla polarizada, ajuste diario por forma,
-HRV y sueño) incorpora además el método documentado de Garmin con fórmulas propias: la sesión de calidad del día cubre el
+HRV y sueño) incorpora además, con fórmulas propias, el equilibrio entre tipos de carga: la sesión de calidad del día cubre el
 tipo de carga que falta en los últimos 28 días, se añadieron sesiones tempo y anaeróbicas, y los ritmos de carrera se
 calculan desde las zonas de frecuencia cardíaca con la relación FC-velocidad del propio usuario, obtenida de sus carreras en
 llano (`MOTOR_ENTRENAMIENTO.md` §12–15).
@@ -359,11 +355,10 @@ dos criterios sin comprobar casi nada. Que la validación encontrara defectos re
 
 ## 8. Discusión
 
-### 8.1 Frente a Garmin y la competencia
+### 8.1 Frente a la competencia
 
-Brivel cubre los mismos tipos de sesión que las sugerencias diarias de Garmin y su criterio central (cubrir el tipo de carga
-que falta), pero con fórmulas publicadas y citadas, y añade lo que Garmin no ofrece: bici sin potenciómetro, objetivos de
-salud sin fecha que se adaptan a la adherencia y gratuidad. La comparación es de diseño, no de resultados: no existe una base
+Brivel elige la sesión por el tipo de carga que falta, con fórmulas publicadas y citadas, sirve también para la bici sin
+potenciómetro y tiene objetivos de salud sin fecha que se adaptan a la adherencia, todo gratis. La comparación es de diseño, no de resultados: no existe una base
 común para medir qué plan funciona mejor en personas.
 
 ### 8.2 Monotonía: un conflicto que el motor resuelve con una prioridad declarada
@@ -449,4 +444,4 @@ el usuario y cada afirmación de la memoria reproducible desde el repositorio.
   (eventos), `docs/MEMORIA_TECNICA.md` (requisitos y arquitectura).
 - **C. API.** Documentación OpenAPI generada por FastAPI en `/docs`; tabla de endpoints en `prototype/README.md`.
 - **D. Cumplimiento normativo.** `docs/CUMPLIMIENTO.md`.
-- **E. Análisis de reseñas.** `replica/fixes.md`, `replica/feedback-tp.md`, `replica/feedback-gc.md`.
+- **E. Análisis de reseñas.** Resumen en §3.6; las citas literales, fuera del repositorio.

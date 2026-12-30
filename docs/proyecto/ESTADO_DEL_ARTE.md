@@ -110,16 +110,14 @@ constancia sobre la complejidad. Es también la justificación de los objetivos 
 
 ## 7. Competencia
 
-- **Garmin** (sugerencias diarias y Garmin Coach): ver `MOTOR_ENTRENAMIENTO.md` §15 [Verificado con fuentes de Garmin].
-- **TrainingPeaks y Garmin Connect**: quejas de los usuarios en `replica/fixes.md` (1.734 reseñas).
+- **Apps de entrenamiento:** análisis de 1.734 reseñas; la queja más repetida es pagar por funciones básicas (`MEMORIA.md` §3.6).
 - [No verificado] Fitbod, Runna, Freeletics y Apple Fitness+: pendiente de revisar cómo plantean objetivos sin fecha.
 
 ## 8. Integraciones con relojes (estado a octubre de 2026)
 
 | Marca o plataforma | Acceso para una app de terceros | Fuente |
 |---|---|---|
-| **Garmin** | Programa de desarrolladores solo para empresas; **nuevas solicitudes pausadas** desde septiembre de 2026 tras una demanda con Strava | [Secundaria: the5krunner, 14-09-2026; otros integradores] |
-| **intervals.icu** | API con clave personal (la que usa Brivel); recibe datos de Garmin, Polar, Suunto, COROS, Wahoo y otros. Su desarrollador avisó de que quizá tenga que bloquear el acceso a datos de Garmin por la API | [Fuente: foro de intervals.icu, oct. 2026] |
+| **intervals.icu** | API con clave personal (la que usa Brivel); recibe datos de Garmin, Polar, Suunto, COROS, Wahoo y otros. | [Fuente: foro de intervals.icu, oct. 2026] |
 | **Polar** | AccessLink: gratuita y de alta directa, con consentimiento OAuth del usuario | [Fuente: blog de Polar; Secundaria: guías de integración] |
 | **Suunto** | API en la nube tras registrar la app; publicar en SuuntoPlus exige programa de socios y acuerdo | [Secundaria] |
 | **COROS** | Sin API general documentada; desde mayo de 2026, servidor MCP oficial para asistentes de IA | [Secundaria] |
@@ -134,7 +132,6 @@ mientras lo permita; (2) Polar AccessLink directo; (3) Health Connect (Android) 
 que cubren Samsung, Google/Fitbit y Apple; (4) Strava directo (actividades de casi cualquier marca; sin datos de recuperación); (5) importar FIT/GPX; (6) modo
 manual por sensación (RPE) sin reloj. La IA solo se usa para desarrollar el motor y la app, nunca con datos de usuarios:
 las pruebas con integraciones reales usan datos simulados o datos propios que no pasan por un asistente de IA.
-Garmin, cuando reabra su programa.
 
 ## Referencias
 
@@ -156,7 +153,6 @@ Garmin, cuando reabra su programa.
 - Willis LH et al. Effects of aerobic and/or resistance training on body mass and fat mass in overweight or obese adults.
   *J Appl Physiol* 2012. https://pubmed.ncbi.nlm.nih.gov/23019316/
 - Warburton DER et al. The PAR-Q+ and ePARmed-X+. *Can Fam Physician* 2013. https://pmc.ncbi.nlm.nih.gov/articles/PMC3596208
-- Garmin Connect Developer Program pausado: https://the5krunner.com/2026/09/14/garmin-developer-api-access-paused/
 - Fitbit Web API y Google Health API: https://developers.google.com/health/migration
 - Polar AccessLink: https://www.polar.com/blog/introducing-polar-open-accesslink-api/
 - Samsung Health Data SDK: https://developer.samsung.com/health/data/release-note.html

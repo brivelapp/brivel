@@ -11,7 +11,7 @@ solo sitio lo que hoy está repartido entre Garmin Connect, Apple Health y Googl
 hoy y por qué**.
 
 La diferencia con esas apps no es tener más gráficas, es cerrar el círculo: **medir → entender → decidir → hacer → medir**.
-Garmin decide pero encierra tus datos en su ecosistema; Apple y Google guardan los datos pero no deciden nada.
+Unas apps guardan los datos pero no deciden; otras deciden pero no explican por qué. Brivel hace las dos cosas.
 
 **Objetivo ampliado (2026-11-14, Gabriel):** una sola app gratuita que permita dejar de usar Runna, TrainingPeaks, Hevy,
 Strong, Symmetry, intervals.icu, Garmin Connect, Apple Health y Google Health. Brivel **decide por ti y también te deja
@@ -36,13 +36,13 @@ por salud. La app no cambia de modo, cambia de objetivo.
 
 ## 3. Qué tomamos de cada una
 
-| | Garmin Connect | Apple Health / Google Health | Brivel |
-|---|---|---|---|
-| Decide la sesión de hoy | Sí (Garmin Coach, sugerencias diarias) | No | Sí, con el motivo de cada decisión y su evidencia |
-| Reúne datos de varias marcas | No (solo Garmin) | Sí | Sí: intervals.icu hoy; Apple Salud y Health Connect con la app móvil |
-| Historial y tendencias | Sí | Sí | **Falta** (Fase 2) |
-| Explica sus fórmulas | No (Firstbeat es cerrado) | No aplica | Sí: motor determinista y documentado |
-| Precio | Gratis + Connect+ de pago | Gratis | Gratis, sin niveles de pago ni anuncios |
+| | Apple Health / Google Health | Brivel |
+|---|---|---|
+| Decide la sesión de hoy | No | Sí, con el motivo de cada decisión y su evidencia |
+| Reúne datos de varias marcas | Sí | Sí: intervals.icu hoy; Apple Salud y Health Connect con la app móvil |
+| Historial y tendencias | Sí | **Falta** (Fase 2) |
+| Explica sus fórmulas | No aplica | Sí: motor determinista y documentado |
+| Precio | Gratis | Gratis, sin niveles de pago ni anuncios |
 
 ### 3.1 Ampliación del 2026-11-14: qué tomamos de las demás
 
@@ -181,8 +181,7 @@ objetivo. Todo lo de hoy (Salud, Plan, Hoy) se reparte aquí; nada queda fuera.
   intervals.icu con Apple Salud y Health Connect (Garmin escribe en Health Connect actividades, pulso y sueño, desde
   Android 14; no Body Battery ni estrés). Garmin, Strava, Polar, COROS o Wahoo directos necesitan servidor (OAuth con
   secreto y webhooks). El más barato sería Cloudflare Workers + D1 (0 € hasta 100.000 peticiones al día) usado solo
-  como relevo: recibe, el móvil descarga y se borra. Avisos: el programa de Garmin podría tener las altas pausadas (sin
-  confirmar), Strava exige suscripción y prohíbe intermediarios desde el 2026-06-30, y un servidor con datos de salud
+  como relevo: recibe, el móvil descarga y se borra. Avisos: Strava exige suscripción y prohíbe intermediarios desde el 2026-06-30, y un servidor con datos de salud
   hace a Brivel responsable del tratamiento (RGPD art. 9; revisar `CUMPLIMIENTO.md` antes).
 - **Servidor (2026-10-30, decidido: Cloudflare Workers + D1):** Gabriel lo quiere para alojar la web, cuentas y
   sincronización, Garmin/Strava directos y, al final, el motor como API. Hecha la base en `server/` (sirve `web/dist`
@@ -203,7 +202,7 @@ peticiones al día, 5 GB de D1; [`SINCRONIZACION.md`](SINCRONIZACION.md)); solo 
 | Manual en la app | Sesiones hechas, check-in del día | Hecho |
 | Apple Salud / Health Connect | Lo mismo desde el móvil, sin intervals.icu | Exige app móvil nativa (Fase 3) |
 | Actividades propias (2026-11-15) | Las que el usuario importa de un archivo FIT, GPX o TCX (2026-11-15) o graba con el GPS del móvil: cuentan en el plan y en Progreso como las del reloj; si una del reloj empieza a menos de 5 minutos, es la misma | Hecho (rama `datos`) |
-| Strava, Garmin directos | Actividades sin pasar por intervals.icu | Fase 5; Garmin exige aprobación de su programa de desarrolladores [Práctica: sin comprobar] |
+| Strava, Garmin directos | Actividades sin pasar por intervals.icu | Fase 5; Garmin, hecho |
 
 ## 9. Hoja de ruta
 

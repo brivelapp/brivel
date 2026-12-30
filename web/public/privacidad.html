@@ -14,14 +14,14 @@
 <main>
   <nav><a href="./">Brivel</a><a href="terminos">Términos de uso</a></nav>
   <h1>Política de privacidad</h1>
-  <p class="muted">Última actualización: 19 de noviembre de 2026 (versión 7: resultados de los tests de campo y cómo te fue cada carrera) · <a href="#english">Summary in English</a></p>
+  <p class="muted">Última actualización: 30 de diciembre de 2026 (versión 8: el fichero de cada actividad de Garmin, con su recorrido) · <a href="#english">Summary in English</a></p>
 
   <div class="box">
     <p><strong>En resumen:</strong> la web y las apps de Brivel guardan tus datos en tu dispositivo. Si activas
       «Usar en otros dispositivos», Brivel guarda además una copia <strong>cifrada</strong> que solo tus dispositivos
       pueden leer: Brivel no tiene la clave. No hay cuentas con email ni contraseña. Para mostrarte la web, Cloudflare
       trata tu dirección IP. Si conectas Garmin Connect, el servidor recibe tus datos de Garmin, los cifra al llegar
-      para tu dispositivo y los borra cuando tu dispositivo los descarga. Si grabas una actividad con el GPS del móvil,
+      para tu dispositivo y los borra cuando tu dispositivo los descarga, también el recorrido de tus actividades. Si grabas una actividad con el GPS del móvil,
       el recorrido se queda en ese móvil. No vendemos datos. No hay cookies, analítica,
       publicidad, inteligencia artificial ni rastreadores.</p>
   </div>
@@ -116,9 +116,10 @@
     esto ocurre. Está en pruebas y todavía no está abierta a todo el mundo.</p>
   <ul>
     <li><strong>Qué datos llegan:</strong> los que permitas en la pantalla de Garmin, que puedes cambiar cuando quieras
-      en Garmin Connect: actividades (deporte, fecha, duración, distancia, pulso, ritmo, potencia y vueltas), resúmenes
+      en Garmin Connect: actividades (deporte, fecha, duración, distancia, pulso, ritmo, potencia, vueltas y, si tu reloj lo
+      graba, el fichero de la actividad con tu recorrido por GPS y la altitud), resúmenes
       diarios (pasos, pulso en reposo, estrés), sueño y sus fases, variabilidad de la frecuencia cardiaca, peso y grasa
-      corporal. Son datos de salud.</li>
+      corporal. Son datos de salud y de ubicación.</li>
     <li><strong>Para qué:</strong> solo para enseñarte tus propios datos y adaptar tu propio plan (por ejemplo, la sesión
       de hoy según tu variabilidad cardiaca y tu sueño), y para mandar las sesiones que planifiques a tu reloj Garmin.
       No se usan para publicidad, para perfilarte, para entrenar ni evaluar modelos de inteligencia artificial, ni
@@ -126,7 +127,8 @@
     <li><strong>Cómo llegan:</strong> Garmin no deja que el móvil los pida directamente: los manda al servidor de Brivel.
       El servidor hace solo de relevo. Al conectar, tu dispositivo crea una pareja de claves y solo da al servidor la
       parte pública. Cada envío de Garmin se cifra con ella en cuanto llega (en la memoria del servidor, sin guardarlo
-      antes sin cifrar). Después, solo tu dispositivo puede leerlo: Brivel no. Si usas la sincronización del apartado 4,
+      antes sin cifrar). El fichero de cada actividad se descarga de Garmin una sola vez, se cifra en la memoria del
+      servidor igual que los demás envíos y se borra al descargarlo tu dispositivo. Después, solo tu dispositivo puede leerlo: Brivel no. Si usas la sincronización del apartado 4,
       la clave privada y el acceso al buzón viajan dentro de tu copia cifrada a tus otros dispositivos, que también pueden
       descargarlos y abrirlos; el servidor sigue sin poder leerlos. Al exportar tus datos, la clave y el acceso no se
       incluyen.</li>
@@ -143,7 +145,8 @@
       conservar hasta 7 días más. Si ningún dispositivo tuyo abre el buzón en 12 meses (por ejemplo, porque borraste
       Brivel sin desconectar), el servidor desconecta Garmin, se lo comunica y borra todo lo tuyo, como al desconectar.
       Lo descargado queda en tu dispositivo como el resto del apartado 2 y, si sincronizas,
-      en tu copia cifrada del apartado 4.</li>
+      en tu copia cifrada del apartado 4. El recorrido se queda solo en el dispositivo que lo descarga: no se
+      sincroniza con los demás.</li>
     <li><strong>Desconectar y borrar:</strong> en Perfil → Ajustes → «Desconectar Garmin» desde cualquiera de tus dispositivos (se
       desconectan todos), o en Garmin Connect quitando el permiso a Brivel. En los dos casos el servidor borra al momento las claves de acceso y los envíos pendientes y deja de
       recibir datos. Lo que ya está en tu dispositivo lo ves, lo exportas y lo borras como en el apartado 2.</li>
@@ -195,7 +198,7 @@
 
   <h2>13. Cambios</h2>
   <p>Si esta política cambia, publicaremos aquí la nueva versión con su fecha. Si un cambio afecta a lo que se guarda
-    al sincronizar, te pediremos de nuevo el consentimiento.</p>
+    al sincronizar o a lo que llega de Garmin, te pediremos de nuevo el consentimiento.</p>
 
   <section id="english" lang="en">
     <h2>Summary in English</h2>
@@ -205,18 +208,19 @@
         personal project. Contact: <a href="mailto:hola@brivel.app">hola@brivel.app</a>.</li>
       <li><strong>On your device:</strong> your profile, plan and health data stay on your phone or browser, where the
         plan is calculated. Optional end-to-end encrypted sync between your devices (section 4).</li>
-      <li><strong>Location:</strong> used only while you record an activity with your phone's GPS, to measure route,
+      <li><strong>Location:</strong> Brivel uses your phone's location only while you record an activity with its GPS, to measure route,
         distance and pace. Routes and charts of recorded or imported activities stay on the device that recorded or
         imported them: they are never uploaded or synced (only a summary without coordinates is synced, if you enable
         sync).</li>
-      <li><strong>Garmin data (section 5, optional):</strong> only if you connect Garmin Connect. Activities, daily
-        summaries, sleep and HRV are used only to show you your own data, adapt your own training plan and send your
+      <li><strong>Garmin data (section 5, optional):</strong> only if you connect Garmin Connect. Activities (including, if your
+        watch records it, the activity file with your GPS route and altitude), daily summaries, sleep and HRV are used only to show you your own data, adapt your own training plan and send your
         planned workouts to your Garmin device. Garmin pushes the data to our server, which acts only as a relay: each
         delivery is encrypted on arrival with a public key from your device and deleted once your device downloads it,
         or after 30 days. If none of your devices opens the mailbox for 12 months, the connection is removed (Garmin is
         told) and everything about you on the server is deleted. When you send a workout to your watch, the server passes
         it to Garmin without keeping it, and only looks at that day's scheduled workouts to replace the one Brivel sent
-        before. With the optional sync, the private key travels end-to-end encrypted to your other devices. The server stores your Garmin user ID, your encrypted Garmin access tokens and pending
+        before. Each activity file is downloaded from Garmin once, encrypted in memory like the rest and deleted once your
+        device downloads it; the route stays only on that device and is never synced. With the optional sync, the private key travels end-to-end encrypted to your other devices. The server stores your Garmin user ID, your encrypted Garmin access tokens and pending
         encrypted deliveries.</li>
       <li><strong>Third parties:</strong> only Cloudflare, Inc. (hosting and database, EU jurisdiction) as data processor.
         Garmin data is never sold or shared. No advertising, analytics, cookies or AI: Garmin data is not used to train,

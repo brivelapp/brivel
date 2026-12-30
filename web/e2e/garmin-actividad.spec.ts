@@ -50,8 +50,17 @@ test("una actividad de Garmin llega con su recorrido, sus gráficas y su atribuc
     const data = JSON.parse(localStorage.getItem("brivel.data")!)
     localStorage.setItem("brivel.data", JSON.stringify({ ...data, garminLink: link }))
   }, { privateKey: b64url(privateKey), publicKey: b64url(publicKey), token: "buzon", since: "2026-11-01" })
-  await page.reload()
+  // Sin el permiso de la política vigente no se descarga nada; al aceptarlo en su tarjeta, entra lo que esperaba
+  await page.goto("/perfil/ajustes/garmin")
+  await expect(page.getByRole("heading", { name: "Garmin en pausa" })).toBeVisible()
+  if (process.env.CAPTURAS) for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.screenshot({ path: `${process.env.CAPTURAS}/garmin-pausa-${width}.png` })
+  }
+  expect(borrado).toBe(0)
+  await page.getByRole("button", { name: "Acepto y sigo con Garmin" }).click()
   await expect.poll(() => borrado).toBe(2)
+  await expect(page.getByRole("heading", { name: "Garmin en pausa" })).toHaveCount(0)
 
   await page.goto("/entrenar/actividades")
   const filas = page.getByRole("button", { name: /Garmin Forerunner 965|Salida|Bici/ })

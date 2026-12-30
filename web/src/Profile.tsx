@@ -93,7 +93,8 @@ export function Profile({ core, act, synced }: { core: WebApp; act: Act; synced:
     const groups = (
         <div className="settings">
           <SettingsGroup title="Conexiones">
-            <SettingsRow name="Garmin Connect™" state={core.garminConnected ? "Conectado" : "Sin conectar"} on={core.garminConnected} current={page === "garmin"} onClick={() => setPage("garmin")} />
+            <SettingsRow name="Garmin Connect™" state={core.garminNeedsConsent ? "En pausa" : core.garminConnected ? "Conectado" : "Sin conectar"}
+              on={core.garminConnected && !core.garminNeedsConsent} current={page === "garmin"} onClick={() => setPage("garmin")} />
             <SettingsRow name="intervals.icu" state={core.intervalsAthlete ? "Conectado" : "Sin conectar"} on={!!core.intervalsAthlete} current={page === "intervals"} onClick={() => setPage("intervals")} />
           </SettingsGroup>
           <SettingsGroup title="Tus datos">

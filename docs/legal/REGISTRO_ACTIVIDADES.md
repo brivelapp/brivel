@@ -52,7 +52,7 @@ de datos: no es obligatorio mientras no sea a gran escala (art. 37.1.c; LOPDGDD 
 | Fines | Enseñar al usuario sus datos de Garmin, adaptar su plan y mandar sesiones a su reloj |
 | Base legal | Consentimiento explícito (arts. 6.1.a y 9.2.a); límite de peticiones por IP: interés legítimo (art. 6.1.f) |
 | Interesados | Usuarios de 14 años o más que conectan Garmin |
-| Datos | Actividades, resúmenes diarios, sueño y variabilidad cardiaca (los que permita el usuario), guardados cifrados para su dispositivo; identificador de Garmin; tokens cifrados; clave pública del dispositivo; permisos; fechas y tamaños. Sesiones al reloj: solo de paso |
+| Datos | Actividades y su fichero, con el recorrido por GPS y la altitud si el reloj los graba (ubicación), resúmenes diarios, sueño y variabilidad cardiaca (los que permita el usuario), guardados cifrados para su dispositivo; identificador de Garmin; tokens cifrados; clave pública del dispositivo; permisos; fechas y tamaños. Sesiones al reloj: solo de paso |
 | Destinatarios | Cloudflare, Inc. como encargado (DPA v6.4). Garmin recibe las sesiones al reloj y el aviso de desconexión, como responsable independiente |
 | Transferencias | EE. UU.: Marco de Privacidad UE-EE. UU.; si cae, cláusulas contractuales tipo. D1 con jurisdicción UE |
 | Plazo de supresión | Envíos: al descargarlos o a los 30 días. Conexión y tokens: al desconectar o tras 12 meses sin que ningún dispositivo abra el buzón. Historial de D1 hasta 7 días más |

@@ -370,6 +370,14 @@ const REGLAS = [
     mal: `ModalBottomSheet(onDismissRequest = close) {`, bien: `Sheet(close, changed = r != start) {`,
   },
   {
+    id: "garmin-fuera-del-repo",
+    origen: "Gabriel, 2026-12-30: el repositorio describe Brivel, no valora a otras marcas ni cuenta trámites con ellas. Decir que Brivel se conecta con Garmin Connect sí vale",
+    archivos: /^(README\.md|NOVEDADES\.md|docs\/.*\.md|shared\/src\/.*\.kt)$/,
+    patron: /Connect\+|\bStarter\b|§ ?6\.6|aviso de 30 días|altas pausadas/,
+    mensaje: "Las opiniones sobre otras marcas y los trámites con ellas no van en el repositorio, que es público: guárdalo fuera.",
+    mal: `La queja más repetida es Connect+`, bien: `Brivel se conecta con Garmin Connect`,
+  },
+  {
     id: "ios-red-sin-runasync",
     origen: "Salir de la app justo después de «Enviar al reloj» cortaba la conexión (NSURLErrorDomain -1005, 2026-11-08)",
     archivos: /^iosApp\/iosApp\/.*\.swift$/, excepto: /\/BrivelApp\.swift$/,
