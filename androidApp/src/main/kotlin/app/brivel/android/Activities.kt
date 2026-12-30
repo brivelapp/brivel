@@ -60,7 +60,6 @@ import app.brivel.app.EMPTY_GEAR
 import app.brivel.app.FailedAction
 import app.brivel.app.userMessage
 import app.brivel.app.importedText
-import app.brivel.app.readActivity
 import app.brivel.app.importingText
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.cancellation.CancellationException
@@ -74,6 +73,8 @@ import androidx.compose.ui.unit.dp
 import app.brivel.app.BadgeView
 import app.brivel.app.BadgesScreen
 import app.brivel.app.BrivelApp
+import app.brivel.app.IMPORT_TOO_BIG
+import app.brivel.app.MAX_IMPORT_BYTES
 import app.brivel.app.readActivity
 import app.brivel.app.Curve
 import app.brivel.app.GEAR_LABEL
@@ -231,6 +232,9 @@ fun ActivitiesCard(app: BrivelApp, act: Act, version: Int) {
                         // Leer y convertir el archivo, fuera del hilo principal; apuntarlo, en él: la caché del núcleo
                         // (BrivelApp.cached) solo admite un hilo, como en iOS. El respiro deja pintar «Importando…» antes (UX-R10a-014).
                         val read = withContext(Dispatchers.IO) {
+                            // Antes de abrirlo: un archivo enorme elegido sin querer agotaba la memoria y cerraba la app
+                            val size = runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull() ?: 0  // no todos lo dicen
+                            require(size <= MAX_IMPORT_BYTES) { IMPORT_TOO_BIG }
                             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                 ?: throw IllegalArgumentException("No se ha podido abrir el archivo. Elígelo otra vez o vuelve a descargarlo de tu reloj o app.")
                             readActivity(bytes)

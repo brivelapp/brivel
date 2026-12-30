@@ -178,6 +178,7 @@ export function ActivitiesCard({ core, act }: { core: WebApp; act: Act }) {
       // importFit es síncrono: antes, que se pinte el indicador (el fotograma y lo que sigue a él; crítica de R10w)
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r)))
       try {
+        if (f.size > core.maxImportBytes) throw new Error(core.importTooBig)  // antes de abrirlo: agotaría la memoria
         id = core.importFit(new Int8Array(await f.arrayBuffer()))
         ok++
       } catch (e) {

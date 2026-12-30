@@ -4,38 +4,61 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 // Lectores de GPX y TCX, los dos formatos de texto (XML) en que Strava, Garmin Connect y casi todas las apps exportan una
-// actividad. Se leen con expresiones regulares y no con un lector de XML para no depender de nada: solo se toman las
+// actividad. Los lee un recorrido propio (readTags) y no una librería de XML para no depender de nada: solo se toman las
 // etiquetas que Brivel usa, con o sin prefijo de espacio de nombres (gpxtpx:hr, ns3:Watts).
 // GPX 1.1: https://www.topografix.com/GPX/1/1/ y la extensión TrackPointExtension v1 de Garmin (hr).
 // TCX: esquema TrainingCenterDatabase v2 de Garmin (Activity, Lap, Trackpoint) y ActivityExtension v2 (Speed, Watts).
 // [Práctica: etiquetas comprobadas con exportaciones de Strava y Garmin Connect, 2026-11-15]
 
-private fun tagRegex(name: String) = Regex("<(?:[\\w-]+:)?$name\\b[^>]*>\\s*([^<]*?)\\s*</")
-private val TRKPT = Regex("<(?:[\\w-]+:)?trkpt\\b([^>]*?)(?:/>|>([\\s\\S]*?)</(?:[\\w-]+:)?trkpt>)")
-private val TRACKPOINT = Regex("<(?:[\\w-]+:)?Trackpoint\\b[^>]*>([\\s\\S]*?)</(?:[\\w-]+:)?Trackpoint>")
-private val TCX_LAP = Regex("<(?:[\\w-]+:)?Lap\\b[^>]*>([\\s\\S]*?)</(?:[\\w-]+:)?Lap>")
-private val TRACK = Regex("<(?:[\\w-]+:)?Track\\b[^>]*>[\\s\\S]*?</(?:[\\w-]+:)?Track>")
-private val ACTIVITY = Regex("<(?:[\\w-]+:)?Activity\\b[^>]*?Sport\\s*=\\s*[\"']([^\"']*)[\"'][^>]*>([\\s\\S]*?)</(?:[\\w-]+:)?Activity>")
 private val LAT = Regex("\\blat\\s*=\\s*[\"']([^\"']+)")
 private val LON = Regex("\\blon\\s*=\\s*[\"']([^\"']+)")
-private val TIME = tagRegex("time")
-private val ELE = tagRegex("ele")
-private val HR = tagRegex("hr")
-private val POWER = Regex("<(?:[\\w-]+:)?(?:power|PowerInWatts)\\b[^>]*>\\s*([^<]*?)\\s*</")
-private val TYPE = tagRegex("type")
-private val TCX_TIME = tagRegex("Time")
-private val LATITUDE = tagRegex("LatitudeDegrees")
-private val LONGITUDE = tagRegex("LongitudeDegrees")
-private val ALTITUDE = tagRegex("AltitudeMeters")
-private val DISTANCE = tagRegex("DistanceMeters")
-private val HR_VALUE = Regex("<(?:[\\w-]+:)?HeartRateBpm\\b[^>]*>\\s*<(?:[\\w-]+:)?Value>\\s*([^<]*?)\\s*</")
-private val AVG_HR = Regex("<(?:[\\w-]+:)?AverageHeartRateBpm\\b[^>]*>\\s*<(?:[\\w-]+:)?Value>\\s*([^<]*?)\\s*</")
-private val SPEED = tagRegex("Speed")
-private val WATTS = tagRegex("Watts")
-private val TOTAL_TIME = tagRegex("TotalTimeSeconds")
-private val ID = tagRegex("Id")
+private val SPORT = Regex("\\bSport\\s*=\\s*[\"']([^\"']*)")
 
-private fun Regex.number(text: String) = find(text)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it.isFinite() }
+/** Lo que va viendo `readTags`: una etiqueta que se abre, con sus atributos y el texto que la sigue, o que se cierra. */
+private interface Tags {
+    /** `false` para dejar de leer. */
+    fun open(name: String, attributes: String, text: String): Boolean
+    fun close(name: String): Boolean
+}
+
+/**
+ * Recorre el XML una sola vez, de principio a fin. Con expresiones regulares, un archivo con miles de etiquetas sin cerrar se
+ * releía entero por cada una y colgaba la app (ArchivosHostilesTest, 2026-12-30).
+ */
+private fun readTags(xml: String, tags: Tags) {
+    var p = xml.indexOf('<')
+    while (p >= 0) {
+        val end = if (xml.startsWith("<!--", p)) xml.indexOf("-->", p).let { if (it < 0) it else it + 2 } else xml.indexOf('>', p)
+        if (end < 0) return
+        val next = xml.indexOf('<', end)
+        val c = xml[p + 1]
+        if (c != '!' && c != '?') {
+            val closing = c == '/'
+            val from = if (closing) p + 2 else p + 1
+            var to = from
+            while (to < end && !xml[to].isWhitespace() && xml[to] != '/') to++
+            val name = xml.substring(from, to).substringAfterLast(':')
+            val go = if (closing) tags.close(name) else {
+                val alone = xml[end - 1] == '/'
+                val text = if (alone || next < 0) "" else xml.substring(end + 1, next).trim()
+                tags.open(name, xml.substring(to, end), text) && (!alone || tags.close(name))
+            }
+            if (!go) return
+        }
+        p = next
+    }
+}
+
+private fun String?.number() = this?.toDoubleOrNull()?.takeIf { it.isFinite() }
+private fun Regex.value(text: String) = find(text)?.groupValues?.get(1)
+
+/** Un punto con lo que traía cada etiqueta (la primera de cada nombre). null si no tiene hora. */
+private fun sample(time: String?, lat: Double?, lon: Double?, f: Map<String, String>, altitude: String, hr: String?, power: String?): FitSample? {
+    val la = lat?.takeIf { it in -90.0..90.0 }
+    val lo = lon?.takeIf { it in -180.0..180.0 }
+    return FitSample(epoch(time) ?: return null, la?.takeIf { lo != null }, lo?.takeIf { la != null }, f[altitude].number(), hr.number(),
+        f["DistanceMeters"].number(), f["Speed"].number(), power.number())
+}
 
 @OptIn(ExperimentalTime::class)
 private fun epoch(text: String?): Long? = text?.let { t ->  // sin zona, se toma UTC, como hace Strava
@@ -56,39 +79,91 @@ private fun textSport(name: String?): String {
 
 /** Lee un GPX: los puntos del recorrido de todos los tramos (trk/trkseg). Sin resumen: la app calcula los totales. */
 fun parseGpx(text: String): FitFile {
-    val samples = TRKPT.findAll(text).mapNotNull { m ->
-        val body = m.groupValues[2]
-        val time = epoch(TIME.find(body)?.groupValues?.get(1)) ?: return@mapNotNull null
-        val lat = LAT.number(m.groupValues[1])?.takeIf { it in -90.0..90.0 }
-        val lon = LON.number(m.groupValues[1])?.takeIf { it in -180.0..180.0 }
-        FitSample(time, lat?.takeIf { lon != null }, lon?.takeIf { lat != null }, ELE.number(body), HR.number(body), power = POWER.number(body))
-    }.sortedBy { it.time }.toList()
+    val samples = mutableListOf<FitSample>()
+    var type: String? = null
+    readTags(text, object : Tags {
+        var inTrack = false
+        var at: String? = null  // los atributos del punto que se está leyendo
+        val f = HashMap<String, String>()
+
+        override fun open(name: String, attributes: String, text: String): Boolean {
+            when {
+                name == "trk" -> inTrack = true
+                name == "trkpt" -> { at = attributes; f.clear() }
+                name == "type" && inTrack && type == null -> type = text
+                at != null -> if (name !in f && text.isNotEmpty()) f[name] = text
+            }
+            return true
+        }
+
+        override fun close(name: String): Boolean {
+            val a = at
+            if (name == "trkpt" && a != null) {
+                sample(f["time"], LAT.value(a).number(), LON.value(a).number(), f, "ele", f["hr"], f["power"] ?: f["PowerInWatts"])?.let { samples += it }
+                at = null
+            }
+            return true
+        }
+    })
+    samples.sortBy { it.time }
     require(samples.isNotEmpty()) { "Este GPX no tiene horas: parece una ruta, no una actividad hecha. Exporta la actividad desde tu reloj o app." }
-    return FitFile(textSport(TYPE.find(text.substringAfter("<trk", ""))?.groupValues?.get(1)), samples.first().time,
-        null, null, null, null, null, null, samples, emptyList())
+    return FitFile(textSport(type), samples.first().time, null, null, null, null, null, null, samples, emptyList())
 }
 
 /** Lee un TCX: la primera actividad, con sus vueltas y sus puntos. Los totales son la suma de las vueltas. */
 fun parseTcx(text: String): FitFile {
-    val activity = ACTIVITY.find(text)
-    require(activity != null) { "Este TCX no tiene ninguna actividad. Exporta la actividad desde tu reloj o app." }
-    val body = activity.groupValues[2]
-    val samples = TRACKPOINT.findAll(body).mapNotNull { m ->
-        val p = m.groupValues[1]
-        val time = epoch(TCX_TIME.find(p)?.groupValues?.get(1)) ?: return@mapNotNull null
-        val lat = LATITUDE.number(p)?.takeIf { it in -90.0..90.0 }
-        val lon = LONGITUDE.number(p)?.takeIf { it in -180.0..180.0 }
-        FitSample(time, lat?.takeIf { lon != null }, lon?.takeIf { lat != null }, ALTITUDE.number(p), HR_VALUE.number(p),
-            DISTANCE.number(p), SPEED.number(p), WATTS.number(p))
-    }.sortedBy { it.time }.toList()
-    // Los totales de la vuelta, sin sus puntos (que también tienen DistanceMeters)
-    val laps = TCX_LAP.findAll(body).mapNotNull { m ->
-        val lap = TRACK.replace(m.groupValues[1], "")
-        TOTAL_TIME.number(lap)?.takeIf { it > 0 }?.let { FitLap(it, DISTANCE.number(lap), AVG_HR.number(lap), null) }
-    }.toList()
-    val start = epoch(ID.find(body)?.groupValues?.get(1)) ?: samples.firstOrNull()?.time
+    val samples = mutableListOf<FitSample>()
+    val laps = mutableListOf<FitLap>()
+    var sport: String? = null
+    var id: String? = null
+    var finished = false
+    readTags(text, object : Tags {
+        var point: HashMap<String, String>? = null
+        var lap: HashMap<String, String>? = null
+        var inTrack = false
+        var parent = ""  // <Value> no dice de qué es: del pulso, medio o del punto, lo dice la etiqueta de fuera
+
+        override fun open(name: String, attributes: String, text: String): Boolean {
+            if (sport == null) {
+                if (name == "Activity") sport = SPORT.value(attributes)
+                return true
+            }
+            when (name) {
+                "Id" -> if (id == null) id = text
+                "Lap" -> lap = HashMap()
+                "Track" -> inTrack = true
+                "Trackpoint" -> point = HashMap()
+                "Value" -> (point ?: lap.takeUnless { inTrack })?.let { if (parent !in it && text.isNotEmpty()) it[parent] = text }
+                else -> (point ?: lap.takeUnless { inTrack })?.let { if (name !in it && text.isNotEmpty()) it[name] = text }
+            }
+            parent = name
+            return true
+        }
+
+        override fun close(name: String): Boolean {
+            if (sport == null) return true
+            when (name) {
+                "Track" -> inTrack = false
+                "Trackpoint" -> {
+                    point?.let { f -> sample(f["Time"], f["LatitudeDegrees"].number(), f["LongitudeDegrees"].number(), f, "AltitudeMeters",
+                        f["HeartRateBpm"], f["Watts"])?.let { samples += it } }
+                    point = null
+                }
+                // Los totales de la vuelta, sin sus puntos (que también tienen DistanceMeters)
+                "Lap" -> {
+                    lap?.let { f -> f["TotalTimeSeconds"].number()?.takeIf { it > 0 }?.let { laps += FitLap(it, f["DistanceMeters"].number(), f["AverageHeartRateBpm"].number(), null) } }
+                    lap = null
+                }
+                "Activity" -> { finished = true; return false }
+            }
+            return true
+        }
+    })
+    require(finished) { "Este TCX no tiene ninguna actividad. Exporta la actividad desde tu reloj o app." }
+    samples.sortBy { it.time }
+    val start = epoch(id) ?: samples.firstOrNull()?.time
     require(start != null) { "Este TCX no tiene horas: parece una ruta, no una actividad hecha. Exporta la actividad desde tu reloj o app." }
-    return FitFile(textSport(activity.groupValues[1]), start, laps.sumOf { it.seconds }.takeIf { it > 0 },
+    return FitFile(textSport(sport), start, laps.sumOf { it.seconds }.takeIf { it > 0 },
         laps.mapNotNull { it.meters }.takeIf { it.isNotEmpty() }?.sum(), null, null, null, null, samples, laps)
 }
 
@@ -103,6 +178,12 @@ fun parseActivityFile(bytes: ByteArray): Pair<FitFile, String> {
     }
 }
 
+/** Una actividad de un día entero, segundo a segundo, ocupa unos 20 MB en GPX. Las apps lo miran antes de abrir el archivo. */
+const val MAX_IMPORT_BYTES = 60 * 1024 * 1024
+const val IMPORT_TOO_BIG = "El archivo es demasiado grande para ser una actividad (más de 60 MB)."
+private const val YEAR_1990 = 631152000L
+private const val YEAR_2100 = 4102444800L
+
 /** Un archivo de actividad ya leído y convertido (FIT, GPX o TCX), a falta de apuntarlo con `BrivelApp.addRead`. */
 class ReadActivity internal constructor(internal val file: FitFile, internal val format: String)
 
@@ -112,8 +193,10 @@ class ReadActivity internal constructor(internal val file: FitFile, internal val
  */
 @Throws(Exception::class)  // Swift recibe el error en vez de cerrarse la app
 fun readActivity(bytes: ByteArray): ReadActivity {
+    require(bytes.size <= MAX_IMPORT_BYTES) { IMPORT_TOO_BIG }
     val (file, format) = runCatching { parseActivityFile(bytes) }.getOrElse {
         throw IllegalArgumentException(if (it is IllegalArgumentException) it.message else IMPORT_FORMATS)
     }
+    require(file.start in YEAR_1990..YEAR_2100) { "La actividad no tiene una fecha válida: revisa la hora del dispositivo que la grabó" }
     return ReadActivity(file, format)
 }

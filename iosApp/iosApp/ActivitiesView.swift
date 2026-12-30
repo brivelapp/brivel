@@ -233,6 +233,11 @@ struct ActivitiesSection: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
+                // Antes de abrirlo: un archivo enorme elegido sin querer agotaría la memoria
+                if let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > Int(GpxKt.MAX_IMPORT_BYTES) {
+                    errors.append(GpxKt.IMPORT_TOO_BIG)
+                    continue
+                }
                 id = try model.core.importFitBase64(text: try Data(contentsOf: url).base64EncodedString())
                 ok += 1
             } catch {

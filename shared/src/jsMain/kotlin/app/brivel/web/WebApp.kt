@@ -93,6 +93,8 @@ import app.brivel.app.SET_KINDS
 import app.brivel.app.GEAR_LABEL
 import app.brivel.app.SYNC_POLICY_CHANGED
 import app.brivel.app.HISTORY_EMPTY
+import app.brivel.app.IMPORT_TOO_BIG
+import app.brivel.app.MAX_IMPORT_BYTES
 import app.brivel.app.RESCUE_DISCARD
 import app.brivel.app.RESCUE_SAVE
 import app.brivel.app.RESCUE_TITLE
@@ -459,6 +461,8 @@ class WebApp(leer: (String) -> String?, escribir: (String, String?) -> Unit) {
     // Actividades propias (Activities.kt): en la web se importan de un archivo FIT; grabar con el GPS es de las apps
     fun activitiesJson(): String = cachedJson("activities") { app.activities() }
     fun activityJson(id: String): String? = app.activity(id)?.let { json.encodeToString(it) }
+    val maxImportBytes: Int get() = MAX_IMPORT_BYTES
+    val importTooBig: String get() = IMPORT_TOO_BIG
     fun importFit(bytes: ByteArray): String = app.importFit(bytes)
     fun importingText(n: Int, of: Int): String = importingTextOf(n, of)
     fun importedText(count: Int): String = importedTextOf(count)

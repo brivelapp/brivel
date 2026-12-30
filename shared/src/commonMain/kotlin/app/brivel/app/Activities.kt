@@ -190,7 +190,8 @@ private fun detail(samples: List<FitSample>): ActivityDetail? {
  * usuario (heartRateZoneBounds). Lo que el reloj ya resumió (tiempo, distancia, medias) manda sobre lo calculado aquí.
  */
 internal fun buildActivity(file: FitFile, startLocal: String, bounds: List<Double>, source: String): Pair<OwnActivity, ActivityDetail?> {
-    val samples = normalized(file.samples)
+    // En orden: un reloj que ajusta la hora al coger GPS deja puntos que van hacia atrás
+    val samples = normalized(file.samples.sortedBy { it.time })
     val moving = samples.zipWithNext { a, b -> b.time - a.time }.filter { it in 1..PAUSE_S }.sum().toDouble()
     val seconds = file.seconds ?: moving
     require(seconds > 0) { "La actividad no tiene duración" }

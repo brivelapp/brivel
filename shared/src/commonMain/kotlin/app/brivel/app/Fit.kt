@@ -103,7 +103,7 @@ fun parseFit(bytes: ByteArray): FitFile {
         when (definition.global) {
             RECORD -> samples += FitSample(
                 time = (values[TIMESTAMP] ?: lastTime) + FIT_EPOCH,
-                lat = values[0]?.let { it * 180.0 / 2147483648.0 },  // semicírculos
+                lat = values[0]?.let { it * 180.0 / 2147483648.0 }?.takeIf { it in -90.0..90.0 },  // semicírculos
                 lon = values[1]?.let { it * 180.0 / 2147483648.0 },
                 altitude = (values[78] ?: values[2])?.let { it / 5.0 - 500 },
                 hr = values[3]?.toDouble(),
