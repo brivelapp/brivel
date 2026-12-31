@@ -565,23 +565,30 @@ struct BadgesSection: View {
                 BadgeRow(badge: next)
             }
             Text(badges.earned.isEmpty ? "Todas" : "Tienes \(badges.earned.count) de \(all.count)").font(.section)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.row, alignment: .top), count: 3), spacing: Space.row) {
-                ForEach(all, id: \.id) { b in
-                    Button { shown = shown == b.id ? nil : b.id } label: {
-                        VStack(spacing: Space.text) {
-                            Text("\(b.points)").font(.ui(.label, .bold)).foregroundStyle(b.earned != nil ? Palette.surface : Palette.muted)
-                                .frame(width: 34, height: 34).background(b.earned != nil ? Palette.ok : .clear).clipShape(Circle())
-                                .overlay(Circle().stroke(b.earned != nil ? Palette.ok : Palette.muted, style: StrokeStyle(lineWidth: 2, dash: b.earned != nil ? [] : [4, 3])))
-                            Text(b.title).font(.ui(.caption, .semibold)).multilineTextAlignment(.center).foregroundStyle(Palette.text)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 84).padding(Space.text).background(Palette.bg)
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).stroke(shown == b.id ? Palette.ok : .clear, lineWidth: 2))
-                    }.buttonStyle(RowStyle())
-                }
+            // Por filas: la explicación de la que se toca sale justo debajo de su fila, no al final de todas
+            ForEach(Array(stride(from: 0, to: all.count, by: 3)), id: \.self) { i in
+                let row = Array(all[i..<min(i + 3, all.count)])
+                HStack(alignment: .top, spacing: Space.row) {
+                    ForEach(row, id: \.id) { b in cell(b) }
+                    ForEach(row.count..<3, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }.fixedSize(horizontal: false, vertical: true)
+                if let b = row.first(where: { $0.id == shown }) { BadgeRow(badge: b).padding(.vertical, Space.text) }
             }
-            if let b = all.first(where: { $0.id == shown }) { BadgeRow(badge: b) }
         }
+    }
+
+    private func cell(_ b: BadgeView) -> some View {
+        Button { withAnimation(Motion.short) { shown = shown == b.id ? nil : b.id } } label: {
+            VStack(spacing: Space.text) {
+                Text("\(b.points)").font(.ui(.label, .bold)).foregroundStyle(b.earned != nil ? Palette.surface : Palette.muted)
+                    .frame(width: 34, height: 34).background(b.earned != nil ? Palette.ok : .clear).clipShape(Circle())
+                    .overlay(Circle().stroke(b.earned != nil ? Palette.ok : Palette.muted, style: StrokeStyle(lineWidth: 2, dash: b.earned != nil ? [] : [4, 3])))
+                Text(b.title).font(.ui(.caption, .semibold)).multilineTextAlignment(.center).foregroundStyle(Palette.text)
+            }
+            .padding(Space.text).frame(maxWidth: .infinity, minHeight: 84, maxHeight: .infinity).background(Palette.bg)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).stroke(shown == b.id ? Palette.ok : .clear, lineWidth: 2))
+        }.buttonStyle(RowStyle()).accessibilityAddTraits(shown == b.id ? .isSelected : [])
     }
 }
 

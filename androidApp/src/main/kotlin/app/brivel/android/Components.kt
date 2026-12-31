@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -93,9 +94,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
 /** Tarjeta base: superficie, radio 24 y relleno 18. `accent` la remarca (sesión hecha). */
+/** Dentro de una tarjeta que se ha abierto ([Fold]): lo que lleva dentro no pinta otra tarjeta suelta, es la misma. */
+val LocalInCard = compositionLocalOf { false }
+
 @Composable
 fun Module(modifier: Modifier = Modifier, accent: Color? = null, background: Color = Palette.surface,
            content: @Composable ColumnScope.() -> Unit) {
+    if (LocalInCard.current && accent == null) return Column(modifier.fillMaxWidth(), Arrangement.spacedBy(Space.inCard), content = content)
     val shape = RoundedCornerShape(Radius.card)
     Column(
         modifier
@@ -538,7 +543,8 @@ fun ButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modif
 fun Source(text: String) = Text(text, fontSize = Type.caption, color = Palette.muted)
 
 /**
- * Una parte en una línea, como «La más cerca» de Progreso: al tocarla se abre debajo (Progreso y Entrenar). Con
+ * Una parte en una línea, como «La más cerca» de Progreso: al tocarla, su misma tarjeta se abre y lo enseña dentro. Antes salía
+ * en un bloque suelto debajo y no se veía de qué era (Gabriel, 2026-12-31). Con
  * [startOpen] se llega a ella desde otra pantalla (un widget de Hoy, R3a P2): se abre y se desplaza a la vista.
  */
 @Composable
@@ -546,16 +552,19 @@ fun Fold(title: String, line: String?, startOpen: Boolean = false, content: @Com
     var open by rememberSaveable(title) { mutableStateOf(false) }
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(startOpen) { if (startOpen) { open = true; view.bringIntoView() } }
-    Module(Modifier.bringIntoViewRequester(view).clickable { open = !open }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view).clip(RoundedCornerShape(Radius.card)).background(Palette.surface)) {
+        Row(Modifier.clickable(role = Role.Button) { open = !open }.semantics { stateDescription = if (open) "abierto" else "cerrado" }.padding(Space.screenX),
+            verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = Type.body, fontWeight = FontWeight.Bold)
                 line?.let { Secondary(it) }
             }
             RowChevron(open)
         }
+        if (open) CompositionLocalProvider(LocalInCard provides true) {
+            Column(Modifier.padding(start = Space.screenX, end = Space.screenX, bottom = Space.screenX), Arrangement.spacedBy(Space.cards)) { content() }
+        }
     }
-    if (open) content()
 }
 
 /** Un borrador @Serializable (rutina, sesión, carrera…) en el estado que sobrevive a girar y a que el sistema cierre la app. */

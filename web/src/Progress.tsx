@@ -283,7 +283,7 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
         {screen.linked && body.length > 0 && (
           <Fold id="cuerpo" open={page === "cuerpo" || undefined} title="Tu cuerpo" line={body.slice(0, 3).map((m) => m.label).join(", ") + (body.length > 3 ? "…" : "")}>
             <section className="module">
-              <div className="row between"><h3>Tu cuerpo</h3><span className="muted small">tu tendencia · la banda es tu rango</span></div>
+              <p className="muted small">tu tendencia · la banda es tu rango</p>
               {body.map((m) => <MetricRow key={m.key} m={m} core={core} start={m.key === metric} />)}
             </section>
           </Fold>
@@ -339,7 +339,6 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
         {screen.predictions.length > 0 && (
           <Fold title="Predicciones de carrera" line={screen.predictions.slice(0, 2).map((p) => `${p.distance} ${p.time}`).join(" · ")}>
             <section className="module">
-              <h3>Tiempos previstos</h3>
               {screen.garminNote && <p className="muted small source">{screen.garminNote}</p>}
               {screen.predictions.map((p) => <p key={p.distance} className="row between"><span>{p.distance}</span><span className="mono">{p.time}</span></p>)}
               {screen.predictionSource && <p className="muted small-text">Calculado con {screen.predictionSource} (fórmula de Daniels).</p>}
@@ -349,7 +348,6 @@ export function Progress({ core, act, openProfile }: { core: WebApp; act: Act; o
         {screen.recent.length > 0 && (
           <Fold title="Actividades recientes" line={screen.recent[0].title}>
             <section className="module">
-              <h3>Tus últimos entrenamientos</h3>
               {screen.recent.map((r, i) => <Recent key={i} r={r} core={core} />)}
             </section>
           </Fold>

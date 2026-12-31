@@ -48,11 +48,7 @@ struct ProgressTabView: View {
                     Fold(title: "Tu cuerpo", line: bodyMetrics.prefix(3).map { $0.label }.joined(separator: ", ") + (bodyMetrics.count > 3 ? "…" : ""),
                          startOpen: metric != nil) {
                         Module {
-                            TitleRow {
-                                Text("Tu cuerpo").font(.section)
-                            } trailing: {
-                                Text("tu tendencia · la banda es tu rango").font(.caption12).foregroundStyle(Palette.muted)
-                            }
+                            Source(text: "tu tendencia · la banda es tu rango")
                             ForEach(Array(bodyMetrics.enumerated()), id: \.offset) { i, m in
                                 MetricRow(metric: m, first: i == 0, open: m.key == metric).id("metric-\(m.key)")
                             }
@@ -112,7 +108,6 @@ struct ProgressTabView: View {
                 if !screen.predictions.isEmpty {
                     Fold(title: "Predicciones de carrera", line: screen.predictions.prefix(2).map { "\($0.distance) \($0.time)" }.joined(separator: " · ")) {
                         Module {
-                            Text("Tiempos previstos").font(.section)
                             if let note = screen.garminNote { Source(text: note) }
                             ForEach(screen.predictions, id: \.distance) { p in
                                 HStack {
@@ -128,7 +123,6 @@ struct ProgressTabView: View {
                 if !screen.recent.isEmpty {
                     Fold(title: "Actividades recientes", line: screen.recent.first?.title) {
                         Module {
-                            Text("Tus últimos entrenamientos").font(.section)
                             ForEach(Array(screen.recent.enumerated()), id: \.offset) { _, r in RecentRow(activity: r) }
                         }
                     }
@@ -354,6 +348,7 @@ private struct RecentRow: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { open.toggle() }
+        .accessibilityAddTraits(.isButton).accessibilityValue(open ? "abierto" : "cerrado")
         .sheet(isPresented: $detail) { if let id = activity.own { ActivitySheet(id: id) } }
     }
 }

@@ -603,7 +603,8 @@ Revisión ligera, en la misma sesión o con un subagente `verificador`, antes de
 3. **Toques:** las tareas de §4.A afectadas no empeoran (`web/e2e/tareas.spec.ts` si ya existe).
 4. **Sistema:** componentes canónicos y tokens, sin estilos a mano; la regla de «lo que se pulsa se distingue»; ningún
    carácter suelto como icono.
-5. **Estados:** vacío, error, sin conexión y datos extremos de las pantallas tocadas.
+5. **Estados:** vacío, error, sin conexión y datos extremos de las pantallas tocadas, y **todo lo que se abre**: pulsa cada
+   control y mira la captura de después, en claro y en oscuro. Lo abierto sigue en su tarjeta (`docs/DISENO_PULSO.md`).
 6. **Textos:** guía de voz y tabla de verbos (`docs/DISENO_PULSO.md`), sin siglas sin explicar.
 7. **Accesibilidad:** contraste, tamaño de lo pulsable, letra grande (Android 2,0, iOS accesibilidad máximo, web 200 %),
    lector de pantalla y teclado.

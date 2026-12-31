@@ -1,6 +1,7 @@
 package app.brivel.android
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 // Pulso (docs/DISENO_PULSO.md): tonos de bosque y piel, formas suaves; el color dice cómo estás. Mismos valores en iOS.
@@ -161,6 +163,10 @@ fun BrivelTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
         inverseSurface = c.text, inverseOnSurface = c.bg, inversePrimary = (if (dark) LightColors else DarkColors).ok,
     )
     CompositionLocalProvider(LocalColors provides c) {
-        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography) {
+            // El interlineado del texto normal, según su tamaño: con los 24 fijos de Material, los textos de 12 quedaban sueltos. Aquí
+            // y no en la tipografía: el campo de texto anima entre dos estilos y no sabe pasar de em a sp
+            CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(lineHeight = 1.35.em), content = content)
+        }
     }
 }

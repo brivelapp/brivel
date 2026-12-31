@@ -72,6 +72,24 @@ final class ToquesTests: XCTestCase {
         XCTAssertEqual(fallos, [])
     }
 
+    /// Lo que se abre al tocar sale junto a lo tocado, antes de lo siguiente (Gabriel, 2026-12-31: el formulario de «Preparar una
+    /// carrera» salía tres tarjetas más abajo). Como web/e2e/aparece.spec.ts y ApareceTest en Android.
+    func testLoQueSeAbreSaleEnSuSitio() {
+        app.tabBars.buttons["Perfil"].firstMatch.tap()
+        func boton(_ empieza: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", empieza)).firstMatch }
+        XCTAssertTrue(boton("Deportes").waitForExistence(timeout: 10), "No está «Deportes» en Perfil")
+        boton("Deportes").tap()
+        XCTAssertTrue(boton("Bici").waitForExistence(timeout: 10), "«Deportes» no se abre")
+        XCTAssertGreaterThan(boton("Bici").frame.minY, boton("Deportes").frame.minY)
+        XCTAssertLessThan(boton("Bici").frame.maxY, boton("Tu semana").frame.minY, "Las opciones de «Deportes» salen después de «Tu semana»")
+        foto("abierto-perfil")
+        app.tabBars.buttons["Progreso"].firstMatch.tap()
+        XCTAssertTrue(boton("Medallas").waitForExistence(timeout: 10))
+        boton("Medallas, La más cerca").tap()
+        XCTAssertTrue(app.staticTexts["La más cerca"].waitForExistence(timeout: 10), "«Medallas» no se abre")
+        foto("abierto-medallas")
+    }
+
     func testPrincipalRespondePorElBorde() {
         tocarBorde("Entrenar ahora", derecho: false)
         XCTAssertTrue(app.buttons["Sesión"].waitForExistence(timeout: 10), "Tocarlo por el borde no abrió la sesión de fuerza")

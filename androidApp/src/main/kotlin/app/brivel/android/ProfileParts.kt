@@ -144,12 +144,12 @@ private fun StepButton(@DrawableRes icon: Int, description: String, enabled: Boo
 /** Lista de opciones con ✓ (una o varias): lo elegido se ve sin depender del color. */
 @Composable
 fun CheckList(options: List<Triple<String, String, String?>>, selected: Collection<String>, onToggle: (String) -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(Palette.surface)) {
+    Column(if (LocalInCard.current) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.group)).background(Palette.surface)) {
         options.forEachIndexed { i, (key, label, hint) ->
             val on = key in selected
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.chip))
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(on, role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(key) }
-                .padding(horizontal = Space.screenY, vertical = Space.row), verticalAlignment = Alignment.CenterVertically) {
+                .padding(horizontal = if (LocalInCard.current) 0.dp else Space.screenY, vertical = Space.row), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(label, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                     hint?.let { Secondary(it) }

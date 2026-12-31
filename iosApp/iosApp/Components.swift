@@ -149,17 +149,29 @@ func sportIcon(_ sport: String) -> String {
 }
 
 /// Tarjeta base: superficie, radio 24 y relleno 18. `accent` la remarca (sesión hecha).
+private struct InCardKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Dentro de una tarjeta que se ha abierto (`Fold`): lo que lleva dentro no pinta otra tarjeta suelta, es la misma.
+    var inCard: Bool {
+        get { self[InCardKey.self] }
+        set { self[InCardKey.self] = newValue }
+    }
+}
+
 struct Module<Content: View>: View {
     var accent: Color? = nil
     var background: Color = Palette.surface
     var fills = false  // en una rejilla: tan alta como la de al lado
     @ViewBuilder var content: Content
+    @Environment(\.inCard) private var inCard
 
     var body: some View {
+        let flat = inCard && accent == nil
         VStack(alignment: .leading, spacing: Space.inCard) { content }
             .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-            .padding(Space.screenX)
-            .background(background)
+            .padding(flat ? 0 : Space.screenX)
+            .background(flat ? Color.clear : background)
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(accent ?? .clear, lineWidth: 1.5))
     }
@@ -776,7 +788,8 @@ struct Source: View {
     var body: some View { Text(text).font(.caption12).foregroundStyle(Palette.muted) }
 }
 
-/// Una parte en una línea, como «La más cerca» de Progreso: al tocarla se abre debajo (Progreso y Entrenar).
+/// Una parte en una línea, como «La más cerca» de Progreso: al tocarla, su misma tarjeta se abre y lo enseña dentro. Antes
+/// salía en un bloque suelto debajo y no se veía de qué era (Gabriel, 2026-12-31).
 struct Fold<Content: View>: View {
     let title: String
     let line: String?
@@ -791,18 +804,22 @@ struct Fold<Content: View>: View {
     }
 
     var body: some View {
-        Button { open.toggle() } label: {
-            Module {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(Motion.short) { open.toggle() } } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: Space.hair) {
                         Text(title).font(.section).foregroundStyle(Palette.text)
                         if let line { Secondary(line) }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     RowChevron(open: open)
-                }
+                }.padding(Space.screenX).contentShape(Rectangle())
+            }.buttonStyle(RowStyle()).accessibilityValue(open ? "abierto" : "cerrado")
+            if open {
+                VStack(alignment: .leading, spacing: Space.cards) { content }.environment(\.inCard, true)
+                    .padding(.horizontal, Space.screenX).padding(.bottom, Space.screenX)
             }
-        }.buttonStyle(RowStyle()).accessibilityAddTraits(.isButton)
-        if open { content }
+        }
+        .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 }
 
@@ -811,6 +828,7 @@ struct CheckList: View {
     let options: [(String, String, String?)]
     let selected: [String]
     let onToggle: (String) -> Void
+    @Environment(\.inCard) private var inCard
 
     var body: some View {
         VStack(spacing: 0) {
@@ -824,11 +842,11 @@ struct CheckList: View {
                             if let hint = o.2 { Secondary(hint) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         if on { Glyph(name: "check", size: 22, color: Palette.ok).accessibilityHidden(true) }
-                    }.padding(.horizontal, Space.screenY).frame(minHeight: 52).contentShape(Rectangle())
+                    }.padding(.horizontal, inCard ? 0 : Space.screenY).frame(minHeight: 52).contentShape(Rectangle())
                 }.buttonStyle(RowStyle()).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .background(Palette.surface).clipShape(RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
+        .background(inCard ? Color.clear : Palette.surface).clipShape(RoundedRectangle(cornerRadius: inCard ? 0 : Radius.group, style: .continuous))
     }
 }
 

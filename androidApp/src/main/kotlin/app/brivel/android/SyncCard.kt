@@ -93,13 +93,13 @@ fun SyncCard(app: BrivelApp, act: Act, @Suppress("UNUSED_PARAMETER") version: In
             code != null && view != SyncView.JOIN -> {
                 SectionTitle("Sincronización activada")
                 Secondary(SYNC_ACTIVE)
-                if (showCode) {
-                    SelectionContainer { Text(grouped(code), fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold) }
-                    Secondary("Escríbelo en el otro dispositivo, en Ajustes → «Otros dispositivos» → «Tengo un código».")
-                }
                 ChipRow {
                     PrimaryButton("Sincronizar ahora") { act.syncNow() }
                     TonalButton(onClick = { showCode = !showCode }) { Text(if (showCode) "Ocultar código" else "Ver código") }
+                }
+                if (showCode) {
+                    SelectionContainer { Text(grouped(code), fontFamily = Mono, fontSize = Num.M, fontWeight = FontWeight.SemiBold) }
+                    Secondary("Escríbelo en el otro dispositivo, en Ajustes → «Otros dispositivos» → «Tengo un código».")
                 }
                 ActionButton(onClick = { act.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { app.forgetSync() } }) {
                     ActionText("Dejar de sincronizar aquí")

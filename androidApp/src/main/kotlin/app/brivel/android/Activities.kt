@@ -430,8 +430,8 @@ fun BadgesCard(badges: BadgesScreen) {
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+            row.firstOrNull { it.id == shown }?.let { BadgeRow(it) }  // justo debajo de su fila, no al final de todas
         }
-        all.firstOrNull { it.id == shown }?.let { BadgeRow(it) }
     }
 }
 

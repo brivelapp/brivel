@@ -6,6 +6,7 @@ struct CalendarTabView: View {
     @EnvironmentObject var model: AppModel
     @Binding var request: String?  // un día pedido desde Hoy («Esta semana», R3a P2): se elige y se enseña su mes
     var back: (() -> Void)? = nil  // abierto desde un widget de Hoy: «‹ Hoy» vuelve en un paso (regla K9 de R2)
+    @State private var plan = UserDefaults.standard.bool(forKey: "plan")  // «El plan entero», en su pantalla; `-plan YES` en el CI
     @State private var year = Calendar.current.component(.year, from: Date())
     @State private var month = Calendar.current.component(.month, from: Date())
     // El día elegido se ve debajo del mes; hoy al abrir
@@ -18,9 +19,16 @@ struct CalendarTabView: View {
     }()
 
     var body: some View {
+        // Como en Android y la web: abierto aquí mismo, doce semanas empujaban el mes fuera de la pantalla
+        Group {
+            if plan { SubScreen(title: "El plan entero", back: { plan = false }) { WholePlan() } } else { monthPage }
+        }
+        .onChange(of: request) { _, day in if day != nil { plan = false } }  // un día pedido desde Hoy se ve en el mes
+    }
+
+    @ViewBuilder private var monthPage: some View {
         let _ = model.version
         let screen = model.core.month(year: Int32(clamping: year), month: Int32(clamping: month))
-        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: Space.cards) {
                 if let back { BackToToday(action: back).frame(maxWidth: .infinity, alignment: .leading) }
@@ -32,7 +40,7 @@ struct CalendarTabView: View {
                     Button { if month == 12 { month = 1; year += 1 } else { month += 1 } } label: { Glyph(name: "chevron_right").frame(width: 44, height: 44) }
                         .buttonStyle(RowStyle()).accessibilityLabel("Mes siguiente")
                 }
-                WholePlanSection().id("plan")  // encima del mes: debajo quedaba tras toda la semana (Gabriel, 2026-12-30)
+                if let subtitle = model.core.planSubtitle() { RowButton(title: "El plan entero", value: subtitle) { plan = true } }  // encima del mes: debajo quedaba tras toda la semana (Gabriel, 2026-12-30)
                 HStack {
                     ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) {
                         Text($0).font(.caption12).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
@@ -58,9 +66,6 @@ struct CalendarTabView: View {
                     .id(selected)  // sin arrastrar lo abierto de otro día
             }.padding(.horizontal, Space.screenX).padding(.vertical, Space.screenY)
         }
-        // `-plan YES` al lanzar: el plan abierto y a la vista, para las capturas del CI
-        .onAppear { if UserDefaults.standard.bool(forKey: "plan") { proxy.scrollTo("plan", anchor: .top) } }
-        }
         .background(Palette.bg)
         .onChange(of: request, initial: true) { _, day in
             guard let day else { return }
@@ -78,34 +83,22 @@ private func weekDetail(_ w: PlanWeek) -> String {
     return w.key ?? "Solo fuerza"
 }
 
-/// El plan entero de un vistazo: cada semana hasta la carrera (o lo que queda del bloque) con su fase y su carga. Cerrado,
-/// solo su línea, que el núcleo da sin calcular el plan: el mes ya no lo paga en cada visita y cada cambio (R3a P8 A).
-private struct WholePlanSection: View {
+/// El plan entero semana a semana: cada una hasta la carrera (o lo que queda del bloque) con su fase y su carga.
+private struct WholePlan: View {
     @EnvironmentObject var model: AppModel
-    @State private var open = UserDefaults.standard.bool(forKey: "plan")
 
     var body: some View {
         let _ = model.version
-        if let subtitle = model.core.planSubtitle() {
+        if let plan = model.core.planOverview() {
             Module {
-                Button { withAnimation(Motion.short) { open.toggle() } } label: {
-                    HStack(spacing: Space.inCard) {
-                        VStack(alignment: .leading, spacing: Space.hair) {
-                            Text("El plan entero").font(.section)
-                            Secondary(subtitle)
-                        }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                        RowChevron(open: open)
-                    }
-                }.buttonStyle(RowStyle()).accessibilityValue(open ? "abierto" : "cerrado")
-                if open, let plan = model.core.planOverview() {
-                    // Con todo en una línea al lado de las horas, el texto grande lo dejaba en una columna de una palabra.
-                    // Si un título no cabe con sus horas, en todas las semanas van debajo (no unas a la derecha y otras no)
-                    ViewThatFits(in: .horizontal) {
-                        weeks(plan.weeks, hoursBelow: false)
-                        weeks(plan.weeks, hoursBelow: true)
-                    }
-                    Source(text: "Las semanas que vienen se ajustan a lo que vayas haciendo.")
+                Secondary(plan.subtitle)
+                // Con todo en una línea al lado de las horas, el texto grande lo dejaba en una columna de una palabra.
+                // Si un título no cabe con sus horas, en todas las semanas van debajo (no unas a la derecha y otras no)
+                ViewThatFits(in: .horizontal) {
+                    weeks(plan.weeks, hoursBelow: false)
+                    weeks(plan.weeks, hoursBelow: true)
                 }
+                Source(text: "Las semanas que vienen se ajustan a lo que vayas haciendo.")
             }
         }
     }

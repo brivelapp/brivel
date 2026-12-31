@@ -31,6 +31,8 @@ web y lanza `web/e2e/verificar.spec.ts`. Si `rtk` deja la salida vacía, usa `rt
 - `web/verificacion/<ancho>/<id>.png`: **mira con Read** las capturas de las pantallas que tocaste, al menos a 320 y a
   1280 px. El detector no ve la alineación, los tamaños desiguales entre elementos hermanos ni los textos que no se
   entienden, y ahí es donde Gabriel encuentra fallos (ver `docs/` y la regla de diseño Pulso).
+- Esas capturas son de la pantalla recién abierta. **Lo que solo se ve al pulsar** (un formulario, un desplegable, una opción
+  elegida) se captura aparte y se mira igual: `androidApp/build/verificacion/abiertos` y, en la web, tras pulsarlo.
 
 ## 3. Entregar
 

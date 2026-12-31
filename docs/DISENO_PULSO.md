@@ -5,7 +5,7 @@
 
 Un compañero de salud y rendimiento: tonos de bosque y piel, formas suaves y frases cálidas. **El color dice cómo
 estás** (verde bien, ámbar con cuidado, gris descanso) y sale de la misma decisión del motor que la sesión.
-Misma identidad en Android e iOS; navegación, hojas, menús y campos de texto, los de cada sistema.
+Misma identidad en Android e iOS; navegación, hojas y menús, los de cada sistema.
 
 ## Tokens
 
@@ -110,6 +110,15 @@ caminar, fuerza) y Lucide (bici, olas). Mismo dibujo en Android (`res/drawable/i
 ScreenTitle · Module (tarjeta) · StateCard (cómo estás: icono, color y motivos) · SessionCard (pastilla de deporte,
 duración, título llano, pasos con ZoneChip) · PrimaryButton/PrimaryStyle y SecondaryButton/SecondaryStyle ·
 WeekDots (semana en círculos) · RangeBar (valor frente a tu rango) · ProgressLine · SportBadge · ReasonRow.
+
+**Lo que se abre sigue en su sitio** (Gabriel, 2026-12-31, sobre el formulario de «Preparar una carrera»: «no se siente bien
+integrado», «no es la primera vez que tengo que decírtelo»): lo que aparece al pulsar sale dentro de la tarjeta pulsada o justo
+debajo, con sus mismos bordes y colores; nunca en un bloque suelto, detrás de otras cosas ni por encima. Los desplegables son
+`Fold`, que abre su propia tarjeta (dentro, `Module` y `CheckList` no pintan otra: `LocalInCard` / `inCard`); una opción que
+pregunta algo se abre ella misma; una celda de una rejilla explica debajo de su fila. Lo largo, en su pantalla o en una hoja. Lo
+comprueban, pulsando cada control de cada pantalla, `web/e2e/aparece.spec.ts`, `ApareceTest` y `testLoQueSeAbreSaleEnSuSitio`.
+
+**Campos de texto:** los de Brivel en la web y en iPhone (`.fieldBox()`); en Android, el de Material con sus colores.
 
 **Notice** (aviso común, UX T2, 2026-12-08; decisión 1 del director del 2026-12-05): todo lo que se dice tras una
 acción, uno cada vez, abajo y por encima de lo pegado abajo. Fondo `text`, texto `bg`, radio `inset` 16, alto 48; la acción

@@ -1,6 +1,6 @@
 // Actividades propias (importar un archivo FIT, GPX o TCX y ver su detalle), material con sus kilómetros y medallas: lo que calcula el
 // núcleo (Activities.kt, Gear.kt, Badges.kt) y aquí solo se pinta
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import type { WebApp } from "brivel-shared"
 import { Icon, SPORT_ICON, type Act } from "./Today"
 import { Choice } from "./ProfileParts"
@@ -292,7 +292,6 @@ function Badge({ b }: { b: BadgeView }) {
 export function BadgesCard({ badges }: { badges: BadgesScreen }) {
   const all = [...badges.earned, ...badges.next]
   const [shown, setShown] = useState<string | null>(null)
-  const open = all.find((b) => b.id === shown)
   const next = badges.next[0]
   return (
     <section className="module" aria-label="Medallas">
@@ -306,12 +305,13 @@ export function BadgesCard({ badges }: { badges: BadgesScreen }) {
       <h3>{badges.earned.length ? `Tienes ${badges.earned.length} de ${all.length}` : "Todas"}</h3>
       <div className="medal-grid">
         {all.map((b) => (
-          <button key={b.id} className={`medal-cell${shown === b.id ? " on" : ""}`} aria-pressed={shown === b.id} onClick={() => setShown(shown === b.id ? null : b.id)}>
+          <Fragment key={b.id}><button className={`medal-cell${shown === b.id ? " on" : ""}`} aria-pressed={shown === b.id} onClick={() => setShown(shown === b.id ? null : b.id)}>
             <span className={b.earned ? "medal on" : "medal"} aria-hidden="true">{b.points}</span>{b.title}
           </button>
+          {/* A todo el ancho, justo debajo de su fila: al final de todas no se veía */}
+          {shown === b.id && <div className="medal-detail"><Badge b={b} /></div>}</Fragment>
         ))}
       </div>
-      {open && <Badge b={open} />}
     </section>
   )
 }

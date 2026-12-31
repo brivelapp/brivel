@@ -39,13 +39,13 @@ struct SyncSection: View {
             } else if let code = core.syncCode, step != .join {
                 Text("Sincronización activada").font(.section)
                 Secondary(TextsKt.SYNC_ACTIVE)
-                if showCode {
-                    Text(grouped(code)).font(.num(.m, .semibold)).textSelection(.enabled)
-                    Secondary("Escríbelo en el otro dispositivo, en Ajustes → «Otros dispositivos» → «Tengo un código».")
-                }
                 FitRow {
                     Button("Sincronizar ahora") { model.syncNow() }.buttonStyle(PrimaryStyle())
                     Button(showCode ? "Ocultar código" : "Ver código") { showCode.toggle() }.buttonStyle(SecondaryStyle())
+                }
+                if showCode {
+                    Text(grouped(code)).font(.num(.m, .semibold)).textSelection(.enabled)
+                    Secondary("Escríbelo en el otro dispositivo, en Ajustes → «Otros dispositivos» → «Tengo un código».")
                 }
                 Button("Dejar de sincronizar aquí") {
                     model.run("Este móvil ya no sincroniza. La copia sigue en el servidor") { core.forgetSync() }

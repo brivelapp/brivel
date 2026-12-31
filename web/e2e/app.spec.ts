@@ -506,7 +506,7 @@ test("actividad propia: se importa un FIT, se apunta al material, sale su detall
   for (const fold of ["Curvas de ritmo y potencia", "Actividades recientes"]) await openFold(page, fold)
   const curve = page.locator("section.module", { hasText: "Curva de potencia (bici)" })
   await expect(curve.getByRole("row", { name: /5 min.*210 W.*210 W/ })).toBeVisible()
-  await page.locator("section.module", { hasText: "Tus últimos entrenamientos" }).getByRole("button", { name: /Bici/ }).first().click()
+  await page.locator("details.fold", { hasText: "Actividades recientes" }).getByRole("button", { name: /Bici/ }).first().click()
   await page.getByRole("button", { name: "Ver la actividad" }).click()
   await expect(page.getByRole("heading", { level: 1, name: "Bici" })).toBeVisible()
   await page.getByRole("button", { name: "Volver", exact: true }).click()

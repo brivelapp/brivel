@@ -117,10 +117,7 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         if (screen.linked && body.isNotEmpty()) Fold("Tu cuerpo", body.take(3).joinToString(", ") { it.label } + if (body.size > 3) "…" else "",
             startOpen = metric != null) {
             Module {
-                TitleRow {
-                    SectionTitle("Tu cuerpo")
-                    Text("tu tendencia · la banda es tu rango", fontSize = Type.caption, color = Palette.muted)
-                }
+                Source("tu tendencia · la banda es tu rango")
                 body.forEachIndexed { i, m -> MetricRow(m, first = i == 0, start = m.key == metric) }
             }
         }
@@ -168,7 +165,6 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         }
         if (screen.predictions.isNotEmpty()) Fold("Predicciones de carrera", screen.predictions.take(2).joinToString(" · ") { "${it.distance} ${it.time}" }) {
             Module {
-                SectionTitle("Tiempos previstos")
                 screen.garminNote?.let { Source(it) }
                 screen.predictions.forEach { p ->
                     Row {
@@ -181,7 +177,6 @@ fun ProgressTab(app: BrivelApp, version: Int, act: Act, nav: Nav) {
         }
         if (screen.recent.isNotEmpty()) Fold("Actividades recientes", screen.recent.first().title) {
             Module {
-                SectionTitle("Tus últimos entrenamientos")
                 screen.recent.forEach { r -> RecentRow(r) { openActivity = it } }
             }
         }
