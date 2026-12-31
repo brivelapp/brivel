@@ -572,6 +572,12 @@ button.text.widget-empty { padding-block: var(--space-text); border-radius: var(
 details:not(.fold) > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-group); border: solid transparent; border-width: 4px 0; border-radius: var(--radius-pill);
   background: var(--chip); background-clip: padding-box; font-size: var(--type-secondary); font-weight: 600; cursor: pointer; }  /* «¿Qué relojes?» y demás: 44 px de alto */
 .fold-body > .module { padding: 0; background: none; box-shadow: none; }
+.fold-body .settings-list { border-radius: 0; }
+.fold-body .settings-row { padding-inline: 0; }  /* a ras del título de su tarjeta */
+.recent::after { top: 50%; margin-top: -11px; }  /* a la altura de los minutos */
+.recent[aria-expanded=true]::after { top: 29px; }
+.badge-row .small { display: block; line-height: 1.4; }
+.badge-row strong + .small { display: inline; }
 /* Con letra grande, las cabeceras de la tabla de series se parten en vez de salirse */
 th { overflow-wrap: anywhere; }
 /* La semana con − y + (sin deslizador desde el 2026-11-23) y las listas con ✓ */
