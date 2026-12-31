@@ -23,7 +23,6 @@ jobs:
     outputs:
       ios: ${{ steps.ver.outputs.ios }}
       servidor: ${{ steps.ver.outputs.servidor }}
-      prototipo: ${{ steps.ver.outputs.prototipo }}
       testflight: ${{ steps.ver.outputs.testflight }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
@@ -158,6 +157,11 @@ jobs:
           day() { LC_ALL=C date -v+"$1"d +%a | tr a-z A-Z; }
           xcrun simctl spawn "$D" defaults write app.brivel brivel.data -string '{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"'$(day 0)'":60,"'$(day 2)'":45,"'$(day 4)'":45}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
           xcodebuild test-without-building -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination-timeout 180 -destination "id=$D" -resultBundlePath toques.xcresult
+          # Los datos, en su carpeta fuera de la copia de iCloud (Stores.swift), y nada en UserDefaults, que sí entra
+          DATOS="$(xcrun simctl get_app_container "$D" app.brivel data)/Library/Application Support/brivel"
+          test -s "$DATOS/brivel.data" || { echo "Los datos no están en $DATOS"; ls -la "$DATOS"; exit 1; }
+          xattr "$DATOS" | grep -i backup || { echo "La carpeta de datos entraría en la copia de iCloud"; exit 1; }
+          if xcrun simctl spawn "$D" defaults read app.brivel brivel.data > /dev/null 2>&1; then echo "Los datos siguen en UserDefaults"; exit 1; fi
       - if: always()
         working-directory: iosApp
         run: |
@@ -508,17 +512,3 @@ jobs:
       - run: mkdir -p ../web/dist && npm ci && npm test && (cd ../web && npm ci) && npm run types
       # Revisión de cada cambio (skill revisar-cambio, 2026-12-02): ninguna dependencia, ni de desarrollo, con avisos altos
       - run: npm audit --audit-level=high && (cd ../web && npm audit --audit-level=high)
-
-  prototype:
-    needs: cambios
-    if: needs.cambios.outputs.prototipo == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: prototype/backend
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
-        with: { python-version: "3.12" }
-      - run: pip install "fastapi>=0.111" "uvicorn[standard]>=0.30" "httpx>=0.27" "sqlalchemy>=2.0" "pyjwt>=2.8" "cryptography>=42" "pytest>=8"
-      - run: python -m pytest -q

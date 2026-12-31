@@ -2,30 +2,50 @@ import Foundation
 import Security
 import Shared
 
-/// Datos de la app en UserDefaults: solo en el móvil. Las series de cada actividad propia y la grabación en curso van en
-/// ficheros (Application Support): con decenas de actividades pesarían varios megas en UserDefaults.
-final class DefaultsStore: KeyValueStore {
+/// Los datos de la app, cada clave en su fichero (Application Support), solo en este iPhone: fuera de la copia de iCloud y del
+/// ordenador, porque Apple no deja guardar ahí datos de salud (App Review 5.1.3), y cifrados por el sistema mientras el iPhone no
+/// se haya desbloqueado tras encenderlo. Hasta el 2026-12-31 iban en UserDefaults, que sí entra en la copia: al leer una clave que
+/// siga allí se trae aquí y se borra de allí.
+final class FileStore: KeyValueStore {
     private let defaults = UserDefaults.standard
-    private let folder: URL = {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("activities")
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        return base
-    }()
+    private let data = FileStore.folder("brivel")
+    private let activities = FileStore.folder("activities")
 
-    private func file(_ key: String) -> URL? {
-        guard key.hasPrefix("brivel.activity.") else { return nil }
-        return folder.appendingPathComponent(key.replacingOccurrences(of: "[^A-Za-z0-9.-]", with: "_", options: .regularExpression))
+    private static func folder(_ name: String) -> URL {
+        var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true  // vale para todo lo de dentro
+        try? url.setResourceValues(values)
+        return url
+    }
+
+    private func file(_ key: String) -> URL {
+        (key.hasPrefix("brivel.activity.") ? activities : data)
+            .appendingPathComponent(key.replacingOccurrences(of: "[^A-Za-z0-9.-]", with: "_", options: .regularExpression))
+    }
+
+    private func save(_ value: String, _ key: String) -> Bool {
+        (try? Data(value.utf8).write(to: file(key), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
     }
 
     func read(key: String) -> String? {
-        if let file = file(key) { return try? String(contentsOf: file, encoding: .utf8) }
-        return defaults.string(forKey: key)
+        // Lo que se pasa al lanzar la app (`-brivel.data {}`, capturas del CI) manda y no se guarda
+        if let launch = defaults.volatileDomain(forName: UserDefaults.argumentDomain)[key] { return launch as? String }
+        if let old = defaults.string(forKey: key) {
+            if save(old, key) { defaults.removeObject(forKey: key) }  // si no cupiera, sigue donde estaba
+            return old
+        }
+        return try? String(contentsOf: file(key), encoding: .utf8)
     }
 
     func write(key: String, value: String?) {
-        if let file = file(key) {
-            if let value { try? value.write(to: file, atomically: true, encoding: .utf8) } else { try? FileManager.default.removeItem(at: file) }
-        } else if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        guard let value else {
+            try? FileManager.default.removeItem(at: file(key))
+            defaults.removeObject(forKey: key)
+            return
+        }
+        if save(value, key) { defaults.removeObject(forKey: key) }
     }
 }
 

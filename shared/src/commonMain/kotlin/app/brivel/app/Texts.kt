@@ -214,7 +214,8 @@ fun conflictMessage(conflicts: Set<String>): String? = conflicts.takeIf { it.isN
 const val PRIVACY_POLICY_VERSION = "2026-11-19.7"
 
 // Sincronización (docs/SINCRONIZACION.md): los mismos textos que web/src/Sync.tsx
-const val SYNC_INTRO = "Opcional. Sin activarlo, tus datos siguen solo en este móvil."
+const val SYNC_INTRO = "Opcional. Sin activarlo, tus datos siguen solo en este móvil y no pasan a uno nuevo: tampoco entran en su copia " +
+    "de seguridad."
 const val SYNC_ACTIVE = "Una copia cifrada en el servidor que solo tus dispositivos pueden leer."
 const val SYNC_CONSENT = "Acepto que Brivel guarde en su servidor una copia cifrada de mis datos, también los de salud, para usarlos " +
     "en mis dispositivos. Puedo retirarlo cuando quiera borrando la copia. Detalles en brivel.app/privacidad."

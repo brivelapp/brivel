@@ -25,7 +25,6 @@ Brivel no da consejo médico.
 | `server/` | Cloudflare: los archivos de la web y un Worker con D1 que guarda la copia cifrada de quien sincroniza |
 | `docs/` | Visión, motor, diseño, cumplimiento y publicación |
 | `scripts/` | Reglas del código, verificación con capturas y publicación |
-| `prototype/` | El primer prototipo (FastAPI y Next.js), congelado: [`prototype/README.md`](prototype/README.md) |
 
 Las tres apps tienen las mismas pestañas: Hoy, Calendario, Entrenar, Progreso y Perfil.
 

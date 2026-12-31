@@ -17,7 +17,7 @@ final class AppModel: ObservableObject {
     @Published var opening: String?
 
     init() {
-        core = Shared.BrivelApp(store: DefaultsStore(), secrets: KeychainStore(),
+        core = Shared.BrivelApp(store: FileStore(), secrets: KeychainStore(),
                                    today: { BrivelAppKt.systemToday() }, httpEngine: nil)
         core.connectEmpty = TextsKt.CONNECT_EMPTY_IOS  // lo que esa plataforma puede conectar (R8 §P8)
         // La hora local de una actividad importada o grabada: el desfase del iPhone en ese momento

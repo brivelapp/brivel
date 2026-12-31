@@ -165,7 +165,8 @@ objetivo. Todo lo de hoy (Salud, Plan, Hoy) se reparte aquí; nada queda fuera.
   Exportar y borrar siguen existiendo, en el propio móvil.
 - **El servidor solo vuelve si hace falta:** entrenadores (compartir datos entre personas), Garmin directo (envía los
   datos a un servidor) y quizá Strava (su autorización) [Inferencia: sin comprobar].
-- **La web actual** (Next.js + FastAPI) queda como prototipo de referencia mientras llegan las apps.
+- **El primer prototipo** (Next.js + FastAPI) se quitó el 2026-12-31, con las apps y la web ya en marcha; sigue en la etiqueta de git
+  `prototipo`. Donde los documentos citan `prototype/…`, está ahí.
 - **Versión web (2026-10-30, en estudio):** el núcleo compila a JavaScript (`js { browser() }` en
   `shared/build.gradle.kts`) y los casos de referencia (`shared/src/jvmAndJsTest`) dan lo mismo en JS que en la JVM; el
   CI lo comprueba con `:shared:jsNodeTest`. La web sería estática, con el motor en el navegador y los datos guardados

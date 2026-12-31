@@ -34,7 +34,7 @@ Se distinguen tres niveles, de menor a mayor alcance:
 3. **Caso real** (`ValidationTest.realAccount`): los mismos criterios con la fisiología y el estado de hoy de una cuenta
    real de intervals.icu (cuenta de pruebas del autor): un plan sin fecha, los objetivos de FC que llegarían al reloj, una
    media maratón de 20 semanas y el plan de 14 días con el estado de hoy. Se ejecuta en local con
-   `set -a; . prototype/.env; set +a; VALIDATION_REPORT=1 ./gradlew :shared:jvmTest --tests '*realAccount*'`; sin
+   `set -a; . .env; set +a; VALIDATION_REPORT=1 ./gradlew :shared:jvmTest --tests '*realAccount*'`; sin
    credenciales se omite. El informe (`validacion/resultados-cuenta-real.md`) solo recoge la LTHR y la FC máx. de la cuenta.
 
 Queda fuera, como trabajo futuro, la **validación de eficacia** (si las personas mejoran su forma física siguiendo los

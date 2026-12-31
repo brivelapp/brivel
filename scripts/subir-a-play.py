@@ -76,6 +76,8 @@ def main():
     p.add_argument("aab")
     p.add_argument("--canal", default="alpha", help="canal de Play: alpha (prueba cerrada), internal, beta, production")
     p.add_argument("--notas", default="", help="notas de la versión en español; sin ellas, la versión va sin notas")
+    p.add_argument("--borrador", action="store_true", help="la deja en borrador, para lanzarla a mano en Play Console: lo único que "
+                   "Google admite hasta la primera versión publicada")
     p.add_argument("--comprobar", action="store_true", help="valida el AAB y la credencial sin tocar la red")
     a = p.parse_args()
 
@@ -92,7 +94,7 @@ def main():
             subido = pedir(s, "POST", f"{SUBIDA}/edits/{edicion}/bundles?uploadType=media", data=f,
                            headers={"Content-Type": "application/octet-stream"})
         codigo = subido["versionCode"]
-        version = {"versionCodes": [str(codigo)], "status": "completed"}
+        version = {"versionCodes": [str(codigo)], "status": "draft" if a.borrador else "completed"}
         if a.notas:
             version["releaseNotes"] = [{"language": "es-ES", "text": a.notas[:500]}]
         pedir(s, "PUT", f"{BASE}/edits/{edicion}/tracks/{a.canal}", json={"track": a.canal, "releases": [version]})
@@ -105,7 +107,7 @@ def main():
             print("::warning::Google Play sin actualizar: lanza a mano la primera versión del canal en Play Console")
             return
         raise
-    print(f"Subida la versión {codigo} al canal {a.canal}")
+    print(f"Subida la versión {codigo} al canal {a.canal}" + (", en borrador" if a.borrador else ""))
 
 
 if __name__ == "__main__":

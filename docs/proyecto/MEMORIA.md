@@ -437,11 +437,11 @@ el usuario y cada afirmación de la memoria reproducible desde el repositorio.
 
 ## 12. Anexos
 
-- **A. Reproducibilidad.** `cd prototype/backend && pip install -e '.[dev]' && pytest` (175 pruebas) y
+- **A. Reproducibilidad.** El prototipo, en la etiqueta de git `prototipo`: `cd prototype/backend && pip install -e '.[dev]' && pytest` (175 pruebas); el motor actual,
   `VALIDATION_REPORT=1 ./gradlew :shared:jvmTest --tests '*ValidationTest*'` (simulación con datos sintéticos).
   Resultados en `docs/proyecto/validacion/resultados.md`.
 - **B. Especificaciones.** `docs/proyecto/DISENO.md` (objetivos sin fecha, criterios V1–V11), `docs/MOTOR_ENTRENAMIENTO.md`
   (eventos), `docs/MEMORIA_TECNICA.md` (requisitos y arquitectura).
-- **C. API.** Documentación OpenAPI generada por FastAPI en `/docs`; tabla de endpoints en `prototype/README.md`.
+- **C. API.** Documentación OpenAPI generada por FastAPI en `/docs`; tabla de endpoints en `prototype/README.md` (etiqueta `prototipo`).
 - **D. Cumplimiento normativo.** `docs/CUMPLIMIENTO.md`.
 - **E. Análisis de reseñas.** Resumen en §3.6; las citas literales, fuera del repositorio.

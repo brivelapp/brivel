@@ -10,7 +10,6 @@ replica/*-hn.csv
 replica/reviews-*.csv
 
 # Base de datos local (SQLite)
-prototype/backend/data/
 
 # Gradle, Android y Xcode
 .gradle/

@@ -11,11 +11,10 @@ sha=$(git rev-parse HEAD)
 if [[ $rama == master ]]; then
   verdes=$(gh run list --commit "$sha" -w build -s success --json headBranch -q '[.[] | select(.headBranch != "master")] | length' 2>/dev/null || echo 0)
   hace=$([[ ${verdes:-0} -gt 0 ]] && echo false || echo true)
-  printf '%s=%s\n' ios "$hace" servidor "$hace" prototipo "$hace"
+  printf '%s=%s\n' ios "$hace" servidor "$hace"
   exit
 fi
 cambia=$(git diff --name-only "$(git merge-base "$base" HEAD)" HEAD)
 toca() { grep -qE "$1" <<< "$cambia" && echo true || echo false; }
 echo "ios=$(toca '^(iosApp|shared)/|^\.github/workflows/build\.yml')"
 echo "servidor=$(toca '^(server|web/public|web/vite\.config\.ts)')"
-echo "prototipo=$(toca '^prototype/')"

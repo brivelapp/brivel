@@ -4,6 +4,13 @@ Lo de arriba del todo es lo que reciben los testers en TestFlight («Qué probar
 al subir a `master` (docs/PUBLICAR.md). Si la entrada no cambia, TestFlight recibe la versión pero no se avisa a nadie.
 Cada entrada: en llano, para quien usa la app, y como mucho 500 caracteres (el tope de Google Play).
 
+## 2027-01-03
+
+- iPhone: tus datos ya no entran en la copia de iCloud. Se quedan en tu iPhone, y al actualizar no pierdes nada.
+- Si cambias de móvil, activa antes «Otros dispositivos» en Ajustes: así pasan cifrados al nuevo.
+
+Si algo falla, haz una captura y envíala desde TestFlight o a hola@brivel.app.
+
 ## 2027-01-02
 
 - Cada ejercicio tiene su dibujo, con el inicio, el final y lo que trabaja, también en iPhone y en la web.
