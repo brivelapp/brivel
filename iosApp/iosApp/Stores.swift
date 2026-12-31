@@ -4,12 +4,28 @@ import Shared
 
 /// Los datos de la app, cada clave en su fichero (Application Support), solo en este iPhone: fuera de la copia de iCloud y del
 /// ordenador, porque Apple no deja guardar ahí datos de salud (App Review 5.1.3), y cifrados por el sistema mientras el iPhone no
-/// se haya desbloqueado tras encenderlo. Hasta el 2026-12-31 iban en UserDefaults, que sí entra en la copia: al leer una clave que
-/// siga allí se trae aquí y se borra de allí.
+/// se haya desbloqueado tras encenderlo.
 final class FileStore: KeyValueStore {
     private let defaults = UserDefaults.standard
     private let data = FileStore.folder("brivel")
     private let activities = FileStore.folder("activities")
+
+    init() { moveFromDefaults() }
+
+    /// Hasta el 2026-12-31 los datos iban en UserDefaults, que sí entra en la copia. Se traen una sola vez, y nunca encima de lo que
+    /// ya hay aquí: UserDefaults puede tardar en borrar, y hacerle caso otra vez devolvería la app a datos viejos (CI 52936464701).
+    private func moveFromDefaults() {
+        let done = data.appendingPathComponent("traidos")
+        guard !FileManager.default.fileExists(atPath: done.path) else { return }
+        let launch = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        let old = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("brivel.") && launch[$0.key] == nil }
+        for (key, value) in old {
+            guard let text = value as? String, !FileManager.default.fileExists(atPath: file(key).path) else { continue }
+            guard save(text, key) else { return }  // sin sitio: siguen donde estaban y se intenta la próxima vez
+        }
+        guard (try? Data().write(to: done)) != nil else { return }
+        old.keys.forEach { defaults.removeObject(forKey: $0) }
+    }
 
     private static func folder(_ name: String) -> URL {
         var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
@@ -32,20 +48,11 @@ final class FileStore: KeyValueStore {
     func read(key: String) -> String? {
         // Lo que se pasa al lanzar la app (`-brivel.data {}`, capturas del CI) manda y no se guarda
         if let launch = defaults.volatileDomain(forName: UserDefaults.argumentDomain)[key] { return launch as? String }
-        if let old = defaults.string(forKey: key) {
-            if save(old, key) { defaults.removeObject(forKey: key) }  // si no cupiera, sigue donde estaba
-            return old
-        }
         return try? String(contentsOf: file(key), encoding: .utf8)
     }
 
     func write(key: String, value: String?) {
-        guard let value else {
-            try? FileManager.default.removeItem(at: file(key))
-            defaults.removeObject(forKey: key)
-            return
-        }
-        if save(value, key) { defaults.removeObject(forKey: key) }
+        if let value { _ = save(value, key) } else { try? FileManager.default.removeItem(at: file(key)) }
     }
 }
 

@@ -155,13 +155,15 @@ jobs:
             CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat ../VERSION).${{ github.run_number }}
           xcrun simctl install "$D" build/Build/Products/Debug-iphonesimulator/Brivel.app
           day() { LC_ALL=C date -v+"$1"d +%a | tr a-z A-Z; }
+          # En el sitio de antes (UserDefaults): así las pruebas pasan también por el traslado de quien actualiza
           xcrun simctl spawn "$D" defaults write app.brivel brivel.data -string '{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"'$(day 0)'":60,"'$(day 2)'":45,"'$(day 4)'":45}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
           xcodebuild test-without-building -project iosApp.xcodeproj -scheme iosApp -derivedDataPath build -destination-timeout 180 -destination "id=$D" -resultBundlePath toques.xcresult
           # Los datos, en su carpeta fuera de la copia de iCloud (Stores.swift), y nada en UserDefaults, que sí entra
           DATOS="$(xcrun simctl get_app_container "$D" app.brivel data)/Library/Application Support/brivel"
           test -s "$DATOS/brivel.data" || { echo "Los datos no están en $DATOS"; ls -la "$DATOS"; exit 1; }
           xattr "$DATOS" | grep -i backup || { echo "La carpeta de datos entraría en la copia de iCloud"; exit 1; }
-          if xcrun simctl spawn "$D" defaults read app.brivel brivel.data > /dev/null 2>&1; then echo "Los datos siguen en UserDefaults"; exit 1; fi
+          PREFS="$(xcrun simctl get_app_container "$D" app.brivel data)/Library/Preferences/app.brivel.plist"
+          if plutil -p "$PREFS" 2> /dev/null | grep -q '"brivel\.data"'; then echo "Los datos siguen en UserDefaults"; exit 1; fi
       - if: always()
         working-directory: iosApp
         run: |
@@ -179,6 +181,11 @@ jobs:
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl list runtimes
           # Espera mientras salga en blanco, hasta 6 minutos: con Xcode 27, el primer arranque en un simulador nuevo tarda unos 5
+          # Pone un dato en la carpeta de la app, donde lo guarda ella (Stores.swift). Con la app instalada y cerrada
+          dato() {  # dispositivo, clave, valor
+            local dir; dir="$(xcrun simctl get_app_container "$1" app.brivel data)/Library/Application Support/brivel"
+            mkdir -p "$dir" && printf '%s' "$3" > "$dir/$2"
+          }
           foto() {  # dispositivo, archivo
             for _ in $(seq 1 60); do
               xcrun simctl io "$1" screenshot "$2"
@@ -197,7 +204,7 @@ jobs:
           # Con un perfil y un objetivo de prueba (datos sintéticos): cada pestaña
           xcrun simctl terminate "$DEVICE" app.brivel
           DATA='{"profile":{"birthYear":1990,"level":"intermediate","strength":"gym","cardio":["walking","running"],"days":{"MON":45,"WED":45,"FRI":45,"SAT":60}},"goal":{"kind":"FITNESS","since":"2026-01-05"},"blockStart":"2026-01-05"}'
-          xcrun simctl spawn "$DEVICE" defaults write app.brivel brivel.data -string "$DATA"
+          dato "$DEVICE" brivel.data "$DATA"
           # Los mismos con hoy, pasado mañana y dentro de 4 días como días de entreno: un día de descanso no trae las tres
           # preguntas de «Tu cuerpo hoy» (captura `cuerpo`)
           day() { LC_ALL=C date -v+"$1"d +%a | tr a-z A-Z; }
@@ -253,11 +260,11 @@ jobs:
             shoot "$1" "$2-aviso-hoja" -tab 2 -page sessions -sheet new -focus YES -notice "Fuerza: hecha"
             # «Tu cuerpo hoy» con las tres preguntas abiertas (`-checkin YES`) y «¿Tienes reloj?» ya cerrada; con letra de
             # accesibilidad, bajo la sesión (R3a P1 y P7). Y la hoja «Mover» de la próxima sesión, en el Calendario (P4)
-            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA_HOY"
+            dato "$1" brivel.data "$DATA_HOY"
             shoot "$1" "$2-cuerpo" -tab 0 -checkin YES -brivel.connect.closed 2026-12-01
-            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA_RUTINA"
+            dato "$1" brivel.data "$DATA_RUTINA"
             shoot "$1" "$2-entrenar" -tab 2
-            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
+            dato "$1" brivel.data "$DATA"
             shoot "$1" "$2-mover" -tab 1 -move auto
             # UX T4: el editor de rutina modal (`-sheet new`, decisión 6) y grabar en pausa con «Seguir» y «Terminar y guardar»
             # (`-record paused`, decisión 5; la ubicación concedida antes para que no la tape la pregunta). Después, «Serie hecha»
@@ -272,7 +279,7 @@ jobs:
             # La serie con el descanso en marcha (`-rest set`): la barra del descanso encima de «Serie hecha», las dos a la
             # vista y el aviso por encima de las dos (decisión 1 §1.2, criterio de aceptación 6)
             shoot "$1" "$2-serie-descanso" -tab 0 -strength auto -rest set -notice "Fuerza: serie apuntada"
-            xcrun simctl spawn "$1" defaults write app.brivel brivel.rest -string ""
+            dato "$1" brivel.rest ""
             shoot "$1" "$2-biblioteca" -tab 2 -page library
             shoot "$1" "$2-ficha" -tab 2 -page library -sheet exercise
             # La ficha de un ejercicio con material y nota de variante, por su nombre (`-card`), para leer la descripción en todos los tamaños
@@ -282,7 +289,7 @@ jobs:
             shoot "$1" "$2-actividad" -tab 2 -page activities -activity YES
             # Qué leyó la app de `-card` y de `-activity`: si una hoja no sale en la captura, dice si llegó el argumento
             xcrun simctl spawn "$1" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "BRIVEL-CI"' || true
-            xcrun simctl spawn "$1" defaults write app.brivel brivel.data -string "$DATA"
+            dato "$1" brivel.data "$DATA"
             # «Listo» encima del teclado numérico en cada pantalla con cifras (`-focus YES` abre el teclado en el primer campo)
             shoot "$1" "$2-teclado-perfil-ano" -tab 4 -scrollTo ano -focus YES
             shoot "$1" "$2-teclado-semana" -tab 4 -page week -focus YES
@@ -329,7 +336,7 @@ jobs:
             xcrun simctl boot "$OTHER"
             xcrun simctl bootstatus "$OTHER" -b
             xcrun simctl install "$OTHER" build/Build/Products/Debug-iphonesimulator/Brivel.app
-            xcrun simctl spawn "$OTHER" defaults write app.brivel brivel.data -string "$DATA"
+            dato "$OTHER" brivel.data "$DATA"
             xcrun simctl ui "$OTHER" appearance light
             sizes "$OTHER" "$NAME"
             if [ "$kind" = "iPhone SE" ]; then
@@ -353,7 +360,7 @@ jobs:
             xcrun simctl boot "$OLD"
             xcrun simctl bootstatus "$OLD" -b
             xcrun simctl install "$OLD" build/Build/Products/Debug-iphonesimulator/Brivel.app
-            xcrun simctl spawn "$OLD" defaults write app.brivel brivel.data -string "$DATA"
+            dato "$OLD" brivel.data "$DATA"
             xcrun simctl ui "$OLD" appearance light
             sizes "$OLD" "ios-$OLDVER"
             xcrun simctl shutdown "$OLD"
